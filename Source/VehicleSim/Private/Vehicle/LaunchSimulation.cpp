@@ -497,6 +497,55 @@ namespace Vehicle
 		const double Apoapsis = Orbital::ApoapsisRadius(Elements);
 		Out.ApoapsisAltitude = std::isinf(Apoapsis) ? std::numeric_limits<double>::infinity() : Apoapsis - EarthRadius;
 		Out.Inclination = Elements.Inclination;
+		Out.ThrustDirection = LastDirection;
+		Out.bFairingAttached = bFairingAttached;
 		return Out;
+	}
+
+	const char* FlightPhaseName(EFlightPhase Phase)
+	{
+		switch (Phase)
+		{
+		case EFlightPhase::VerticalAscent: return "VerticalAscent";
+		case EFlightPhase::Pitchover: return "Pitchover";
+		case EFlightPhase::GravityTurn: return "GravityTurn";
+		case EFlightPhase::StagingCoast: return "StagingCoast";
+		case EFlightPhase::ClosedLoop: return "ClosedLoop";
+		case EFlightPhase::Finished: return "Finished";
+		}
+		return "Unknown";
+	}
+
+	const char* FlightEventName(EFlightEventType Type)
+	{
+		switch (Type)
+		{
+		case EFlightEventType::Liftoff: return "Liftoff";
+		case EFlightEventType::PitchoverStart: return "PitchoverStart";
+		case EFlightEventType::MaxQ: return "MaxQ";
+		case EFlightEventType::FairingJettison: return "FairingJettison";
+		case EFlightEventType::StageCutoff: return "StageCutoff";
+		case EFlightEventType::StageSeparation: return "StageSeparation";
+		case EFlightEventType::StageIgnition: return "StageIgnition";
+		case EFlightEventType::EngineFailure: return "EngineFailure";
+		case EFlightEventType::StructuralFailure: return "StructuralFailure";
+		case EFlightEventType::OrbitInsertion: return "OrbitInsertion";
+		case EFlightEventType::Impact: return "Impact";
+		}
+		return "Unknown";
+	}
+
+	const char* FlightOutcomeName(EFlightOutcome Outcome)
+	{
+		switch (Outcome)
+		{
+		case EFlightOutcome::InFlight: return "InFlight";
+		case EFlightOutcome::OrbitAchieved: return "OrbitAchieved";
+		case EFlightOutcome::SuborbitalCutoff: return "SuborbitalCutoff";
+		case EFlightOutcome::PropellantExhausted: return "PropellantExhausted";
+		case EFlightOutcome::StructuralFailure: return "StructuralFailure";
+		case EFlightOutcome::Impact: return "Impact";
+		}
+		return "Unknown";
 	}
 }

@@ -63,6 +63,23 @@ Usamos a versão pré-compilada para Linux (https://www.unrealengine.com/linux).
 
 O `.uproject` aponta para a UE **5.8**.
 
+### Primeiro voo na Unreal
+
+O projeto abre direto na plataforma de Alcântara, com o Kestrel 9 provisório e a telemetria na tela:
+
+```bash
+Tools/ue.sh editor -game
+```
+
+Abra o console (tecla à esquerda do `1`) e digite `ov.Launch`. `ov.Warp 10` acelera o tempo 10 vezes.
+
+Para verificar a ponte sem janela: o voo dentro da Unreal precisa produzir os mesmos eventos, nos mesmos instantes, que o `LaunchSim`.
+
+```bash
+Tools/ue.sh editor -game -nullrhi -unattended -stdout -AutoLaunch -FlightWarp=50 -QuitWhenFlightEnds | grep -E "LogFlight.*(EVENT|RESULT)"
+./Tools/SimTests/build/LaunchSim --event-log
+```
+
 ## Git
 
 Assets binários (`.uasset`, `.umap`, texturas, áudio) vão via **Git LFS** (`.gitattributes`). Rode `git lfs install` uma vez na máquina.

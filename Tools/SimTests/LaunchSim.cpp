@@ -6,7 +6,7 @@
 #include <cstring>
 
 #include "Orbital/MathUtil.h"
-#include "ReferenceVehicles.h"
+#include "Vehicle/ReferenceVehicles.h"
 #include "Vehicle/LaunchSimulation.h"
 
 namespace
@@ -68,7 +68,8 @@ namespace
 			"  --pitchover <m>        altitude do inicio do giro (padrao 1000)\n"
 			"  --aggressiveness <0-1> agressividade do giro (padrao 0.5)\n"
 			"  --engine-out <T>:<estagio>:<motores>  falha agendada, estagio a partir de 1\n"
-			"  --interval <s>         intervalo da telemetria (padrao 10)\n");
+			"  --interval <s>         intervalo da telemetria (padrao 10)\n"
+			"  --event-log            so a lista final de eventos, para comparar com a Unreal\n");
 	}
 }
 
@@ -79,11 +80,17 @@ int main(int Argc, char** Argv)
 	Vehicle::FLaunchSite LaunchSite = ReferenceVehicles::MakeAlcantara();
 	Vehicle::FAscentProfile Ascent;
 	bool bInclinationGiven = false;
+	bool bEventLog = false;
 	std::vector<Vehicle::FEngineFailure> Failures;
 
 	for (int Index = 1; Index < Argc; ++Index)
 	{
 		const char* Arg = Argv[Index];
+		if (std::strcmp(Arg, "--event-log") == 0)
+		{
+			bEventLog = true;
+			continue;
+		}
 		const bool bHasValue = Index + 1 < Argc;
 		if (std::strcmp(Arg, "--help") == 0 || !bHasValue)
 		{
@@ -137,20 +144,23 @@ int main(int Argc, char** Argv)
 		Sim.ScheduleEngineFailure(Failure);
 	}
 
-	std::printf("\n  %s | carga %.1f t | alvo %.0f km, %.2f graus | sitio %s\n",
-		"Kestrel 9", PayloadTonnes, Ascent.TargetAltitude / 1000.0, Orbital::RadToDeg(Sim.GetLaunchPlane().Inclination), LaunchSite.Name.c_str());
-	if (!Sim.GetLaunchPlane().bInclinationReachable)
+	if (!bEventLog)
 	{
-		std::printf("  AVISO: inclinacao abaixo da latitude do sitio; lancando para leste.\n");
+		std::printf("\n  %s | carga %.1f t | alvo %.0f km, %.2f graus | sitio %s\n",
+			"Kestrel 9", PayloadTonnes, Ascent.TargetAltitude / 1000.0, Orbital::RadToDeg(Sim.GetLaunchPlane().Inclination), LaunchSite.Name.c_str());
+		if (!Sim.GetLaunchPlane().bInclinationReachable)
+		{
+			std::printf("  AVISO: inclinacao abaixo da latitude do sitio; lancando para leste.\n");
+		}
+		std::printf("\n  %-8s  %-11s %2s %8s %8s %7s %5s %6s %8s %9s %9s\n",
+			"tempo", "fase", "E", "alt km", "vel m/s", "Q kPa", "acel", "pitch", "dv m/s", "apo km", "peri km");
 	}
-	std::printf("\n  %-8s  %-11s %2s %8s %8s %7s %5s %6s %8s %9s %9s\n",
-		"tempo", "fase", "E", "alt km", "vel m/s", "Q kPa", "acel", "pitch", "dv m/s", "apo km", "peri km");
 
 	size_t PrintedEvents = 0;
 	double NextRowTime = 0.0;
 	while (Sim.GetOutcome() == Vehicle::EFlightOutcome::InFlight && Sim.GetTime() < 3600.0)
 	{
-		if (Sim.GetTime() >= NextRowTime - 1e-9)
+		if (!bEventLog && Sim.GetTime() >= NextRowTime - 1e-9)
 		{
 			PrintRow(Sim.GetTelemetry());
 			NextRowTime += IntervalSeconds;
@@ -159,9 +169,25 @@ int main(int Argc, char** Argv)
 		const std::vector<Vehicle::FFlightEvent>& Events = Sim.GetEvents();
 		for (; PrintedEvents < Events.size(); ++PrintedEvents)
 		{
-			PrintEvent(Events[PrintedEvents]);
+			if (!bEventLog)
+			{
+				PrintEvent(Events[PrintedEvents]);
+			}
 		}
 	}
+	if (bEventLog)
+	{
+		// Lista final, já ordenada: o max-Q entra depois do pico e ficaria fora de ordem numa impressão ao vivo.
+		for (const Vehicle::FFlightEvent& Event : Sim.GetEvents())
+		{
+			std::printf("EVENT %s stage=%d t=%.2f value=%.1f\n", Vehicle::FlightEventName(Event.Type), Event.StageIndex, Event.Time, Event.Value);
+		}
+		const Vehicle::FTelemetry Summary = Sim.GetTelemetry();
+		std::printf("RESULT %s apo=%.1f peri=%.1f dv=%.0f t=%.2f\n", Vehicle::FlightOutcomeName(Sim.GetOutcome()),
+			Summary.ApoapsisAltitude / 1000.0, Summary.PeriapsisAltitude / 1000.0, Summary.DeltaVRemaining, Summary.Time);
+		return Sim.GetOutcome() == Vehicle::EFlightOutcome::OrbitAchieved ? 0 : 2;
+	}
+
 	PrintRow(Sim.GetTelemetry());
 
 	const Vehicle::FTelemetry Final = Sim.GetTelemetry();

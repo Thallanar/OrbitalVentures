@@ -80,7 +80,14 @@ namespace Vehicle
 		double ApoapsisAltitude = 0.0;   // m acima do raio equatorial, a convenção usual para órbitas
 		double PeriapsisAltitude = 0.0;  // m acima do raio equatorial
 		double Inclination = 0.0;        // rad
+		Orbital::FVec3 ThrustDirection;  // inercial e unitária; guarda a última direção quando o motor está desligado
+		bool bFairingAttached = false;
 	};
+
+	/** Nomes estáveis, sem acento, para logs e comparação entre o LaunchSim e a Unreal. */
+	VEHICLESIM_API const char* FlightPhaseName(EFlightPhase Phase);
+	VEHICLESIM_API const char* FlightEventName(EFlightEventType Type);
+	VEHICLESIM_API const char* FlightOutcomeName(EFlightOutcome Outcome);
 
 	/**
 	 * Voo de um lançador da plataforma até o corte, em passos fixos. Acelerar o tempo só executa mais

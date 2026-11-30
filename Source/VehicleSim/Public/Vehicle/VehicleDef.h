@@ -25,6 +25,7 @@ namespace Vehicle
 		int EngineCount = 1;
 		FEngineDef Engine;
 		double Diameter = 0.0;       // m
+		double Length = 0.0;         // m, incluindo o interestágio
 	};
 
 	/** Estágios em ordem de queima: o índice 0 é o primeiro a acender. */
@@ -34,6 +35,7 @@ namespace Vehicle
 		std::vector<FStageDef> Stages;
 		double PayloadMass = 0.0;             // kg
 		double FairingMass = 0.0;             // kg; 0 = sem carenagem
+		double FairingLength = 0.0;           // m
 		double FairingJettisonAltitude = 0.0; // m
 		double MaxDynamicPressure = 0.0;      // Pa; acima disso a estrutura falha. 0 = sem limite
 	};
