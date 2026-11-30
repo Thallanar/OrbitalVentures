@@ -210,7 +210,7 @@ def assembled_bounds(stage, engine, count):
     return lo, hi
 
 
-def check_common(check, name, mesh, sockets, allowed=ROCKET_SLOTS):
+def check_common(check, name, mesh, sockets, allowed=ROCKET_SLOTS, yaws=None):
     sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     print(name)
     slots = [str(s.material_slot_name) for s in mesh.get_editor_property("static_materials")]
@@ -222,6 +222,19 @@ def check_common(check, name, mesh, sockets, allowed=ROCKET_SLOTS):
     check(n == 1, f"só UV0 ({n} canais)")
     missing = [s for s in sockets if mesh.find_socket(s) is None]
     check(not missing, f"sockets {sockets}" + (f", faltando {missing}" if missing else ""))
+    # transformação de cada socket: escala 1 e +Z alinhado ao +Z da peça (só o yaw pode variar)
+    for name_ in sockets:
+        s = mesh.find_socket(name_)
+        if s is None:
+            continue
+        sc = s.get_editor_property("relative_scale")
+        r = s.get_editor_property("relative_rotation")
+        want = (yaws or {}).get(name_, 0.0)
+        dyaw = abs((r.yaw - want + 180) % 360 - 180)
+        ok_scale = max(abs(sc.x - 1), abs(sc.y - 1), abs(sc.z - 1)) <= 1e-3
+        ok_rot = abs(r.roll) <= 0.5 and abs(r.pitch) <= 0.5 and dyaw <= 0.5
+        check(ok_scale and ok_rot, f"socket {name_}: escala ({sc.x:g}, {sc.y:g}, {sc.z:g}), "
+              f"rotação (roll {r.roll:.1f}, pitch {r.pitch:.1f}, yaw {r.yaw:.1f}), esperado escala 1 e yaw {want:.0f}")
 
 
 def check_round(check, lo, hi, radius_cm, what):
@@ -316,7 +329,8 @@ def socket_yaw(mesh, name):
 
 def verify_satellite(check, bus, wing):
     """Mirante-1: preso no flange do adaptador e, com as asas recolhidas, dentro da carenagem."""
-    check_common(check, "SM_Mirante1_Bus", bus, ["Wing_A", "Wing_B", "Aperture"], SATELLITE_SLOTS)
+    check_common(check, "SM_Mirante1_Bus", bus, ["Wing_A", "Wing_B", "Aperture"], SATELLITE_SLOTS,
+                 yaws={"Wing_B": 180.0})
     lo, hi = bounds(bus)
     check.near(lo.z, S.FLANGE_Z * CM, "satélite, z mínimo (cinta no topo do flange)")
     check.near(hi.z, S.TELESCOPE_TOP_HIGH * CM, "satélite, z máximo (para-sol)")

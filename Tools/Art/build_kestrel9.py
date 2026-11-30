@@ -328,6 +328,9 @@ def export(obj):
         object_types={"MESH", "EMPTY"},
         apply_unit_scale=True,
         apply_scale_options="FBX_SCALE_NONE",
+        # aplica a conversão de eixos na geometria, e não como transformação dos objetos: sem isso os
+        # sockets chegam na Unreal com escala 100 e roll −90° (testado em 2026-11-30)
+        bake_space_transform=True,
         axis_forward="-Z",
         axis_up="Y",
         mesh_smooth_type="FACE",

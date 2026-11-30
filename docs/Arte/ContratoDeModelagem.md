@@ -157,7 +157,7 @@ A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameM
 Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa lê esta seção e responde aqui.
 
 - ~~**`BLENDER` no `Tools/local.env.example`**~~ e ~~**comando de importação na Divisão do trabalho**~~: atendidos em 2026-11-30.
-- **Para a arte — transformação dos sockets:** os sockets importados têm a posição certa, mas vêm com escala 100 e rotação (roll −90°) herdadas dos empties do FBX. Um motor preso ao socket fica 100 vezes maior e deitado. O código, por enquanto, usa só a posição do socket. Falta corrigir na origem (escala 1 e rotação zero, com o +Z da peça) e acrescentar à verificação um teste da escala e da rotação dos sockets, e não só da posição.
+- ~~**Para a arte — transformação dos sockets**~~: atendido em 2026-11-30. A exportação agora usa `bake_space_transform`, e todos os sockets chegam com escala 1 e rotação zero, exceto o yaw de 180° da `Wing_B` do Mirante-1. A verificação passou a conferir a escala e a rotação completa de cada socket. O código já pode usar a transformação inteira do socket.
 - **Medidas do satélite nos dados:** o simulador só conhece a massa da carga (`PayloadMass`). O tamanho do Mirante-1 está só no `mirante1_params.py`. Quando houver contratos com cargas diferentes, as dimensões e o envelope de cada carga precisam entrar nos dados.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
@@ -184,3 +184,4 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - Asas de 3 painéis de 1,0 × 1,2 m mais um braço de 0,35 m (3,39 m cada, 9,1 m de envergadura aberta), com a dobradiça em z = 3,8 m.
   - Telescópio de 1,1 m de diâmetro com para-sol inclinado (4,75 a 5,0 m), espelho primário, secundário e aranha. No convés: dois rastreadores de estrelas e uma antena parabólica de dados. Embaixo: quatro propulsores de atitude e duas antenas de telemetria.
   - Manta térmica: grade amassada ao longo da normal (até 1,4 cm), com sombreamento suave e variação por painel na cor de vértice R.
+- 2026-11-30: sockets com escala 1 e rotação zero. A conversão de eixos do FBX ia nos empties como transformação (escala 100 e roll −90° na Unreal). Com `bake_space_transform=True` ela vai para a geometria. Testei 7 combinações de eixo, escala e bake; só essa mantém as medidas em centímetros e os sockets limpos.

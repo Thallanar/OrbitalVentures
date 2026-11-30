@@ -309,4 +309,5 @@ def main():
         review(bus, wing)
 
 
-main()
+if __name__ == "__main__":
+    main()
