@@ -122,6 +122,8 @@ Além disso, uma **imagem de revisão** do foguete montado na plataforma, com os
 
 Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa lê esta seção e responde aqui.
 
+- **`BLENDER` no `Tools/local.env.example`:** o `Tools/Art/import.sh` lê o caminho do Blender 5.2 da variável `BLENDER` no `Tools/local.env`. O exemplo é do código; falta acrescentar a linha lá.
+- **Comando de importação na seção [Divisão do trabalho](#divisão-do-trabalho):** o commandlet `-run=pythonscript` não cria o `StaticMeshEditorSubsystem`, de que a importação precisa (colisão, UV, Nanite). O que funciona é o editor completo sem janela, `-ExecutePythonScript=... -unattended -nullrhi`, que é o que o `Tools/Art/import.sh` usa. Vale trocar o exemplo.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -129,3 +131,16 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX", com a data.
 
 - 2026-11-30: contrato criado.
+- 2026-11-30: primeira entrega do Kestrel 9, gerada por `Tools/Art/build_kestrel9.py` (Blender 5.2.5 LTS) e importada por `Tools/Art/import.sh`, com a verificação passando. Escolhas:
+  - Interestágio de 6,5 m (z 34,7 a 41,2 no estágio 1), oco, com o domo do tanque subindo 0,30 m no fundo.
+  - Harrier-1: saída de 0,86 m (0,908 m com a aba e o anel de reforço), 2,5 m do gimbal à saída. Gimbals do estágio 1 em z = 2,5 m, anel de 8 motores com raio de 1,30 m, placa térmica em z = 2,2 m.
+  - Harrier-1 Vac: saída de 3,2 m, 5,5 m do gimbal à saída, gimbal no plano de separação (`Engine_00` em z = 0). Empilhado, a saída fica a 1,0 m do fundo do interestágio e a 0,7 m do domo.
+  - Conduíte no lado −X dos dois estágios, com saliência de 9 cm. A verificação aceita até 10 cm (`MAX_PROTRUSION`).
+  - Os limites em Z do estágio 1 são verificados **com os motores montados** nos sockets: a malha sozinha começa em z = 2,2 m, na placa térmica, e são os bocais que chegam a z = 0.
+  - FBX: eixos padrão do exportador (frente −Z, cima Y), `FBX_SCALE_NONE`, unidade 1 m. A Unreal espelha o Y do FBX, então o gerador modela no sistema da Unreal e espelha Y na exportação (`FBX_MIRROR_Y`), com as faces invertidas de volta.
+  - Materiais: `M_VehicleSurface`, com os parâmetros `BaseColor`, `Metallic`, `Roughness` e `Emissive` (para o bocal quente), e uma instância por slot, `MI_Vehicle<Slot>`, em `/Game/Vehicles/Materials/`.
+  - Detalhes do casco: sulcos de solda (5 mm de fundo) a cada ~2,6 m nos tanques, emendas rebaixadas no domo comum e na junção com o interestágio. O interestágio é de compósito, sem soldas.
+  - Variação de rugosidade por painel na **cor de vértice, canal R** (0 a 1, 0 nas peças sem variação). O `M_VehicleSurface` soma `R × PanelVariation` (0,10) à `Roughness`. O contrato não fala de cor de vértice; ela não troca slot nem UV.
+  - Interior do interestágio: 3 anéis de reforço de 8 cm, 32 longarinas e 4 empurradores de pistão a 45° dos eixos. O vão livre para o bocal do Vac passa a ser 1,71 m de raio (`S1_INTERSTAGE_CLEAR_RADIUS`), e o bocal tem 1,627 m.
+  - Topo do estágio 2: aro da interface de carga em z = 12,6 m, convés rebaixado e adaptador cônico com 12 nervuras e um flange de 36 parafusos, tudo abaixo de 12,6 m.
+  - O editor sem janela termina com `free(): invalid size` ao fechar, depois de salvar. É um defeito da Unreal no desligamento e não afeta os assets; o `import.sh` decide o resultado pela linha `VERIFICACAO`.
