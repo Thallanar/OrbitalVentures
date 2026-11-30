@@ -65,7 +65,7 @@ void AOrbitalVenturesGameMode::StartPlay()
 	FlightVehicle = World->SpawnActor<AFlightVehicleActor>();
 	if (FlightVehicle)
 	{
-		FlightVehicle->BuildPlaceholder(Definition);
+		FlightVehicle->BuildFromDefinition(Definition);
 	}
 
 	FlightCamera = World->SpawnActor<ACameraActor>();
