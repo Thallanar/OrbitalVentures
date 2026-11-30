@@ -14,7 +14,9 @@ if [[ ! -f "$LOCAL_ENV" ]]; then
 	exit 1
 fi
 # shellcheck source=/dev/null
+set -a  # exporta as variáveis, como CESIUM_ION_TOKEN, para a Unreal
 source "$LOCAL_ENV"
+set +a
 : "${UE_ROOT:?defina UE_ROOT em Tools/local.env}"
 : "${UE_DDC_PATH:?defina UE_DDC_PATH em Tools/local.env}"
 
