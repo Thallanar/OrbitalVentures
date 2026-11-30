@@ -4,7 +4,7 @@
 
 #include "Orbital/Constants.h"
 #include "Orbital/MathUtil.h"
-#include "ReferenceVehicles.h"
+#include "Vehicle/ReferenceVehicles.h"
 #include "Vehicle/Aerodynamics.h"
 #include "Vehicle/Guidance.h"
 #include "Vehicle/VehicleDef.h"

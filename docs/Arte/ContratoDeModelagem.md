@@ -1,0 +1,131 @@
+# Contrato de modelagem
+
+Regras para os modelos 3D de foguete entrarem no jogo sem retrabalho. O código monta o foguete a partir dos dados do simulador (`Source/VehicleSim/Public/Vehicle/`), então **os dados mandam e o modelo obedece**: se uma medida do modelo não bate com a definição do veículo, quem muda é o modelo. Se faltar uma medida nos dados, a pendência vai para a seção [Pedidos](#pedidos), não para o código.
+
+O primeiro entregável é o **Kestrel 9**, que substitui o foguete provisório (cilindros e cone) no passo 3 do M2: câmeras, pluma e separação de estágios.
+
+## Divisão do trabalho
+
+O modelo e o código são feitos em paralelo, por instâncias diferentes. Para não haver conflito:
+
+| Quem | Mexe em | Não mexe em |
+|---|---|---|
+| Arte | `Tools/Art/`, `Content/Vehicles/`, este documento (seção Pedidos e Registro) | `Source/`, `Config/`, `*.uproject`, `Tools/ue.sh`, `Tools/SimTests/` |
+| Código | `Source/`, `Config/`, o resto | `Content/Vehicles/` |
+
+- A arte trabalha numa branch própria, como `arte/kestrel9`, de preferência numa worktree separada.
+- `.uasset` é binário, vai pelo Git LFS e **não faz merge**: nunca duas branches mexem no mesmo asset.
+- O Python do editor (`PythonScriptPlugin` e `EditorScriptingUtilities`) já está habilitado no `.uproject`. A importação roda sem janela:
+
+  ```bash
+  source Tools/local.env
+  "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" "$PWD/OrbitalVentures.uproject" \
+      -run=pythonscript -script="$PWD/Tools/Art/<script>.py" -unattended -nullrhi -stdout \
+      -LocalDataCachePath="$UE_DDC_PATH"
+  ```
+
+## Fluxo
+
+1. **Fonte:** scripts Python do Blender em `Tools/Art/`, que geram a geometria por procedimento, com as medidas lidas de um único arquivo de parâmetros (`Tools/Art/kestrel9_params.py`). Mudou uma medida, roda de novo. Modelagem à mão entra como `.blend` (já está no LFS), mas só quando o procedimento não der conta.
+2. **Exportação:** `blender -b -P Tools/Art/<script>.py` gera FBX em `Intermediate/Art/`. A pasta está fora do git: o FBX é produto de build.
+3. **Importação:** um script do editor (`Tools/Art/import_to_unreal.py`) importa os FBX para `Content/Vehicles/`, aplica as configurações abaixo e **verifica as medidas** (veja [Verificação](#verificação)).
+4. **No git:** os scripts e os `.uasset` resultantes.
+
+## Unidades e eixos
+
+- **1 unidade do Blender = 1 m.** Na Unreal, 1 unidade = 1 cm: um tanque de 3,66 m tem 366 cm de largura nos limites (bounds) do asset importado. Escala e rotação aplicadas antes de exportar: o objeto não carrega transformação nem escala negativa.
+- **O eixo do foguete é +Z**, com o nariz para cima. O código aponta o +Z do ator na direção do empuxo.
+- **+X é a "frente" da peça:** é o lado de marcações, da janela da câmera de bordo e da primeira posição de motor. Na Unreal, o +X local da peça precisa sair como +X do asset. Ajuste os eixos da exportação até a verificação passar e registre os parâmetros no script.
+- **Pivô no eixo, no plano de referência inferior da peça.** É ele que define onde cada peça começa:
+
+| Peça | Plano de referência (z = 0) | Topo (z = comprimento) |
+|---|---|---|
+| Estágio 1 | Ponto mais baixo do veículo na plataforma: o plano de saída dos bocais | Plano de separação com o estágio 2, no topo do interestágio |
+| Estágio 2 | Plano de separação. O bocal do motor fica abaixo, em z negativo, dentro do interestágio | Interface de carga, onde se apoiam a carenagem e o satélite |
+| Carenagem | Interface de carga | Ponta do nariz |
+| Motor | Ponto de gimbal, onde o motor se prende ao estágio | O bocal desce em −Z |
+
+Empilhando os comprimentos dos dados (estágio 1, depois estágio 2, depois carenagem), cada peça cai no lugar certo sem ajuste no código.
+
+## Medidas do Kestrel 9
+
+Vêm de `ReferenceVehicles.h`. Quem estiver marcado como "escolha da arte" pode ser decidido no modelo e deve ser anotado no Registro.
+
+| Item | Valor | Origem |
+|---|---|---|
+| Diâmetro dos estágios 1 e 2 | 3,66 m | dados |
+| Comprimento do estágio 1, incluindo o interestágio e os bocais | 41,2 m | dados |
+| Comprimento do estágio 2, do plano de separação até a interface de carga | 12,6 m | dados |
+| Comprimento da carenagem | 13,1 m | dados |
+| Altura total na plataforma | 66,9 m | soma |
+| Diâmetro da carenagem | 3,66 m, por enquanto | veja Pedidos |
+| Altura do interestágio, parte do estágio 1 | ~6,5 m | escolha da arte |
+| Motores do estágio 1 | 9 Harrier-1: 8 em anel e 1 no centro | dados (quantidade) |
+| Bocal do Harrier-1 | saída ≤ 0,92 m de diâmetro, ~2,5 m do gimbal à saída | escolha da arte, os 9 cabem em 3,66 m |
+| Motor do estágio 2 | 1 Harrier-1 Vac | dados |
+| Bocal do Harrier-1 Vac | saída ≤ 3,3 m de diâmetro. A ponta do bocal fica pelo menos 0,5 m acima do fundo do interestágio | escolha da arte, cabe dentro do interestágio |
+
+Nenhuma peça passa do diâmetro do estágio, exceto saliências pequenas: dutos, conduítes, antenas. **Sem pernas de pouso e sem aletas:** o simulador ainda não pousa estágios. Elas entram quando existirem nos dados.
+
+## Peças e nomes
+
+Cada item abaixo é um asset separado. Os motores são peças próprias, reaproveitadas por instância, porque no M3 o editor de foguetes troca motores entre estágios.
+
+| Asset | Caminho na Unreal | Sockets |
+|---|---|---|
+| Estágio 1, sem motores | `/Game/Vehicles/Kestrel9/SM_Kestrel9_Stage1` | `Top`, `Engine_00` a `Engine_08` |
+| Estágio 2, sem motor | `/Game/Vehicles/Kestrel9/SM_Kestrel9_Stage2` | `Top`, `Engine_00` |
+| Metade da carenagem em +Y | `/Game/Vehicles/Kestrel9/SM_Kestrel9_Fairing_A` | — |
+| Metade da carenagem em −Y | `/Game/Vehicles/Kestrel9/SM_Kestrel9_Fairing_B` | — |
+| Motor de primeiro estágio | `/Game/Vehicles/Engines/SM_Harrier1` | `Exhaust` |
+| Motor de vácuo | `/Game/Vehicles/Engines/SM_Harrier1Vac` | `Exhaust` |
+
+- **Sockets** saem do Blender como empties filhos da malha, chamados `SOCKET_<nome>`, que a Unreal importa como sockets da malha estática.
+  - `Top`: no eixo, em z = comprimento.
+  - `Engine_NN`: no ponto de gimbal de cada motor, com o +Z do socket alinhado ao +Z da peça. `Engine_00` é o central, ou o único. Os do anel seguem em sentido anti-horário visto de cima, a partir de +X.
+  - `Exhaust`: centro do plano de saída do bocal. É onde a pluma (Niagara, feita pelo código) vai se prender.
+- **As duas metades da carenagem** se dividem pelo plano XZ e têm o **mesmo pivô**: o centro da interface de carga. Assim elas se encaixam sem deslocamento, e o código as gira para fora na ejeção.
+- **Nomes:** `SM_` para malhas, `M_` para materiais, `MI_` para instâncias de material e `T_` para texturas. Sem espaço nem acento.
+
+## Geometria e materiais
+
+- **Nanite ligado** em todas as malhas: não há LODs para fazer. O orçamento é de até ~300 mil triângulos por estágio e ~50 mil por motor, generoso para close de câmera.
+- **Sem colisão:** o código desliga a colisão das peças. O import não gera malha de colisão.
+- **Normais:** cilindros suaves, com quinas duras só nas emendas de anel, nas flanges e nas bordas do bocal.
+- **UV0** para material. Sem UV de lightmap: a iluminação é Lumen, dinâmica.
+- **Slots de material por função,** sempre com os mesmos nomes, para o código e o editor de foguetes trocarem cores por slot:
+
+| Slot | Uso |
+|---|---|
+| `Body` | Casca dos tanques e interestágio |
+| `Livery` | Faixas e áreas de pintura da empresa do jogador |
+| `Metal` | Estruturas expostas, flanges, octaweb |
+| `Nozzle` | Interior e exterior dos bocais, que esquentam em voo |
+| `Dark` | Isolamento térmico, juntas, detalhes escuros |
+
+- **Materiais PBR** (metallic/roughness), de preferência por parâmetro, sem textura pintada. Textura só para detalhe repetível, como rebites e soldas.
+- **Identidade original:** é um foguete fictício. Nada de logotipos, bandeiras de agências ou pintura que copie um lançador real. A pintura de empresa vem do slot `Livery`, preenchido pelo jogo.
+
+## Verificação
+
+O script de importação termina com uma verificação que **falha com erro** se qualquer item abaixo não bater. Uma entrega só está pronta com ela passando.
+
+- Limites de cada estágio e da carenagem: X e Y = diâmetro × 100 cm, Z de 0 até comprimento × 100 cm, com tolerância de 1 cm e as exceções da tabela de medidas (saliências e o bocal do estágio 2, em z negativo).
+- A carenagem montada (A + B) tem os mesmos limites que um cilindro com cone de 3,66 m × 13,1 m.
+- Todos os sockets da tabela de peças existem, com os nomes exatos.
+- Nanite ligado, colisão ausente e só os slots de material da lista.
+- O bocal do Harrier-1 Vac, montado no `Engine_00` do estágio 2, não atravessa o interestágio do estágio 1 quando empilhado.
+
+Além disso, uma **imagem de revisão** do foguete montado na plataforma, com os estágios separados lado a lado, renderizada pelo Blender em `Intermediate/Art/review.png`, para o dono do projeto aprovar o visual.
+
+## Pedidos
+
+Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa lê esta seção e responde aqui.
+
+- **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
+
+## Registro
+
+Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX", com a data.
+
+- 2026-11-30: contrato criado.

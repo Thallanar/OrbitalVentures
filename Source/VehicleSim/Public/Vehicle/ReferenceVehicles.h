@@ -1,7 +1,8 @@
 #pragma once
 
-// Veículo e sítio de referência usados pelos testes e pelo LaunchSim. Números inspirados em um lançador
-// real de dois estágios de querosene e oxigênio líquido, com nomes fictícios.
+// Veículo e sítios de referência, usados pelos testes, pelo LaunchSim e pela Unreal enquanto não existem
+// dados de peças editáveis. Números inspirados em um lançador real de dois estágios de querosene e
+// oxigênio líquido, com nomes fictícios.
 
 #include "Orbital/MathUtil.h"
 #include "Vehicle/Guidance.h"
@@ -24,11 +25,12 @@ namespace ReferenceVehicles
 		Vehicle::FVehicleDef Vehicle;
 		Vehicle.Name = "Kestrel 9";
 		Vehicle.Stages.push_back({.Name = "Kestrel 9 - estagio 1", .DryMass = 25600.0, .PropellantMass = 395700.0,
-			.EngineCount = 9, .Engine = MakeBoosterEngine(), .Diameter = 3.66});
+			.EngineCount = 9, .Engine = MakeBoosterEngine(), .Diameter = 3.66, .Length = 41.2});
 		Vehicle.Stages.push_back({.Name = "Kestrel 9 - estagio 2", .DryMass = 3900.0, .PropellantMass = 92670.0,
-			.EngineCount = 1, .Engine = MakeVacuumEngine(), .Diameter = 3.66});
+			.EngineCount = 1, .Engine = MakeVacuumEngine(), .Diameter = 3.66, .Length = 12.6});
 		Vehicle.PayloadMass = PayloadMass;
 		Vehicle.FairingMass = 1900.0;
+		Vehicle.FairingLength = 13.1;
 		Vehicle.FairingJettisonAltitude = 110e3;
 		Vehicle.MaxDynamicPressure = 60e3;
 		return Vehicle;
