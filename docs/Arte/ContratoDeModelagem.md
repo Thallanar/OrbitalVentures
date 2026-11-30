@@ -15,12 +15,12 @@ O modelo e o código são feitos em paralelo, por instâncias diferentes. Para n
 
 - A arte trabalha numa branch própria, como `arte/kestrel9`, de preferência numa worktree separada.
 - `.uasset` é binário, vai pelo Git LFS e **não faz merge**: nunca duas branches mexem no mesmo asset.
-- O Python do editor (`PythonScriptPlugin` e `EditorScriptingUtilities`) já está habilitado no `.uproject`. A importação roda sem janela:
+- O Python do editor (`PythonScriptPlugin` e `EditorScriptingUtilities`) já está habilitado no `.uproject`. A importação roda no editor completo sem janela, porque o commandlet `-run=pythonscript` não cria o `StaticMeshEditorSubsystem`. O `Tools/Art/import.sh` faz isso:
 
   ```bash
   source Tools/local.env
   "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" "$PWD/OrbitalVentures.uproject" \
-      -run=pythonscript -script="$PWD/Tools/Art/<script>.py" -unattended -nullrhi -stdout \
+      -ExecutePythonScript="$PWD/Tools/Art/<script>.py" -unattended -nullrhi -stdout \
       -LocalDataCachePath="$UE_DDC_PATH"
   ```
 
@@ -156,8 +156,8 @@ A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameM
 
 Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa lê esta seção e responde aqui.
 
-- **`BLENDER` no `Tools/local.env.example`:** o `Tools/Art/import.sh` lê o caminho do Blender 5.2 da variável `BLENDER` no `Tools/local.env`. O exemplo é do código; falta acrescentar a linha lá.
-- **Comando de importação na seção [Divisão do trabalho](#divisão-do-trabalho):** o commandlet `-run=pythonscript` não cria o `StaticMeshEditorSubsystem`, de que a importação precisa (colisão, UV, Nanite). O que funciona é o editor completo sem janela, `-ExecutePythonScript=... -unattended -nullrhi`, que é o que o `Tools/Art/import.sh` usa. Vale trocar o exemplo.
+- ~~**`BLENDER` no `Tools/local.env.example`**~~ e ~~**comando de importação na Divisão do trabalho**~~: atendidos em 2026-11-30.
+- **Para a arte — transformação dos sockets:** os sockets importados têm a posição certa, mas vêm com escala 100 e rotação (roll −90°) herdadas dos empties do FBX. Um motor preso ao socket fica 100 vezes maior e deitado. O código, por enquanto, usa só a posição do socket. Falta corrigir na origem (escala 1 e rotação zero, com o +Z da peça) e acrescentar à verificação um teste da escala e da rotação dos sockets, e não só da posição.
 - **Medidas do satélite nos dados:** o simulador só conhece a massa da carga (`PayloadMass`). O tamanho do Mirante-1 está só no `mirante1_params.py`. Quando houver contratos com cargas diferentes, as dimensões e o envelope de cada carga precisam entrar nos dados.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
