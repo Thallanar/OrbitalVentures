@@ -1,0 +1,330 @@
+"""Importa os FBX de Intermediate/Art/ para Content/Vehicles/, aplica o contrato e verifica as medidas.
+
+Roda dentro do editor completo, sem janela, por -ExecutePythonScript (veja Tools/Art/import.sh): no
+commandlet -run=pythonscript o StaticMeshEditorSubsystem não existe. Só salva os assets se a verificação
+passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o import.sh usa como
+resultado, porque o commandlet de Python não devolve código de saída.
+
+As medidas esperadas vêm de kestrel9_params.py, as mesmas que o gerador do Blender usou.
+"""
+
+import math
+import sys
+import traceback
+from pathlib import Path
+
+import unreal
+
+
+def print(*args):  # noqa: A001  o print do Python não aparece na saída do commandlet
+    unreal.log_warning(" ".join(str(a) for a in args))
+
+ART = Path(__file__).resolve().parent
+sys.path.insert(0, str(ART))
+import kestrel9_params as P  # noqa: E402
+
+ROOT = ART.parents[1]
+FBX_DIR = ROOT / "Intermediate" / "Art"
+SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark")
+TOL = 1.0  # cm
+CM = 100.0
+
+KESTREL = "/Game/Vehicles/Kestrel9"
+ENGINES = "/Game/Vehicles/Engines"
+MATERIALS = "/Game/Vehicles/Materials"
+ASSETS = {
+    "SM_Kestrel9_Stage1": KESTREL,
+    "SM_Kestrel9_Stage2": KESTREL,
+    "SM_Kestrel9_Fairing_A": KESTREL,
+    "SM_Kestrel9_Fairing_B": KESTREL,
+    "SM_Harrier1": ENGINES,
+    "SM_Harrier1Vac": ENGINES,
+}
+
+# Valores iniciais das instâncias de material; o jogo troca por slot.
+PAINT = {
+    "Body": ((0.80, 0.81, 0.82), 0.0, 0.45),
+    "Livery": ((0.02, 0.22, 0.30), 0.0, 0.40),
+    "Metal": ((0.55, 0.56, 0.58), 1.0, 0.32),
+    "Nozzle": ((0.30, 0.24, 0.20), 1.0, 0.50),
+    "Dark": ((0.025, 0.025, 0.028), 0.0, 0.75),
+}
+
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+eal = unreal.EditorAssetLibrary
+mel = unreal.MaterialEditingLibrary
+
+
+
+# --- Importação -----------------------------------------------------------------------------------
+
+def import_mesh(name, dest):
+    task = unreal.AssetImportTask()
+    task.filename = str(FBX_DIR / f"{name}.fbx")
+    task.destination_path = dest
+    task.destination_name = name
+    task.automated = True
+    task.replace_existing = True
+    task.save = False
+
+    ui = unreal.FbxImportUI()
+    ui.import_mesh = True
+    ui.import_as_skeletal = False
+    ui.import_materials = False
+    ui.import_textures = False
+    ui.import_animations = False
+    ui.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH
+    data = ui.static_mesh_import_data
+    data.combine_meshes = True
+    data.auto_generate_collision = False
+    data.generate_lightmap_u_vs = False
+    data.remove_degenerates = False
+    data.build_nanite = True
+    data.import_uniform_scale = 1.0
+    data.convert_scene = True
+    data.force_front_x_axis = False
+    data.convert_scene_unit = False
+    data.normal_import_method = unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS
+    task.options = ui
+
+    tools.import_asset_tasks([task])
+    mesh = unreal.load_asset(f"{dest}/{name}")
+    if not isinstance(mesh, unreal.StaticMesh):
+        raise RuntimeError(f"importação de {name} não gerou uma StaticMesh")
+    return mesh
+
+
+def surface_material():
+    """Material mestre por parâmetro: cor, metal, rugosidade e emissão (para o bocal quente).
+
+    Rugosidade = Roughness + VertexColor.R × PanelVariation: o gerador põe em R um valor aleatório por
+    painel do casco (0 nas outras peças). O grafo é refeito a cada importação."""
+    path = f"{MATERIALS}/M_VehicleSurface"
+    if eal.does_asset_exist(path):
+        m = unreal.load_asset(path)
+        mel.delete_all_material_expressions(m)
+    else:
+        m = tools.create_asset("M_VehicleSurface", MATERIALS, unreal.Material, unreal.MaterialFactoryNew())
+    MP = unreal.MaterialProperty
+
+    def param(cls, name, value, x, y):
+        e = mel.create_material_expression(m, cls, x, y)
+        e.set_editor_property("parameter_name", name)
+        e.set_editor_property("default_value", value)
+        return e
+
+    color = param(unreal.MaterialExpressionVectorParameter, "BaseColor", unreal.LinearColor(0.8, 0.8, 0.8, 1), -500, 0)
+    mel.connect_material_property(color, "", MP.MP_BASE_COLOR)
+    metallic = param(unreal.MaterialExpressionScalarParameter, "Metallic", 0.0, -500, 200)
+    mel.connect_material_property(metallic, "", MP.MP_METALLIC)
+
+    rough = param(unreal.MaterialExpressionScalarParameter, "Roughness", 0.5, -700, 300)
+    variation = param(unreal.MaterialExpressionScalarParameter, "PanelVariation", 0.10, -700, 450)
+    vc = mel.create_material_expression(m, unreal.MaterialExpressionVertexColor, -700, 550)
+    mul = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -450, 450)
+    add = mel.create_material_expression(m, unreal.MaterialExpressionAdd, -250, 350)
+    mel.connect_material_expressions(vc, "R", mul, "A")
+    mel.connect_material_expressions(variation, "", mul, "B")
+    mel.connect_material_expressions(rough, "", add, "A")
+    mel.connect_material_expressions(mul, "", add, "B")
+    mel.connect_material_property(add, "", MP.MP_ROUGHNESS)
+
+    emissive = param(unreal.MaterialExpressionVectorParameter, "Emissive", unreal.LinearColor(0, 0, 0, 1), -500, 700)
+    mel.connect_material_property(emissive, "", MP.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    return m
+
+
+def slot_material(slot, parent):
+    name = f"MI_Vehicle{slot}"
+    path = f"{MATERIALS}/{name}"
+    if eal.does_asset_exist(path):
+        return unreal.load_asset(path)
+    mi = tools.create_asset(name, MATERIALS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, parent)
+    color, metallic, roughness = PAINT[slot]
+    mel.set_material_instance_vector_parameter_value(mi, "BaseColor", unreal.LinearColor(*color, 1.0))
+    mel.set_material_instance_scalar_parameter_value(mi, "Metallic", metallic)
+    mel.set_material_instance_scalar_parameter_value(mi, "Roughness", roughness)
+    return mi
+
+
+def apply_contract(mesh, materials):
+    sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    sme.remove_collisions(mesh)
+    sme.set_generate_lightmap_uv(mesh, False)
+    for i, sm in enumerate(mesh.get_editor_property("static_materials")):
+        slot = str(sm.material_slot_name)
+        if slot in materials:
+            mesh.set_material(i, materials[slot])
+    nanite = mesh.get_editor_property("nanite_settings")
+    nanite.enabled = True
+    mesh.set_editor_property("nanite_settings", nanite)  # dispara o rebuild da malha
+
+
+# --- Verificação ----------------------------------------------------------------------------------
+
+class Check:
+    def __init__(self):
+        self.errors = []
+
+    def __call__(self, ok, msg):
+        print(("  ok    " if ok else "  ERRO  ") + msg)
+        if not ok:
+            self.errors.append(msg)
+
+    def near(self, value, want, msg, tol=TOL):
+        self(abs(value - want) <= tol, f"{msg}: {value:.1f} (esperado {want:.1f} ± {tol:.0f})")
+
+
+def bounds(mesh):
+    box = mesh.get_bounding_box()
+    return box.min, box.max
+
+
+def socket_location(mesh, name):
+    s = mesh.find_socket(name)
+    return None if s is None else s.get_editor_property("relative_location")
+
+
+def assembled_bounds(stage, engine, count):
+    """Limites do estágio com o motor posto em cada socket Engine_NN."""
+    lo, hi = bounds(stage)
+    lo, hi = [lo.x, lo.y, lo.z], [hi.x, hi.y, hi.z]
+    elo, ehi = bounds(engine)
+    for i in range(count):
+        p = socket_location(stage, f"Engine_{i:02d}")
+        if p is None:
+            continue
+        for i, (a, b, c) in enumerate(zip((p.x, p.y, p.z), (elo.x, elo.y, elo.z), (ehi.x, ehi.y, ehi.z))):
+            lo[i] = min(lo[i], a + b)
+            hi[i] = max(hi[i], a + c)
+    return lo, hi
+
+
+def check_common(check, name, mesh, sockets):
+    sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    print(name)
+    slots = [str(s.material_slot_name) for s in mesh.get_editor_property("static_materials")]
+    check(set(slots) <= set(SLOTS), f"slots {slots} só da lista do contrato")
+    check(mesh.get_editor_property("nanite_settings").enabled, "Nanite ligado")
+    n = sme.get_simple_collision_count(mesh)
+    check(n == 0, f"sem colisão simples ({n})")
+    n = sme.get_num_uv_channels(mesh, 0)
+    check(n == 1, f"só UV0 ({n} canais)")
+    missing = [s for s in sockets if mesh.find_socket(s) is None]
+    check(not missing, f"sockets {sockets}" + (f", faltando {missing}" if missing else ""))
+
+
+def check_round(check, lo, hi, radius_cm, what):
+    """X e Y do diâmetro, aceitando só saliências pequenas para fora."""
+    extra = P.MAX_PROTRUSION * CM
+    for axis, value in (("−X", -lo[0]), ("+X", hi[0]), ("−Y", -lo[1]), ("+Y", hi[1])):
+        check(radius_cm - TOL <= value <= radius_cm + extra,
+              f"{what} {axis}: {value:.1f} cm (raio {radius_cm:.1f}, até +{extra:.0f} de saliência)")
+
+
+def verify(m):
+    check = Check()
+    R = P.RADIUS * CM
+    s1, s2 = m["SM_Kestrel9_Stage1"], m["SM_Kestrel9_Stage2"]
+    fa, fb = m["SM_Kestrel9_Fairing_A"], m["SM_Kestrel9_Fairing_B"]
+    h1, hv = m["SM_Harrier1"], m["SM_Harrier1Vac"]
+
+    # estágio 1: com os 9 motores, do plano de saída dos bocais até o topo do interestágio
+    check_common(check, "SM_Kestrel9_Stage1", s1, ["Top"] + [f"Engine_{i:02d}" for i in range(9)])
+    lo, hi = assembled_bounds(s1, h1, P.STAGE1_ENGINE_COUNT)
+    check_round(check, lo, hi, R, "estágio 1")
+    check.near(lo[2], 0.0, "estágio 1 montado, z mínimo (saída dos bocais)")
+    check.near(hi[2], P.STAGE1_LENGTH * CM, "estágio 1, z máximo")
+    for i, (x, y) in enumerate(P.stage1_engine_positions()):
+        p = socket_location(s1, f"Engine_{i:02d}")
+        if p is not None:
+            check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, P.S1_GIMBAL_Z * CM)) <= TOL,
+                  f"Engine_{i:02d} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado ({x*CM:.0f}, {y*CM:.0f}, {P.S1_GIMBAL_Z*CM:.0f})")
+    p = socket_location(s1, "Top")
+    if p is not None:
+        check.near(p.z, P.STAGE1_LENGTH * CM, "estágio 1, socket Top")
+
+    # estágio 2: do plano de separação até a interface de carga; o bocal desce em z negativo
+    check_common(check, "SM_Kestrel9_Stage2", s2, ["Top", "Engine_00"])
+    lo2, hi2 = bounds(s2)
+    check_round(check, [lo2.x, lo2.y], [hi2.x, hi2.y], R, "estágio 2")
+    check.near(lo2.z, 0.0, "estágio 2 sem motor, z mínimo")
+    check.near(hi2.z, P.STAGE2_LENGTH * CM, "estágio 2, z máximo")
+    p = socket_location(s2, "Top")
+    if p is not None:
+        check.near(p.z, P.STAGE2_LENGTH * CM, "estágio 2, socket Top")
+    p = socket_location(s2, "Engine_00")
+    if p is not None:
+        check(math.dist((p.x, p.y, p.z), (0, 0, P.S2_GIMBAL_Z * CM)) <= TOL, "estágio 2, Engine_00 no eixo")
+
+    # carenagem: cada metade do seu lado, e as duas juntas formam o cilindro com ogiva
+    for name, mesh in (("SM_Kestrel9_Fairing_A", fa), ("SM_Kestrel9_Fairing_B", fb)):
+        check_common(check, name, mesh, [])
+    alo, ahi = bounds(fa)
+    blo, bhi = bounds(fb)
+    check(alo.y >= -TOL, f"Fairing_A em +Y (y mínimo {alo.y:.1f})")
+    check(bhi.y <= TOL, f"Fairing_B em −Y (y máximo {bhi.y:.1f})")
+    lo = [min(alo.x, blo.x), min(alo.y, blo.y), min(alo.z, blo.z)]
+    hi = [max(ahi.x, bhi.x), max(ahi.y, bhi.y), max(ahi.z, bhi.z)]
+    rf = P.FAIRING_DIAMETER / 2 * CM
+    for i, axis in enumerate("XY"):
+        check.near(-lo[i], rf, f"carenagem montada, −{axis}")
+        check.near(hi[i], rf, f"carenagem montada, +{axis}")
+    check.near(lo[2], 0.0, "carenagem, z mínimo")
+    check.near(hi[2], P.FAIRING_LENGTH * CM, "carenagem, z máximo (ponta)")
+
+    # motores
+    for name, mesh, e in (("SM_Harrier1", h1, P.HARRIER1), ("SM_Harrier1Vac", hv, P.HARRIER1_VAC)):
+        check_common(check, name, mesh, ["Exhaust"])
+        p = socket_location(mesh, "Exhaust")
+        if p is not None:
+            check(math.dist((p.x, p.y, p.z), (0, 0, e.exit_z * CM)) <= TOL, f"{name}, Exhaust no centro da saída")
+        elo, _ = bounds(mesh)
+        check.near(elo.z, e.exit_z * CM, f"{name}, z mínimo (saída do bocal)")
+    elo, ehi = bounds(h1)
+    check(max(-elo.x, ehi.y, -elo.y) * 2 <= 92 + TOL, "Harrier-1: bocal até 0,92 m de diâmetro")
+
+    # bocal do motor de vácuo dentro do interestágio, com o estágio 2 empilhado
+    vlo, vhi = bounds(hv)
+    p = socket_location(s2, "Engine_00")
+    if p is not None:
+        exit_z = P.STAGE1_LENGTH * CM + p.z + vlo.z
+        floor = (P.S1_INTERSTAGE_BOTTOM_Z + P.S1_TOP_DOME_RISE) * CM
+        check(exit_z >= floor + 50 - TOL, f"bocal do Vac a {exit_z - floor:.0f} cm do domo no fundo do interestágio (mínimo 50)")
+        inner = (P.RADIUS - P.S1_INTERSTAGE_WALL) * CM
+        vr = max(-vlo.x, vhi.x, -vlo.y, vhi.y)
+        check(vr < inner, f"bocal do Vac com raio {vr:.1f} cm, dentro da parede do interestágio ({inner:.1f})")
+
+    return check.errors
+
+
+def main():
+    unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX false")
+    parent = surface_material()
+    materials = {slot: slot_material(slot, parent) for slot in SLOTS}
+    meshes = {}
+    for name, dest in ASSETS.items():
+        print(f"importando {name} -> {dest}")
+        meshes[name] = import_mesh(name, dest)
+        apply_contract(meshes[name], materials)
+
+    errors = verify(meshes)
+    if errors:
+        print(f"{len(errors)} erro(s); nada foi salvo.")
+        print("VERIFICACAO: FALHOU")
+        return
+    for path in [f"{MATERIALS}/M_VehicleSurface"] + [f"{MATERIALS}/MI_Vehicle{s}" for s in SLOTS] + \
+            [f"{d}/{n}" for n, d in ASSETS.items()]:
+        eal.save_asset(path, only_if_is_dirty=False)
+    print("VERIFICACAO: OK")
+
+
+try:
+    main()
+except Exception:
+    print(traceback.format_exc())
+    print("VERIFICACAO: FALHOU")
+finally:
+    unreal.SystemLibrary.quit_editor()
