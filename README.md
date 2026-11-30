@@ -73,6 +73,12 @@ Tools/ue.sh editor -game
 
 Abra o console (tecla à esquerda do `1`) e digite `ov.Launch`. `ov.Warp 10` acelera o tempo 10 vezes.
 
+Os consoles de telemetria ficam por cima da imagem: verde é nominal, âmbar é atenção e vermelho é falha. Para conferir o visual sem abrir janela, o jogo salva uma captura em `Saved/Screenshots/Consoles.png` num instante do voo:
+
+```bash
+Tools/ue.sh editor -game -RenderOffScreen -windowed -ResX=1600 -ResY=900 -ForceRes -AutoLaunch -FlightWarp=10 -ScreenshotAt=65 -QuitAfterScreenshot
+```
+
 Para verificar a ponte sem janela: o voo dentro da Unreal precisa produzir os mesmos eventos, nos mesmos instantes, que o `LaunchSim`.
 
 ```bash

@@ -8,18 +8,23 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "Flight/FlightSimulationSubsystem.h"
+#include "FlightConsoles.h"
 #include "FlightVehicleActor.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
 #include "Math/RotationMatrix.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Misc/Paths.h"
 #include "Orbital/Constants.h"
+#include "UnrealClient.h"
+#include "Vehicle/FlightReadout.h"
 #include "Vehicle/ReferenceVehicles.h"
 
 namespace
@@ -27,7 +32,7 @@ namespace
 	constexpr double GameModePayloadMass = 10000.0;             // kg
 	constexpr double GameModeGroundHalfWidth = 50000.0;         // m: 100 km de chão plano ao redor da plataforma
 	constexpr double GameModeGroundCameraTime = 10.0;           // s de voo vistos da câmera no solo
-	constexpr uint64 GameModeTelemetryMessageKey = 0x0F117E1E;  // chave fixa: a linha é substituída a cada quadro
+	constexpr double GameModeScreenshotWarmup = 5.0;            // s reais antes de capturar: a cena termina de carregar
 }
 
 AOrbitalVenturesGameMode::AOrbitalVenturesGameMode()
@@ -79,10 +84,24 @@ void AOrbitalVenturesGameMode::StartPlay()
 		Flight->SetTimeWarp(Warp);
 	}
 	bQuitWhenFlightEnds = FParse::Param(FCommandLine::Get(), TEXT("QuitWhenFlightEnds"));
+	FParse::Value(FCommandLine::Get(), TEXT("ScreenshotAt="), ScreenshotTime);
+	bQuitAfterScreenshot = FParse::Param(FCommandLine::Get(), TEXT("QuitAfterScreenshot"));
+	ShowConsoles();
 	if (FParse::Param(FCommandLine::Get(), TEXT("AutoLaunch")))
 	{
 		Flight->Launch();
 	}
+}
+
+void AOrbitalVenturesGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (Consoles && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(Consoles.ToSharedRef());
+	}
+	Consoles.Reset();
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void AOrbitalVenturesGameMode::SpawnEnvironment()
@@ -130,7 +149,7 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 	}
 
 	UpdateCamera(*Flight);
-	ShowTelemetry(*Flight);
+	UpdateScreenshot(*Flight);
 
 	if (bQuitWhenFlightEnds && !bQuitRequested && Flight->GetSimulation()->GetOutcome() != Vehicle::EFlightOutcome::InFlight)
 	{
@@ -162,21 +181,54 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 	FlightCamera->SetActorLocationAndRotation(Eye, FRotationMatrix::MakeFromX(Target - Eye).Rotator());
 }
 
-void AOrbitalVenturesGameMode::ShowTelemetry(const UFlightSimulationSubsystem& Flight) const
+void AOrbitalVenturesGameMode::ShowConsoles()
 {
-	if (!GEngine)
+	if (!GEngine || !GEngine->GameViewport)
 	{
 		return;
 	}
 
-	const Vehicle::FTelemetry T = Flight.GetSimulation()->GetTelemetry();
-	FString Text = FString::Printf(
-		TEXT("T+%.1f s | %s | estagio %d | alt %.1f km | vel %.0f m/s | Q %.1f kPa | dv %.0f m/s | apo %.0f / peri %.0f km | warp %.0fx"),
-		T.Time, UTF8_TO_TCHAR(Vehicle::FlightPhaseName(T.Phase)), T.StageIndex + 1, T.Altitude / 1000.0, T.InertialSpeed,
-		T.DynamicPressure / 1000.0, T.DeltaVRemaining, T.ApoapsisAltitude / 1000.0, T.PeriapsisAltitude / 1000.0, Flight.GetTimeWarp());
-	if (!Flight.IsLaunched())
+	TWeakObjectPtr<UWorld> WeakWorld = GetWorld();
+	Consoles = SNew(SFlightConsoles).Source([WeakWorld]
 	{
-		Text += TEXT("\nNa plataforma em Alcantara. Abra o console (tecla a esquerda do 1) e digite ov.Launch; ov.Warp 10 acelera o tempo.");
+		const UWorld* World = WeakWorld.Get();
+		const UFlightSimulationSubsystem* Flight = World ? World->GetSubsystem<UFlightSimulationSubsystem>() : nullptr;
+		if (!Flight || !Flight->HasFlight())
+		{
+			return Vehicle::FFlightReadout();
+		}
+		return Vehicle::BuildFlightReadout(*Flight->GetSimulation(), Flight->IsLaunched(), Flight->GetTimeWarp());
+	});
+	GEngine->GameViewport->AddViewportWidgetContent(Consoles.ToSharedRef());
+}
+
+void AOrbitalVenturesGameMode::UpdateScreenshot(const UFlightSimulationSubsystem& Flight)
+{
+	if (ScreenshotTime < 0.0 || bScreenshotSaved)
+	{
+		return;
 	}
-	GEngine->AddOnScreenDebugMessage(GameModeTelemetryMessageKey, 0.0f, FColor::Cyan, Text);
+
+	if (!bScreenshotRequested)
+	{
+		if (GetWorld()->GetRealTimeSeconds() >= GameModeScreenshotWarmup && Flight.GetSimulation()->GetTime() >= ScreenshotTime)
+		{
+			const FString Filename = FPaths::ProjectSavedDir() / TEXT("Screenshots") / TEXT("Consoles.png");
+			FScreenshotRequest::RequestScreenshot(Filename, true, false);
+			bScreenshotRequested = true;
+			UE_LOG(LogFlight, Display, TEXT("Captura pedida em T+%.1f s: %s"), Flight.GetSimulation()->GetTime(), *Filename);
+		}
+		return;
+	}
+
+	// O pedido é atendido no fim do quadro em que foi feito.
+	if (!FScreenshotRequest::IsScreenshotRequested())
+	{
+		bScreenshotSaved = true;
+		if (bQuitAfterScreenshot && !bQuitRequested)
+		{
+			bQuitRequested = true;
+			FPlatformMisc::RequestExitWithStatus(false, 0, TEXT("QuitAfterScreenshot"));
+		}
+	}
 }

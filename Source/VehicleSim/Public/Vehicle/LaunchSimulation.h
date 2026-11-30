@@ -107,6 +107,9 @@ namespace Vehicle
 		void Step();
 		void RunToCompletion(double MaxDuration = 3600.0);
 
+		const FVehicleDef& GetDefinition() const { return Definition; }
+		const FLaunchSite& GetSite() const { return Site; }
+		const FAscentProfile& GetProfile() const { return Profile; }
 		EFlightOutcome GetOutcome() const { return Outcome; }
 		EFlightPhase GetPhase() const { return Phase; }
 		double GetTime() const { return Time; }
