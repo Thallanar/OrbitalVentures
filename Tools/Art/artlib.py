@@ -19,7 +19,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark")
+SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark", "Foil", "Solar")  # Foil e Solar: satélites
 PANEL_VARIATION = 0.10  # mesmo valor inicial do parâmetro PanelVariation na Unreal
 
 # Cores só para a imagem de revisão: na Unreal o jogo preenche cada slot.
@@ -29,6 +29,8 @@ _PREVIEW = {
     "Metal": dict(color=(0.55, 0.56, 0.58), metallic=1.0, roughness=0.32),
     "Nozzle": dict(color=(0.30, 0.24, 0.20), metallic=1.0, roughness=0.50),
     "Dark": dict(color=(0.025, 0.025, 0.028), metallic=0.0, roughness=0.75),
+    "Foil": dict(color=(0.85, 0.58, 0.22), metallic=1.0, roughness=0.28),
+    "Solar": dict(color=(0.02, 0.035, 0.10), metallic=0.6, roughness=0.15),
 }
 
 
@@ -167,6 +169,58 @@ class Part:
                 loop[self.uv].uv = (math.hypot(p.x, p.y), p.z)
                 loop[self.color] = (0.0, 0.0, 0.0, 1.0)
 
+    def _finish(self, face, slot_index, smooth, panel=0.0):
+        face.material_index = slot_index
+        face.smooth = smooth
+        face.normal_update()
+        n = face.normal
+        for loop in face.loops:
+            p = loop.vert.co
+            if abs(n.z) > 0.7:
+                loop[self.uv].uv = (p.x, p.y)
+            elif abs(n.x) > abs(n.y):
+                loop[self.uv].uv = (p.y, p.z)
+            else:
+                loop[self.uv].uv = (p.x, p.z)
+            loop[self.color] = (panel, 0.0, 0.0, 1.0)
+
+    def quad(self, corners, slot, normal=None):
+        """Face plana com quatro cantos; se `normal` vier, a face é virada para esse lado."""
+        f = self.bm.faces.new([self.bm.verts.new(c) for c in corners])
+        f.normal_update()
+        if normal is not None and f.normal.dot(Vector(normal)) < 0:
+            f.normal_flip()
+        self._finish(f, self.slot(slot), False)
+        return f
+
+    def crinkled(self, a, b, c, d, slot, rng, nu=20, nv=24, amp=0.006, outward=None):
+        """Quadrilátero a-b-c-d subdividido e amassado ao longo da normal: manta térmica (MLI).
+        As bordas ficam presas; o miolo estufa um pouco para fora. Sombreamento suave: com faces
+        chapadas, de frente, o amassado vira um mosaico."""
+        a, b, c, d = (Vector(v) for v in (a, b, c, d))
+        n = (b - a).cross(d - a).normalized()
+        if outward is not None and n.dot(Vector(outward)) < 0:
+            n = -n
+        grid = []
+        for j in range(nv + 1):
+            row = []
+            for i in range(nu + 1):
+                u, v = i / nu, j / nv
+                p = a.lerp(b, u).lerp(d.lerp(c, u), v)
+                if 0 < i < nu and 0 < j < nv:
+                    bulge = math.sin(math.pi * u) * math.sin(math.pi * v)
+                    p = p + n * (amp * (0.6 * bulge + rng.uniform(-1.0, 1.0)))
+                row.append(self.bm.verts.new(p))
+            grid.append(row)
+        mi = self.slot(slot)
+        for j in range(nv):
+            for i in range(nu):
+                f = self.bm.faces.new([grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]])
+                f.normal_update()
+                if f.normal.dot(n) < 0:
+                    f.normal_flip()
+                self._finish(f, mi, True, panel=rng.random())
+
     def build(self, collection=None, mirror_y=False):
         mesh = bpy.data.meshes.new(self.name)
         if mirror_y:
@@ -184,13 +238,15 @@ class Part:
         return obj
 
 
-def socket(parent, name, location, mirror_y=False):
-    """Empty filho da malha que a Unreal importa como socket da malha estática."""
+def socket(parent, name, location, mirror_y=False, yaw=0.0):
+    """Empty filho da malha que a Unreal importa como socket da malha estática. `yaw` em radianos,
+    em volta de +Z; o espelhamento de Y inverte o sentido."""
     empty = bpy.data.objects.new("SOCKET_" + name, None)
     empty.empty_display_type = "ARROWS"
     empty.empty_display_size = 0.5
     x, y, z = location
     empty.location = Vector((x, -y if mirror_y else y, z))
+    empty.rotation_euler.z = -yaw if mirror_y else yaw
     for c in parent.users_collection:
         c.objects.link(empty)
     empty.parent = parent

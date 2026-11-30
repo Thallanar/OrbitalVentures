@@ -22,16 +22,20 @@ def print(*args):  # noqa: A001  o print do Python não aparece na saída do com
 ART = Path(__file__).resolve().parent
 sys.path.insert(0, str(ART))
 import kestrel9_params as P  # noqa: E402
+import mirante1_params as S  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
-SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark")
+ROCKET_SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark")
+SATELLITE_SLOTS = ROCKET_SLOTS + ("Foil", "Solar")
+SLOTS = SATELLITE_SLOTS
 TOL = 1.0  # cm
 CM = 100.0
 
 KESTREL = "/Game/Vehicles/Kestrel9"
 ENGINES = "/Game/Vehicles/Engines"
 MATERIALS = "/Game/Vehicles/Materials"
+SATELLITE = "/Game/Vehicles/Satellites/Mirante1"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -39,6 +43,8 @@ ASSETS = {
     "SM_Kestrel9_Fairing_B": KESTREL,
     "SM_Harrier1": ENGINES,
     "SM_Harrier1Vac": ENGINES,
+    "SM_Mirante1_Bus": SATELLITE,
+    "SM_Mirante1_SolarWing": SATELLITE,
 }
 
 # Valores iniciais das instâncias de material; o jogo troca por slot.
@@ -48,6 +54,8 @@ PAINT = {
     "Metal": ((0.55, 0.56, 0.58), 1.0, 0.32),
     "Nozzle": ((0.30, 0.24, 0.20), 1.0, 0.50),
     "Dark": ((0.025, 0.025, 0.028), 0.0, 0.75),
+    "Foil": ((0.85, 0.58, 0.22), 1.0, 0.28),
+    "Solar": ((0.02, 0.035, 0.10), 0.6, 0.15),
 }
 
 tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -202,11 +210,11 @@ def assembled_bounds(stage, engine, count):
     return lo, hi
 
 
-def check_common(check, name, mesh, sockets):
+def check_common(check, name, mesh, sockets, allowed=ROCKET_SLOTS):
     sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     print(name)
     slots = [str(s.material_slot_name) for s in mesh.get_editor_property("static_materials")]
-    check(set(slots) <= set(SLOTS), f"slots {slots} só da lista do contrato")
+    check(set(slots) <= set(allowed), f"slots {slots} só da lista do contrato")
     check(mesh.get_editor_property("nanite_settings").enabled, "Nanite ligado")
     n = sme.get_simple_collision_count(mesh)
     check(n == 0, f"sem colisão simples ({n})")
@@ -297,7 +305,49 @@ def verify(m):
         vr = max(-vlo.x, vhi.x, -vlo.y, vhi.y)
         check(vr < inner, f"bocal do Vac com raio {vr:.1f} cm, dentro da parede do interestágio ({inner:.1f})")
 
+    verify_satellite(check, m["SM_Mirante1_Bus"], m["SM_Mirante1_SolarWing"])
     return check.errors
+
+
+def socket_yaw(mesh, name):
+    s = mesh.find_socket(name)
+    return None if s is None else s.get_editor_property("relative_rotation").yaw
+
+
+def verify_satellite(check, bus, wing):
+    """Mirante-1: preso no flange do adaptador e, com as asas recolhidas, dentro da carenagem."""
+    check_common(check, "SM_Mirante1_Bus", bus, ["Wing_A", "Wing_B", "Aperture"], SATELLITE_SLOTS)
+    lo, hi = bounds(bus)
+    check.near(lo.z, S.FLANGE_Z * CM, "satélite, z mínimo (cinta no topo do flange)")
+    check.near(hi.z, S.TELESCOPE_TOP_HIGH * CM, "satélite, z máximo (para-sol)")
+    check(hi.z <= S.ENVELOPE_HEIGHT * CM, f"satélite abaixo do fim do cilindro da carenagem ({S.ENVELOPE_HEIGHT * CM:.0f})")
+    limit = S.ENVELOPE_RADIUS * CM
+    ext = max(-lo.x, hi.x, -lo.y, hi.y)
+    check(ext <= limit, f"corpo até {ext:.1f} cm do eixo (limite {limit:.0f})")
+
+    hy, hz = S.WING_HINGE_Y * CM, S.WING_HINGE_Z * CM
+    for name, sign, yaw in (("Wing_A", 1, 0.0), ("Wing_B", -1, 180.0)):
+        p, r = socket_location(bus, name), socket_yaw(bus, name)
+        if p is None:
+            continue
+        check(math.dist((p.x, p.y, p.z), (0, sign * hy, hz)) <= TOL,
+              f"{name} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado (0, {sign * hy:.0f}, {hz:.0f})")
+        check(abs((r - yaw + 180) % 360 - 180) <= 0.5, f"{name} com yaw {r:.1f}°, esperado {yaw:.0f}°")
+
+    check_common(check, "SM_Mirante1_SolarWing", wing, [], SATELLITE_SLOTS)
+    wlo, whi = bounds(wing)
+    check.near(whi.y, S.WING_LENGTH * CM, "asa, comprimento em +Y a partir da dobradiça")
+    check(wlo.y >= -5 and max(-wlo.x, whi.x) <= S.WING_WIDTH / 2 * CM + TOL,
+          f"asa com o pivô na dobradiça e {max(-wlo.x, whi.x) * 2:.0f} cm de largura")
+    # recolhida: (x, y, z) local -> (x, ±(hy + z), hz − y)
+    worst, lowest = 0.0, 1e9
+    for x in (wlo.x, whi.x):
+        for y in (wlo.y, whi.y):
+            for z in (wlo.z, whi.z):
+                worst = max(worst, math.hypot(x, hy + z))
+                lowest = min(lowest, hz - y)
+    check(worst <= limit, f"asas recolhidas até {worst:.1f} cm do eixo (limite {limit:.0f})")
+    check(lowest >= S.BUS_BOTTOM_Z * CM - TOL, f"asas recolhidas descem até z {lowest:.0f} (fundo do corpo {S.BUS_BOTTOM_Z * CM:.0f})")
 
 
 def main():

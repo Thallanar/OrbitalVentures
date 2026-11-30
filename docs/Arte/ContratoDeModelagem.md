@@ -118,12 +118,47 @@ O script de importação termina com uma verificação que **falha com erro** se
 
 Além disso, uma **imagem de revisão** do foguete montado na plataforma, com os estágios separados lado a lado, renderizada pelo Blender em `Intermediate/Art/review.png`, para o dono do projeto aprovar o visual.
 
+## Satélite Mirante-1
+
+A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameModePayloadMass`). As medidas estão em `Tools/Art/mirante1_params.py`, e o espaço disponível é derivado de `kestrel9_params.py`.
+
+- **Plano de referência (z = 0):** a interface de carga, isto é, o socket `Top` do estágio 2. A cinta de fixação desce até z = −0,02 m e assenta no topo do flange do adaptador. É a única parte em z negativo.
+- **Envelope:** recolhido, o satélite cabe num cilindro de 1,68 m de raio (o raio interno da carenagem menos 10 cm de folga) e não passa do trecho cilíndrico da carenagem (6,2 m). Hoje ele chega a 1,35 m de raio e 5,0 m de altura.
+- **+X é a frente:** o telescópio fica deslocado para +X no topo, com o para-sol mais alto do lado +X.
+
+| Asset | Caminho na Unreal | Sockets |
+|---|---|---|
+| Corpo | `/Game/Vehicles/Satellites/Mirante1/SM_Mirante1_Bus` | `Wing_A`, `Wing_B`, `Aperture` |
+| Asa solar, usada duas vezes | `/Game/Vehicles/Satellites/Mirante1/SM_Mirante1_SolarWing` | — |
+
+- **Asas:** cada asa tem o pivô na dobradiça, gira em torno do **X local** e se estende em **+Y local**, com as células voltadas para +Z local.
+  - `Wing_A` fica na face +Y do corpo, com yaw 0°. `Wing_B` fica na face −Y, com yaw 180°.
+  - **Aberta:** rotação zero no socket, com a asa saindo para os lados.
+  - **Recolhida:** rotação de 90° em torno do X do socket, no sentido que leva o +Y local da asa para o **−Z do corpo**. A asa desce colada na face, com as células para fora.
+  - O código anima uma rotação entre as duas poses.
+- **`Aperture`:** centro da abertura do telescópio, para uma câmera do satélite.
+- **Slots:** os do foguete, mais dois que só o satélite usa:
+
+| Slot | Uso |
+|---|---|
+| `Foil` | Manta térmica (MLI) dourada, nas faces do corpo |
+| `Solar` | Células das asas |
+
+- **Verificação do satélite:**
+  - a cinta no topo do flange;
+  - a altura máxima;
+  - o corpo e as asas recolhidas dentro do envelope;
+  - posição e yaw dos sockets das asas;
+  - comprimento e pivô da asa;
+  - além das regras comuns: Nanite, colisão, UV0 e slots da lista.
+
 ## Pedidos
 
 Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa lê esta seção e responde aqui.
 
 - **`BLENDER` no `Tools/local.env.example`:** o `Tools/Art/import.sh` lê o caminho do Blender 5.2 da variável `BLENDER` no `Tools/local.env`. O exemplo é do código; falta acrescentar a linha lá.
 - **Comando de importação na seção [Divisão do trabalho](#divisão-do-trabalho):** o commandlet `-run=pythonscript` não cria o `StaticMeshEditorSubsystem`, de que a importação precisa (colisão, UV, Nanite). O que funciona é o editor completo sem janela, `-ExecutePythonScript=... -unattended -nullrhi`, que é o que o `Tools/Art/import.sh` usa. Vale trocar o exemplo.
+- **Medidas do satélite nos dados:** o simulador só conhece a massa da carga (`PayloadMass`). O tamanho do Mirante-1 está só no `mirante1_params.py`. Quando houver contratos com cargas diferentes, as dimensões e o envelope de cada carga precisam entrar nos dados.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -144,3 +179,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - Interior do interestágio: 3 anéis de reforço de 8 cm, 32 longarinas e 4 empurradores de pistão a 45° dos eixos. O vão livre para o bocal do Vac passa a ser 1,71 m de raio (`S1_INTERSTAGE_CLEAR_RADIUS`), e o bocal tem 1,627 m.
   - Topo do estágio 2: aro da interface de carga em z = 12,6 m, convés rebaixado e adaptador cônico com 12 nervuras e um flange de 36 parafusos, tudo abaixo de 12,6 m.
   - O editor sem janela termina com `free(): invalid size` ao fechar, depois de salvar. É um defeito da Unreal no desligamento e não afeta os assets; o `import.sh` decide o resultado pela linha `VERIFICACAO`.
+- 2026-11-30: Mirante-1, gerado por `Tools/Art/build_mirante1.py`, com a verificação passando. Escolhas:
+  - Corpo hexagonal de 2,5 m entre vértices, de z = 0,4 a 4,0 m, com as faces planas em ±Y (radiadores brancos, onde as asas encostam) e manta térmica nas outras quatro.
+  - Asas de 3 painéis de 1,0 × 1,2 m mais um braço de 0,35 m (3,39 m cada, 9,1 m de envergadura aberta), com a dobradiça em z = 3,8 m.
+  - Telescópio de 1,1 m de diâmetro com para-sol inclinado (4,75 a 5,0 m), espelho primário, secundário e aranha. No convés: dois rastreadores de estrelas e uma antena parabólica de dados. Embaixo: quatro propulsores de atitude e duas antenas de telemetria.
+  - Manta térmica: grade amassada ao longo da normal (até 1,4 cm), com sombreamento suave e variação por painel na cor de vértice R.
