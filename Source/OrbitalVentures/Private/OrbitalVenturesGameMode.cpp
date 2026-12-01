@@ -101,7 +101,16 @@ void AOrbitalVenturesGameMode::StartPlay()
 	ShowConsoles();
 	if (FParse::Param(FCommandLine::Get(), TEXT("AutoLaunch")))
 	{
-		Flight->Launch();
+		// Com capturas pedidas, o lançamento espera a cena e o terreno carregarem: se o voo corresse durante a
+		// espera, as capturas sairiam em instantes posteriores aos pedidos.
+		if (ScreenshotTimes.IsEmpty())
+		{
+			Flight->Launch();
+		}
+		else
+		{
+			bLaunchAfterWarmup = true;
+		}
 	}
 }
 
@@ -162,6 +171,12 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 	if (!Flight || !Flight->HasFlight())
 	{
 		return;
+	}
+
+	if (bLaunchAfterWarmup && GetWorld()->GetRealTimeSeconds() >= ScreenshotWarmup)
+	{
+		bLaunchAfterWarmup = false;
+		GetWorld()->GetSubsystem<UFlightSimulationSubsystem>()->Launch();
 	}
 
 	UpdateCamera(*Flight);
@@ -237,6 +252,16 @@ void AOrbitalVenturesGameMode::UpdateScreenshot(const UFlightSimulationSubsystem
 		return;
 	}
 
+	// Os consoles se remontam no quadro do lançamento: a primeira captura espera o quadro seguinte.
+	if (!Flight.IsLaunched())
+	{
+		return;
+	}
+	if (!bLaunchSeen)
+	{
+		bLaunchSeen = true;
+		return;
+	}
 	if (NextScreenshot >= ScreenshotTimes.Num() || GetWorld()->GetRealTimeSeconds() < ScreenshotWarmup
 		|| Flight.GetSimulation()->GetTime() < ScreenshotTimes[NextScreenshot])
 	{

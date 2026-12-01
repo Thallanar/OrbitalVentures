@@ -21,7 +21,8 @@ class UFlightSimulationSubsystem;
  *
  * Capturas para conferir o visual: -ScreenshotAt=0,65,172 salva uma imagem da tela, com os consoles, em cada um
  * desses segundos de voo, como Saved/Screenshots/<nome>_T+0065.png. -ScreenshotName=<nome> troca o prefixo
- * (padrão "Voo"), -ScreenshotWarmup=<s> espera a cena carregar antes da primeira (padrão 5 s) e
+ * (padrão "Voo"), -ScreenshotWarmup=<s> espera a cena carregar antes da primeira (padrão 5 s; com -AutoLaunch, o
+ * lançamento também espera, para os instantes saírem certos com qualquer time warp) e
  * -QuitAfterScreenshot fecha o jogo depois da última.
  */
 UCLASS()
@@ -57,5 +58,7 @@ private:
 	int32 NextScreenshot = 0;
 	bool bScreenshotPending = false;
 	bool bQuitAfterScreenshot = false;
+	bool bLaunchAfterWarmup = false; // -AutoLaunch com capturas: lança quando a espera acaba
+	bool bLaunchSeen = false;        // já passou um quadro depois do lançamento
 	bool bQuitRequested = false;
 };

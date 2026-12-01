@@ -24,3 +24,6 @@ Tools/**/build*/
 
 # Caminhos locais da Unreal (um por máquina)
 Tools/local.env
+
+# Cache de requisições do Cesium for Unreal
+cesium-request-cache.sqlite*
