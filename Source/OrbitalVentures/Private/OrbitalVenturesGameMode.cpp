@@ -2,6 +2,7 @@
 
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "CesiumEarth.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -32,7 +33,6 @@ namespace
 	constexpr double GameModePayloadMass = 10000.0;             // kg
 	constexpr double GameModeGroundHalfWidth = 50000.0;         // m: 100 km de chão plano ao redor da plataforma
 	constexpr double GameModeGroundCameraTime = 10.0;           // s de voo vistos da câmera no solo
-	constexpr double GameModeScreenshotWarmup = 5.0;            // s reais antes de capturar: a cena termina de carregar
 }
 
 AOrbitalVenturesGameMode::AOrbitalVenturesGameMode()
@@ -47,7 +47,8 @@ void AOrbitalVenturesGameMode::StartPlay()
 	Super::StartPlay();
 
 	UWorld* World = GetWorld();
-	SpawnEnvironment();
+	const Vehicle::FLaunchSite Site = ReferenceVehicles::MakeAlcantara();
+	SpawnEnvironment(Site);
 
 	UFlightSimulationSubsystem* Flight = World->GetSubsystem<UFlightSimulationSubsystem>();
 	if (!Flight)
@@ -56,7 +57,6 @@ void AOrbitalVenturesGameMode::StartPlay()
 		return;
 	}
 
-	const Vehicle::FLaunchSite Site = ReferenceVehicles::MakeAlcantara();
 	const Vehicle::FVehicleDef Definition = ReferenceVehicles::MakeKestrel9(GameModePayloadMass);
 	Vehicle::FAscentProfile Profile;
 	Profile.TargetInclination = FMath::Abs(Site.Latitude);
@@ -84,12 +84,33 @@ void AOrbitalVenturesGameMode::StartPlay()
 		Flight->SetTimeWarp(Warp);
 	}
 	bQuitWhenFlightEnds = FParse::Param(FCommandLine::Get(), TEXT("QuitWhenFlightEnds"));
-	FParse::Value(FCommandLine::Get(), TEXT("ScreenshotAt="), ScreenshotTime);
+	FString ScreenshotList;
+	if (FParse::Value(FCommandLine::Get(), TEXT("ScreenshotAt="), ScreenshotList, false))
+	{
+		TArray<FString> Entries;
+		ScreenshotList.ParseIntoArray(Entries, TEXT(","));
+		for (const FString& Entry : Entries)
+		{
+			ScreenshotTimes.Add(FCString::Atod(*Entry));
+		}
+		ScreenshotTimes.Sort();
+	}
+	FParse::Value(FCommandLine::Get(), TEXT("ScreenshotName="), ScreenshotName);
+	FParse::Value(FCommandLine::Get(), TEXT("ScreenshotWarmup="), ScreenshotWarmup);
 	bQuitAfterScreenshot = FParse::Param(FCommandLine::Get(), TEXT("QuitAfterScreenshot"));
 	ShowConsoles();
 	if (FParse::Param(FCommandLine::Get(), TEXT("AutoLaunch")))
 	{
-		Flight->Launch();
+		// Com capturas pedidas, o lançamento espera a cena e o terreno carregarem: se o voo corresse durante a
+		// espera, as capturas sairiam em instantes posteriores aos pedidos.
+		if (ScreenshotTimes.IsEmpty())
+		{
+			Flight->Launch();
+		}
+		else
+		{
+			bLaunchAfterWarmup = true;
+		}
 	}
 }
 
@@ -104,7 +125,7 @@ void AOrbitalVenturesGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-void AOrbitalVenturesGameMode::SpawnEnvironment()
+void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site)
 {
 	UWorld* World = GetWorld();
 
@@ -128,9 +149,13 @@ void AOrbitalVenturesGameMode::SpawnEnvironment()
 		Sky->GetLightComponent()->SetRealTimeCapture(true);
 	}
 
+	if (CesiumEarth::SpawnCesiumEarth(*World, Site))
+	{
+		return;
+	}
 	if (AStaticMeshActor* Ground = World->SpawnActor<AStaticMeshActor>())
 	{
-		// Referência visual perto do solo até a Terra do Cesium chegar. O plano da engine mede 100 cm.
+		// Sem a Terra do Cesium, um chão plano de referência perto da plataforma. O plano da engine mede 100 cm.
 		UStaticMeshComponent* GroundMesh = Ground->GetStaticMeshComponent();
 		GroundMesh->SetMobility(EComponentMobility::Movable);
 		GroundMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")));
@@ -146,6 +171,12 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 	if (!Flight || !Flight->HasFlight())
 	{
 		return;
+	}
+
+	if (bLaunchAfterWarmup && GetWorld()->GetRealTimeSeconds() >= ScreenshotWarmup)
+	{
+		bLaunchAfterWarmup = false;
+		GetWorld()->GetSubsystem<UFlightSimulationSubsystem>()->Launch();
 	}
 
 	UpdateCamera(*Flight);
@@ -204,31 +235,43 @@ void AOrbitalVenturesGameMode::ShowConsoles()
 
 void AOrbitalVenturesGameMode::UpdateScreenshot(const UFlightSimulationSubsystem& Flight)
 {
-	if (ScreenshotTime < 0.0 || bScreenshotSaved)
+	// O pedido é atendido no fim do quadro em que foi feito; só então vale passar à próxima captura.
+	if (bScreenshotPending)
 	{
-		return;
-	}
-
-	if (!bScreenshotRequested)
-	{
-		if (GetWorld()->GetRealTimeSeconds() >= GameModeScreenshotWarmup && Flight.GetSimulation()->GetTime() >= ScreenshotTime)
+		if (FScreenshotRequest::IsScreenshotRequested())
 		{
-			const FString Filename = FPaths::ProjectSavedDir() / TEXT("Screenshots") / TEXT("Consoles.png");
-			FScreenshotRequest::RequestScreenshot(Filename, true, false);
-			bScreenshotRequested = true;
-			UE_LOG(LogFlight, Display, TEXT("Captura pedida em T+%.1f s: %s"), Flight.GetSimulation()->GetTime(), *Filename);
+			return;
 		}
-		return;
-	}
-
-	// O pedido é atendido no fim do quadro em que foi feito.
-	if (!FScreenshotRequest::IsScreenshotRequested())
-	{
-		bScreenshotSaved = true;
-		if (bQuitAfterScreenshot && !bQuitRequested)
+		bScreenshotPending = false;
+		++NextScreenshot;
+		if (NextScreenshot == ScreenshotTimes.Num() && bQuitAfterScreenshot && !bQuitRequested)
 		{
 			bQuitRequested = true;
 			FPlatformMisc::RequestExitWithStatus(false, 0, TEXT("QuitAfterScreenshot"));
 		}
+		return;
 	}
+
+	// Os consoles se remontam no quadro do lançamento: a primeira captura espera o quadro seguinte.
+	if (!Flight.IsLaunched())
+	{
+		return;
+	}
+	if (!bLaunchSeen)
+	{
+		bLaunchSeen = true;
+		return;
+	}
+	if (NextScreenshot >= ScreenshotTimes.Num() || GetWorld()->GetRealTimeSeconds() < ScreenshotWarmup
+		|| Flight.GetSimulation()->GetTime() < ScreenshotTimes[NextScreenshot])
+	{
+		return;
+	}
+
+	const FString Filename = FPaths::ProjectSavedDir() / TEXT("Screenshots")
+		/ FString::Printf(TEXT("%s_T+%04d.png"), *ScreenshotName, FMath::FloorToInt32(ScreenshotTimes[NextScreenshot]));
+	FScreenshotRequest::RequestScreenshot(Filename, true, false);
+	bScreenshotPending = true;
+	UE_LOG(LogFlight, Display, TEXT("Captura pedida em T+%.1f s: %s"), Flight.GetSimulation()->GetTime(),
+		*FPaths::ConvertRelativePathToFull(Filename));
 }
