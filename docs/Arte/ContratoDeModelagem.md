@@ -2,7 +2,7 @@
 
 Regras para os modelos 3D de foguete entrarem no jogo sem retrabalho. O código monta o foguete a partir dos dados do simulador (`Source/VehicleSim/Public/Vehicle/`), então **os dados mandam e o modelo obedece**: se uma medida do modelo não bate com a definição do veículo, quem muda é o modelo. Se faltar uma medida nos dados, a pendência vai para a seção [Pedidos](#pedidos), não para o código.
 
-O primeiro entregável é o **Kestrel 9**, que substitui o foguete provisório (cilindros e cone) no passo 3 do M2: câmeras, pluma e separação de estágios.
+O primeiro entregável é o **Kestrel 9**, que substituiu o foguete provisório (cilindros e cone) no M2. A ordem dos passos e o que cada um pede da arte estão no [roadmap](../Roadmap.md).
 
 ## Divisão do trabalho
 
@@ -152,6 +152,33 @@ A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameM
   - comprimento e pivô da asa;
   - além das regras comuns: Nanite, colisão, UV0 e slots da lista.
 
+## O que o código usa hoje
+
+Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só está preparado. O código atualiza a tabela a cada passo do [roadmap](../Roadmap.md).
+
+| Item do contrato | Situação no código | Desde |
+|---|---|---|
+| `SM_Kestrel9_Stage1`, `SM_Kestrel9_Stage2` | Achados pelo nome do veículo nos dados e empilhados pelos comprimentos dos dados. Sem o asset, a peça volta a ser um cilindro provisório. | M2 passo 4 |
+| `Engine_NN` | Um motor por socket, na quantidade que os dados dizem. O código usa só a **posição** do socket. A rotação e a escala já chegam limpas, mas ainda não são lidas. | M2 passo 4 |
+| `SM_Kestrel9_Fairing_A` e `_B` | No lugar e escondidas na ejeção. Ainda não se afastam. | M2 passo 4 |
+| Colisão | Desligada pelo código em todas as peças. | M2 passo 4 |
+| `Exhaust` | Ainda não usado. A pluma entra no passo 6. | — |
+| `Top` | Ainda não usado: o empilhamento vem dos comprimentos dos dados. | — |
+| Mirante-1 (`Bus`, `SolarWing`, `Wing_A/B`, `Aperture`) | Ainda não aparece no voo. Entra no passo 6, com a abertura das asas. | — |
+| Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
+
+## Cena: a Terra e a plataforma
+
+Desde o passo 5 do M2, a Terra do jogo é o **Cesium for Unreal**: relevo mundial e imagens de satélite, carregados em tiles. Isso define o mundo onde todo modelo vai aparecer:
+
+- **Origem do mundo:** a plataforma de Alcântara (2,31770° S, 44,36779° O), na altura do sítio nos dados (hoje 0 m acima do elipsoide).
+- **Eixos do mundo:** X para leste, Y para sul e Z para cima, em centímetros. São os eixos do Cesium e da simulação. O foguete fica de pé no +Z do mundo, então o +Z de cada peça continua sendo o eixo do foguete.
+- **O chão não é plano:** o terreno medido na plataforma está **16 m** acima do elipsoide. Até os dados do sítio ganharem a altura real, um modelo apoiado no chão não pode supor que o chão está em z = 0.
+- **Sem token do Cesium**, o jogo usa um chão plano em z = 0. Imagens de revisão que dependem do terreno precisam do token.
+- **Escala real:** a câmera vai do pé do foguete até a órbita. Detalhe fino só importa a poucos metros; de longe, o que conta é a silhueta e a pintura.
+
+**Próximo asset de cena, ainda não encomendado:** hoje o foguete fica direto sobre o terreno, sem plataforma. Quando ela for pedida, as regras de partida são estas: pivô no ponto onde o foguete se apoia, coincidindo com a origem do mundo; +Z para cima; +X para leste; e uma base que desça abaixo do terreno para esconder a diferença de altura. As medidas e o pedido formal entram nesta seção quando a plataforma for encomendada.
+
 ## Pedidos
 
 Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa lê esta seção e responde aqui.
@@ -185,3 +212,4 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - Telescópio de 1,1 m de diâmetro com para-sol inclinado (4,75 a 5,0 m), espelho primário, secundário e aranha. No convés: dois rastreadores de estrelas e uma antena parabólica de dados. Embaixo: quatro propulsores de atitude e duas antenas de telemetria.
   - Manta térmica: grade amassada ao longo da normal (até 1,4 cm), com sombreamento suave e variação por painel na cor de vértice R.
 - 2026-11-30: sockets com escala 1 e rotação zero. A conversão de eixos do FBX ia nos empties como transformação (escala 100 e roll −90° na Unreal). Com `bake_space_transform=True` ela vai para a geometria. Testei 7 combinações de eixo, escala e bake; só essa mantém as medidas em centímetros e os sockets limpos.
+- 2026-12-01 (código): a Terra do Cesium entra no jogo, com origem na plataforma de Alcântara e eixos X leste, Y sul e Z cima. O contrato ganha as seções [O que o código usa hoje](#o-que-o-código-usa-hoje) e [Cena: a Terra e a plataforma](#cena-a-terra-e-a-plataforma). O terreno na plataforma está 16 m acima do elipsoide, contra 0 m nos dados do sítio.
