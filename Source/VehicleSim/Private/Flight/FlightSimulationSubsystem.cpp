@@ -83,7 +83,7 @@ void UFlightSimulationSubsystem::AdvanceFrame(UWorld* TickedWorld, ELevelTick Ti
 		return;
 	}
 
-	Simulation->Advance(static_cast<double>(DeltaTime) * TimeWarp);
+	Simulation->Advance(FixedFrameStep > 0.0 ? FixedFrameStep : static_cast<double>(DeltaTime) * TimeWarp);
 	for (Vehicle::FLooseBody& Body : LooseBodies)
 	{
 		Body.AdvanceTo(Simulation->GetTime());

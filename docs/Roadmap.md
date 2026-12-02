@@ -175,6 +175,8 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo por 
 
 *T+171 s: a carenagem se abre em duas metades, e o Mirante-1 aparece no topo do 2º estágio.*
 
+**Em vídeo:** [a decolagem, de T+0 a T+20](video/m2-passo6-decolagem.mp4), na câmera do solo, e [a separação, de T+150 a T+175](video/m2-passo6-separacao.mp4). Esta mostra a perseguição até o corte, a câmera de bordo com o 1º estágio ficando para trás e a carenagem se abrindo. Os vídeos são gravados pelo próprio jogo, sem janela, um quadro a cada 1/30 s de voo (`Tools/record_clip.sh`). Como o tempo do voo só avança quando o quadro anterior foi gravado, o vídeo sai em velocidade real mesmo com a GPU desenhando devagar.
+
 **Defeitos que o passo 6 encontrou e corrigiu:**
 
 - **Foguete enterrado:** o foguete começava 16 m abaixo do chão (veja o passo 5).
