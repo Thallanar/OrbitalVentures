@@ -53,7 +53,7 @@ Tools/ue.sh build
 Tools/ue.sh editor -game -nullrhi -unattended -stdout -AutoLaunch -FlightWarp=50 -QuitWhenFlightEnds \
   | grep -E "LogFlight.*(EVENT|RESULT)"
 
-# Capturas sem janela: Saved/Screenshots/Voo_T+0065.png etc. Com o Cesium, em velocidade normal (veja Armadilhas)
+# Capturas sem janela: Saved/Screenshots/Voo_T+0065.png etc. -FlightWarp=10 encurta a espera até a órbita
 Tools/ue.sh editor -game -RenderOffScreen -windowed -ResX=1600 -ResY=900 -ForceRes -AutoLaunch \
   -FlightWarp=1 -ScreenshotAt=1,61,158,171,300 -ScreenshotWarmup=25 -QuitAfterScreenshot
 
@@ -86,7 +86,7 @@ Tools/Art/import.sh --review
 ## Armadilhas conhecidas
 
 - **Sem `CESIUM_ION_TOKEN`, o chão é plano** e o jogo avisa no log. O voo é o mesmo, mas as imagens não mostram a Terra.
-- **Cesium com o tempo acelerado derruba a GPU.** A partir de uns 150 s de voo a 10×, aparecem `VK_ERROR_DEVICE_LOST` no log do jogo e `Xid 31 ... MMU Fault` em `journalctl -k`. Em velocidade normal, ou sem o token, o voo inteiro roda sem falhas. Até a correção, capture com `-FlightWarp=1`. Para conferir se uma queda é essa, rode `journalctl -k | grep Xid`.
+- **`r.OneFrameThreadLag=0` com o Cesium:** o `CesiumEarth.cpp` liga essa variável. Sem ela, o voo acelerado (10× ou mais) trava a GPU perto de T+200 s, com `VK_ERROR_DEVICE_LOST` no log e `Xid 109` e `Xid 31` em `journalctl -k`. Não tire sem repetir vários voos a 10× com o token: a queda nem sempre acontece no mesmo instante, e um voo que passa não prova nada. A história está no `docs/Roadmap.md`, logo depois do passo 6.
 - **Malha escondida até o meio do voo não aparece.** A Unreal só desenha uma malha depois de preparar o shader dela ("Preparing Shaders" na tela). Por isso a pluma existe desde o início, com brilho zero.
 - **Ordem do quadro:** a simulação avança em `OnWorldPreActorTick`, antes dos atores, e o GameMode (câmeras) depende do ator do foguete. Algo que leia a posição do foguete num quadro deve rodar depois disso, ou ficará um quadro atrás: 500 m a 3 km/s com o tempo 10×.
 - **Medida de altura do terreno com `-nullrhi`:** sai sem sentido (cerca de −19 km). Use a das execuções com imagem: 16,0 m em Alcântara.

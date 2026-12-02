@@ -272,3 +272,4 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - Os mastros dos para-raios levam faixas no slot `Livery` em vez do laranja de sinalização aérea: a pintura da empresa marca o sítio. As luzes vermelhas cumprem a sinalização.
   - Dois slots novos, `Concrete` e `Lamp`, com instâncias `MI_VehicleConcrete` e `MI_VehicleLamp` do mesmo `M_VehicleSurface`. A emissão vem do parâmetro `Emissive`, que já existia para o bocal quente.
   - O `artlib` ganhou vigas e tubos entre dois pontos (`beam`, `tube`) e geometria com transformação (`transformed`), para treliças e canos.
+- 2026-12-02 (código): o voo acelerado com a Terra do Cesium deixa de travar a GPU (`r.OneFrameThreadLag=0`, ligado no `CesiumEarth.cpp`). Nada muda para a arte: o Nanite continua ligado em todas as malhas, e o que o código usa dos modelos é o mesmo. Os testes desligaram o Nanite só para isolar a causa.

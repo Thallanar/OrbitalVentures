@@ -186,8 +186,31 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo por 
 **Pendências que ficaram registradas:**
 
 - **Atitude instantânea:** o simulador ainda não tem dinâmica de atitude. Na ignição do 2º estágio, a guiagem aponta o foguete cerca de 40° para outra direção de uma vez. Na câmera de bordo, o 1º estágio aparece atravessado por isso.
-- **Cesium com o tempo acelerado:** com o tempo 10× mais rápido, o terreno do Cesium carrega e descarta pedaços tão rápido que a GPU cai (erro `VK_ERROR_DEVICE_LOST` e falha de memória da GPU no registro do kernel). Sem o Cesium, ou em velocidade normal, o voo inteiro roda sem falhas. As capturas deste passo foram feitas em velocidade normal. A correção é a próxima tarefa.
+- **Cesium com o tempo acelerado:** com o tempo 10× mais rápido e o Cesium ligado, a GPU caía perto de T+200 s. Corrigido logo depois do passo 6 (veja a seção seguinte).
 - **Mirante-1:** a soltura do satélite e a abertura das asas ficam para o passo 7. A simulação termina na inserção em órbita, e o satélite precisa de uma órbita que continue andando.
+
+### Correção · O voo acelerado com a Terra do Cesium ✅
+
+**O que entrega:** o voo inteiro, da plataforma à órbita, com o terreno do Cesium e o tempo acelerado 10× ou 50×. Antes, a placa de vídeo travava perto de T+200 s, e o jogo fechava com `VK_ERROR_DEVICE_LOST`.
+
+**Por que agora:** o passo 7 mostra a órbita, e chegar até ela em velocidade normal leva mais de sete minutos. O tempo acelerado é como o jogador vai assistir aos voos, e as capturas e os vídeos do projeto também dependem dele.
+
+**A ideia em palavras simples.** Para ganhar velocidade, a Unreal trabalha em duas linhas ao mesmo tempo: enquanto uma desenha o quadro atual, a outra já prepara o seguinte. O Cesium cria e apaga pedaços do terreno (tiles) conforme a câmera anda. Com o tempo 10× mais rápido, a câmera anda 10× mais por quadro, e o Cesium troca tiles em massa justamente nessa sobreposição. Num desses momentos, a placa de vídeo encontra um dado que acabou de mudar e trava. A correção tira a sobreposição: cada quadro termina de ser desenhado antes de o próximo começar a ser preparado. Na Unreal, isso é a variável `r.OneFrameThreadLag=0`, ligada pelo código quando a Terra do Cesium entra no jogo.
+
+![O Kestrel 9 a 149 km de altitude em T+3:29, com o tempo 10× e a Terra do Cesium ao fundo](img/m2-cesium-10x-T210.jpg)
+
+*T+3:29 com o tempo 10×: o 2º estágio a 149 km, já depois do ponto em que a GPU caía. A captura saiu da mesma execução que foi da decolagem à órbita.*
+
+**Como achamos a causa.** A queda se repetia: em 16 de 17 voos de teste a 10×, a GPU travou entre T+180 s e T+210 s. No registro do kernel, ela não conseguia trocar de tarefa (`CTX SWITCH TIMEOUT`) e, em seguida, lia um endereço de memória inválido. Os marcadores da GPU apontavam o culling do Nanite, a etapa que decide quais partes dos modelos aparecem na tela. Desligando um recurso por vez, descartamos a iluminação global (Lumen), as sombras virtuais, a tesselação, o streaming do Nanite, a memória de vídeo (o pico foi de 4,7 GB, de 8) e as peças soltas. Duas coisas evitavam a queda: desligar o Nanite ou congelar o terreno depois da decolagem. Uma opção de diagnóstico que obriga a CPU a esperar a GPU também evitava. Ela não acusou nenhum dado errado, o que apontou para um problema de **sincronia**, e não de conteúdo. Testamos então as opções de sincronia uma a uma, e só a que tira a sobreposição entre as linhas resolveu.
+
+**Como sabemos que funciona:**
+
+- Com a correção, o voo chegou à órbita em 9 de 9 execuções a 10× e a 50×, contra 16 quedas em 17 sem ela.
+- A 1×, como antes, o voo inteiro roda sem falhas.
+- Os eventos continuam idênticos aos do `LaunchSim`, e os 56 testes da simulação passam.
+- O custo é de uns 8% nos quadros por segundo, medido no voo sem janela (cerca de 124 contra 135).
+
+**O que fica para depois:** a causa está dentro da Unreal ou do Cesium, não no nosso código. Quando sair uma versão nova de um dos dois, vale tirar a correção e repetir o teste (`-FlightWarp=10` com o Cesium, em execuções repetidas, porque a queda não acontece sempre no mesmo instante).
 
 ### Passo 7 · Mapa orbital e tela de pré-voo
 
