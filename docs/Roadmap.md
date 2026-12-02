@@ -15,6 +15,7 @@ Você dirige uma empresa espacial: constrói a base, projeta foguetes e disputa 
 | **M0** | Estrutura do projeto | ✅ concluído |
 | **M1** | Núcleo orbital: a física de órbitas, testada fora do motor | ✅ concluído |
 | **M2** | Primeiro satélite em órbita baixa, voando dentro do jogo | 🚧 em andamento |
+| **M2.5** | Prova técnica: desempenho do voo e a vista da base sobre a Terra 1:1 | a fazer |
 | **M3** | Editor de foguetes | a fazer |
 | **M4** | Base RTS e economia | a fazer |
 | **M5** | Pesquisa e desenvolvimento e campanha inicial | a fazer |
@@ -257,6 +258,28 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo por 
 A visão da órbita em volta da Terra, para acompanhar o voo depois que o foguete sai do campo de visão, e a tela de escolha antes do lançamento. Aqui a órbita passa a continuar depois da inserção, e o Mirante-1 se solta do 2º estágio e abre as asas.
 
 **O M2 termina** quando o jogador lança o Kestrel 9 de Alcântara, assiste ao voo dentro do jogo e vê o Mirante-1 em órbita no mapa.
+
+## M2.5 · Prova técnica: desempenho e a vista da base
+
+**O que entrega:** uma resposta com números para a pergunta "uma base de RTS bonita, sobre a Terra em escala real, roda bem nesta máquina?". A resposta vem antes de investir no editor de foguetes (M3) e na base (M4). Se a resposta for "não do jeito atual", ainda dá tempo de mudar o desenho sem jogar trabalho fora.
+
+**Por que agora:** até aqui, a câmera só acompanhou um foguete. Um RTS é diferente: a câmera fica no alto, vê a base inteira, desce até o chão e passeia por quilômetros de terreno, com dezenas ou centenas de prédios na tela. É o modo em que o jogador passa mais tempo, e nada no projeto ainda o testou.
+
+**A ideia em palavras simples.** Escala 1:1 não quer dizer desenhar a Terra inteira. O Cesium só carrega o terreno em volta da câmera, com detalhe fino perto e grosso longe, e o mesmo vale para os prédios com o Nanite. O custo depende do que está na tela, e não do tamanho do planeta. A base ocupa poucos quilômetros quadrados. Os riscos de verdade são outros três:
+
+- **O chão visto de perto:** as imagens de satélite são fotos tiradas de cima. Numa câmera de RTS, inclinada e a algumas dezenas de metros, elas ficam borradas e planas, sem relevo fino nem vegetação. É um risco de qualidade, mais que de desempenho.
+- **Muitos prédios e luzes:** sombras, iluminação global (Lumen) e luzes da base crescem com o número de estruturas.
+- **Três modos com custos diferentes:** a base (perto e detalhada), o voo (do chão à órbita) e o mapa orbital (o planeta inteiro, simplificado). Cada um pode ter o próprio orçamento e as próprias configurações, em vez de um só ajuste para tudo.
+
+**Os passos:**
+
+1. **Medir o voo de verdade:** em tela cheia, a 1440p, com as ferramentas de perfil da Unreal (Unreal Insights e `stat gpu`), separando decolagem, subida e órbita. Hoje só temos a contagem de quadros do log, sem janela.
+2. **Câmera de RTS sobre Alcântara:** girar, inclinar e aproximar de 20 km até 30 m do chão, medindo quadros por segundo, memória de vídeo e o carregamento do terreno. Com capturas de cada altura, para julgar a qualidade do chão.
+3. **Teste de carga de prédios:** centenas de cópias de estruturas provisórias espalhadas pela base, com sombras e luzes, até achar onde a máquina começa a sofrer.
+4. **O chão da base:** comparar o terreno do Cesium com uma área local detalhada (relevo próprio, materiais e vegetação) recortada do Cesium, como já fizemos com o pátio da plataforma. O GDD já previa "uma área detalhada no sítio de lançamento" como saída para esse risco.
+5. **Orçamento e níveis de qualidade:** fixar uma meta, por exemplo 60 quadros por segundo a 1440p no nível alto numa RTX 3060 Ti, e criar os níveis baixo, médio, alto e ultra, para outras máquinas.
+
+**Como vamos saber que funciona:** uma tabela de medidas por cenário (voo, base vazia, base cheia, cada altura de câmera), capturas da câmera de RTS e, no fim, uma decisão escrita aqui: o que fica como está, o que muda e quanto custa cada nível de qualidade.
 
 ## M3 · Editor de foguetes
 
