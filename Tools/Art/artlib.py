@@ -19,7 +19,8 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark", "Foil", "Solar")  # Foil e Solar: satélites
+SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark", "Foil", "Solar", "Concrete", "Lamp")
+# Foil e Solar: satélites. Concrete e Lamp: cenário (plataforma).
 PANEL_VARIATION = 0.10  # mesmo valor inicial do parâmetro PanelVariation na Unreal
 
 # Cores só para a imagem de revisão: na Unreal o jogo preenche cada slot.
@@ -31,6 +32,8 @@ _PREVIEW = {
     "Dark": dict(color=(0.025, 0.025, 0.028), metallic=0.0, roughness=0.75),
     "Foil": dict(color=(0.85, 0.58, 0.22), metallic=1.0, roughness=0.28),
     "Solar": dict(color=(0.02, 0.035, 0.10), metallic=0.6, roughness=0.15),
+    "Concrete": dict(color=(0.30, 0.29, 0.27), metallic=0.0, roughness=0.88),
+    "Lamp": dict(color=(0.60, 0.03, 0.02), metallic=0.0, roughness=0.30, emission=(1.0, 0.05, 0.02, 25.0)),
 }
 
 
@@ -52,6 +55,10 @@ def material(slot):
         bsdf.inputs["Base Color"].default_value = (*p["color"], 1.0)
         bsdf.inputs["Metallic"].default_value = p["metallic"]
         bsdf.inputs["Roughness"].default_value = p["roughness"]
+        if "emission" in p:
+            *rgb, strength = p["emission"]
+            bsdf.inputs["Emission Color"].default_value = (*rgb, 1.0)
+            bsdf.inputs["Emission Strength"].default_value = strength
         # rugosidade + R × variação, como o M_VehicleSurface da Unreal
         nodes, links = mat.node_tree.nodes, mat.node_tree.links
         attr = nodes.new("ShaderNodeVertexColor")
@@ -126,10 +133,46 @@ class Part:
                     loop[self.uv].uv = uvs[k]
                     loop[self.color] = (panel, 0.0, 0.0, 1.0)
 
-    def box(self, center, size, slot, rotation_z=0.0):
+    def box(self, center, size, slot, rotation_z=0.0, panel=0.0):
         """Caixa de quinas duras, para dutos e suportes."""
-        mi = self.slot(slot)
         m = Matrix.Translation(center) @ Matrix.Rotation(rotation_z, 4, "Z") @ Matrix.Diagonal((*size, 1.0))
+        self.box_matrix(m, slot, panel)
+
+    def beam(self, a, b, width, slot, height=None, up=(0.0, 0.0, 1.0)):
+        """Viga de seção retangular de `a` até `b`, para treliças. `height` é a medida da seção na
+        direção de `up` (padrão: igual a `width`)."""
+        a, b = Vector(a), Vector(b)
+        axis = b - a
+        z = axis.normalized()
+        u = Vector(up)
+        if abs(z.dot(u.normalized())) > 0.99:
+            u = Vector((1.0, 0.0, 0.0)) if abs(z.x) < 0.9 else Vector((0.0, 1.0, 0.0))
+        x = u.cross(z).normalized()
+        y = z.cross(x)
+        rot = Matrix((x, y, z)).transposed().to_4x4()
+        m = Matrix.Translation((a + b) / 2) @ rot @ Matrix.Diagonal((width, height or width, axis.length, 1.0))
+        self.box_matrix(m, slot)
+
+    def tube(self, a, b, radius, slot, segments=16, caps=False, smooth=True):
+        """Cilindro de `a` até `b`, para canos, mangueiras e cabos."""
+        a, b = Vector(a), Vector(b)
+        axis = b - a
+        profile = [(radius, 0.0), (radius, axis.length)]
+        if caps:
+            profile = [(0.0, 0.0)] + profile + [(0.0, axis.length)]
+        m = Matrix.Translation(a) @ Vector((0.0, 0.0, 1.0)).rotation_difference(axis).to_matrix().to_4x4()
+        self.transformed(m, lambda: self.lathe(profile, slot, segments, smooth=smooth))
+
+    def transformed(self, matrix, build):
+        """Chama `build()` e aplica `matrix` só aos vértices que ela criou."""
+        self.bm.verts.ensure_lookup_table()
+        n0 = len(self.bm.verts)
+        build()
+        self.bm.verts.ensure_lookup_table()
+        bmesh.ops.transform(self.bm, matrix=matrix, verts=list(self.bm.verts)[n0:])
+
+    def box_matrix(self, m, slot, panel=0.0):
+        mi = self.slot(slot)
         geom = bmesh.ops.create_cube(self.bm, size=1.0, matrix=m, calc_uvs=False)
         for f in {f for v in geom["verts"] for f in v.link_faces}:
             f.material_index = mi
@@ -137,7 +180,7 @@ class Part:
             n = f.normal
             for loop in f.loops:
                 p = loop.vert.co
-                loop[self.color] = (0.0, 0.0, 0.0, 1.0)
+                loop[self.color] = (panel, 0.0, 0.0, 1.0)
                 # projeção no plano mais perpendicular à normal, em metros
                 if abs(n.z) > 0.5:
                     loop[self.uv].uv = (p.x, p.y)
@@ -184,13 +227,13 @@ class Part:
                 loop[self.uv].uv = (p.x, p.z)
             loop[self.color] = (panel, 0.0, 0.0, 1.0)
 
-    def quad(self, corners, slot, normal=None):
-        """Face plana com quatro cantos; se `normal` vier, a face é virada para esse lado."""
+    def quad(self, corners, slot, normal=None, panel=0.0):
+        """Face plana e convexa (quatro cantos ou mais); se `normal` vier, a face é virada para esse lado."""
         f = self.bm.faces.new([self.bm.verts.new(c) for c in corners])
         f.normal_update()
         if normal is not None and f.normal.dot(Vector(normal)) < 0:
             f.normal_flip()
-        self._finish(f, self.slot(slot), False)
+        self._finish(f, self.slot(slot), False, panel)
         return f
 
     def crinkled(self, a, b, c, d, slot, rng, nu=20, nv=24, amp=0.006, outward=None):

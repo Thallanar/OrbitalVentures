@@ -1,11 +1,13 @@
-"""Importa os FBX de Intermediate/Art/ para Content/Vehicles/, aplica o contrato e verifica as medidas.
+"""Importa os FBX de Intermediate/Art/ para Content/Vehicles/ e Content/Sites/, aplica o contrato e
+verifica as medidas.
 
 Roda dentro do editor completo, sem janela, por -ExecutePythonScript (veja Tools/Art/import.sh): no
 commandlet -run=pythonscript o StaticMeshEditorSubsystem não existe. Só salva os assets se a verificação
 passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o import.sh usa como
 resultado, porque o commandlet de Python não devolve código de saída.
 
-As medidas esperadas vêm de kestrel9_params.py, as mesmas que o gerador do Blender usou.
+As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py e launchpad_params.py, as mesmas que
+os geradores do Blender usaram.
 """
 
 import math
@@ -23,12 +25,14 @@ ART = Path(__file__).resolve().parent
 sys.path.insert(0, str(ART))
 import kestrel9_params as P  # noqa: E402
 import mirante1_params as S  # noqa: E402
+import launchpad_params as L  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
 ROCKET_SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark")
 SATELLITE_SLOTS = ROCKET_SLOTS + ("Foil", "Solar")
-SLOTS = SATELLITE_SLOTS
+PAD_SLOTS = ("Body", "Livery", "Metal", "Dark", "Concrete", "Lamp")
+SLOTS = SATELLITE_SLOTS + ("Concrete", "Lamp")
 TOL = 1.0  # cm
 CM = 100.0
 
@@ -36,6 +40,7 @@ KESTREL = "/Game/Vehicles/Kestrel9"
 ENGINES = "/Game/Vehicles/Engines"
 MATERIALS = "/Game/Vehicles/Materials"
 SATELLITE = "/Game/Vehicles/Satellites/Mirante1"
+LAUNCHPAD = "/Game/Sites/LaunchPad"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -45,6 +50,8 @@ ASSETS = {
     "SM_Harrier1Vac": ENGINES,
     "SM_Mirante1_Bus": SATELLITE,
     "SM_Mirante1_SolarWing": SATELLITE,
+    "SM_LaunchPad": LAUNCHPAD,
+    "SM_LaunchPad_Arm": LAUNCHPAD,
 }
 
 # Valores iniciais das instâncias de material; o jogo troca por slot.
@@ -56,6 +63,8 @@ PAINT = {
     "Dark": ((0.025, 0.025, 0.028), 0.0, 0.75),
     "Foil": ((0.85, 0.58, 0.22), 1.0, 0.28),
     "Solar": ((0.02, 0.035, 0.10), 0.6, 0.15),
+    "Concrete": ((0.30, 0.29, 0.27), 0.0, 0.88),
+    "Lamp": ((0.60, 0.03, 0.02), 0.0, 0.30, (25.0, 1.2, 0.5)),  # o 4º valor é a emissão
 }
 
 tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -139,6 +148,9 @@ def surface_material():
 
     emissive = param(unreal.MaterialExpressionVectorParameter, "Emissive", unreal.LinearColor(0, 0, 0, 1), -500, 700)
     mel.connect_material_property(emissive, "", MP.MP_EMISSIVE_COLOR)
+    # Sem a usage flag, as malhas Nanite caem no material padrão no jogo e as instâncias são
+    # recompiladas a cada abertura (pedido do código no passo 6).
+    m.set_editor_property("used_with_nanite", True)
     mel.recompile_material(m)
     return m
 
@@ -150,10 +162,12 @@ def slot_material(slot, parent):
         return unreal.load_asset(path)
     mi = tools.create_asset(name, MATERIALS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     mel.set_material_instance_parent(mi, parent)
-    color, metallic, roughness = PAINT[slot]
+    color, metallic, roughness, *emissive = PAINT[slot]
     mel.set_material_instance_vector_parameter_value(mi, "BaseColor", unreal.LinearColor(*color, 1.0))
     mel.set_material_instance_scalar_parameter_value(mi, "Metallic", metallic)
     mel.set_material_instance_scalar_parameter_value(mi, "Roughness", roughness)
+    if emissive:
+        mel.set_material_instance_vector_parameter_value(mi, "Emissive", unreal.LinearColor(*emissive[0], 1.0))
     return mi
 
 
@@ -247,6 +261,9 @@ def check_round(check, lo, hi, radius_cm, what):
 
 def verify(m):
     check = Check()
+    surface = unreal.load_asset(f"{MATERIALS}/M_VehicleSurface")
+    print("M_VehicleSurface")
+    check(surface.get_editor_property("used_with_nanite"), "usage flag Nanite ligada")
     R = P.RADIUS * CM
     s1, s2 = m["SM_Kestrel9_Stage1"], m["SM_Kestrel9_Stage2"]
     fa, fb = m["SM_Kestrel9_Fairing_A"], m["SM_Kestrel9_Fairing_B"]
@@ -319,6 +336,7 @@ def verify(m):
         check(vr < inner, f"bocal do Vac com raio {vr:.1f} cm, dentro da parede do interestágio ({inner:.1f})")
 
     verify_satellite(check, m["SM_Mirante1_Bus"], m["SM_Mirante1_SolarWing"])
+    verify_launchpad(check, m["SM_LaunchPad"], m["SM_LaunchPad_Arm"])
     return check.errors
 
 
@@ -362,6 +380,42 @@ def verify_satellite(check, bus, wing):
                 lowest = min(lowest, hz - y)
     check(worst <= limit, f"asas recolhidas até {worst:.1f} cm do eixo (limite {limit:.0f})")
     check(lowest >= S.BUS_BOTTOM_Z * CM - TOL, f"asas recolhidas descem até z {lowest:.0f} (fundo do corpo {S.BUS_BOTTOM_Z * CM:.0f})")
+
+
+PAD_SOCKETS = ["Vehicle", "Arm_S2", "Arm_Fairing", "Plume", "Trench_Exit"] + list(L.CAMERAS)
+
+
+def verify_launchpad(check, pad, arm):
+    """Plataforma: pivô no ponto de referência do foguete, base abaixo do terreno e braços que
+    chegam até o foguete sem encostar. A folga vértice a vértice é conferida no gerador do Blender."""
+    check_common(check, "SM_LaunchPad", pad, PAD_SOCKETS, PAD_SLOTS)
+    lo, hi = bounds(pad)
+    check.near(lo.z, L.BASE_BOTTOM_Z * CM, "plataforma, z mínimo (fundo da base)")
+    check.near(hi.z, (L.LIGHTNING_TOP_Z + 0.65) * CM, "plataforma, z máximo (luz dos para-raios)")
+    for axis, value, want in (("−X", lo.x, L.FOOTPRINT_X[0]), ("+X", hi.x, L.FOOTPRINT_X[1]),
+                              ("−Y", lo.y, L.FOOTPRINT_Y[0]), ("+Y", hi.y, L.FOOTPRINT_Y[1])):
+        check.near(value, want * CM, f"plataforma {axis} (pé do talude)")
+
+    want = {"Vehicle": (0.0, 0.0, 0.0), "Arm_S2": (L.TOWER_FACE_X, 0.0, L.ARM_S2_Z),
+            "Arm_Fairing": (L.TOWER_FACE_X, 0.0, L.ARM_FAIRING_Z), "Plume": (0.0, 0.0, L.PLUME_Z),
+            "Trench_Exit": (L.TRENCH_END_X, 0.0, L.DECK_Z), **L.CAMERAS}
+    for name, (x, y, z) in want.items():
+        p = socket_location(pad, name)
+        if p is not None:
+            check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= TOL,
+                  f"{name} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado ({x * CM:.0f}, {y * CM:.0f}, {z * CM:.0f})")
+
+    check_common(check, "SM_LaunchPad_Arm", arm, [], PAD_SLOTS)
+    alo, ahi = bounds(arm)
+    check(alo.x >= -TOL, f"braço com o pivô na dobradiça (x mínimo {alo.x:.1f})")
+    check.near(ahi.x, L.ARM_LENGTH * CM, "braço, comprimento em +X")
+    for name in ("Arm_S2", "Arm_Fairing"):
+        p = socket_location(pad, name)
+        if p is None:
+            continue
+        tip = -(p.x + ahi.x)  # distância da ponta ao eixo; o braço aponta para o foguete
+        check(tip >= L.ROCKET_CLEAR * CM - TOL, f"{name}: ponta a {tip:.1f} cm do eixo (casco + conduíte {L.ROCKET_CLEAR * CM:.0f})")
+        check(tip <= (L.ROCKET_CLEAR + 0.2) * CM, f"{name}: ponta a até 20 cm do foguete, para a mangueira alcançar ({tip:.1f} cm do eixo)")
 
 
 def main():

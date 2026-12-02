@@ -10,8 +10,8 @@ O modelo e o código são feitos em paralelo, por instâncias diferentes. Para n
 
 | Quem | Mexe em | Não mexe em |
 |---|---|---|
-| Arte | `Tools/Art/`, `Content/Vehicles/`, este documento (seção Pedidos e Registro) | `Source/`, `Config/`, `*.uproject`, `Tools/ue.sh`, `Tools/SimTests/` |
-| Código | `Source/`, `Config/`, o resto | `Content/Vehicles/` |
+| Arte | `Tools/Art/`, `Content/Vehicles/`, `Content/Sites/`, este documento (seção Pedidos e Registro) | `Source/`, `Config/`, `*.uproject`, `Tools/ue.sh`, `Tools/SimTests/` |
+| Código | `Source/`, `Config/`, o resto | `Content/Vehicles/`, `Content/Sites/` |
 
 - A arte trabalha numa branch própria, como `arte/kestrel9`, de preferência numa worktree separada.
 - `.uasset` é binário, vai pelo Git LFS e **não faz merge**: nunca duas branches mexem no mesmo asset.
@@ -28,7 +28,7 @@ O modelo e o código são feitos em paralelo, por instâncias diferentes. Para n
 
 1. **Fonte:** scripts Python do Blender em `Tools/Art/`, que geram a geometria por procedimento, com as medidas lidas de um único arquivo de parâmetros (`Tools/Art/kestrel9_params.py`). Mudou uma medida, roda de novo. Modelagem à mão entra como `.blend` (já está no LFS), mas só quando o procedimento não der conta.
 2. **Exportação:** `blender -b -P Tools/Art/<script>.py` gera FBX em `Intermediate/Art/`. A pasta está fora do git: o FBX é produto de build.
-3. **Importação:** um script do editor (`Tools/Art/import_to_unreal.py`) importa os FBX para `Content/Vehicles/`, aplica as configurações abaixo e **verifica as medidas** (veja [Verificação](#verificação)).
+3. **Importação:** um script do editor (`Tools/Art/import_to_unreal.py`) importa os FBX para `Content/Vehicles/` e `Content/Sites/`, aplica as configurações abaixo e **verifica as medidas** (veja [Verificação](#verificação)).
 4. **No git:** os scripts e os `.uasset` resultantes.
 
 ## Unidades e eixos
@@ -152,6 +152,48 @@ A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameM
   - comprimento e pivô da asa;
   - além das regras comuns: Nanite, colisão, UV0 e slots da lista.
 
+## Plataforma de lançamento
+
+O primeiro asset de cena: a plataforma onde o Kestrel 9 fica de pé antes do voo. É fictícia e genérica, sem copiar o Centro de Lançamento de Alcântara nem outro sítio real. No M4, o jogador vai construir plataformas na própria base. As medidas estão em `Tools/Art/launchpad_params.py`, e as folgas vêm de `kestrel9_params.py`.
+
+- **Pivô (0, 0, 0):** o ponto de referência do foguete, isto é, o plano de saída dos bocais do estágio 1 no eixo. Ele coincide com a origem do mundo. O foguete se apoia nas garras pela placa térmica, em z = 2,2 m.
+- **Eixos:** os do mundo. +X é leste, +Y é sul e +Z é para cima. A torre fica a oeste (−X), do lado do conduíte do foguete. A vala de chamas leva o jato para leste (+X), longe da torre.
+- **O chão:** o pátio de concreto fica em z = 0,15 m, 15 cm acima do chão do sítio (z = 0), para não brigar com o terreno. Dele, um talude 1:1 desce 20 m até a base (z = −19,85 m), entrando no chão onde o relevo desce.
+
+| Parte | Medidas |
+|---|---|
+| Pátio | 90 × 70 m (x de −40 a 50, y de −35 a 35). Placas de 6 m, cada uma com sua variação de rugosidade |
+| Fosso e vala | 11 m de largura. Defletor de aço em arco de 9 m de raio, de x = −5 m (no nível do pátio) até o fundo, em z = −8,85 m. Depois, rampa de concreto até o pátio na borda leste |
+| Mesa | 15,6 × 15,6 m, com o topo em z = 2,0 m e o fundo das vigas em 1,2 m, e um furo de 3,0 m de raio para o jato. Quatro pernas de concreto em (±7, ±7), fora da vala |
+| Garras | Quatro, a 45° dos eixos. A mandíbula entra 11 cm sob a borda da placa térmica, e o poste sobe por fora do casco |
+| Mastros da cauda | Dois, na mesa, a 140° e 220°. Cada um leva duas mangueiras até o foguete, em z = 4,5 m |
+| Torre umbilical | 8 × 8 m, centrada em x = −14 m, com 72 m de altura e para-raios até 82 m. Treliça de 12 níveis, poço do elevador e painéis da empresa (`Livery`) de 63 a 69 m |
+| Braços umbilicais | Dois, na face leste da torre (x = −10 m): estágio 2 em z = 46 m, carenagem em z = 60 m. A placa da ponta fica a 1,98 m do eixo, 5 cm além do conduíte |
+| Para-raios | Quatro mastros de 95 m, em (−34, ±29) e (44, ±29), com cabos em catenária entre os topos |
+| Propelentes | Esfera de oxigênio líquido (4,5 m de raio) em (−29, 17) e dois tanques de querosene em (−28, −15) e (−28, −21), com linhas pelo pátio que sobem pela face leste da torre |
+
+| Asset | Caminho na Unreal | Sockets |
+|---|---|---|
+| Plataforma | `/Game/Sites/LaunchPad/SM_LaunchPad` | `Vehicle`, `Arm_S2`, `Arm_Fairing`, `Plume`, `Trench_Exit`, `Camera_Deck_A`, `Camera_Deck_B`, `Camera_Table`, `Camera_Tower` |
+| Braço umbilical, usado duas vezes | `/Game/Sites/LaunchPad/SM_LaunchPad_Arm` | — |
+
+- **`Vehicle`:** na origem. O estágio 1 vai aqui, com o +X do foguete alinhado ao +X da plataforma: assim o conduíte (−X) fica de frente para a torre.
+- **`Arm_S2` e `Arm_Fairing`:** na dobradiça de cada braço, com rotação zero. O braço tem o pivô na dobradiça e se estende em **+X local**, até o foguete. Com rotação zero, ele está conectado. Para recolher, o código gira o braço em torno do Z do socket. Pelo lado −Y o braço não encosta na torre, e o sentido fica a critério do código.
+- **`Plume`:** o ponto onde o eixo do foguete encontra o defletor (z = −7,9 m). É ali que o jato bate e o vapor sobe.
+- **`Trench_Exit`:** a saída da vala, na borda leste do pátio. É de onde a nuvem de exaustão sai.
+- **`Camera_*`:** pontos para as câmeras do código, cada um com um abrigo pequeno. `Deck_A` e `Deck_B` ficam no pátio, do outro lado da vala, a sudeste e a nordeste. `Table` fica no canto da mesa, olhando os motores de baixo. `Tower` fica no topo da torre, olhando o nariz. A rotação é zero, e o código aponta a câmera.
+- **Slots:** os do foguete (`Body` para o aço pintado, `Metal`, `Dark` e `Livery`), mais dois de cenário:
+
+| Slot | Uso |
+|---|---|
+| `Concrete` | Pátio, talude, fosso, pernas da mesa, sapatas |
+| `Lamp` | Luzes de sinalização aérea, vermelhas, com emissão (`Emissive` no `MI_VehicleLamp`) |
+
+- **Verificação da plataforma:**
+  - no gerador do Blender: nenhum vértice da plataforma nem dos braços conectados entra no casco acima da placa térmica (raio de 1,93 m, com o conduíte) nem no espaço dos bocais abaixo dela (raio de 1,98 m, com 25 cm de folga para o gimbal);
+  - na importação: os limites (a base e o pé do talude), a posição de cada socket, o pivô e o comprimento do braço, e a ponta de cada braço a até 20 cm do foguete, sem encostar;
+  - além das regras comuns: Nanite, colisão, UV0 e slots da lista.
+
 ## O que o código usa hoje
 
 Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só está preparado. O código atualiza a tabela a cada passo do [roadmap](../Roadmap.md).
@@ -168,6 +210,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | Mirante-1 (`Bus`, `SolarWing`, `Wing_A/B`) | Dentro da carenagem, sobre o `Top` do 2º estágio, com as asas recolhidas (90° em torno do X do socket). Aparece quando a carenagem é ejetada. A soltura e a abertura das asas entram no passo 7. | M2 passo 6 |
 | `Aperture` | Ainda não usado: a câmera do satélite vem depois do passo 7. | — |
 | Câmera de bordo | Fica no lado **+X** do 2º estágio, 1,5 m acima do plano de separação e 0,4 m para fora do casco, olhando para trás. Detalhe de casco nesse trecho aparece em close. | M2 passo 6 |
+| Plataforma (`SM_LaunchPad`, `SM_LaunchPad_Arm` e os sockets) | Ainda não aparece no jogo. Veja os pedidos para colocá-la. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 
 ## Cena: a Terra e a plataforma
@@ -180,7 +223,7 @@ Desde o passo 5 do M2, a Terra do jogo é o **Cesium for Unreal**: relevo mundia
 - **Sem token do Cesium**, o jogo usa um chão plano em z = 0. Imagens de revisão que dependem do terreno precisam do token.
 - **Escala real:** a câmera vai do pé do foguete até a órbita. Detalhe fino só importa a poucos metros; de longe, o que conta é a silhueta e a pintura.
 
-**Próximo asset de cena, ainda não encomendado:** hoje o foguete fica direto sobre o terreno, sem plataforma. Quando ela for pedida, as regras de partida são estas: pivô no ponto onde o foguete se apoia, coincidindo com a origem do mundo; +Z para cima; +X para leste; e uma base que desça abaixo do terreno para esconder o relevo. As medidas e o pedido formal entram nesta seção quando a plataforma for encomendada.
+**A plataforma** segue estas regras: o pivô coincide com a origem do mundo, +X aponta para leste, e a base desce 20 m abaixo do pátio. As medidas estão na seção [Plataforma de lançamento](#plataforma-de-lançamento).
 
 ## Pedidos
 
@@ -189,7 +232,10 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - ~~**`BLENDER` no `Tools/local.env.example`**~~ e ~~**comando de importação na Divisão do trabalho**~~: atendidos em 2026-11-30.
 - ~~**Para a arte — transformação dos sockets**~~: atendido em 2026-11-30. A exportação agora usa `bake_space_transform`, e todos os sockets chegam com escala 1 e rotação zero, exceto o yaw de 180° da `Wing_B` do Mirante-1. A verificação passou a conferir a escala e a rotação completa de cada socket. O código já pode usar a transformação inteira do socket.
 - **Medidas do satélite nos dados:** o simulador só conhece a massa da carga (`PayloadMass`). O tamanho do Mirante-1 está só no `mirante1_params.py`. Quando houver contratos com cargas diferentes, as dimensões e o envelope de cada carga precisam entrar nos dados.
-- **Para a arte: usage flag Nanite nos materiais.** Ao abrir o jogo, a Unreal avisa: `Material /Game/Vehicles/Materials/MI_Vehicle* missing usage flag Nanite! Default Material will be used in game`. As instâncias são recompiladas a cada abertura até serem salvas com a flag. O import pode ligar `used_with_nanite` no `M_VehicleSurface` e salvar de novo as instâncias.
+- ~~**Para a arte: usage flag Nanite nos materiais**~~: atendido em 2026-12-02. O `import_to_unreal.py` liga `used_with_nanite` no `M_VehicleSurface` e salva de novo as instâncias, e a verificação confere a flag. Numa execução com imagem (`-RenderOffScreen`), o aviso `missing usage flag Nanite` não aparece mais.
+- **Para o código: a plataforma no jogo.** Ponha a `SM_LaunchPad` na origem do mundo, com rotação zero, e um `SM_LaunchPad_Arm` em cada socket `Arm_*`. Antes da decolagem, recolha os braços girando cada um em torno do Z do seu socket.
+- **Para o código: a orientação do foguete na plataforma.** O ator do foguete usa `FRotationMatrix::MakeFromZ`. Com o foguete de pé, isso deixa o +X dele apontado para o **norte** (−Y do mundo), e não para leste. O conduíte (−X) fica então de frente para o sul, e não para a torre. O ideal é fixar o +X do foguete no +X do mundo enquanto ele estiver na mesa, por exemplo com `MakeFromZX(Direção, FVector::XAxisVector)`, e manter esse rolamento no voo.
+- **Para o código: recortar o terreno sob a plataforma.** O pátio está em z = 0,15 m, logo acima do chão do sítio. Em volta, o relevo real sobe e desce, e onde o terreno ficar acima do pátio ele cobre a plataforma. O Cesium recorta tiles com um polígono (`CesiumCartographicPolygon` com `CesiumTileExcluder` ou uma camada de recorte). O retângulo do pátio, de x −40 a 50 m e de y −35 a 35 m, já basta.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -218,3 +264,11 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
 - 2026-11-30: sockets com escala 1 e rotação zero. A conversão de eixos do FBX ia nos empties como transformação (escala 100 e roll −90° na Unreal). Com `bake_space_transform=True` ela vai para a geometria. Testei 7 combinações de eixo, escala e bake; só essa mantém as medidas em centímetros e os sockets limpos.
 - 2026-12-01 (código): a Terra do Cesium entra no jogo, com origem na plataforma de Alcântara e eixos X leste, Y sul e Z cima. O contrato ganha as seções [O que o código usa hoje](#o-que-o-código-usa-hoje) e [Cena: a Terra e a plataforma](#cena-a-terra-e-a-plataforma). O terreno na plataforma está 16 m acima do elipsoide, contra 0 m nos dados do sítio.
 - 2026-12-01 (código): passo 6 do M2. A pluma usa o socket `Exhaust` e a largura da malha do motor; o estágio separado e as metades da carenagem se soltam e caem pela gravidade; o Mirante-1 vai dentro da carenagem com as asas recolhidas; a câmera de bordo fica no lado +X do 2º estágio. O sítio de Alcântara passou a ter 16 m de altura nos dados, e o chão da plataforma fica em z = 0. Novo pedido: a usage flag Nanite nos materiais.
+- 2026-12-01: plataforma de lançamento, gerada por `Tools/Art/build_launchpad.py`, com a verificação passando. Escolhas:
+  - Fictícia e genérica, pensada também para as plataformas que o jogador vai construir no M4. A torre fica a oeste, porque o conduíte do Kestrel 9 está em −X. A vala leva o jato para leste, longe da torre e na direção dos lançamentos de Alcântara.
+  - Pátio em z = 0,15 m, logo acima do chão do sítio, que o código fixou em z = 0 no passo 6. O plano de saída dos bocais (z = 0) fica dentro do furo da mesa, sobre o fosso. A mesa se apoia em pernas, com 1 m de vão até o pátio, então dá para ver os motores de lado.
+  - Atende o pedido da usage flag Nanite: o `import_to_unreal.py` liga `used_with_nanite` no `M_VehicleSurface`.
+  - Garras a 45° dos eixos, para não cruzar o conduíte (−X) nem a frente (+X). Ponto mais perto do eixo acima da placa térmica: a placa umbilical, a 1,982 m.
+  - Os mastros dos para-raios levam faixas no slot `Livery` em vez do laranja de sinalização aérea: a pintura da empresa marca o sítio. As luzes vermelhas cumprem a sinalização.
+  - Dois slots novos, `Concrete` e `Lamp`, com instâncias `MI_VehicleConcrete` e `MI_VehicleLamp` do mesmo `M_VehicleSurface`. A emissão vem do parâmetro `Emissive`, que já existia para o bocal quente.
+  - O `artlib` ganhou vigas e tubos entre dois pontos (`beam`, `tube`) e geometria com transformação (`transformed`), para treliças e canos.
