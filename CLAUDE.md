@@ -1,0 +1,84 @@
+# Orbital Ventures: instruções para o Claude
+
+Jogo de gestão de empresa espacial em Unreal Engine 5.8, com lógica em C++ e simulação orbital fiel em escala 1:1. Comece por estes documentos:
+
+- [`docs/Roadmap.md`](docs/Roadmap.md): onde o projeto está e o que vem a seguir;
+- [`docs/GDD/index.html`](docs/GDD/index.html): o design do jogo;
+- [`docs/Arte/ContratoDeModelagem.md`](docs/Arte/ContratoDeModelagem.md): as regras dos modelos 3D.
+
+## Idioma e escrita
+
+- Converse, comente o código, escreva commits, PRs e documentos em **português do Brasil**.
+- Os identificadores do código ficam em inglês, como já estão.
+- Nas strings de log (`UE_LOG`), sem acento: é o padrão atual, como `"Lancamento autorizado"`.
+- **Commits:** título curto que diz o que mudou para quem joga ou desenvolve. No corpo, o porquê, o defeito encontrado e como foi verificado, em prosa.
+
+## Regras do projeto
+
+1. **A simulação vem antes da imagem.** `OrbitalCore` e `VehicleSim` são C++ puro, sem dependência da Unreal, e compilam em `Tools/SimTests`. Lógica nova de física, guiagem ou leitura de consoles entra ali, com teste. A Unreal só desenha.
+2. **Os dados mandam e o modelo obedece.** As medidas dos veículos estão em `Source/VehicleSim/Public/Vehicle/`. O código acha os assets pelo nome nos dados e nunca ajusta medidas para "caber" num modelo. Medida que falta vira pedido no contrato.
+3. **O voo dentro da Unreal é idêntico ao do `LaunchSim`.** Qualquer mudança que toque o voo é verificada com a comparação de eventos abaixo.
+4. **Arte e código não mexem nos mesmos arquivos.** Veja a divisão no contrato. A arte trabalha em branches `arte/*`, numa worktree separada (`../OrbitalVentures-arte`). `.uasset` não faz merge.
+
+## Definição de pronto
+
+Cada implementação só está pronta com tudo isto, no mesmo PR:
+
+1. **Compila e os testes passam:** `Tools/ue.sh build` e `Tools/SimTests/build/SimTests`.
+2. **Eventos iguais ao `LaunchSim`**, se o voo foi tocado.
+3. **Prova visual**, se o passo tem efeito visível:
+   - capturas do jogo em vários instantes de uma única execução;
+   - **olhe as imagens** antes de apresentar, porque defeitos de tempo ou de interface aparecem nelas;
+   - passe ao usuário os caminhos absolutos e abra as imagens com `xdg-open`.
+4. **Documentação acompanha o código:**
+   - **Roadmap** (`docs/Roadmap.md`): o passo explicado para quem não conhece o projeto. Diga o que entrega, por que vem agora, a ideia em palavras simples e como sabemos que funciona. A melhor captura vai para `docs/img/` (JPG, até 1600 px de largura) e entra com legenda. O roadmap do GDD continua coerente com ele.
+   - **Contrato de modelagem:** a tabela "O que o código usa hoje", o que o passo pede da arte, os pedidos atendidos ou novos e uma entrada datada no Registro.
+   - Esses documentos servem de portfólio: precisam se explicar sozinhos.
+5. **Modelo novo ou alterado:** rode `Tools/Art/import.sh --review` e mostre as imagens `Intermediate/Art/review*.png` antes de pedir commit ou PR.
+
+Commit, push e PR só com o pedido ou a autorização do usuário. Nunca faça merge.
+
+## Comandos
+
+```bash
+# Simulação fora do motor
+cmake -S Tools/SimTests -B Tools/SimTests/build -DCMAKE_BUILD_TYPE=Release && cmake --build Tools/SimTests/build
+./Tools/SimTests/build/SimTests
+./Tools/SimTests/build/LaunchSim --event-log
+
+# Unreal (caminhos e token em Tools/local.env, fora do git; modelo em Tools/local.env.example)
+Tools/ue.sh build
+
+# Comparação de eventos: precisa sair igual ao LaunchSim --event-log, tirando o prefixo "Display: "
+Tools/ue.sh editor -game -nullrhi -unattended -stdout -AutoLaunch -FlightWarp=50 -QuitWhenFlightEnds \
+  | grep -E "LogFlight.*(EVENT|RESULT)"
+
+# Capturas sem janela: Saved/Screenshots/Voo_T+0065.png etc.
+Tools/ue.sh editor -game -RenderOffScreen -windowed -ResX=1600 -ResY=900 -ForceRes -AutoLaunch \
+  -FlightWarp=10 -ScreenshotAt=0,65,172 -ScreenshotWarmup=20 -QuitAfterScreenshot
+
+# Modelos: Blender, importação na Unreal e verificação; --review renderiza as imagens
+Tools/Art/import.sh --review
+```
+
+- Com o Cesium ligado, use `-ScreenshotWarmup=20`: o terreno leva alguns segundos para carregar. O lançamento espera a espera terminar.
+- `-ScreenshotName=<nome>` troca o prefixo das capturas.
+
+## A máquina
+
+- **No máximo um job pesado por vez:** build da Unreal, jogo, importação ou Blender. Outra instância do Claude (a da arte) pode estar rodando os dela. Antes de começar, confira:
+  ```bash
+  pgrep -af "UnrealEditor|ShaderCompileWorker|UnrealBuildTool|blender"
+  ```
+  Prefira `-nullrhi` quando a imagem não importa.
+- **GPU de 8 GB:** antes das capturas, confira `nvidia-smi`. Um jogo aberto pelo usuário já fez a Unreal cair por falta de memória de vídeo (`VulkanMemory.cpp ... Out Of Memory`). Nunca feche processos do usuário: peça.
+- Se o `ue.sh` não achar a Unreal, confira se o disco do `UE_ROOT` está montado.
+
+## Armadilhas conhecidas
+
+- **Sem `CESIUM_ION_TOKEN`, o chão é plano** e o jogo avisa no log. O voo é o mesmo, mas as imagens não mostram a Terra.
+- **Medida de altura do terreno com `-nullrhi`:** sai sem sentido (cerca de −19 km). Use a das execuções com imagem: 16,0 m em Alcântara.
+- **`LogClass: Error: ... FCesiumMetadataPropertyStatisticValue::Semantic`:** vem do próprio Cesium 2.31.0. Ignore.
+- **`free(): invalid size` ao fechar o editor sem janela:** acontece depois de salvar. O `import.sh` decide o resultado pela linha `VERIFICACAO: OK`.
+- **Eixos:** o mundo tem origem na plataforma de Alcântara, com X para leste, Y para sul e Z para cima, em centímetros, como no Cesium. Os modelos têm +Z no eixo do foguete.
+- **Sockets:** chegam com escala 1 e rotação zero, e a verificação confere isso. O código ainda usa só a posição dos sockets dos motores.

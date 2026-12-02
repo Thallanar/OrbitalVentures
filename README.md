@@ -3,6 +3,8 @@
 Jogo de gestão de empresa espacial com construção de base estilo RTS, projeto de foguetes e simulação orbital fiel em escala 1:1. Motor: Unreal Engine 5, lógica em C++.
 
 - **Documento de design completo (GDD + arquitetura): [`docs/GDD/index.html`](docs/GDD/index.html)** &mdash; abra no navegador.
+- **Roadmap didático, com o que já foi feito e as provas em imagem: [`docs/Roadmap.md`](docs/Roadmap.md)**
+- Regras para os modelos 3D: [`docs/Arte/ContratoDeModelagem.md`](docs/Arte/ContratoDeModelagem.md)
 
 ## Estrutura
 
@@ -22,6 +24,8 @@ Source/
   SaveSystem/            serialização do estado da simulação
 Tools/SimTests/          simulação sem o UE: testes e lançamento em linha de comando
 docs/GDD/index.html      documento de design (GDD + arquitetura técnica)
+docs/Roadmap.md          roadmap didático, com imagens em docs/img/
+docs/Arte/               contrato de modelagem
 ```
 
 ## Simulação sem o Unreal: testes e lançamento em linha de comando
