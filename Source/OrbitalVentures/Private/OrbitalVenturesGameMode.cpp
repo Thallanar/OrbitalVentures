@@ -18,7 +18,10 @@
 #include "FlightConsoles.h"
 #include "FlightVehicleActor.h"
 #include "GameFramework/PlayerController.h"
+#include "Components/InputComponent.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
+#include "InputCoreTypes.h"
 #include "Math/RotationMatrix.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -32,7 +35,49 @@ namespace
 {
 	constexpr double GameModePayloadMass = 10000.0;             // kg
 	constexpr double GameModeGroundHalfWidth = 50000.0;         // m: 100 km de chão plano ao redor da plataforma
-	constexpr double GameModeGroundCameraTime = 10.0;           // s de voo vistos da câmera no solo
+	constexpr double GroundCameraTime = 20.0;                   // s de voo vistos do solo, no automático
+	constexpr double OnboardCameraTime = 12.0;                  // s de câmera de bordo depois de cada separação
+	const FVector GroundCameraEye(-24000.0, 26000.0, 1800.0);  // cm: 350 m a oeste-sul da plataforma, 18 m acima
+	constexpr double GroundCameraFraming = 200.0;               // m que a câmera no solo tenta manter no quadro
+	constexpr double ChaseSide = 20000.0;                       // cm ao lado do foguete
+	constexpr double ChaseBack = 3000.0;                        // cm para trás, ao longo do eixo
+
+	struct FCameraName
+	{
+		EFlightCameraMode Mode;
+		const TCHAR* Name;
+	};
+	constexpr FCameraName CameraNames[] = {
+		{EFlightCameraMode::Auto, TEXT("auto")},
+		{EFlightCameraMode::Ground, TEXT("solo")},
+		{EFlightCameraMode::Chase, TEXT("perseguicao")},
+		{EFlightCameraMode::Onboard, TEXT("bordo")},
+	};
+
+	bool ParseCameraName(const FString& Name, EFlightCameraMode& OutMode)
+	{
+		for (const FCameraName& Entry : CameraNames)
+		{
+			if (Name.Equals(Entry.Name, ESearchCase::IgnoreCase))
+			{
+				OutMode = Entry.Mode;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	const TCHAR* CameraName(EFlightCameraMode Mode)
+	{
+		for (const FCameraName& Entry : CameraNames)
+		{
+			if (Entry.Mode == Mode)
+			{
+				return Entry.Name;
+			}
+		}
+		return TEXT("?");
+	}
 }
 
 AOrbitalVenturesGameMode::AOrbitalVenturesGameMode()
@@ -66,6 +111,10 @@ void AOrbitalVenturesGameMode::StartPlay()
 	if (FlightVehicle)
 	{
 		FlightVehicle->BuildFromDefinition(Definition);
+		// A carga do M2. O nome do satélite ainda não está nos dados (veja Pedidos no contrato de modelagem).
+		FlightVehicle->AddPayload(TEXT("Satellites/Mirante1"), TEXT("Mirante1"));
+		// As câmeras se posicionam depois que o foguete se moveu neste quadro.
+		AddTickPrerequisiteActor(FlightVehicle);
 	}
 
 	FlightCamera = World->SpawnActor<ACameraActor>();
@@ -75,8 +124,21 @@ void AOrbitalVenturesGameMode::StartPlay()
 		if (APlayerController* Controller = World->GetFirstPlayerController())
 		{
 			Controller->SetViewTarget(FlightCamera);
+			EnableInput(Controller);
+			if (InputComponent)
+			{
+				InputComponent->BindKey(EKeys::C, IE_Pressed, this, &AOrbitalVenturesGameMode::CycleCamera);
+			}
 		}
 	}
+	FString CameraArgument;
+	if (FParse::Value(FCommandLine::Get(), TEXT("FlightCamera="), CameraArgument) && !ParseCameraName(CameraArgument, CameraMode))
+	{
+		UE_LOG(LogFlight, Warning, TEXT("Camera desconhecida: %s"), *CameraArgument);
+	}
+	CameraCommand = IConsoleManager::Get().RegisterConsoleCommand(TEXT("ov.Camera"),
+		TEXT("Escolhe a camera do voo: auto, solo, perseguicao ou bordo."),
+		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandleCameraCommand));
 
 	double Warp = 1.0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("FlightWarp="), Warp))
@@ -116,6 +178,11 @@ void AOrbitalVenturesGameMode::StartPlay()
 
 void AOrbitalVenturesGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (CameraCommand)
+	{
+		IConsoleManager::Get().UnregisterConsoleObject(CameraCommand);
+		CameraCommand = nullptr;
+	}
 	if (Consoles && GEngine && GEngine->GameViewport)
 	{
 		GEngine->GameViewport->RemoveViewportWidgetContent(Consoles.ToSharedRef());
@@ -189,27 +256,93 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 	}
 }
 
+EFlightCameraMode AOrbitalVenturesGameMode::ChooseCamera(const UFlightSimulationSubsystem& Flight) const
+{
+	if (CameraMode != EFlightCameraMode::Auto)
+	{
+		return CameraMode;
+	}
+	const double Time = Flight.GetSimulation()->GetTime();
+	if (!Flight.IsLaunched() || Time < GroundCameraTime)
+	{
+		return EFlightCameraMode::Ground;
+	}
+	for (const Vehicle::FFlightEvent& Event : Flight.GetSimulation()->GetEvents())
+	{
+		if (Event.Type == Vehicle::EFlightEventType::StageSeparation && Time - Event.Time < OnboardCameraTime)
+		{
+			return EFlightCameraMode::Onboard;
+		}
+	}
+	return EFlightCameraMode::Chase;
+}
+
 void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Flight)
 {
-	if (!FlightCamera)
+	if (!FlightCamera || !FlightVehicle)
 	{
 		return;
 	}
 
-	const FVector Direction = Flight.GetVehicleWorldDirection();
-	const FVector Target = Flight.GetVehicleWorldLocation() + Direction * 2500.0;
+	EFlightCameraMode Mode = ChooseCamera(Flight);
+	FTransform Onboard;
+	if (Mode == EFlightCameraMode::Onboard && !FlightVehicle->GetOnboardCameraTransform(Onboard))
+	{
+		Mode = EFlightCameraMode::Chase;
+	}
+	if (Mode != ShownCamera)
+	{
+		UE_LOG(LogFlight, Display, TEXT("Camera: %s em T+%.1f s"), CameraName(Mode), Flight.GetSimulation()->GetTime());
+		ShownCamera = Mode;
+	}
 
-	// Provisório até as câmeras do passo 4: primeiro de um ponto fixo no solo, depois perseguindo o foguete.
-	FVector Eye;
-	if (!Flight.IsLaunched() || Flight.GetSimulation()->GetTime() < GameModeGroundCameraTime)
+	UCameraComponent* Camera = FlightCamera->GetCameraComponent();
+	const FVector Location = Flight.GetVehicleWorldLocation();
+	const FVector Direction = Flight.GetVehicleWorldDirection();
+	switch (Mode)
 	{
-		Eye = FVector(0.0, 25000.0, 2000.0);
-	}
-	else
+	case EFlightCameraMode::Ground:
 	{
-		Eye = Target - Direction * 30000.0 + FVector(0.0, 8000.0, 0.0);
+		// Como as câmeras de rastreio de um centro de lançamento: fica no lugar e fecha o zoom conforme o foguete se
+		// afasta, para ele continuar com o mesmo tamanho na tela.
+		const FVector Target = Location + Direction * 3300.0; // o meio do foguete
+		const double Distance = FVector::Dist(GroundCameraEye, Target) / 100.0;
+		Camera->SetFieldOfView(static_cast<float>(FMath::Clamp(FMath::RadiansToDegrees(2.0 * FMath::Atan(0.5 * GroundCameraFraming / Distance)), 1.5, 50.0)));
+		FlightCamera->SetActorLocationAndRotation(GroundCameraEye, FRotationMatrix::MakeFromX(Target - GroundCameraEye).Rotator());
+		break;
 	}
-	FlightCamera->SetActorLocationAndRotation(Eye, FRotationMatrix::MakeFromX(Target - Eye).Rotator());
+	case EFlightCameraMode::Chase:
+	{
+		// Do lado +X do foguete: as metades da carenagem se abrem em ±Y, para a esquerda e a direita da imagem.
+		const FVector Side = FlightVehicle->GetActorForwardVector();
+		const FVector Target = Location + Direction * 2500.0;
+		const FVector Eye = Target + Side * ChaseSide - Direction * ChaseBack;
+		Camera->SetFieldOfView(50.0f);
+		FlightCamera->SetActorLocationAndRotation(Eye, FRotationMatrix::MakeFromXZ(Target - Eye, Direction).Rotator());
+		break;
+	}
+	case EFlightCameraMode::Onboard:
+	default:
+		Camera->SetFieldOfView(70.0f);
+		FlightCamera->SetActorLocationAndRotation(Onboard.GetLocation(), Onboard.GetRotation());
+		break;
+	}
+}
+
+void AOrbitalVenturesGameMode::HandleCameraCommand(const TArray<FString>& Args)
+{
+	if (Args.Num() == 0 || !ParseCameraName(Args[0], CameraMode))
+	{
+		UE_LOG(LogFlight, Display, TEXT("Uso: ov.Camera auto|solo|perseguicao|bordo (agora: %s)"), CameraName(CameraMode));
+		return;
+	}
+	UE_LOG(LogFlight, Display, TEXT("Camera escolhida: %s"), CameraName(CameraMode));
+}
+
+void AOrbitalVenturesGameMode::CycleCamera()
+{
+	CameraMode = static_cast<EFlightCameraMode>((static_cast<uint8>(CameraMode) + 1) % UE_ARRAY_COUNT(CameraNames));
+	UE_LOG(LogFlight, Display, TEXT("Camera escolhida: %s"), CameraName(CameraMode));
 }
 
 void AOrbitalVenturesGameMode::ShowConsoles()

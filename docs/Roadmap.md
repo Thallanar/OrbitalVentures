@@ -1,0 +1,214 @@
+# Roadmap do Orbital Ventures
+
+Este documento conta, em ordem, como o jogo está sendo construído: o que cada etapa entrega, por que ela vem naquele momento, a ideia por trás dela em palavras simples e como sabemos que ela funciona. Ele serve para retomar o trabalho a qualquer momento e para apresentar o projeto a quem não o conhece.
+
+O design completo do jogo (pilares, economia, campanha, arte) está no [documento de design](GDD/index.html). As regras para os modelos 3D estão no [contrato de modelagem](Arte/ContratoDeModelagem.md).
+
+## O jogo em uma frase
+
+Você dirige uma empresa espacial: constrói a base, projeta foguetes e disputa contratos e marcos históricos com concorrentes. Os voos seguem uma simulação orbital fiel, com a Terra em escala real (1:1). O jogo é feito na Unreal Engine 5, com a lógica em C++.
+
+## Visão geral
+
+| Marco | O que entrega | Situação |
+|---|---|---|
+| **M0** | Estrutura do projeto | ✅ concluído |
+| **M1** | Núcleo orbital: a física de órbitas, testada fora do motor | ✅ concluído |
+| **M2** | Primeiro satélite em órbita baixa, voando dentro do jogo | 🚧 em andamento |
+| **M3** | Editor de foguetes | a fazer |
+| **M4** | Base RTS e economia | a fazer |
+| **M5** | Pesquisa e desenvolvimento e campanha inicial | a fazer |
+| **M6+** | Lua, Marte, concorrência e, por último, multiplayer | a fazer |
+
+## Como o trabalho é feito
+
+Três regras atravessam todos os marcos. Elas explicam boa parte das escolhas abaixo.
+
+1. **A simulação vem antes da imagem.** A física (`OrbitalCore` e `VehicleSim`) é C++ puro e compila sem a Unreal. Ela é testada no terminal, onde um teste roda em milissegundos. A Unreal só desenha o que a simulação calcula, e o voo dentro do jogo precisa produzir exatamente os mesmos eventos, nos mesmos instantes, que o voo no terminal.
+2. **Os dados mandam e o modelo obedece.** As medidas de um foguete estão nos dados do simulador. O modelo 3D é gerado por script a partir delas e só é aceito se uma verificação automática confirmar que as medidas batem. Veja o [contrato de modelagem](Arte/ContratoDeModelagem.md).
+3. **Cada passo visível tem prova visual.** O jogo tira capturas de tela sozinho, sem abrir janela, em instantes escolhidos do voo (`-ScreenshotAt`). As melhores ficam em [`docs/img/`](img/) e aparecem neste documento.
+
+---
+
+## M0 · Estrutura do projeto ✅
+
+**Entregou:** o projeto da Unreal Engine 5.8 com dez módulos C++, a configuração de renderização (Lumen, sombras virtuais, Vulkan) e o Git LFS para os arquivos binários.
+
+**Por que dez módulos desde o início:** cada sistema do jogo (órbitas, veículos, base, empresa, missões, interface, salvamento) fica num módulo próprio, com dependências explícitas. Assim, a física não pode depender da interface por acidente, e partes como o `OrbitalCore` continuam compilando fora da Unreal.
+
+## M1 · Núcleo orbital ✅
+
+**Entregou:** a matemática das órbitas, no módulo `OrbitalCore`.
+
+| Peça | O que é, em palavras simples |
+|---|---|
+| Elementos orbitais | Os seis números que descrevem uma órbita: tamanho, formato, inclinação e orientação, e onde o objeto está nela. |
+| Propagação analítica | Calcular onde o satélite estará daqui a um tempo qualquer de uma vez só, sem simular passo a passo. Serve para acelerar o tempo sem custo. |
+| Integradores (RK4 e Verlet) | Simular passo a passo quando há forças além da gravidade, como empuxo e arrasto. São dois métodos numéricos com compromissos diferentes entre precisão e estabilidade. |
+| Achatamento da Terra (J2) | A Terra é mais larga no equador. Esse excesso de massa faz o plano das órbitas girar lentamente, e o jogo reproduz isso. |
+| Atmosfera padrão de 1976 | A tabela de pressão, temperatura e densidade do ar por altitude, usada no arrasto e no empuxo dos motores. |
+| Terra elipsoidal (WGS84) | A forma oficial da Terra usada pelo GPS. Numa Terra esférica, o erro de altitude chegaria a 5 km no Cabo Canaveral e a 21 km nos polos. |
+
+**Como sabemos que funciona:** testes automatizados contra valores publicados, compilados com gcc e clang (`Tools/SimTests`). Hoje são 56 testes, contando os do M2.
+
+## M2 · Primeiro satélite em órbita baixa 🚧
+
+**Objetivo:** lançar o foguete Kestrel 9 de Alcântara, no Maranhão, levar o satélite Mirante-1 a uma órbita de 200 km e assistir a tudo dentro do jogo. É no M2 que a escala 1:1 é provada na prática: um foguete de 67 m sobre uma Terra de 12.700 km de diâmetro, sem tremer nem perder precisão.
+
+**Por que Alcântara:** é perto do equador (2,3° S). Ali a rotação da Terra dá mais velocidade ao foguete, e o sítio alcança órbitas de baixa inclinação que o Cabo Canaveral não alcança. Um teste confirma uma órbita de 5° a partir de Alcântara.
+
+### Passo 1 · Simulador de voo ✅
+
+O módulo `VehicleSim` voa o foguete do chão até a órbita. Ele reproduz:
+
+- empuxo que muda com a pressão do ar;
+- estágios que se separam;
+- arrasto;
+- giro gravitacional, em que o foguete se inclina aos poucos e deixa a gravidade curvar a trajetória;
+- guiagem em malha fechada, que corrige o rumo até a inserção em órbita;
+- perda de motor e limite estrutural.
+
+O tempo avança em passos fixos. Acelerar o tempo executa mais passos por quadro e não muda o resultado.
+
+O `LaunchSim` mostra o voo inteiro pela telemetria, no terminal:
+
+```bash
+./Tools/SimTests/build/LaunchSim                         # voo nominal de Alcântara
+./Tools/SimTests/build/LaunchSim --engine-out 60:1:1     # perde um motor em T+60 s
+```
+
+### Passo 2 · Ponte com a Unreal ✅
+
+Um subsystem da Unreal avança a simulação a cada quadro e converte a posição do foguete para o mundo do jogo. A origem desse mundo fica na plataforma de Alcântara, com os eixos leste, norte e cima.
+
+**Como sabemos que funciona:** com o tempo acelerado 50 vezes, o voo dentro da Unreal produz os mesmos 9 eventos, nos mesmos instantes, que o `LaunchSim`: decolagem, início do giro, Max-Q, corte e separação do 1º estágio, ignição do 2º, ejeção da carenagem e inserção em órbita. O resultado é o mesmo: `OrbitAchieved apo=205.5 peri=199.7` desde que o sítio ganhou a altura real do terreno, no passo 6. Essa comparação é repetida a cada mudança.
+
+### Passo 3 · Consoles de telemetria ✅
+
+Os painéis de voo, propulsão, trajetória e eventos ficam por cima da imagem, com o relógio da missão. Cada leitura tem uma cor:
+
+- **verde:** nominal;
+- **âmbar:** atenção, como a pressão dinâmica a 80% do limite da estrutura;
+- **vermelho:** falha.
+
+A regra fica no `VehicleSim` e é testada fora do motor: um voo nominal nunca sai do verde, a perda de motor acende âmbar e a falha estrutural acende vermelho.
+
+### Passo 4 · Kestrel 9 e Mirante-1 ✅
+
+Os modelos 3D são gerados no Blender por script, a partir de um único arquivo de medidas. Depois são importados na Unreal com uma verificação que falha se qualquer medida não bater com os dados do simulador.
+
+![As peças do Kestrel 9: o foguete montado, o 1º estágio com os nove motores, o 2º estágio com o motor de vácuo e as duas metades da carenagem](img/m2-kestrel9-pecas.jpg)
+
+*O Kestrel 9 montado e as peças separadas: 1º estágio com nove motores Harrier-1, 2º estágio com o Harrier-1 Vac e as duas metades da carenagem.*
+
+![O satélite Mirante-1 com as asas abertas e, ao lado, recolhido dentro da carenagem](img/m2-mirante1.jpg)
+
+*O Mirante-1 com as asas solares abertas e, ao lado, recolhido dentro da carenagem do Kestrel 9.*
+
+A verificação já pegou dois erros antes de eles chegarem ao jogo: a Unreal espelha um eixo do formato FBX, e os pontos de encaixe dos motores (sockets) chegavam com escala 100. Os dois foram corrigidos na origem, e as decisões estão no [Registro do contrato](Arte/ContratoDeModelagem.md#registro).
+
+### Passo 5 · A Terra com Cesium, em Alcântara ✅
+
+O plugin **Cesium for Unreal** traz o relevo do mundo inteiro e imagens de satélite, carregados em pedaços (tiles) conforme a câmera se aproxima. O mundo do Cesium tem a mesma origem e os mesmos eixos que a ponte do passo 2, então o foguete simulado e o terreno desenhado ficam no mesmo lugar.
+
+![O Kestrel 9 na plataforma em Alcântara, com o relevo e o mar ao fundo, e os consoles de telemetria em T+0](img/m2-cesium-alcantara-T0.jpg)
+
+*T+0: o Kestrel 9 na plataforma, com o terreno real de Alcântara e o mar ao fundo.*
+
+![O foguete subindo no céu azul em T+65 s, perto do Max-Q, com os nove motores acesos](img/m2-voo-T65.jpg)
+
+*T+65 s: a 12,7 km, a Mach 1,8, perto do Max-Q (pressão dinâmica máxima, 42 kPa).*
+
+![A curvatura da Terra e a atmosfera vistas de 114 km, com o 2º estágio em voo](img/m2-voo-T172.jpg)
+
+*T+172 s: a 114 km, depois da separação e da ejeção da carenagem, com a curvatura da Terra e a atmosfera.*
+
+**Detalhes que valem explicar:**
+
+- **O token:** o Cesium precisa de um token do Cesium ion em `Tools/local.env`, um arquivo que não vai para o git. Sem o token, o jogo usa um chão plano, e o voo é idêntico.
+- **A altura do terreno:** o terreno medido na plataforma está 16 m acima do elipsoide, e o sítio nos dados estava a 0 m. Com isso, o foguete começava enterrado 16 m no chão. O passo 6 corrigiu: o sítio agora tem 16 m nos dados.
+- **Prova:** as capturas acima saíram de uma única execução sem janela. O jogo espera o terreno carregar e só então lança, para que cada captura saia no instante pedido.
+
+### Passo 6 · Câmeras, pluma e separação de estágios ✅
+
+O voo ganha o que se espera de uma transmissão de lançamento: câmeras que acompanham, o fogo dos motores e as peças que se soltam.
+
+**Três câmeras e um diretor automático.**
+
+- **Solo:** fica parada a 350 m da plataforma e fecha o zoom conforme o foguete sobe, como as câmeras de rastreio de um centro de lançamento.
+- **Perseguição:** acompanha o foguete de lado, a 200 m.
+- **Bordo:** fica no casco do 2º estágio, olhando para trás, como as câmeras dos lançadores reais.
+
+No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo por 12 s depois da separação e a perseguição no resto. A tecla **C** alterna as câmeras, e o comando `ov.Camera` escolhe uma.
+
+![O Kestrel 9 decolando, visto da câmera no solo, com o mar de Alcântara ao fundo](img/m2-passo6-solo-T1.jpg)
+
+*T+0: a câmera no solo na decolagem, com a pluma dos nove motores começando.*
+
+**A pluma muda com a altitude.** Cada motor tem duas camadas: um núcleo brilhante e um envelope mais tênue. Perto do chão, a pressão do ar segura o gás, e a pluma é estreita. Conforme o ar rarefaz, o gás se expande e a pluma se abre. A pressão vem da mesma atmosfera padrão que o simulador usa no empuxo. Cada pluma se prende ao ponto `Exhaust` do modelo do motor, e só os motores acesos na simulação brilham. Numa falha, o motor apagado fica escuro.
+
+![O Kestrel 9 em T+61 s, perto do Max-Q, visto de lado pela câmera de perseguição, com a pluma dos nove motores](img/m2-passo6-pluma-T61.jpg)
+
+*T+61 s: perto do Max-Q, a 11 km e Mach 1,6, com a pluma já mais longa que na decolagem.*
+
+**As peças soltas caem de verdade.** Quando o 1º estágio se separa, ou quando a carenagem é ejetada, a peça vira um corpo próprio na simulação. Ela parte com a velocidade do foguete mais um empurrão (molas na separação, as metades da carenagem para os lados) e passa a seguir só a gravidade da Terra, calculada no mesmo referencial e com a mesma física do voo. Um teste garante que o resultado não depende de como os quadros dividem o tempo, como já valia para o voo.
+
+![A câmera de bordo depois da separação: o bocal do motor de vácuo aceso e o 1º estágio ficando para trás](img/m2-passo6-bordo-T158.jpg)
+
+*T+158 s: a câmera de bordo mostra o bocal do motor de vácuo aceso e o 1º estágio ficando para trás, com a Terra à esquerda.*
+
+![As duas metades da carenagem se abrindo como pétalas, com o Mirante-1 exposto no topo do 2º estágio](img/m2-passo6-carenagem-T171.jpg)
+
+*T+171 s: a carenagem se abre em duas metades, e o Mirante-1 aparece no topo do 2º estágio.*
+
+**Defeitos que o passo 6 encontrou e corrigiu:**
+
+- **Foguete enterrado:** o foguete começava 16 m abaixo do chão (veja o passo 5).
+- **Câmera atrasada:** a simulação avançava depois de o foguete e as câmeras se moverem no quadro. A 3 km/s com o tempo acelerado, a câmera de bordo ficava 500 m atrás do foguete. Agora a simulação avança no começo do quadro, e o foguete e as câmeras se movem no mesmo instante.
+- **Pluma invisível:** a Unreal só desenha um objeto depois de preparar o shader dele. Uma pluma escondida até a ignição nunca ficava pronta. Agora ela existe desde o início, com brilho zero.
+
+**Pendências que ficaram registradas:**
+
+- **Atitude instantânea:** o simulador ainda não tem dinâmica de atitude. Na ignição do 2º estágio, a guiagem aponta o foguete cerca de 40° para outra direção de uma vez. Na câmera de bordo, o 1º estágio aparece atravessado por isso.
+- **Cesium com o tempo acelerado:** com o tempo 10× mais rápido, o terreno do Cesium carrega e descarta pedaços tão rápido que a GPU cai (erro `VK_ERROR_DEVICE_LOST` e falha de memória da GPU no registro do kernel). Sem o Cesium, ou em velocidade normal, o voo inteiro roda sem falhas. As capturas deste passo foram feitas em velocidade normal. A correção é a próxima tarefa.
+- **Mirante-1:** a soltura do satélite e a abertura das asas ficam para o passo 7. A simulação termina na inserção em órbita, e o satélite precisa de uma órbita que continue andando.
+
+### Passo 7 · Mapa orbital e tela de pré-voo
+
+A visão da órbita em volta da Terra, para acompanhar o voo depois que o foguete sai do campo de visão, e a tela de escolha antes do lançamento. Aqui a órbita passa a continuar depois da inserção, e o Mirante-1 se solta do 2º estágio e abre as asas.
+
+**O M2 termina** quando o jogador lança o Kestrel 9 de Alcântara, assiste ao voo dentro do jogo e vê o Mirante-1 em órbita no mapa.
+
+## M3 · Editor de foguetes
+
+Peças livres, números de desempenho ao vivo e lançar o próprio projeto. O contrato de modelagem já prepara esse passo: os motores são peças separadas, presas por sockets, e as cores vêm por função (slots de material) para a pintura da empresa.
+
+## M4 · Base RTS e economia
+
+Plataforma, fábrica, bancada de teste, dinheiro e os primeiros contratos.
+
+## M5 · Pesquisa e desenvolvimento e campanha inicial
+
+Árvore tecnológica, reputação, falhas e seguros.
+
+## M6+ · Lua, Marte e concorrência
+
+Esferas de influência e pouso, empresas concorrentes controladas por IA, estações e missões tripuladas. O multiplayer vem por último.
+
+---
+
+## Glossário
+
+| Termo | Significado |
+|---|---|
+| **Apogeu / perigeu** | O ponto mais alto e o mais baixo da órbita. |
+| **Max-Q** | O momento de maior pressão dinâmica, quando o ar mais força a estrutura do foguete. |
+| **Giro gravitacional** | Inclinar o foguete aos poucos e deixar a gravidade curvar a trajetória, em vez de forçar a curva com os motores. |
+| **Guiagem em malha fechada** | O computador de bordo mede onde está e corrige o rumo continuamente até a órbita desejada. |
+| **Time warp** | Acelerar o tempo do jogo. Aqui, ele não muda o resultado do voo. |
+| **Elipsoide (WGS84)** | O formato matemático da Terra, um pouco achatada nos polos, usado pelo GPS e pelo Cesium. |
+| **Tile** | Um pedaço do terreno ou da imagem de satélite, carregado só quando a câmera precisa dele. |
+| **Socket** | Um ponto de encaixe nomeado num modelo 3D, onde outra peça ou um efeito se prende. |
+| **Pluma** | O jato de gás quente que sai do bocal de um motor. Ela se abre conforme o ar em volta rarefaz. |
+| **Carenagem** | A capa que protege o satélite durante a subida e é ejetada quando o ar já não oferece risco. |
+| **Nanite** | O sistema da Unreal que desenha modelos muito detalhados sem precisar de versões simplificadas (LODs). |

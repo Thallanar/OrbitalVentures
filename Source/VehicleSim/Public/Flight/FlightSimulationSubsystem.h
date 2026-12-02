@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/UniquePtr.h"
 #include "Vehicle/LaunchSimulation.h"
+#include "Vehicle/LooseBody.h"
 
 #include "FlightSimulationSubsystem.generated.h"
 
@@ -17,22 +18,20 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnFlightEvent, const Vehicle::FFlightEvent&
 /**
  * Ponte entre a simulação de voo, em C++ puro, e o mundo da Unreal.
  *
- * Avança o voo a cada quadro, já multiplicado pelo time warp, e converte o estado para o mundo: origem na
+ * Avança o voo a cada quadro, antes dos atores e já multiplicado pelo time warp, e converte o estado para o mundo: origem na
  * plataforma, em centímetros, com X para leste, Y para sul e Z para cima — a mesma convenção do Cesium for
  * Unreal. A física não muda com o time warp: a simulação só executa mais passos fixos por quadro.
  *
  * Comandos de console: ov.Launch lança o voo preparado; ov.Warp <fator> acelera o tempo.
  */
 UCLASS()
-class VEHICLESIM_API UFlightSimulationSubsystem : public UTickableWorldSubsystem
+class VEHICLESIM_API UFlightSimulationSubsystem : public UWorldSubsystem
 {
 	GENERATED_BODY()
 
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
-	virtual void Tick(float DeltaTime) override;
-	virtual TStatId GetStatId() const override;
 
 	/** Prepara um voo. O relógio fica parado na plataforma até Launch(). */
 	void PrepareFlight(const Vehicle::FVehicleDef& Definition, const Vehicle::FLaunchSite& Site, const Vehicle::FAscentProfile& Profile);
@@ -51,6 +50,16 @@ public:
 	/** Direção do empuxo, que é para onde aponta o nariz do foguete, no mundo da Unreal. */
 	FVector GetVehicleWorldDirection() const;
 
+	/**
+	 * Solta uma peça do veículo, como um estágio ou metade da carenagem, para seguir só a gravidade.
+	 * Offset é a posição da peça menos a do veículo e Push é o empurrão da separação, ambos no mundo da Unreal
+	 * (cm e cm/s). Devolve o índice da peça para GetLooseBodyWorldLocation.
+	 */
+	int32 ReleaseLooseBody(const FVector& Offset, const FVector& Push);
+
+	/** Posição de uma peça solta no mundo da Unreal, em centímetros. */
+	FVector GetLooseBodyWorldLocation(int32 Index) const;
+
 	/** Disparado uma vez por evento, na ordem em que a simulação os registra. */
 	FOnFlightEvent OnFlightEvent;
 
@@ -58,13 +67,18 @@ protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 private:
+	/** Avança o voo no começo do quadro, antes dos atores: o foguete, as peças soltas e as câmeras veem o mesmo instante. */
+	void AdvanceFrame(UWorld* TickedWorld, ELevelTick TickType, float DeltaTime);
+
 	FVector EarthFixedToWorld(const Orbital::FVec3& EarthFixed) const;
 	FVector EarthFixedDirectionToWorld(const Orbital::FVec3& Direction) const;
+	Orbital::FVec3 WorldDirectionToEarthFixed(const FVector& Direction) const;
 	void HandleLaunchCommand(const TArray<FString>& Args);
 	void HandleWarpCommand(const TArray<FString>& Args);
 	void LogFlightSummary() const;
 
 	TUniquePtr<Vehicle::FLaunchSimulation> Simulation;
+	TArray<Vehicle::FLooseBody> LooseBodies;
 	Orbital::FLocalFrame SiteFrame;
 	double TimeWarp = 1.0;
 	bool bLaunched = false;
@@ -72,4 +86,5 @@ private:
 	int32 BroadcastEventCount = 0;
 	IConsoleCommand* LaunchCommand = nullptr;
 	IConsoleCommand* WarpCommand = nullptr;
+	FDelegateHandle PreActorTickHandle;
 };

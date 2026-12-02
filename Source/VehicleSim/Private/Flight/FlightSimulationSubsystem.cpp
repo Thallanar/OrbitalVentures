@@ -2,6 +2,7 @@
 
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
+#include "Orbital/Constants.h"
 
 DEFINE_LOG_CATEGORY(LogFlight);
 
@@ -20,6 +21,7 @@ void UFlightSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection
 		FConsoleCommandWithArgsDelegate::CreateUObject(this, &UFlightSimulationSubsystem::HandleLaunchCommand), ECVF_Default);
 	WarpCommand = Console.RegisterConsoleCommand(TEXT("ov.Warp"), TEXT("Acelera o tempo do voo. Uso: ov.Warp 10"),
 		FConsoleCommandWithArgsDelegate::CreateUObject(this, &UFlightSimulationSubsystem::HandleWarpCommand), ECVF_Default);
+	PreActorTickHandle = FWorldDelegates::OnWorldPreActorTick.AddUObject(this, &UFlightSimulationSubsystem::AdvanceFrame);
 }
 
 void UFlightSimulationSubsystem::Deinitialize()
@@ -35,14 +37,10 @@ void UFlightSimulationSubsystem::Deinitialize()
 		Console.UnregisterConsoleObject(WarpCommand);
 		WarpCommand = nullptr;
 	}
+	FWorldDelegates::OnWorldPreActorTick.Remove(PreActorTickHandle);
 	Simulation.Reset();
 
 	Super::Deinitialize();
-}
-
-TStatId UFlightSimulationSubsystem::GetStatId() const
-{
-	RETURN_QUICK_DECLARE_CYCLE_STAT(UFlightSimulationSubsystem, STATGROUP_Tickables);
 }
 
 bool UFlightSimulationSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
@@ -54,6 +52,7 @@ void UFlightSimulationSubsystem::PrepareFlight(
 	const Vehicle::FVehicleDef& Definition, const Vehicle::FLaunchSite& Site, const Vehicle::FAscentProfile& Profile)
 {
 	Simulation = MakeUnique<Vehicle::FLaunchSimulation>(Definition, Site, Profile);
+	LooseBodies.Reset();
 	SiteFrame = Orbital::MakeLocalFrame({Site.Latitude, Site.Longitude, Site.Height});
 	bLaunched = false;
 	bSummaryLogged = false;
@@ -77,16 +76,18 @@ void UFlightSimulationSubsystem::SetTimeWarp(double NewTimeWarp)
 	TimeWarp = FMath::Clamp(NewTimeWarp, 0.0, FlightMaxTimeWarp);
 }
 
-void UFlightSimulationSubsystem::Tick(float DeltaTime)
+void UFlightSimulationSubsystem::AdvanceFrame(UWorld* TickedWorld, ELevelTick TickType, float DeltaTime)
 {
-	Super::Tick(DeltaTime);
-
-	if (!Simulation || !bLaunched)
+	if (TickedWorld != GetWorld() || TickType == LEVELTICK_ViewportsOnly || TickedWorld->IsPaused() || !Simulation || !bLaunched)
 	{
 		return;
 	}
 
 	Simulation->Advance(static_cast<double>(DeltaTime) * TimeWarp);
+	for (Vehicle::FLooseBody& Body : LooseBodies)
+	{
+		Body.AdvanceTo(Simulation->GetTime());
+	}
 
 	const std::vector<Vehicle::FFlightEvent>& Events = Simulation->GetEvents();
 	for (; BroadcastEventCount < static_cast<int32>(Events.size()); ++BroadcastEventCount)
@@ -120,11 +121,45 @@ FVector UFlightSimulationSubsystem::GetVehicleWorldDirection() const
 	return EarthFixedDirectionToWorld(Direction).GetSafeNormal();
 }
 
+int32 UFlightSimulationSubsystem::ReleaseLooseBody(const FVector& Offset, const FVector& Push)
+{
+	if (!Simulation)
+	{
+		return INDEX_NONE;
+	}
+	const double Time = Simulation->GetTime();
+	const Orbital::FVec3 OffsetInertial = Orbital::EarthFixedToInertial(WorldDirectionToEarthFixed(Offset / FlightMetersToCentimeters), Time);
+	const Orbital::FVec3 PushInertial = Orbital::EarthFixedToInertial(WorldDirectionToEarthFixed(Push / FlightMetersToCentimeters), Time);
+	// A peça gira com o veículo em volta do eixo da Terra: a velocidade inercial ganha ω × deslocamento.
+	const Orbital::FVec3 EarthSpin{0.0, 0.0, Orbital::Constants::Earth::RotationRate};
+	const Orbital::FStateVector& Vehicle = Simulation->GetState();
+	const Orbital::FStateVector Body{
+		Vehicle.Position + OffsetInertial,
+		Vehicle.Velocity + PushInertial + Orbital::Cross(EarthSpin, OffsetInertial)};
+	return LooseBodies.Emplace(Body, Time);
+}
+
+FVector UFlightSimulationSubsystem::GetLooseBodyWorldLocation(int32 Index) const
+{
+	if (!Simulation || !LooseBodies.IsValidIndex(Index))
+	{
+		return FVector::ZeroVector;
+	}
+	const Vehicle::FLooseBody& Body = LooseBodies[Index];
+	return EarthFixedToWorld(Orbital::InertialToEarthFixed(Body.GetState().Position, Body.GetTime()));
+}
+
 FVector UFlightSimulationSubsystem::EarthFixedToWorld(const Orbital::FVec3& EarthFixed) const
 {
 	const Orbital::FVec3 Local = Orbital::EarthFixedToLocal(SiteFrame, EarthFixed);
 	// Leste, norte, cima em metros para leste, sul, cima em centímetros: a Unreal usa um sistema de mão esquerda.
 	return FVector(Local.X, -Local.Y, Local.Z) * FlightMetersToCentimeters;
+}
+
+Orbital::FVec3 UFlightSimulationSubsystem::WorldDirectionToEarthFixed(const FVector& Direction) const
+{
+	// Leste, sul, cima da Unreal para leste, norte, cima, e daí para o referencial fixo na Terra.
+	return SiteFrame.East * Direction.X - SiteFrame.North * Direction.Y + SiteFrame.Up * Direction.Z;
 }
 
 FVector UFlightSimulationSubsystem::EarthFixedDirectionToWorld(const Orbital::FVec3& Direction) const

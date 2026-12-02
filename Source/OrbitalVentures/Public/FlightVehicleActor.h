@@ -6,18 +6,65 @@
 
 #include "FlightVehicleActor.generated.h"
 
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
 class UStaticMesh;
 class UStaticMeshComponent;
+class UFlightSimulationSubsystem;
+
+/** A pluma de um motor: um núcleo brilhante e um envelope que se abre com a altitude. */
+USTRUCT()
+struct FEnginePlume
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Core;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Envelope;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> CoreMaterial;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> EnvelopeMaterial;
+
+	int32 StageIndex = 0;
+	int32 EngineIndex = 0;
+	double ExitDiameter = 1.0; // m
+	FVector Exhaust = FVector::ZeroVector; // socket Exhaust no espaço do motor, cm
+};
+
+/** Uma peça que se soltou: segue uma peça solta da simulação e gira devagar em torno de um ponto dela. */
+USTRUCT()
+struct FLoosePart
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	TObjectPtr<USceneComponent> Part;
+
+	int32 BodyIndex = INDEX_NONE;
+	FQuat StartRotation = FQuat::Identity;
+	FVector SpinAxis = FVector::XAxisVector; // no mundo
+	FVector SpinCenter = FVector::ZeroVector; // no espaço da peça, cm
+	double SpinRate = 0.0;                    // rad/s de tempo de voo
+	double ReleaseTime = 0.0;                 // s de voo
+};
 
 /**
- * O foguete no mundo: segue o estado do UFlightSimulationSubsystem a cada quadro e esconde os estágios
- * separados e a carenagem ejetada.
+ * O foguete no mundo: segue o estado do UFlightSimulationSubsystem a cada quadro, acende a pluma dos motores
+ * que estão queimando e solta o estágio separado e as metades da carenagem, que passam a cair pela gravidade
+ * calculada na simulação (Vehicle::FLooseBody).
  *
  * As peças vêm dos assets do contrato de modelagem (docs/Arte/ContratoDeModelagem.md), achados pelo nome:
  * o veículo "Kestrel 9" usa /Game/Vehicles/Kestrel9/SM_Kestrel9_Stage1 e assim por diante, e o motor
  * "Harrier-1 Vac" usa /Game/Vehicles/Engines/SM_Harrier1Vac, posto na posição dos sockets Engine_NN do estágio. Cada peça
  * tem o pivô no plano de referência inferior, então empilhar os comprimentos dos dados põe tudo no lugar. Sem o
  * asset, a peça vira um cilindro ou cone provisório nas medidas dos dados.
+ *
+ * A pluma usa o socket Exhaust de cada motor e o material /Game/Effects/M_Plume (Tools/Effects/build.sh).
  */
 UCLASS()
 class ORBITALVENTURES_API AFlightVehicleActor : public AActor
@@ -31,15 +78,47 @@ public:
 
 	void BuildFromDefinition(const Vehicle::FVehicleDef& Definition);
 
+	/**
+	 * Põe a carga em cima do último estágio, dentro da carenagem: o corpo /Game/Vehicles/<Folder>/SM_<Name>_Bus e
+	 * a asa SM_<Name>_SolarWing nos sockets Wing_A e Wing_B, recolhida.
+	 */
+	void AddPayload(const FString& Folder, const FString& Name);
+
+	/**
+	 * Câmera de bordo: no casco do segundo estágio, logo acima da separação, do lado +X, olhando para trás.
+	 * Devolve falso se o veículo não tem segundo estágio.
+	 */
+	bool GetOnboardCameraTransform(FTransform& OutTransform) const;
+
 private:
-	UStaticMeshComponent* AddPart(UStaticMesh* Mesh, USceneComponent* Parent);
+	UStaticMeshComponent* AddPart(UStaticMesh* Mesh, USceneComponent* Parent, FName Socket = NAME_None);
 	UStaticMeshComponent* AddPlaceholderPart(UStaticMesh* Mesh, double Diameter, double Length, double BaseHeight);
 	void AddStage(const FString& VehicleAsset, int32 StageIndex, const Vehicle::FStageDef& Stage, double BaseHeight);
 	void AddFairing(const FString& VehicleAsset, const Vehicle::FVehicleDef& Definition, double BaseHeight);
+	void AddPlume(UStaticMeshComponent* EnginePart, UStaticMesh* EngineMesh, int32 StageIndex, int32 EngineIndex);
+
+	/** SpinCenter: o ponto, no espaço da peça (cm), em torno do qual ela gira e que a simulação acompanha. */
+	void Release(UFlightSimulationSubsystem& Flight, USceneComponent* Part, const FVector& Push, const FVector& SpinAxis, double SpinRate, const FVector& SpinCenter);
+	void UpdatePlumes(const UFlightSimulationSubsystem& Flight);
+	void UpdateLooseParts(const UFlightSimulationSubsystem& Flight);
 
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> StageParts;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> FairingParts;
+
+	UPROPERTY()
+	TArray<FEnginePlume> Plumes;
+
+	UPROPERTY()
+	TArray<FLoosePart> LooseParts;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInterface> PlumeMaterial;
+
+	TArray<double> StageDiameters; // m
+	double PayloadBaseHeight = 0.0; // m: a interface de carga, no topo do último estágio
+	int32 ReleasedStages = 0;
+	bool bFairingReleased = false;
 };
