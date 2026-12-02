@@ -129,6 +129,20 @@ O plugin **Cesium for Unreal** traz o relevo do mundo inteiro e imagens de saté
 - **A altura do terreno:** o terreno medido na plataforma está 16 m acima do elipsoide, e o sítio nos dados estava a 0 m. Com isso, o foguete começava enterrado 16 m no chão. O passo 6 corrigiu: o sítio agora tem 16 m nos dados.
 - **Prova:** as capturas acima saíram de uma única execução sem janela. O jogo espera o terreno carregar e só então lança, para que cada captura saia no instante pedido.
 
+### Arte · A plataforma de lançamento ✅ modelo pronto
+
+Até aqui, o Kestrel 9 ficava de pé direto sobre o terreno. A plataforma é o primeiro asset de cenário. Ela tem a mesa de lançamento com as garras, o fosso e a vala de chamas, a torre umbilical com dois braços que chegam até o foguete, quatro mastros de para-raios e os tanques de propelente. Ela vem agora porque o passo 6 precisa de lugares fixos para as câmeras e de um ponto onde o jato bate no chão.
+
+![O Kestrel 9 na plataforma: a torre umbilical com os dois braços, a mesa sobre o fosso, a vala de chamas para leste, os mastros de para-raios e os tanques de propelente](img/m2-plataforma.jpg)
+
+*O Kestrel 9 na mesa de lançamento, numa renderização de revisão do Blender. A torre fica a oeste, e a vala leva o jato para leste.*
+
+**A ideia, em palavras simples:** a plataforma é desenhada em volta do foguete, e não o contrário. As medidas saem do mesmo arquivo do Kestrel 9: a altura da placa térmica onde as garras seguram, o raio do anel de motores que define o furo da mesa, e o lado do conduíte, que decide de que lado fica a torre. Se o foguete mudar, a plataforma é gerada de novo.
+
+**Como sabemos que funciona:** o gerador confere, vértice a vértice, que nada da plataforma nem dos braços entra no foguete. O ponto mais próximo é a placa umbilical, a 5 cm do conduíte. A importação na Unreal confere a base, o pivô e cada ponto de encaixe: o foguete, os braços, o ponto onde o jato bate, a saída da vala e quatro câmeras. Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#plataforma-de-lançamento).
+
+**Falta, no código:** pôr a plataforma no jogo, recolher os braços antes da decolagem, recortar o terreno do Cesium sob o pátio e alinhar a frente do foguete com a da plataforma. Os quatro estão nos [pedidos do contrato](Arte/ContratoDeModelagem.md#pedidos).
+
 ### Passo 6 · Câmeras, pluma e separação de estágios ✅
 
 O voo ganha o que se espera de uma transmissão de lançamento: câmeras que acompanham, o fogo dos motores e as peças que se soltam.

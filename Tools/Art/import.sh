@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gera os modelos (Kestrel 9 e Mirante-1) no Blender e importa na Unreal, com a verificação do contrato.
+# Gera os modelos (Kestrel 9, Mirante-1 e a plataforma) no Blender e importa na Unreal, com a verificação do contrato.
 #   Tools/Art/import.sh            FBX + importação + verificação
 #   Tools/Art/import.sh --review   também renderiza Intermediate/Art/review*.png
 # Precisa de BLENDER (caminho do executável) e UE_ROOT/UE_DDC_PATH em Tools/local.env.
@@ -16,6 +16,7 @@ BLENDER_ARGS=()
 [[ "${1:-}" == "--review" ]] && BLENDER_ARGS=(-- --review)
 "$BLENDER" -b --factory-startup -P "$PROJECT_DIR/Tools/Art/build_kestrel9.py" "${BLENDER_ARGS[@]}"
 "$BLENDER" -b --factory-startup -P "$PROJECT_DIR/Tools/Art/build_mirante1.py" "${BLENDER_ARGS[@]}"
+"$BLENDER" -b --factory-startup -P "$PROJECT_DIR/Tools/Art/build_launchpad.py" "${BLENDER_ARGS[@]}"
 
 LOG="$PROJECT_DIR/Intermediate/Art/import.log"
 "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" "$PROJECT_DIR/OrbitalVentures.uproject" \
