@@ -33,6 +33,7 @@ namespace ReferenceVehicles
 		Vehicle.FairingLength = 13.1;
 		Vehicle.FairingJettisonAltitude = 110e3;
 		Vehicle.MaxDynamicPressure = 60e3;
+		Vehicle.MaxAttitudeRate = Orbital::DegToRad(10.0); // lançadores reais giram poucos graus por segundo
 		return Vehicle;
 	}
 

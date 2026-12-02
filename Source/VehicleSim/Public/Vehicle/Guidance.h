@@ -55,6 +55,12 @@ namespace Vehicle
 		double EndHeight = 800.0;   // m acima do sítio, antes do giro (FAscentProfile::PitchoverAltitude)
 	};
 
+	/**
+	 * A direção que o veículo consegue apontar a partir de Current, girando no máximo MaxAngle (rad) em direção a
+	 * Target. Os dois vetores são unitários. Com MaxAngle <= 0, não há limite e o resultado é Target.
+	 */
+	VEHICLESIM_API Orbital::FVec3 SlewToward(const Orbital::FVec3& Current, const Orbital::FVec3& Target, double MaxAngle);
+
 	/** Quanto do rolamento já foi feito (0 na mesa, 1 no fim), numa curva suave pela altura acima do sítio. */
 	VEHICLESIM_API double RollProgramFraction(double HeightAboveSite, const FRollProgram& Program = FRollProgram());
 

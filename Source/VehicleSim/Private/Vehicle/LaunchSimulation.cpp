@@ -172,7 +172,8 @@ namespace Vehicle
 			}
 			Thrust = Throttle * FullThrust;
 			MassFlow = Throttle * StageEngines[StageIndex] * MassFlowRate(Stage.Engine);
-			Direction = ComputeThrustDirection(Thrust / StartMass);
+			// O veículo não aponta para a direção pedida de uma vez: o controle gira o corpo a uma taxa limitada.
+			Direction = SlewToward(LastDirection, ComputeThrustDirection(Thrust / StartMass), Definition.MaxAttitudeRate * Dt);
 		}
 
 		if (!bLiftedOff)

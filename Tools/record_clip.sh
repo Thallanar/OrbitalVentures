@@ -5,8 +5,8 @@
 # Os vídeos ficam em Saved/Videos/<nome>_T+0150-0175.mp4 (fora do git). Os quadros, em Intermediate/Clips/, são
 # apagados depois de virar vídeo. Cada trecho de 25 s a 30 quadros/s ocupa ~1 GB de PNG enquanto existe.
 #
-# O jogo roda sem janela, em velocidade normal até cada trecho (o Cesium com o tempo acelerado derruba a GPU;
-# veja docs/Roadmap.md), e para no início de cada trecho até o terreno carregar.
+# O jogo roda sem janela, com o tempo 10× mais rápido até cada trecho, e para no início de cada trecho até o
+# terreno carregar. Durante o trecho, cada quadro avança 1/30 s de voo.
 set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
@@ -42,7 +42,7 @@ rm -rf "$FRAMES_DIR"
 mkdir -p "$VIDEOS_DIR"
 
 "$PROJECT_DIR/Tools/ue.sh" editor -game -RenderOffScreen -windowed -ResX=1600 -ResY=900 -ForceRes \
-	-AutoLaunch -FlightWarp=1 -ScreenshotWarmup=25 -RecordClip="$CLIPS" -QuitAfterScreenshot "$@" > /dev/null 2>&1 || true
+	-AutoLaunch -FlightWarp=10 -ScreenshotWarmup=25 -RecordClip="$CLIPS" -QuitAfterScreenshot "$@" > /dev/null 2>&1 || true
 grep -E "LogFlight: Display: (Gravando|Trecho gravado)" "$PROJECT_DIR/Saved/Logs/OrbitalVentures.log" | sed 's/.*Display: //' || true
 
 shopt -s nullglob
