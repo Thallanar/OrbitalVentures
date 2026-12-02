@@ -141,7 +141,7 @@ Até aqui, o Kestrel 9 ficava de pé direto sobre o terreno. A plataforma é o p
 
 **Como sabemos que funciona:** o gerador confere, vértice a vértice, que nada da plataforma nem dos braços entra no foguete. O ponto mais próximo é a placa umbilical, a 5 cm do conduíte. A importação na Unreal confere a base, o pivô e cada ponto de encaixe: o foguete, os braços, o ponto onde o jato bate, a saída da vala e quatro câmeras. Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#plataforma-de-lançamento).
 
-**Falta, no código:** pôr a plataforma no jogo, recolher os braços antes da decolagem, recortar o terreno do Cesium sob o pátio e alinhar a frente do foguete com a da plataforma. Os quatro estão nos [pedidos do contrato](Arte/ContratoDeModelagem.md#pedidos).
+**No código:** a plataforma entrou no jogo depois do passo 6. Veja [A plataforma no jogo](#a-plataforma-no-jogo-).
 
 ### Passo 6 · Câmeras, pluma e separação de estágios ✅
 
@@ -211,6 +211,46 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo por 
 - O custo é de uns 8% nos quadros por segundo, medido no voo sem janela (cerca de 124 contra 135).
 
 **O que fica para depois:** a causa está dentro da Unreal ou do Cesium, não no nosso código. Quando sair uma versão nova de um dos dois, vale tirar a correção e repetir o teste (`-FlightWarp=10` com o Cesium, em execuções repetidas, porque a queda não acontece sempre no mesmo instante).
+
+### A plataforma no jogo ✅
+
+**O que entrega:** o Kestrel 9 agora espera na plataforma de lançamento, e não sobre o terreno nu. Antes da decolagem, há uma contagem final de 15 s. Nela, os braços da torre se soltam do foguete, primeiro o da carenagem e depois o do 2º estágio. O foguete fica na mesa com o conduíte voltado para a torre e, depois de passar a torre, gira em torno do próprio eixo até a orientação do voo, como os lançadores reais fazem.
+
+**Por que agora:** a plataforma já estava modelada, e as próximas imagens do projeto partem dela. O passo 7 também precisa de uma contagem final, que é onde a tela de pré-voo vai terminar.
+
+![O Kestrel 9 na plataforma em T−14 s, com a torre umbilical, os dois braços ligados, a esfera de oxigênio, os tanques de querosene e os mastros de para-raios, com o mar de Alcântara ao fundo](img/m2-plataforma-no-jogo-T-14.jpg)
+
+*T−14 s: a contagem final começou, e os dois braços ainda estão ligados ao foguete.*
+
+**As ideias em palavras simples:**
+
+- **A plataforma manda no lugar do foguete.** O ponto de referência dela é o mesmo do foguete e fica na origem do mundo. Um braço vai em cada ponto de encaixe (socket) que a arte deixou na torre.
+- **Os braços giram para sair do caminho.** Cada um gira 70° em torno da própria dobradiça, para o lado onde não há torre. A 90°, ele ficaria rente à face da torre.
+- **A contagem é de verdade.** A tecla **Espaço** (ou o comando `ov.Launch`) inicia uma contagem de 15 s, e o relógio dos consoles mostra `T−00:00:12`, por exemplo. A contagem anda no tempo do jogo, sem a aceleração: o tempo acelerado vale só para o voo. As capturas aceitam instantes negativos (`-ScreenshotAt=-14,-8,-4`).
+- **O rolamento.** Na mesa, a frente do foguete (+X) aponta para o leste, e o conduíte (−X) fica de frente para a torre. Entre 150 m (acima da torre, que chega a 82 m) e 800 m de altura, o foguete gira 90° em torno do eixo, até a frente apontar para o sul. É a orientação que o voo já usava, então as câmeras de perseguição e de bordo e a abertura da carenagem não mudaram. A física também não muda: a simulação só acompanha a direção do eixo, e o rolamento gira o foguete em volta dele.
+- **Dá para jogar o lançamento.** Sem usar o console, o jogador inicia a contagem com Espaço, acelera ou desacelera o tempo com as setas ↑ e ↓ (1×, 2×, 5×, 10×, 50× e 100×) e troca a câmera com C. O console abre com F10, porque nem todo teclado tem a tecla à esquerda do 1 que a Unreal usa por padrão.
+- **O terreno é recortado sob o pátio.** O relevo real de Alcântara sobe e desce em volta da plataforma e, em alguns pontos, cobria o pátio. Um polígono do Cesium recorta o terreno no retângulo do pátio (90 × 70 m), e a malha da plataforma, com o talude, ocupa o lugar.
+
+![Os braços em T−14, T−8 e T−4: os dois ligados, depois só o do 2º estágio e, por fim, nenhum](img/m2-plataforma-bracos.jpg)
+
+*T−14, T−8 e T−4 s: os dois braços ligados; o da carenagem já recolhido; os dois fora, escondidos atrás da torre nesta vista.*
+
+![O pátio sem o recorte do terreno, em cima, e com ele, embaixo: sem o recorte, o relevo cobre o pátio em volta da esfera de oxigênio e dos tanques](img/m2-plataforma-recorte.jpg)
+
+*Em cima, sem o recorte, o relevo cobre o pátio em volta da esfera e dos tanques. Embaixo, com o recorte, o pátio aparece inteiro, com a vala de chamas à direita.*
+
+**Como sabemos que funciona:**
+
+- Um teste confere o rolamento: nada na mesa, começo acima da torre, fim antes do giro gravitacional e um caminho sem voltas.
+- Outro teste confere o relógio da contagem: a 9,5 s do zero, ele mostra `T-00:00:10`.
+- Os eventos do voo continuam idênticos aos do `LaunchSim`, e os 58 testes passam.
+- As capturas acima saíram de uma única execução, da contagem à subida. A de comparação, sem o recorte, saiu de uma execução à parte, com o recorte desligado só para a imagem.
+
+**O que fica para depois:**
+
+- **Câmeras na plataforma:** a câmera do solo continua a 350 m. Os pontos de câmera da plataforma (`Camera_Deck_A` e os outros) ficam para quando o jogador puder trocar de câmera na contagem.
+- **Lançamento sem capturas:** com `-AutoLaunch` e sem capturas, como na comparação de eventos, o lançamento continua imediato, sem contagem, e os braços somem de uma vez. Isso não aparece em nenhuma imagem.
+- **Vapor e jato no defletor:** os pontos `Plume` e `Trench_Exit` ainda não são usados.
 
 ### Passo 7 · Mapa orbital e tela de pré-voo
 

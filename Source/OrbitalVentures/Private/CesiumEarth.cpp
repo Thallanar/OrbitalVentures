@@ -1,8 +1,11 @@
 #include "CesiumEarth.h"
 
 #include "Cesium3DTileset.h"
+#include "CesiumCartographicPolygon.h"
 #include "CesiumGeoreference.h"
+#include "CesiumGlobeAnchorComponent.h"
 #include "CesiumIonRasterOverlay.h"
+#include "CesiumPolygonRasterOverlay.h"
 #include "CesiumSampleHeightResult.h"
 #include "Engine/World.h"
 #include "Flight/FlightSimulationSubsystem.h"
@@ -12,7 +15,7 @@
 
 namespace CesiumEarth
 {
-	bool SpawnCesiumEarth(UWorld& World, const Vehicle::FLaunchSite& Site)
+	bool SpawnCesiumEarth(UWorld& World, const Vehicle::FLaunchSite& Site, const FBox2D& ClearArea)
 	{
 		const FString Token = FPlatformMisc::GetEnvironmentVariable(TEXT("CESIUM_ION_TOKEN"));
 		if (Token.IsEmpty())
@@ -37,6 +40,27 @@ namespace CesiumEarth
 		Imagery->IonAccessToken = Token;
 		Imagery->RegisterComponent();
 		Terrain->AddInstanceComponent(Imagery);
+
+		if (ClearArea.bIsValid)
+		{
+			// O relevo real em volta da plataforma sobe e desce. Onde ele passa acima do pátio, cobriria a
+			// plataforma: um polígono recorta o terreno ali, e a malha da plataforma, com o talude, ocupa o lugar.
+			ACesiumCartographicPolygon* Clearing = World.SpawnActor<ACesiumCartographicPolygon>();
+			Clearing->GlobeAnchor->SetGeoreference(Georeference);
+			TArray<FVector> Corners;
+			for (const FVector2D& Corner : {ClearArea.Min, FVector2D(ClearArea.Max.X, ClearArea.Min.Y), ClearArea.Max, FVector2D(ClearArea.Min.X, ClearArea.Max.Y)})
+			{
+				Corners.Add(Georeference->TransformUnrealPositionToLongitudeLatitudeHeight(FVector(Corner * 100.0, 0.0)));
+			}
+			Clearing->SetPolygonPoints(ECesiumCoordinateReferenceSystem::LongitudeLatitudeHeight, Corners);
+
+			UCesiumPolygonRasterOverlay* Clip = NewObject<UCesiumPolygonRasterOverlay>(Terrain, TEXT("Clearing"));
+			Clip->Polygons.Add(Clearing);
+			Clip->RegisterComponent();
+			Terrain->AddInstanceComponent(Clip);
+			UE_LOG(LogFlight, Display, TEXT("Terreno recortado sob a plataforma: x de %.0f a %.0f m, y de %.0f a %.0f m"),
+				ClearArea.Min.X, ClearArea.Max.X, ClearArea.Min.Y, ClearArea.Max.Y);
+		}
 
 		// A altura do terreno na plataforma, para conferir contra a altura do sítio nos dados do simulador.
 		Terrain->SampleHeightMostDetailed({FVector(Longitude, Latitude, 0.0)}, FCesiumSampleHeightMostDetailedCallback::CreateLambda(

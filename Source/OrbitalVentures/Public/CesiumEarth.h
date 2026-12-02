@@ -19,5 +19,9 @@ namespace CesiumEarth
 	inline constexpr int64 WorldTerrainAssetId = 1;
 	inline constexpr int64 BingAerialAssetId = 2;
 
-	bool SpawnCesiumEarth(UWorld& World, const Vehicle::FLaunchSite& Site);
+	/**
+	 * Cria a Terra. ClearArea é um retângulo em metros nos eixos do mundo onde o terreno é recortado, para
+	 * não cobrir o que está ali (o pátio da plataforma); vazio, nada é recortado.
+	 */
+	bool SpawnCesiumEarth(UWorld& World, const Vehicle::FLaunchSite& Site, const FBox2D& ClearArea = FBox2D(ForceInit));
 }

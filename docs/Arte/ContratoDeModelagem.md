@@ -210,7 +210,10 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | Mirante-1 (`Bus`, `SolarWing`, `Wing_A/B`) | Dentro da carenagem, sobre o `Top` do 2º estágio, com as asas recolhidas (90° em torno do X do socket). Aparece quando a carenagem é ejetada. A soltura e a abertura das asas entram no passo 7. | M2 passo 6 |
 | `Aperture` | Ainda não usado: a câmera do satélite vem depois do passo 7. | — |
 | Câmera de bordo | Fica no lado **+X** do 2º estágio, 1,5 m acima do plano de separação e 0,4 m para fora do casco, olhando para trás. Detalhe de casco nesse trecho aparece em close. | M2 passo 6 |
-| Plataforma (`SM_LaunchPad`, `SM_LaunchPad_Arm` e os sockets) | Ainda não aparece no jogo. Veja os pedidos para colocá-la. | — |
+| `SM_LaunchPad` | Na origem do mundo, sem rotação, com o pátio recortado do terreno do Cesium (x de −40 a 50 m, y de −35 a 35 m). | M2, depois do passo 6 |
+| `SM_LaunchPad_Arm` em `Arm_Fairing` e `Arm_S2` | Ligados até a contagem final. Na contagem, giram 70° em torno do Z do socket, para o −Y: o da carenagem de T−10 a T−6 s, o do 2º estágio de T−6 a T−2 s. | M2, depois do passo 6 |
+| `Vehicle` | O foguete fica na origem, que coincide com o socket, com o +X para o leste (+X da plataforma). Entre 150 e 800 m de altura, um programa de rolamento gira o foguete 90° até o +X apontar para o sul, a orientação do voo. | M2, depois do passo 6 |
+| `Plume`, `Trench_Exit`, `Camera_*` | Ainda não usados. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 
 ## Cena: a Terra e a plataforma
@@ -233,9 +236,9 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - ~~**Para a arte — transformação dos sockets**~~: atendido em 2026-11-30. A exportação agora usa `bake_space_transform`, e todos os sockets chegam com escala 1 e rotação zero, exceto o yaw de 180° da `Wing_B` do Mirante-1. A verificação passou a conferir a escala e a rotação completa de cada socket. O código já pode usar a transformação inteira do socket.
 - **Medidas do satélite nos dados:** o simulador só conhece a massa da carga (`PayloadMass`). O tamanho do Mirante-1 está só no `mirante1_params.py`. Quando houver contratos com cargas diferentes, as dimensões e o envelope de cada carga precisam entrar nos dados.
 - ~~**Para a arte: usage flag Nanite nos materiais**~~: atendido em 2026-12-02. O `import_to_unreal.py` liga `used_with_nanite` no `M_VehicleSurface` e salva de novo as instâncias, e a verificação confere a flag. Numa execução com imagem (`-RenderOffScreen`), o aviso `missing usage flag Nanite` não aparece mais.
-- **Para o código: a plataforma no jogo.** Ponha a `SM_LaunchPad` na origem do mundo, com rotação zero, e um `SM_LaunchPad_Arm` em cada socket `Arm_*`. Antes da decolagem, recolha os braços girando cada um em torno do Z do seu socket.
-- **Para o código: a orientação do foguete na plataforma.** O ator do foguete usa `FRotationMatrix::MakeFromZ`. Com o foguete de pé, isso deixa o +X dele apontado para o **norte** (−Y do mundo), e não para leste. O conduíte (−X) fica então de frente para o sul, e não para a torre. O ideal é fixar o +X do foguete no +X do mundo enquanto ele estiver na mesa, por exemplo com `MakeFromZX(Direção, FVector::XAxisVector)`, e manter esse rolamento no voo.
-- **Para o código: recortar o terreno sob a plataforma.** O pátio está em z = 0,15 m, logo acima do chão do sítio. Em volta, o relevo real sobe e desce, e onde o terreno ficar acima do pátio ele cobre a plataforma. O Cesium recorta tiles com um polígono (`CesiumCartographicPolygon` com `CesiumTileExcluder` ou uma camada de recorte). O retângulo do pátio, de x −40 a 50 m e de y −35 a 35 m, já basta.
+- ~~**Para o código: a plataforma no jogo.**~~ Atendido em 2026-12-02: a `SM_LaunchPad` fica na origem, com um braço em cada socket `Arm_*`, e os braços giram 70° para o −Y durante a contagem final de 15 s.
+- ~~**Para o código: a orientação do foguete na plataforma.**~~ Atendido em 2026-12-02: na mesa, o +X do foguete fica no +X do mundo, e o conduíte de frente para a torre. Como o voo usava o +X para o sul, e as câmeras e a carenagem dependem disso, um programa de rolamento leva o foguete de uma orientação à outra entre 150 e 800 m de altura.
+- ~~**Para o código: recortar o terreno sob a plataforma.**~~ Atendido em 2026-12-02 com um `CesiumCartographicPolygon` e uma `CesiumPolygonRasterOverlay` no retângulo do pátio.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -273,3 +276,4 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - Dois slots novos, `Concrete` e `Lamp`, com instâncias `MI_VehicleConcrete` e `MI_VehicleLamp` do mesmo `M_VehicleSurface`. A emissão vem do parâmetro `Emissive`, que já existia para o bocal quente.
   - O `artlib` ganhou vigas e tubos entre dois pontos (`beam`, `tube`) e geometria com transformação (`transformed`), para treliças e canos.
 - 2026-12-02 (código): o voo acelerado com a Terra do Cesium deixa de travar a GPU (`r.OneFrameThreadLag=0`, ligado no `CesiumEarth.cpp`). Nada muda para a arte: o Nanite continua ligado em todas as malhas, e o que o código usa dos modelos é o mesmo. Os testes desligaram o Nanite só para isolar a causa.
+- 2026-12-02 (código): a plataforma entra no jogo. Atende os três pedidos dela: a `SM_LaunchPad` na origem com os braços, que se recolhem na contagem final; o +X do foguete para o leste na mesa, com um programa de rolamento depois da torre; e o terreno recortado sob o pátio. Nada muda nos modelos. A tabela [O que o código usa hoje](#o-que-o-código-usa-hoje) ganhou as linhas da plataforma.

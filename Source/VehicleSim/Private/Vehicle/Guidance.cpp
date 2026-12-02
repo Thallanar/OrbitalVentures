@@ -43,6 +43,17 @@ namespace Vehicle
 		return Orbital::DegToRad(GuidanceMinKickDegrees + (GuidanceMaxKickDegrees - GuidanceMinKickDegrees) * Clamped);
 	}
 
+	double RollProgramFraction(double HeightAboveSite, const FRollProgram& Program)
+	{
+		if (Program.EndHeight <= Program.StartHeight)
+		{
+			return HeightAboveSite >= Program.StartHeight ? 1.0 : 0.0;
+		}
+		const double X = std::clamp((HeightAboveSite - Program.StartHeight) / (Program.EndHeight - Program.StartHeight), 0.0, 1.0);
+		// Começa e termina devagar, como uma manobra comandada.
+		return X * X * (3.0 - 2.0 * X);
+	}
+
 	FClosedLoopCommand ComputeClosedLoopCommand(const FClosedLoopInput& Input)
 	{
 		const Orbital::FVec3& Position = Input.State.Position;

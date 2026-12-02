@@ -1,5 +1,7 @@
 #pragma once
 
+#include <limits>
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -72,6 +74,10 @@ namespace Vehicle
 	/** Número com vírgula decimal, como se escreve em português. */
 	VEHICLESIM_API std::string FormatDecimal(double Value, int Decimals);
 
-	/** Leitura completa. Antes do lançamento, bLaunched = false mostra o veículo parado na plataforma. */
-	VEHICLESIM_API FFlightReadout BuildFlightReadout(const FLaunchSimulation& Simulation, bool bLaunched, double TimeWarp);
+	/**
+	 * Leitura completa. Antes do lançamento, bLaunched = false mostra o veículo parado na plataforma. Durante a
+	 * contagem final, SecondsToLaunch (finito e não negativo) põe o relógio em T− e a fase em contagem final.
+	 */
+	VEHICLESIM_API FFlightReadout BuildFlightReadout(const FLaunchSimulation& Simulation, bool bLaunched, double TimeWarp,
+		double SecondsToLaunch = std::numeric_limits<double>::infinity());
 }
