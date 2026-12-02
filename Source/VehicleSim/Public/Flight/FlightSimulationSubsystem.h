@@ -22,7 +22,8 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnFlightEvent, const Vehicle::FFlightEvent&
  * plataforma, em centímetros, com X para leste, Y para sul e Z para cima — a mesma convenção do Cesium for
  * Unreal. A física não muda com o time warp: a simulação só executa mais passos fixos por quadro.
  *
- * Comandos de console: ov.Launch lança o voo preparado; ov.Warp <fator> acelera o tempo.
+ * Comandos de console: ov.Launch inicia a contagem final de 15 s (ov.Launch 0 lança na hora); ov.Warp <fator>
+ * acelera o tempo.
  */
 UCLASS()
 class VEHICLESIM_API UFlightSimulationSubsystem : public UWorldSubsystem
@@ -36,6 +37,20 @@ public:
 	/** Prepara um voo. O relógio fica parado na plataforma até Launch(). */
 	void PrepareFlight(const Vehicle::FVehicleDef& Definition, const Vehicle::FLaunchSite& Site, const Vehicle::FAscentProfile& Profile);
 	void Launch();
+
+	/**
+	 * Inicia a contagem final: o lançamento acontece depois de CountdownSeconds de jogo, sem o time warp, como uma
+	 * contagem de verdade. Zero ou menos lança na hora.
+	 */
+	void RequestLaunch(double CountdownSeconds);
+
+	/** A contagem final padrão, do ov.Launch e da tecla Espaço. */
+	static constexpr double DefaultCountdown = 15.0;
+
+	bool IsCountingDown() const { return bCountingDown; }
+
+	/** Segundos até o lançamento: durante a contagem, o que falta; depois dele, menos o tempo de voo; sem contagem, infinito. */
+	double GetSecondsToLaunch() const;
 
 	void SetTimeWarp(double NewTimeWarp);
 
@@ -89,6 +104,8 @@ private:
 	double TimeWarp = 1.0;
 	double FixedFrameStep = 0.0;
 	bool bLaunched = false;
+	bool bCountingDown = false;
+	double LaunchCountdown = 0.0; // s de jogo que faltam, durante a contagem
 	bool bSummaryLogged = false;
 	int32 BroadcastEventCount = 0;
 	IConsoleCommand* LaunchCommand = nullptr;

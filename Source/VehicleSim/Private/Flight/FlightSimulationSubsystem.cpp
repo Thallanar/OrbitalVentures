@@ -1,5 +1,7 @@
 #include "Flight/FlightSimulationSubsystem.h"
 
+#include <limits>
+
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Orbital/Constants.h"
@@ -17,7 +19,7 @@ void UFlightSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection
 	Super::Initialize(Collection);
 
 	IConsoleManager& Console = IConsoleManager::Get();
-	LaunchCommand = Console.RegisterConsoleCommand(TEXT("ov.Launch"), TEXT("Lanca o voo preparado."),
+	LaunchCommand = Console.RegisterConsoleCommand(TEXT("ov.Launch"), TEXT("Inicia a contagem final de 15 s. Uso: ov.Launch [segundos], ov.Launch 0 lanca na hora."),
 		FConsoleCommandWithArgsDelegate::CreateUObject(this, &UFlightSimulationSubsystem::HandleLaunchCommand), ECVF_Default);
 	WarpCommand = Console.RegisterConsoleCommand(TEXT("ov.Warp"), TEXT("Acelera o tempo do voo. Uso: ov.Warp 10"),
 		FConsoleCommandWithArgsDelegate::CreateUObject(this, &UFlightSimulationSubsystem::HandleWarpCommand), ECVF_Default);
@@ -55,6 +57,8 @@ void UFlightSimulationSubsystem::PrepareFlight(
 	LooseBodies.Reset();
 	SiteFrame = Orbital::MakeLocalFrame({Site.Latitude, Site.Longitude, Site.Height});
 	bLaunched = false;
+	bCountingDown = false;
+	LaunchCountdown = 0.0;
 	bSummaryLogged = false;
 	BroadcastEventCount = 0;
 
@@ -68,7 +72,33 @@ void UFlightSimulationSubsystem::Launch()
 		return;
 	}
 	bLaunched = true;
+	bCountingDown = false;
 	UE_LOG(LogFlight, Display, TEXT("Lancamento autorizado (time warp %.0fx)"), TimeWarp);
+}
+
+void UFlightSimulationSubsystem::RequestLaunch(double CountdownSeconds)
+{
+	if (!Simulation || bLaunched)
+	{
+		return;
+	}
+	if (CountdownSeconds <= 0.0)
+	{
+		Launch();
+		return;
+	}
+	bCountingDown = true;
+	LaunchCountdown = CountdownSeconds;
+	UE_LOG(LogFlight, Display, TEXT("Contagem final: T-%.0f s"), CountdownSeconds);
+}
+
+double UFlightSimulationSubsystem::GetSecondsToLaunch() const
+{
+	if (bLaunched && Simulation)
+	{
+		return -Simulation->GetTime();
+	}
+	return bCountingDown ? LaunchCountdown : std::numeric_limits<double>::infinity();
 }
 
 void UFlightSimulationSubsystem::SetTimeWarp(double NewTimeWarp)
@@ -78,7 +108,23 @@ void UFlightSimulationSubsystem::SetTimeWarp(double NewTimeWarp)
 
 void UFlightSimulationSubsystem::AdvanceFrame(UWorld* TickedWorld, ELevelTick TickType, float DeltaTime)
 {
-	if (TickedWorld != GetWorld() || TickType == LEVELTICK_ViewportsOnly || TickedWorld->IsPaused() || !Simulation || !bLaunched)
+	if (TickedWorld != GetWorld() || TickType == LEVELTICK_ViewportsOnly || TickedWorld->IsPaused() || !Simulation)
+	{
+		return;
+	}
+	if (bCountingDown)
+	{
+		// A contagem anda no tempo do jogo, sem o time warp. O voo começa no quadro seguinte ao zero, como no
+		// lançamento direto.
+		LaunchCountdown -= DeltaTime;
+		if (LaunchCountdown <= 0.0)
+		{
+			LaunchCountdown = 0.0;
+			Launch();
+		}
+		return;
+	}
+	if (!bLaunched)
 	{
 		return;
 	}
@@ -170,7 +216,7 @@ FVector UFlightSimulationSubsystem::EarthFixedDirectionToWorld(const Orbital::FV
 
 void UFlightSimulationSubsystem::HandleLaunchCommand(const TArray<FString>& Args)
 {
-	Launch();
+	RequestLaunch(Args.Num() > 0 ? FCString::Atod(*Args[0]) : DefaultCountdown);
 }
 
 void UFlightSimulationSubsystem::HandleWarpCommand(const TArray<FString>& Args)

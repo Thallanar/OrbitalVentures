@@ -43,6 +43,21 @@ namespace Vehicle
 	/** Ângulo (rad) do chute inicial do giro gravitacional para uma agressividade 0..1. */
 	VEHICLESIM_API double PitchoverKickAngle(double Aggressiveness);
 
+	/**
+	 * O programa de rolamento: na mesa, o foguete fica com a frente (+X) para o leste, o conduíte voltado para a
+	 * torre. Depois de passar a torre, ele gira 90° em torno do próprio eixo até a orientação do voo, e termina
+	 * antes do início do giro gravitacional. Só a imagem usa o rolamento: a simulação acompanha apenas a direção
+	 * do eixo, que o rolamento não muda.
+	 */
+	struct FRollProgram
+	{
+		double StartHeight = 150.0; // m acima do sítio, já acima da torre (82 m com os para-raios)
+		double EndHeight = 800.0;   // m acima do sítio, antes do giro (FAscentProfile::PitchoverAltitude)
+	};
+
+	/** Quanto do rolamento já foi feito (0 na mesa, 1 no fim), numa curva suave pela altura acima do sítio. */
+	VEHICLESIM_API double RollProgramFraction(double HeightAboveSite, const FRollProgram& Program = FRollProgram());
+
 	struct FClosedLoopInput
 	{
 		Orbital::FStateVector State;

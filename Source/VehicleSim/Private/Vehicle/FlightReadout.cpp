@@ -252,7 +252,7 @@ namespace Vehicle
 		return Text;
 	}
 
-	FFlightReadout BuildFlightReadout(const FLaunchSimulation& Simulation, bool bLaunched, double TimeWarp)
+	FFlightReadout BuildFlightReadout(const FLaunchSimulation& Simulation, bool bLaunched, double TimeWarp, double SecondsToLaunch)
 	{
 		const FTelemetry T = Simulation.GetTelemetry();
 		const EFlightOutcome Outcome = Simulation.GetOutcome();
@@ -268,13 +268,22 @@ namespace Vehicle
 			MakeTrajectoryPanel(Simulation, T),
 		};
 
+		if (!bLaunched && std::isfinite(SecondsToLaunch) && SecondsToLaunch >= 0.0)
+		{
+			// No zero exato, o foguete ainda não saiu: o relógio fica em T-, e não em T+.
+			Readout.Clock = SecondsToLaunch > 0.0 ? FormatMissionClock(-SecondsToLaunch) : "T-00:00:00";
+			Readout.PhaseText = "CONTAGEM FINAL";
+			Readout.Status = EReadoutStatus::Inactive;
+			Readout.StatusText = StatusText(Readout.Status);
+			return Readout;
+		}
 		if (!bLaunched)
 		{
 			Readout.Clock = "T-00:00:00";
 			Readout.PhaseText = "NA PLATAFORMA";
 			Readout.Status = EReadoutStatus::Inactive;
 			Readout.StatusText = StatusText(Readout.Status);
-			Readout.Notice = "Na plataforma. No console (tecla à esquerda do 1): ov.Launch lança, ov.Warp 10 acelera o tempo.";
+			Readout.Notice = "Na plataforma. Espaço inicia a contagem final; as setas ↑ e ↓ aceleram o tempo, e C troca a câmera.";
 			return Readout;
 		}
 

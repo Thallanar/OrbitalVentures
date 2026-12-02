@@ -82,6 +82,21 @@ OV_TEST(EngineCountTurnsAmberOnEngineOut)
 	OV_CHECK(ClassifyEngines(0, 9, true) == EReadoutStatus::Warning);
 }
 
+OV_TEST(ReadoutCountsDownBeforeLaunch)
+{
+	const FLaunchSimulation Sim = MakeAlcantaraFlight();
+	// O relógio arredonda a contagem para cima: a 9,5 s do zero ainda mostra T-00:00:10.
+	const FFlightReadout Readout = BuildFlightReadout(Sim, false, 1.0, 9.5);
+
+	OV_CHECK(Readout.Clock == "T-00:00:10");
+	OV_CHECK(Readout.PhaseText == "CONTAGEM FINAL");
+	OV_CHECK(Readout.Status == EReadoutStatus::Inactive);
+	OV_CHECK(Readout.Notice.empty());
+	OV_CHECK(BuildFlightReadout(Sim, false, 1.0, 0.0).Clock == "T-00:00:00");
+	// Depois do lançamento, a contagem não importa mais.
+	OV_CHECK(BuildFlightReadout(Sim, true, 1.0, 5.0).PhaseText != "CONTAGEM FINAL");
+}
+
 OV_TEST(ReadoutOnPadWaitsForLaunch)
 {
 	const FLaunchSimulation Sim = MakeAlcantaraFlight();

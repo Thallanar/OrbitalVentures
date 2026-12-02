@@ -10,6 +10,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Math/RotationMatrix.h"
 #include "Orbital/Atmosphere.h"
+#include "Vehicle/Guidance.h"
 
 namespace
 {
@@ -245,7 +246,13 @@ void AFlightVehicleActor::Tick(float DeltaSeconds)
 		return;
 	}
 
-	SetActorLocationAndRotation(Flight->GetVehicleWorldLocation(), FRotationMatrix::MakeFromZ(Flight->GetVehicleWorldDirection()).Rotator());
+	// Na mesa, a frente (+X) aponta para o leste, com o conduíte (−X) de frente para a torre. O programa de
+	// rolamento leva a frente para o sul (+Y do mundo) depois da torre, e o voo segue com esse rolamento: as
+	// metades da carenagem se abrem para os lados do plano da trajetória, e a câmera de bordo vê a Terra de lado.
+	const FVector Location = Flight->GetVehicleWorldLocation();
+	const double Roll = Vehicle::RollProgramFraction(Location.Z / VehicleMetersToCentimeters) * UE_HALF_PI;
+	const FVector Front = FVector::XAxisVector * FMath::Cos(Roll) + FVector::YAxisVector * FMath::Sin(Roll);
+	SetActorLocationAndRotation(Location, FRotationMatrix::MakeFromZX(Flight->GetVehicleWorldDirection(), Front).Rotator());
 
 	const Vehicle::FTelemetry Telemetry = Flight->GetSimulation()->GetTelemetry();
 	// O estágio separado sai para trás, com os motores e as plumas apagadas; as metades da carenagem se abrem

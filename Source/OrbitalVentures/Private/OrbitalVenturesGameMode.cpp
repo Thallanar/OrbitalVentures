@@ -17,6 +17,7 @@
 #include "Flight/FlightSimulationSubsystem.h"
 #include "FlightConsoles.h"
 #include "FlightVehicleActor.h"
+#include "LaunchPadActor.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/InputComponent.h"
 #include "HAL/IConsoleManager.h"
@@ -41,6 +42,7 @@ namespace
 	constexpr double GroundCameraFraming = 200.0;               // m que a câmera no solo tenta manter no quadro
 	constexpr double ChaseSide = 20000.0;                       // cm ao lado do foguete
 	constexpr double ChaseBack = 3000.0;                        // cm para trás, ao longo do eixo
+	constexpr double WarpSteps[] = {1.0, 2.0, 5.0, 10.0, 50.0, 100.0}; // aceleração do tempo pelas setas
 
 	struct FCameraName
 	{
@@ -128,6 +130,9 @@ void AOrbitalVenturesGameMode::StartPlay()
 			if (InputComponent)
 			{
 				InputComponent->BindKey(EKeys::C, IE_Pressed, this, &AOrbitalVenturesGameMode::CycleCamera);
+				InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &AOrbitalVenturesGameMode::StartCountdown);
+				InputComponent->BindKey(EKeys::Up, IE_Pressed, this, &AOrbitalVenturesGameMode::IncreaseWarp);
+				InputComponent->BindKey(EKeys::Down, IE_Pressed, this, &AOrbitalVenturesGameMode::DecreaseWarp);
 			}
 		}
 	}
@@ -186,7 +191,8 @@ void AOrbitalVenturesGameMode::StartPlay()
 	if (FParse::Param(FCommandLine::Get(), TEXT("AutoLaunch")))
 	{
 		// Com capturas pedidas, o lançamento espera a cena e o terreno carregarem: se o voo corresse durante a
-		// espera, as capturas sairiam em instantes posteriores aos pedidos.
+		// espera, as capturas sairiam em instantes posteriores aos pedidos. Sem capturas, como na comparação de
+		// eventos, o lançamento é imediato, sem contagem final.
 		if (ScreenshotTimes.IsEmpty() && Clips.IsEmpty())
 		{
 			Flight->Launch();
@@ -238,7 +244,10 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 		Sky->GetLightComponent()->SetRealTimeCapture(true);
 	}
 
-	if (CesiumEarth::SpawnCesiumEarth(*World, Site))
+	// A plataforma tem o pivô na origem do mundo, sem rotação: o pivô dela é o ponto de referência do foguete.
+	LaunchPad = World->SpawnActor<ALaunchPadActor>(FVector::ZeroVector, FRotator::ZeroRotator);
+	const bool bHasPad = LaunchPad && LaunchPad->Build();
+	if (CesiumEarth::SpawnCesiumEarth(*World, Site, bHasPad ? ALaunchPadActor::GetDeckRectangle() : FBox2D(ForceInit)))
 	{
 		return;
 	}
@@ -262,12 +271,20 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 		return;
 	}
 
-	if (bLaunchAfterWarmup && GetWorld()->GetRealTimeSeconds() >= ScreenshotWarmup)
+	// A contagem final termina quando a espera acaba: o terreno carrega durante a espera, e as capturas
+	// depois do lançamento saem nos instantes pedidos.
+	const double RealTime = GetWorld()->GetRealTimeSeconds();
+	if (bLaunchAfterWarmup && RealTime >= ScreenshotWarmup - UFlightSimulationSubsystem::DefaultCountdown)
 	{
 		bLaunchAfterWarmup = false;
-		GetWorld()->GetSubsystem<UFlightSimulationSubsystem>()->Launch();
+		GetWorld()->GetSubsystem<UFlightSimulationSubsystem>()->RequestLaunch(ScreenshotWarmup - RealTime);
 	}
 
+	if (LaunchPad)
+	{
+		// Os braços ficam ligados até a contagem final e se recolhem nos últimos segundos dela.
+		LaunchPad->SetSecondsToLaunch(Flight->GetSecondsToLaunch());
+	}
 	UpdateCamera(*Flight);
 	UpdateScreenshot(*Flight);
 	UpdateClip(*GetWorld()->GetSubsystem<UFlightSimulationSubsystem>());
@@ -362,6 +379,46 @@ void AOrbitalVenturesGameMode::HandleCameraCommand(const TArray<FString>& Args)
 	UE_LOG(LogFlight, Display, TEXT("Camera escolhida: %s"), CameraName(CameraMode));
 }
 
+void AOrbitalVenturesGameMode::StartCountdown()
+{
+	UFlightSimulationSubsystem* Flight = GetWorld()->GetSubsystem<UFlightSimulationSubsystem>();
+	if (Flight && Flight->HasFlight() && !Flight->IsLaunched() && !Flight->IsCountingDown())
+	{
+		Flight->RequestLaunch(UFlightSimulationSubsystem::DefaultCountdown);
+	}
+}
+
+void AOrbitalVenturesGameMode::IncreaseWarp()
+{
+	StepWarp(1);
+}
+
+void AOrbitalVenturesGameMode::DecreaseWarp()
+{
+	StepWarp(-1);
+}
+
+void AOrbitalVenturesGameMode::StepWarp(int32 Direction)
+{
+	UFlightSimulationSubsystem* Flight = GetWorld()->GetSubsystem<UFlightSimulationSubsystem>();
+	if (!Flight)
+	{
+		return;
+	}
+	// O degrau atual é o maior que não passa da aceleração de agora, que pode ter vindo do ov.Warp.
+	int32 Current = 0;
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(WarpSteps); ++Index)
+	{
+		if (WarpSteps[Index] <= Flight->GetTimeWarp() + 1e-9)
+		{
+			Current = Index;
+		}
+	}
+	const int32 Next = FMath::Clamp(Current + Direction, 0, static_cast<int32>(UE_ARRAY_COUNT(WarpSteps)) - 1);
+	Flight->SetTimeWarp(WarpSteps[Next]);
+	UE_LOG(LogFlight, Display, TEXT("Time warp: %.0fx"), WarpSteps[Next]);
+}
+
 void AOrbitalVenturesGameMode::CycleCamera()
 {
 	CameraMode = static_cast<EFlightCameraMode>((static_cast<uint8>(CameraMode) + 1) % UE_ARRAY_COUNT(CameraNames));
@@ -384,7 +441,7 @@ void AOrbitalVenturesGameMode::ShowConsoles()
 		{
 			return Vehicle::FFlightReadout();
 		}
-		return Vehicle::BuildFlightReadout(*Flight->GetSimulation(), Flight->IsLaunched(), Flight->GetTimeWarp());
+		return Vehicle::BuildFlightReadout(*Flight->GetSimulation(), Flight->IsLaunched(), Flight->GetTimeWarp(), Flight->GetSecondsToLaunch());
 	});
 	GEngine->GameViewport->AddViewportWidgetContent(Consoles.ToSharedRef());
 }
@@ -404,11 +461,18 @@ void AOrbitalVenturesGameMode::UpdateScreenshot(const UFlightSimulationSubsystem
 		return;
 	}
 
-	// Os consoles se remontam no quadro do lançamento: a primeira captura espera o quadro seguinte.
+	// Antes do lançamento, só as capturas com instante negativo (T−), contadas pelo lançamento marcado.
 	if (!Flight.IsLaunched())
 	{
+		const double Countdown = Flight.GetSecondsToLaunch();
+		if (NextScreenshot < ScreenshotTimes.Num() && ScreenshotTimes[NextScreenshot] < 0.0 && FMath::IsFinite(Countdown)
+			&& -Countdown >= ScreenshotTimes[NextScreenshot])
+		{
+			RequestFlightScreenshot(ScreenshotTimes[NextScreenshot], -Countdown);
+		}
 		return;
 	}
+	// Os consoles se remontam no quadro do lançamento: a primeira captura espera o quadro seguinte.
 	if (!bLaunchSeen)
 	{
 		bLaunchSeen = true;
@@ -420,12 +484,19 @@ void AOrbitalVenturesGameMode::UpdateScreenshot(const UFlightSimulationSubsystem
 		return;
 	}
 
-	const FString Filename = FPaths::ProjectSavedDir() / TEXT("Screenshots")
-		/ FString::Printf(TEXT("%s_T+%04d.png"), *ScreenshotName, FMath::FloorToInt32(ScreenshotTimes[NextScreenshot]));
+	RequestFlightScreenshot(ScreenshotTimes[NextScreenshot], Flight.GetSimulation()->GetTime());
+}
+
+void AOrbitalVenturesGameMode::RequestFlightScreenshot(double RequestedTime, double MissionTime)
+{
+	// T+0065 depois do lançamento, T-0008 antes dele.
+	const FString Stamp = RequestedTime < 0.0
+		? FString::Printf(TEXT("T-%04d"), FMath::CeilToInt32(-RequestedTime))
+		: FString::Printf(TEXT("T+%04d"), FMath::FloorToInt32(RequestedTime));
+	const FString Filename = FPaths::ProjectSavedDir() / TEXT("Screenshots") / FString::Printf(TEXT("%s_%s.png"), *ScreenshotName, *Stamp);
 	FScreenshotRequest::RequestScreenshot(Filename, true, false);
 	bScreenshotPending = true;
-	UE_LOG(LogFlight, Display, TEXT("Captura pedida em T+%.1f s: %s"), Flight.GetSimulation()->GetTime(),
-		*FPaths::ConvertRelativePathToFull(Filename));
+	UE_LOG(LogFlight, Display, TEXT("Captura pedida em T%+.1f s: %s"), MissionTime, *FPaths::ConvertRelativePathToFull(Filename));
 }
 
 void AOrbitalVenturesGameMode::UpdateClip(UFlightSimulationSubsystem& Flight)

@@ -15,6 +15,7 @@ Você dirige uma empresa espacial: constrói a base, projeta foguetes e disputa 
 | **M0** | Estrutura do projeto | ✅ concluído |
 | **M1** | Núcleo orbital: a física de órbitas, testada fora do motor | ✅ concluído |
 | **M2** | Primeiro satélite em órbita baixa, voando dentro do jogo | 🚧 em andamento |
+| **M2.5** | Prova técnica: desempenho do voo e a vista da base sobre a Terra 1:1 | a fazer |
 | **M3** | Editor de foguetes | a fazer |
 | **M4** | Base RTS e economia | a fazer |
 | **M5** | Pesquisa e desenvolvimento e campanha inicial | a fazer |
@@ -141,7 +142,7 @@ Até aqui, o Kestrel 9 ficava de pé direto sobre o terreno. A plataforma é o p
 
 **Como sabemos que funciona:** o gerador confere, vértice a vértice, que nada da plataforma nem dos braços entra no foguete. O ponto mais próximo é a placa umbilical, a 5 cm do conduíte. A importação na Unreal confere a base, o pivô e cada ponto de encaixe: o foguete, os braços, o ponto onde o jato bate, a saída da vala e quatro câmeras. Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#plataforma-de-lançamento).
 
-**Falta, no código:** pôr a plataforma no jogo, recolher os braços antes da decolagem, recortar o terreno do Cesium sob o pátio e alinhar a frente do foguete com a da plataforma. Os quatro estão nos [pedidos do contrato](Arte/ContratoDeModelagem.md#pedidos).
+**No código:** a plataforma entrou no jogo depois do passo 6. Veja [A plataforma no jogo](#a-plataforma-no-jogo-).
 
 ### Passo 6 · Câmeras, pluma e separação de estágios ✅
 
@@ -212,11 +213,73 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo por 
 
 **O que fica para depois:** a causa está dentro da Unreal ou do Cesium, não no nosso código. Quando sair uma versão nova de um dos dois, vale tirar a correção e repetir o teste (`-FlightWarp=10` com o Cesium, em execuções repetidas, porque a queda não acontece sempre no mesmo instante).
 
+### A plataforma no jogo ✅
+
+**O que entrega:** o Kestrel 9 agora espera na plataforma de lançamento, e não sobre o terreno nu. Antes da decolagem, há uma contagem final de 15 s. Nela, os braços da torre se soltam do foguete, primeiro o da carenagem e depois o do 2º estágio. O foguete fica na mesa com o conduíte voltado para a torre e, depois de passar a torre, gira em torno do próprio eixo até a orientação do voo, como os lançadores reais fazem.
+
+**Por que agora:** a plataforma já estava modelada, e as próximas imagens do projeto partem dela. O passo 7 também precisa de uma contagem final, que é onde a tela de pré-voo vai terminar.
+
+![O Kestrel 9 na plataforma em T−14 s, com a torre umbilical, os dois braços ligados, a esfera de oxigênio, os tanques de querosene e os mastros de para-raios, com o mar de Alcântara ao fundo](img/m2-plataforma-no-jogo-T-14.jpg)
+
+*T−14 s: a contagem final começou, e os dois braços ainda estão ligados ao foguete.*
+
+**As ideias em palavras simples:**
+
+- **A plataforma manda no lugar do foguete.** O ponto de referência dela é o mesmo do foguete e fica na origem do mundo. Um braço vai em cada ponto de encaixe (socket) que a arte deixou na torre.
+- **Os braços giram para sair do caminho.** Cada um gira 70° em torno da própria dobradiça, para o lado onde não há torre. A 90°, ele ficaria rente à face da torre.
+- **A contagem é de verdade.** A tecla **Espaço** (ou o comando `ov.Launch`) inicia uma contagem de 15 s, e o relógio dos consoles mostra `T−00:00:12`, por exemplo. A contagem anda no tempo do jogo, sem a aceleração: o tempo acelerado vale só para o voo. As capturas aceitam instantes negativos (`-ScreenshotAt=-14,-8,-4`).
+- **O rolamento.** Na mesa, a frente do foguete (+X) aponta para o leste, e o conduíte (−X) fica de frente para a torre. Entre 150 m (acima da torre, que chega a 82 m) e 800 m de altura, o foguete gira 90° em torno do eixo, até a frente apontar para o sul. É a orientação que o voo já usava, então as câmeras de perseguição e de bordo e a abertura da carenagem não mudaram. A física também não muda: a simulação só acompanha a direção do eixo, e o rolamento gira o foguete em volta dele.
+- **Dá para jogar o lançamento.** Sem usar o console, o jogador inicia a contagem com Espaço, acelera ou desacelera o tempo com as setas ↑ e ↓ (1×, 2×, 5×, 10×, 50× e 100×) e troca a câmera com C. O console abre com F10, porque nem todo teclado tem a tecla à esquerda do 1 que a Unreal usa por padrão.
+- **O terreno é recortado sob o pátio.** O relevo real de Alcântara sobe e desce em volta da plataforma e, em alguns pontos, cobria o pátio. Um polígono do Cesium recorta o terreno no retângulo do pátio (90 × 70 m), e a malha da plataforma, com o talude, ocupa o lugar.
+
+![Os braços em T−14, T−8 e T−4: os dois ligados, depois só o do 2º estágio e, por fim, nenhum](img/m2-plataforma-bracos.jpg)
+
+*T−14, T−8 e T−4 s: os dois braços ligados; o da carenagem já recolhido; os dois fora, escondidos atrás da torre nesta vista.*
+
+![O pátio sem o recorte do terreno, em cima, e com ele, embaixo: sem o recorte, o relevo cobre o pátio em volta da esfera de oxigênio e dos tanques](img/m2-plataforma-recorte.jpg)
+
+*Em cima, sem o recorte, o relevo cobre o pátio em volta da esfera e dos tanques. Embaixo, com o recorte, o pátio aparece inteiro, com a vala de chamas à direita.*
+
+**Como sabemos que funciona:**
+
+- Um teste confere o rolamento: nada na mesa, começo acima da torre, fim antes do giro gravitacional e um caminho sem voltas.
+- Outro teste confere o relógio da contagem: a 9,5 s do zero, ele mostra `T-00:00:10`.
+- Os eventos do voo continuam idênticos aos do `LaunchSim`, e os 58 testes passam.
+- As capturas acima saíram de uma única execução, da contagem à subida. A de comparação, sem o recorte, saiu de uma execução à parte, com o recorte desligado só para a imagem.
+
+**O que fica para depois:**
+
+- **Câmeras na plataforma:** a câmera do solo continua a 350 m. Os pontos de câmera da plataforma (`Camera_Deck_A` e os outros) ficam para quando o jogador puder trocar de câmera na contagem.
+- **Lançamento sem capturas:** com `-AutoLaunch` e sem capturas, como na comparação de eventos, o lançamento continua imediato, sem contagem, e os braços somem de uma vez. Isso não aparece em nenhuma imagem.
+- **Vapor e jato no defletor:** os pontos `Plume` e `Trench_Exit` ainda não são usados.
+
 ### Passo 7 · Mapa orbital e tela de pré-voo
 
 A visão da órbita em volta da Terra, para acompanhar o voo depois que o foguete sai do campo de visão, e a tela de escolha antes do lançamento. Aqui a órbita passa a continuar depois da inserção, e o Mirante-1 se solta do 2º estágio e abre as asas.
 
 **O M2 termina** quando o jogador lança o Kestrel 9 de Alcântara, assiste ao voo dentro do jogo e vê o Mirante-1 em órbita no mapa.
+
+## M2.5 · Prova técnica: desempenho e a vista da base
+
+**O que entrega:** uma resposta com números para a pergunta "uma base de RTS bonita, sobre a Terra em escala real, roda bem nesta máquina?". A resposta vem antes de investir no editor de foguetes (M3) e na base (M4). Se a resposta for "não do jeito atual", ainda dá tempo de mudar o desenho sem jogar trabalho fora.
+
+**Por que agora:** até aqui, a câmera só acompanhou um foguete. Um RTS é diferente: a câmera fica no alto, vê a base inteira, desce até o chão e passeia por quilômetros de terreno, com dezenas ou centenas de prédios na tela. É o modo em que o jogador passa mais tempo, e nada no projeto ainda o testou.
+
+**A ideia em palavras simples.** Escala 1:1 não quer dizer desenhar a Terra inteira. O Cesium só carrega o terreno em volta da câmera, com detalhe fino perto e grosso longe, e o mesmo vale para os prédios com o Nanite. O custo depende do que está na tela, e não do tamanho do planeta. A base ocupa poucos quilômetros quadrados. Os riscos de verdade são outros três:
+
+- **O chão visto de perto:** as imagens de satélite são fotos tiradas de cima. Numa câmera de RTS, inclinada e a algumas dezenas de metros, elas ficam borradas e planas, sem relevo fino nem vegetação. É um risco de qualidade, mais que de desempenho.
+- **Muitos prédios e luzes:** sombras, iluminação global (Lumen) e luzes da base crescem com o número de estruturas.
+- **Três modos com custos diferentes:** a base (perto e detalhada), o voo (do chão à órbita) e o mapa orbital (o planeta inteiro, simplificado). Cada um pode ter o próprio orçamento e as próprias configurações, em vez de um só ajuste para tudo.
+
+**Os passos:**
+
+1. **Medir o voo de verdade:** em tela cheia, a 1440p, com as ferramentas de perfil da Unreal (Unreal Insights e `stat gpu`), separando decolagem, subida e órbita. Hoje só temos a contagem de quadros do log, sem janela.
+2. **Câmera de RTS sobre Alcântara:** girar, inclinar e aproximar de 20 km até 30 m do chão, medindo quadros por segundo, memória de vídeo e o carregamento do terreno. Com capturas de cada altura, para julgar a qualidade do chão.
+3. **Teste de carga de prédios:** centenas de cópias de estruturas provisórias espalhadas pela base, com sombras e luzes, até achar onde a máquina começa a sofrer.
+4. **O chão da base:** comparar o terreno do Cesium com uma área local detalhada (relevo próprio, materiais e vegetação) recortada do Cesium, como já fizemos com o pátio da plataforma. O GDD já previa "uma área detalhada no sítio de lançamento" como saída para esse risco.
+5. **Orçamento e níveis de qualidade:** fixar uma meta, por exemplo 60 quadros por segundo a 1440p no nível alto numa RTX 3060 Ti, e criar os níveis baixo, médio, alto e ultra, para outras máquinas.
+
+**Como vamos saber que funciona:** uma tabela de medidas por cenário (voo, base vazia, base cheia, cada altura de câmera), capturas da câmera de RTS e, no fim, uma decisão escrita aqui: o que fica como está, o que muda e quanto custa cada nível de qualidade.
 
 ## M3 · Editor de foguetes
 

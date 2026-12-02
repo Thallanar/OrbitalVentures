@@ -8,6 +8,7 @@
 
 class ACameraActor;
 class AFlightVehicleActor;
+class ALaunchPadActor;
 class SFlightConsoles;
 class UFlightSimulationSubsystem;
 struct IConsoleCommand;
@@ -79,14 +80,23 @@ private:
 	EFlightCameraMode ChooseCamera(const UFlightSimulationSubsystem& Flight) const;
 	void HandleCameraCommand(const TArray<FString>& Args);
 	void CycleCamera();
+	/** Espaço: inicia a contagem final. Setas para cima e para baixo: mudam a aceleração do tempo. */
+	void StartCountdown();
+	void IncreaseWarp();
+	void DecreaseWarp();
+	void StepWarp(int32 Direction);
 	void ShowConsoles();
 	void UpdateScreenshot(const UFlightSimulationSubsystem& Flight);
+	void RequestFlightScreenshot(double RequestedTime, double MissionTime);
 
 	UPROPERTY()
 	TObjectPtr<AFlightVehicleActor> FlightVehicle;
 
 	UPROPERTY()
 	TObjectPtr<ACameraActor> FlightCamera;
+
+	UPROPERTY()
+	TObjectPtr<ALaunchPadActor> LaunchPad;
 
 	TSharedPtr<SFlightConsoles> Consoles;
 
