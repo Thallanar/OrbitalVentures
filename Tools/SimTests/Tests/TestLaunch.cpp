@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -5,6 +6,7 @@
 
 #include "Orbital/Constants.h"
 #include "Orbital/MathUtil.h"
+#include "Orbital/OrbitalElements.h"
 #include "Vehicle/ReferenceVehicles.h"
 #include "Vehicle/LaunchSimulation.h"
 
@@ -217,4 +219,56 @@ OV_TEST(TimeWarpDoesNotChangeTheFlight)
 	OV_CHECK(A.Position.X == B.Position.X && A.Position.Y == B.Position.Y && A.Position.Z == B.Position.Z);
 	OV_CHECK(A.Velocity.X == B.Velocity.X && A.Velocity.Y == B.Velocity.Y && A.Velocity.Z == B.Velocity.Z);
 	OV_CHECK(RealTime.GetEvents().size() == Warped.GetEvents().size());
+}
+
+OV_TEST(PayloadSeparatesAfterInsertionAndTheStageKeepsOrbiting)
+{
+	FLaunchSimulation Sim = RunLaunch(10000.0, MakeProfile(CapeLatitudeDegrees()));
+	const FFlightEvent* Insertion = FindEvent(Sim, EFlightEventType::OrbitInsertion);
+	const FFlightEvent* Release = FindEvent(Sim, EFlightEventType::PayloadSeparation);
+	OV_CHECK(Insertion && Release);
+	if (!(Insertion && Release))
+	{
+		return;
+	}
+
+	// A soltura vem no intervalo dos dados depois da inserção, e é aí que o voo acaba.
+	OV_CHECK_NEAR(Release->Time - Insertion->Time, Sim.GetDefinition().PayloadSeparationDelay, FLaunchSimulation::FixedTimeStep);
+	OV_CHECK(Sim.IsFlightOver());
+	OV_CHECK(Sim.GetOutcome() == EFlightOutcome::OrbitAchieved);
+	OV_CHECK(Sim.GetPhase() == EFlightPhase::Orbit);
+
+	// Sem a carga, a massa é a do 2º estágio com o propelente que sobrou.
+	const FTelemetry AfterRelease = Sim.GetTelemetry();
+	OV_CHECK(!AfterRelease.bPayloadAttached);
+	OV_CHECK(AfterRelease.Mass < Sim.GetDefinition().Stages.back().DryMass + Sim.GetDefinition().Stages.back().PropellantMass);
+
+	// Uma volta inteira depois, o estágio ainda está na mesma órbita: a energia quase não muda (só o arrasto
+	// tênue a 200 km) e a altitude fica entre o perigeu e o apogeu, com a folga do achatamento da Terra.
+	const double Mu = Orbital::Constants::Earth::Mu;
+	const double EnergyBefore = Orbital::SpecificOrbitalEnergy(Sim.GetState(), Mu);
+	const double Period = Orbital::OrbitalPeriod(-Mu / (2.0 * EnergyBefore), Mu);
+	const double Start = Sim.GetTime();
+	double LowestAltitude = AfterRelease.Altitude;
+	double HighestAltitude = AfterRelease.Altitude;
+	while (Sim.GetTime() < Start + Period)
+	{
+		Sim.Step();
+		LowestAltitude = std::min(LowestAltitude, Sim.GetTelemetry().Altitude);
+		HighestAltitude = std::max(HighestAltitude, Sim.GetTelemetry().Altitude);
+	}
+	OV_CHECK(Sim.GetTime() >= Start + Period - 1e-6);
+	OV_CHECK(std::abs(Orbital::SpecificOrbitalEnergy(Sim.GetState(), Mu) / EnergyBefore - 1.0) < 1e-4);
+	OV_CHECK(LowestAltitude > AfterRelease.PeriapsisAltitude - 25e3);
+	OV_CHECK(HighestAltitude < AfterRelease.ApoapsisAltitude + 25e3);
+	OV_CHECK(Sim.GetEvents().back().Type == EFlightEventType::PayloadSeparation);
+}
+
+OV_TEST(WithoutPayloadTheFlightEndsAtInsertion)
+{
+	const FLaunchSimulation Sim = RunLaunch(0.0, MakeProfile(CapeLatitudeDegrees()));
+	OV_CHECK(Sim.GetOutcome() == EFlightOutcome::OrbitAchieved);
+	OV_CHECK(Sim.IsFlightOver());
+	OV_CHECK(FindEvent(Sim, EFlightEventType::PayloadSeparation) == nullptr);
+	OV_CHECK(Sim.GetEvents().back().Type == EFlightEventType::OrbitInsertion);
 }

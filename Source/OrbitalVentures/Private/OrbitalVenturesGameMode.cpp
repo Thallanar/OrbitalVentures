@@ -42,6 +42,8 @@ namespace
 	constexpr double GroundCameraFraming = 200.0;               // m que a câmera no solo tenta manter no quadro
 	constexpr double ChaseSide = 20000.0;                       // cm ao lado do foguete
 	constexpr double ChaseBack = 3000.0;                        // cm para trás, ao longo do eixo
+	constexpr double PayloadChaseSide = 2500.0;                 // cm ao lado do satélite, que tem 5 m
+	constexpr double PayloadChaseBack = 600.0;                  // cm para trás, ao longo do eixo do satélite
 	constexpr double WarpSteps[] = {1.0, 2.0, 5.0, 10.0, 50.0, 100.0}; // aceleração do tempo pelas setas
 
 	struct FCameraName
@@ -289,7 +291,7 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 	UpdateScreenshot(*Flight);
 	UpdateClip(*GetWorld()->GetSubsystem<UFlightSimulationSubsystem>());
 
-	if (bQuitWhenFlightEnds && !bQuitRequested && Flight->GetSimulation()->GetOutcome() != Vehicle::EFlightOutcome::InFlight)
+	if (bQuitWhenFlightEnds && !bQuitRequested && Flight->GetSimulation()->IsFlightOver())
 	{
 		bQuitRequested = true;
 		FPlatformMisc::RequestExitWithStatus(false, 0, TEXT("QuitWhenFlightEnds"));
@@ -354,11 +356,17 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 	case EFlightCameraMode::Chase:
 	{
 		// Do lado +X do foguete: as metades da carenagem se abrem em ±Y, para a esquerda e a direita da imagem.
+		// Depois da soltura, a câmera passa para o satélite, mais perto, e as asas se abrem em ±Y também.
 		const FVector Side = FlightVehicle->GetActorForwardVector();
-		const FVector Target = Location + Direction * 2500.0;
-		const FVector Eye = Target + Side * ChaseSide - Direction * ChaseBack;
+		FVector PayloadCenter, PayloadAxis;
+		const bool bFollowPayload = FlightVehicle->GetPayloadView(PayloadCenter, PayloadAxis);
+		const FVector Axis = bFollowPayload ? PayloadAxis : Direction;
+		const FVector Target = bFollowPayload ? PayloadCenter : Location + Direction * 2500.0;
+		const FVector Eye = bFollowPayload
+			? Target + Side * PayloadChaseSide - Axis * PayloadChaseBack
+			: Target + Side * ChaseSide - Direction * ChaseBack;
 		Camera->SetFieldOfView(50.0f);
-		FlightCamera->SetActorLocationAndRotation(Eye, FRotationMatrix::MakeFromXZ(Target - Eye, Direction).Rotator());
+		FlightCamera->SetActorLocationAndRotation(Eye, FRotationMatrix::MakeFromXZ(Target - Eye, Axis).Rotator());
 		break;
 	}
 	case EFlightCameraMode::Onboard:

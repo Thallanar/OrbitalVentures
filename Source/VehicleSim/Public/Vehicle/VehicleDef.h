@@ -38,6 +38,7 @@ namespace Vehicle
 		double FairingLength = 0.0;           // m
 		double FairingJettisonAltitude = 0.0; // m
 		double MaxDynamicPressure = 0.0;      // Pa; acima disso a estrutura falha. 0 = sem limite
+		double PayloadSeparationDelay = 60.0; // s da inserção em órbita até a soltura da carga
 	};
 
 	/** Vazão mássica com empuxo máximo. Independe da pressão externa. */

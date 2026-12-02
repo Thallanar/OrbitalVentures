@@ -20,6 +20,10 @@ namespace
 	constexpr double StageSpinRate = 0.01;            // rad/s
 	constexpr double FairingPush = 300.0;             // cm/s: cada metade sai para o seu lado
 	constexpr double FairingSpinRate = 0.35;          // rad/s: as metades se abrem em volta da base, como pétalas
+	constexpr double PayloadPush = 40.0;              // cm/s: as molas do adaptador empurram o satélite para a frente
+	constexpr double PayloadSpinRate = 0.02;          // rad/s: o giro residual da soltura, que o satélite corrige depois
+	constexpr double WingDeployDelay = 10.0;          // s depois da soltura, longe o bastante do estágio
+	constexpr double WingDeployDuration = 20.0;       // s para cada asa ir de recolhida a aberta
 	constexpr double OnboardCameraHeight = 1.5;       // m acima do plano de separação, no casco do 2º estágio
 	constexpr double OnboardCameraStandoff = 0.4;     // m para fora do casco
 	constexpr double OnboardCameraTilt = 8.0;         // graus para fora do eixo, para enxergar o casco de lado
@@ -88,12 +92,14 @@ void AFlightVehicleActor::AddPayload(const FString& Folder, const FString& Name)
 	}
 	UStaticMeshComponent* Bus = AddPart(BusMesh, RootComponent);
 	Bus->SetRelativeLocation(FVector(0.0, 0.0, PayloadBaseHeight * VehicleMetersToCentimeters));
+	PayloadBus = Bus;
 	// Recolhida: 90° em torno do X do socket, levando o +Y da asa para o −Z do corpo (contrato, seção do satélite).
 	const FQuat Stowed(FVector::XAxisVector, -UE_HALF_PI);
 	for (const TCHAR* Socket : {TEXT("Wing_A"), TEXT("Wing_B")})
 	{
 		UStaticMeshComponent* Wing = AddPart(WingMesh, Bus, Socket);
 		Wing->SetRelativeRotation(Stowed);
+		SolarWings.Add(Wing);
 	}
 }
 
@@ -275,8 +281,46 @@ void AFlightVehicleActor::Tick(float DeltaSeconds)
 		}
 	}
 
+	// A carga se solta na soltura da simulação: o satélite sai para a frente, com as asas ainda recolhidas.
+	if (!bPayloadReleased && PayloadBus && Flight->IsLaunched() && !Telemetry.bPayloadAttached)
+	{
+		bPayloadReleased = true;
+		PayloadReleaseTime = Flight->GetSimulation()->GetTime();
+		const FVector Middle = PayloadBus->GetStaticMesh() ? PayloadBus->GetStaticMesh()->GetBounds().Origin : FVector::ZeroVector;
+		Release(*Flight, PayloadBus, GetActorUpVector() * PayloadPush, GetActorForwardVector(), PayloadSpinRate, Middle);
+	}
+
 	UpdatePlumes(*Flight);
 	UpdateLooseParts(*Flight);
+	UpdateSolarWings(*Flight);
+}
+
+void AFlightVehicleActor::UpdateSolarWings(const UFlightSimulationSubsystem& Flight)
+{
+	if (!bPayloadReleased)
+	{
+		return;
+	}
+	// Da pose recolhida (90° em torno do X do socket) à aberta (rotação zero), começando e terminando devagar.
+	const double Progress = FMath::Clamp((Flight.GetSimulation()->GetTime() - PayloadReleaseTime - WingDeployDelay) / WingDeployDuration, 0.0, 1.0);
+	const double Smooth = Progress * Progress * (3.0 - 2.0 * Progress);
+	const FQuat Stowed(FVector::XAxisVector, -UE_HALF_PI);
+	for (UStaticMeshComponent* Wing : SolarWings)
+	{
+		Wing->SetRelativeRotation(FQuat::Slerp(Stowed, FQuat::Identity, Smooth));
+	}
+}
+
+bool AFlightVehicleActor::GetPayloadView(FVector& OutCenter, FVector& OutAxis) const
+{
+	if (!bPayloadReleased || !PayloadBus)
+	{
+		return false;
+	}
+	const FVector Middle = PayloadBus->GetStaticMesh() ? PayloadBus->GetStaticMesh()->GetBounds().Origin : FVector::ZeroVector;
+	OutCenter = PayloadBus->GetComponentTransform().TransformPosition(Middle);
+	OutAxis = PayloadBus->GetUpVector();
+	return true;
 }
 
 void AFlightVehicleActor::Release(UFlightSimulationSubsystem& Flight, USceneComponent* Part, const FVector& Push, const FVector& SpinAxis, double SpinRate, const FVector& SpinCenter)

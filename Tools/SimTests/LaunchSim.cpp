@@ -20,6 +20,7 @@ namespace
 		case Vehicle::EFlightPhase::GravityTurn: return "gravidade";
 		case Vehicle::EFlightPhase::StagingCoast: return "separacao";
 		case Vehicle::EFlightPhase::ClosedLoop: return "malha fech.";
+		case Vehicle::EFlightPhase::Orbit: return "orbita";
 		case Vehicle::EFlightPhase::Finished: return "fim";
 		}
 		return "?";
@@ -43,6 +44,7 @@ namespace
 		case Vehicle::EFlightEventType::EngineFailure: std::printf("FALHA: %.0f motor(es) perdido(s) no estagio %d\n", Event.Value, Stage); break;
 		case Vehicle::EFlightEventType::StructuralFailure: std::printf("FALHA ESTRUTURAL (%.1f kPa)\n", Event.Value / 1000.0); break;
 		case Vehicle::EFlightEventType::OrbitInsertion: std::printf("CORTE - INJECAO EM ORBITA\n"); break;
+		case Vehicle::EFlightEventType::PayloadSeparation: std::printf("SEPARACAO DA CARGA\n"); break;
 		case Vehicle::EFlightEventType::Impact: std::printf("IMPACTO\n"); break;
 		}
 	}
@@ -158,7 +160,7 @@ int main(int Argc, char** Argv)
 
 	size_t PrintedEvents = 0;
 	double NextRowTime = 0.0;
-	while (Sim.GetOutcome() == Vehicle::EFlightOutcome::InFlight && Sim.GetTime() < 3600.0)
+	while (!Sim.IsFlightOver() && Sim.GetTime() < 3600.0)
 	{
 		if (!bEventLog && Sim.GetTime() >= NextRowTime - 1e-9)
 		{

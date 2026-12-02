@@ -49,6 +49,9 @@ cmake -S Tools/SimTests -B Tools/SimTests/build -DCMAKE_BUILD_TYPE=Release && cm
 # Unreal (caminhos e token em Tools/local.env, fora do git; modelo em Tools/local.env.example)
 Tools/ue.sh build
 
+# Jogar à mão: compila e abre o jogo numa janela (--tela-cheia, --sem-compilar)
+Tools/jogar.sh
+
 # Comparação de eventos: precisa sair igual ao LaunchSim --event-log, tirando o prefixo "Display: "
 Tools/ue.sh editor -game -nullrhi -unattended -stdout -AutoLaunch -FlightWarp=50 -QuitWhenFlightEnds \
   | grep -E "LogFlight.*(EVENT|RESULT)"

@@ -90,6 +90,12 @@ public:
 	 */
 	bool GetOnboardCameraTransform(FTransform& OutTransform) const;
 
+	/**
+	 * Depois da soltura, o centro do satélite no mundo (cm) e o eixo dele (o +Z do corpo), para a câmera seguir
+	 * a carga. Devolve falso antes da soltura ou sem carga.
+	 */
+	bool GetPayloadView(FVector& OutCenter, FVector& OutAxis) const;
+
 private:
 	UStaticMeshComponent* AddPart(UStaticMesh* Mesh, USceneComponent* Parent, FName Socket = NAME_None);
 	UStaticMeshComponent* AddPlaceholderPart(UStaticMesh* Mesh, double Diameter, double Length, double BaseHeight);
@@ -101,6 +107,7 @@ private:
 	void Release(UFlightSimulationSubsystem& Flight, USceneComponent* Part, const FVector& Push, const FVector& SpinAxis, double SpinRate, const FVector& SpinCenter);
 	void UpdatePlumes(const UFlightSimulationSubsystem& Flight);
 	void UpdateLooseParts(const UFlightSimulationSubsystem& Flight);
+	void UpdateSolarWings(const UFlightSimulationSubsystem& Flight);
 
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> StageParts;
@@ -117,8 +124,16 @@ private:
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> PlumeMaterial;
 
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> PayloadBus;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> SolarWings;
+
 	TArray<double> StageDiameters; // m
 	double PayloadBaseHeight = 0.0; // m: a interface de carga, no topo do último estágio
 	int32 ReleasedStages = 0;
 	bool bFairingReleased = false;
+	bool bPayloadReleased = false;
+	double PayloadReleaseTime = 0.0; // s de voo
 };

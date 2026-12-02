@@ -106,6 +106,7 @@ namespace Vehicle
 			StageEngines.push_back(Stage.EngineCount);
 		}
 		bFairingAttached = Definition.FairingMass > 0.0;
+		bPayloadAttached = Definition.PayloadMass > 0.0;
 		LastDirection = Orbital::GeodeticUp(State.Position);
 	}
 
@@ -129,15 +130,21 @@ namespace Vehicle
 
 	void FLaunchSimulation::RunToCompletion(double MaxDuration)
 	{
-		while (Outcome == EFlightOutcome::InFlight && Time < MaxDuration)
+		while (!IsFlightOver() && Time < MaxDuration)
 		{
 			Step();
 		}
 	}
 
+	bool FLaunchSimulation::IsFlightOver() const
+	{
+		return Outcome != EFlightOutcome::InFlight && !(Phase == EFlightPhase::Orbit && bPayloadAttached);
+	}
+
 	void FLaunchSimulation::Step()
 	{
-		if (Outcome != EFlightOutcome::InFlight)
+		// Em órbita, o resultado já está decidido, mas o voo continua: o mesmo passo, sem empuxo.
+		if (Outcome != EFlightOutcome::InFlight && Phase != EFlightPhase::Orbit)
 		{
 			return;
 		}
@@ -279,6 +286,17 @@ namespace Vehicle
 
 	void FLaunchSimulation::UpdateFlightState()
 	{
+		if (Phase == EFlightPhase::Orbit)
+		{
+			// A carga se solta depois de um intervalo fixo desde a inserção. O estágio continua em órbita depois.
+			if (bPayloadAttached && Time >= InsertionTime + Definition.PayloadSeparationDelay - 1e-9)
+			{
+				bPayloadAttached = false;
+				AddEvent(EFlightEventType::PayloadSeparation, StageIndex);
+			}
+			return;
+		}
+
 		const double Altitude = Orbital::GeodeticHeight(State.Position);
 		if (Altitude < 0.0)
 		{
@@ -391,7 +409,9 @@ namespace Vehicle
 		Outcome = PeriapsisAltitude >= LaunchMinStablePeriapsisAltitude
 			? EFlightOutcome::OrbitAchieved
 			: EFlightOutcome::SuborbitalCutoff;
-		Phase = EFlightPhase::Finished;
+		// Em órbita, o estágio segue sem empuxo e solta a carga; abaixo da órbita, o voo termina aqui.
+		Phase = Outcome == EFlightOutcome::OrbitAchieved ? EFlightPhase::Orbit : EFlightPhase::Finished;
+		InsertionTime = Time;
 	}
 
 	void FLaunchSimulation::ApplyDueEngineFailures()
@@ -415,7 +435,7 @@ namespace Vehicle
 
 	double FLaunchSimulation::CurrentMass() const
 	{
-		double Mass = Definition.PayloadMass + (bFairingAttached ? Definition.FairingMass : 0.0);
+		double Mass = (bPayloadAttached ? Definition.PayloadMass : 0.0) + (bFairingAttached ? Definition.FairingMass : 0.0);
 		for (size_t Index = StageIndex; Index < Definition.Stages.size(); ++Index)
 		{
 			Mass += Definition.Stages[Index].DryMass + StagePropellant[Index];
@@ -499,6 +519,7 @@ namespace Vehicle
 		Out.Inclination = Elements.Inclination;
 		Out.ThrustDirection = LastDirection;
 		Out.bFairingAttached = bFairingAttached;
+		Out.bPayloadAttached = bPayloadAttached;
 		return Out;
 	}
 
@@ -511,6 +532,7 @@ namespace Vehicle
 		case EFlightPhase::GravityTurn: return "GravityTurn";
 		case EFlightPhase::StagingCoast: return "StagingCoast";
 		case EFlightPhase::ClosedLoop: return "ClosedLoop";
+		case EFlightPhase::Orbit: return "Orbit";
 		case EFlightPhase::Finished: return "Finished";
 		}
 		return "Unknown";
@@ -530,6 +552,7 @@ namespace Vehicle
 		case EFlightEventType::EngineFailure: return "EngineFailure";
 		case EFlightEventType::StructuralFailure: return "StructuralFailure";
 		case EFlightEventType::OrbitInsertion: return "OrbitInsertion";
+		case EFlightEventType::PayloadSeparation: return "PayloadSeparation";
 		case EFlightEventType::Impact: return "Impact";
 		}
 		return "Unknown";
