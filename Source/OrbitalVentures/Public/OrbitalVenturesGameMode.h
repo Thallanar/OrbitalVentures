@@ -10,6 +10,7 @@ class ACameraActor;
 class AFlightVehicleActor;
 class SFlightConsoles;
 class UFlightSimulationSubsystem;
+struct IConsoleCommand;
 
 /**
  * Cena do primeiro marco, montada inteira por código: Sol, atmosfera em escala planetária, céu, a Terra do
@@ -19,12 +20,25 @@ class UFlightSimulationSubsystem;
  * Linha de comando: -AutoLaunch lança ao começar, -FlightWarp=<fator> acelera o tempo e -QuitWhenFlightEnds
  * fecha o jogo quando o voo termina (usado na verificação sem janela).
  *
+ * Câmeras: no automático, o diretor mostra o solo nos primeiros 20 s, a câmera de bordo por 12 s depois de cada
+ * separação de estágio e a perseguição no resto. A tecla C alterna as câmeras (auto, solo, perseguição, bordo),
+ * o comando ov.Camera <auto|solo|perseguicao|bordo> escolhe uma, e -FlightCamera=<nome> escolhe ao começar.
+ *
  * Capturas para conferir o visual: -ScreenshotAt=0,65,172 salva uma imagem da tela, com os consoles, em cada um
  * desses segundos de voo, como Saved/Screenshots/<nome>_T+0065.png. -ScreenshotName=<nome> troca o prefixo
  * (padrão "Voo"), -ScreenshotWarmup=<s> espera a cena carregar antes da primeira (padrão 5 s; com -AutoLaunch, o
  * lançamento também espera, para os instantes saírem certos com qualquer time warp) e
  * -QuitAfterScreenshot fecha o jogo depois da última.
  */
+/** As câmeras do voo. Auto deixa o diretor escolher pelo momento do voo. */
+enum class EFlightCameraMode : uint8
+{
+	Auto,
+	Ground,  // no solo, perto da plataforma, acompanhando o foguete com zoom
+	Chase,   // ao lado do foguete, acompanhando
+	Onboard, // no casco do 2º estágio, olhando para trás
+};
+
 UCLASS()
 class ORBITALVENTURES_API AOrbitalVenturesGameMode : public AGameModeBase
 {
@@ -40,6 +54,9 @@ public:
 private:
 	void SpawnEnvironment(const Vehicle::FLaunchSite& Site);
 	void UpdateCamera(const UFlightSimulationSubsystem& Flight);
+	EFlightCameraMode ChooseCamera(const UFlightSimulationSubsystem& Flight) const;
+	void HandleCameraCommand(const TArray<FString>& Args);
+	void CycleCamera();
 	void ShowConsoles();
 	void UpdateScreenshot(const UFlightSimulationSubsystem& Flight);
 
@@ -50,6 +67,10 @@ private:
 	TObjectPtr<ACameraActor> FlightCamera;
 
 	TSharedPtr<SFlightConsoles> Consoles;
+
+	EFlightCameraMode CameraMode = EFlightCameraMode::Auto;
+	EFlightCameraMode ShownCamera = EFlightCameraMode::Ground;
+	IConsoleCommand* CameraCommand = nullptr;
 
 	bool bQuitWhenFlightEnds = false;
 	TArray<double> ScreenshotTimes; // s de voo, em ordem

@@ -160,24 +160,27 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 |---|---|---|
 | `SM_Kestrel9_Stage1`, `SM_Kestrel9_Stage2` | Achados pelo nome do veículo nos dados e empilhados pelos comprimentos dos dados. Sem o asset, a peça volta a ser um cilindro provisório. | M2 passo 4 |
 | `Engine_NN` | Um motor por socket, na quantidade que os dados dizem. O código usa só a **posição** do socket. A rotação e a escala já chegam limpas, mas ainda não são lidas. | M2 passo 4 |
-| `SM_Kestrel9_Fairing_A` e `_B` | No lugar e escondidas na ejeção. Ainda não se afastam. | M2 passo 4 |
+| `SM_Kestrel9_Fairing_A` e `_B` | Na ejeção, cada metade é empurrada para o seu lado (A em +Y, B em −Y) e gira em volta do pivô na base, como uma pétala. Depois cai pela gravidade da simulação. Por isso o pivô comum na interface de carga importa. | M2 passo 6 |
+| Estágio separado | Solta-se com o motor e cai pela gravidade da simulação, girando devagar em torno do centro dos limites (bounds) da malha. | M2 passo 6 |
 | Colisão | Desligada pelo código em todas as peças. | M2 passo 4 |
-| `Exhaust` | Ainda não usado. A pluma entra no passo 6. | — |
+| `Exhaust` | A pluma de cada motor nasce aqui e vai para −Z do motor. O diâmetro da pluma vem da largura (bounds X) da malha do motor, que é a saída do bocal. | M2 passo 6 |
 | `Top` | Ainda não usado: o empilhamento vem dos comprimentos dos dados. | — |
-| Mirante-1 (`Bus`, `SolarWing`, `Wing_A/B`, `Aperture`) | Ainda não aparece no voo. Entra no passo 6, com a abertura das asas. | — |
+| Mirante-1 (`Bus`, `SolarWing`, `Wing_A/B`) | Dentro da carenagem, sobre o `Top` do 2º estágio, com as asas recolhidas (90° em torno do X do socket). Aparece quando a carenagem é ejetada. A soltura e a abertura das asas entram no passo 7. | M2 passo 6 |
+| `Aperture` | Ainda não usado: a câmera do satélite vem depois do passo 7. | — |
+| Câmera de bordo | Fica no lado **+X** do 2º estágio, 1,5 m acima do plano de separação e 0,4 m para fora do casco, olhando para trás. Detalhe de casco nesse trecho aparece em close. | M2 passo 6 |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 
 ## Cena: a Terra e a plataforma
 
 Desde o passo 5 do M2, a Terra do jogo é o **Cesium for Unreal**: relevo mundial e imagens de satélite, carregados em tiles. Isso define o mundo onde todo modelo vai aparecer:
 
-- **Origem do mundo:** a plataforma de Alcântara (2,31770° S, 44,36779° O), na altura do sítio nos dados (hoje 0 m acima do elipsoide).
+- **Origem do mundo:** a plataforma de Alcântara (2,31770° S, 44,36779° O), na altura do sítio nos dados: 16 m acima do elipsoide, a altura do terreno ali.
 - **Eixos do mundo:** X para leste, Y para sul e Z para cima, em centímetros. São os eixos do Cesium e da simulação. O foguete fica de pé no +Z do mundo, então o +Z de cada peça continua sendo o eixo do foguete.
-- **O chão não é plano:** o terreno medido na plataforma está **16 m** acima do elipsoide. Até os dados do sítio ganharem a altura real, um modelo apoiado no chão não pode supor que o chão está em z = 0.
+- **O chão na plataforma fica em z = 0.** Desde o passo 6 o sítio tem a altura do terreno (16 m). Em volta, o terreno sobe e desce com o relevo real, então um modelo grande, como a plataforma, precisa de uma base que entre um pouco no chão.
 - **Sem token do Cesium**, o jogo usa um chão plano em z = 0. Imagens de revisão que dependem do terreno precisam do token.
 - **Escala real:** a câmera vai do pé do foguete até a órbita. Detalhe fino só importa a poucos metros; de longe, o que conta é a silhueta e a pintura.
 
-**Próximo asset de cena, ainda não encomendado:** hoje o foguete fica direto sobre o terreno, sem plataforma. Quando ela for pedida, as regras de partida são estas: pivô no ponto onde o foguete se apoia, coincidindo com a origem do mundo; +Z para cima; +X para leste; e uma base que desça abaixo do terreno para esconder a diferença de altura. As medidas e o pedido formal entram nesta seção quando a plataforma for encomendada.
+**Próximo asset de cena, ainda não encomendado:** hoje o foguete fica direto sobre o terreno, sem plataforma. Quando ela for pedida, as regras de partida são estas: pivô no ponto onde o foguete se apoia, coincidindo com a origem do mundo; +Z para cima; +X para leste; e uma base que desça abaixo do terreno para esconder o relevo. As medidas e o pedido formal entram nesta seção quando a plataforma for encomendada.
 
 ## Pedidos
 
@@ -186,6 +189,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - ~~**`BLENDER` no `Tools/local.env.example`**~~ e ~~**comando de importação na Divisão do trabalho**~~: atendidos em 2026-11-30.
 - ~~**Para a arte — transformação dos sockets**~~: atendido em 2026-11-30. A exportação agora usa `bake_space_transform`, e todos os sockets chegam com escala 1 e rotação zero, exceto o yaw de 180° da `Wing_B` do Mirante-1. A verificação passou a conferir a escala e a rotação completa de cada socket. O código já pode usar a transformação inteira do socket.
 - **Medidas do satélite nos dados:** o simulador só conhece a massa da carga (`PayloadMass`). O tamanho do Mirante-1 está só no `mirante1_params.py`. Quando houver contratos com cargas diferentes, as dimensões e o envelope de cada carga precisam entrar nos dados.
+- **Para a arte: usage flag Nanite nos materiais.** Ao abrir o jogo, a Unreal avisa: `Material /Game/Vehicles/Materials/MI_Vehicle* missing usage flag Nanite! Default Material will be used in game`. As instâncias são recompiladas a cada abertura até serem salvas com a flag. O import pode ligar `used_with_nanite` no `M_VehicleSurface` e salvar de novo as instâncias.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -213,3 +217,4 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - Manta térmica: grade amassada ao longo da normal (até 1,4 cm), com sombreamento suave e variação por painel na cor de vértice R.
 - 2026-11-30: sockets com escala 1 e rotação zero. A conversão de eixos do FBX ia nos empties como transformação (escala 100 e roll −90° na Unreal). Com `bake_space_transform=True` ela vai para a geometria. Testei 7 combinações de eixo, escala e bake; só essa mantém as medidas em centímetros e os sockets limpos.
 - 2026-12-01 (código): a Terra do Cesium entra no jogo, com origem na plataforma de Alcântara e eixos X leste, Y sul e Z cima. O contrato ganha as seções [O que o código usa hoje](#o-que-o-código-usa-hoje) e [Cena: a Terra e a plataforma](#cena-a-terra-e-a-plataforma). O terreno na plataforma está 16 m acima do elipsoide, contra 0 m nos dados do sítio.
+- 2026-12-01 (código): passo 6 do M2. A pluma usa o socket `Exhaust` e a largura da malha do motor; o estágio separado e as metades da carenagem se soltam e caem pela gravidade; o Mirante-1 vai dentro da carenagem com as asas recolhidas; a câmera de bordo fica no lado +X do 2º estágio. O sítio de Alcântara passou a ter 16 m de altura nos dados, e o chão da plataforma fica em z = 0. Novo pedido: a usage flag Nanite nos materiais.

@@ -49,7 +49,7 @@ Três regras atravessam todos os marcos. Elas explicam boa parte das escolhas ab
 | Atmosfera padrão de 1976 | A tabela de pressão, temperatura e densidade do ar por altitude, usada no arrasto e no empuxo dos motores. |
 | Terra elipsoidal (WGS84) | A forma oficial da Terra usada pelo GPS. Numa Terra esférica, o erro de altitude chegaria a 5 km no Cabo Canaveral e a 21 km nos polos. |
 
-**Como sabemos que funciona:** testes automatizados contra valores publicados, compilados com gcc e clang (`Tools/SimTests`). Hoje são 54 testes, contando os do M2.
+**Como sabemos que funciona:** testes automatizados contra valores publicados, compilados com gcc e clang (`Tools/SimTests`). Hoje são 56 testes, contando os do M2.
 
 ## M2 · Primeiro satélite em órbita baixa 🚧
 
@@ -81,7 +81,7 @@ O `LaunchSim` mostra o voo inteiro pela telemetria, no terminal:
 
 Um subsystem da Unreal avança a simulação a cada quadro e converte a posição do foguete para o mundo do jogo. A origem desse mundo fica na plataforma de Alcântara, com os eixos leste, norte e cima.
 
-**Como sabemos que funciona:** com o tempo acelerado 50 vezes, o voo dentro da Unreal produz os mesmos 9 eventos, nos mesmos instantes, que o `LaunchSim`: decolagem, início do giro, Max-Q, corte e separação do 1º estágio, ignição do 2º, ejeção da carenagem e inserção em órbita. O resultado é o mesmo: `OrbitAchieved apo=201.3 peri=199.0`. Essa comparação é repetida a cada mudança.
+**Como sabemos que funciona:** com o tempo acelerado 50 vezes, o voo dentro da Unreal produz os mesmos 9 eventos, nos mesmos instantes, que o `LaunchSim`: decolagem, início do giro, Max-Q, corte e separação do 1º estágio, ignição do 2º, ejeção da carenagem e inserção em órbita. O resultado é o mesmo: `OrbitAchieved apo=205.5 peri=199.7` desde que o sítio ganhou a altura real do terreno, no passo 6. Essa comparação é repetida a cada mudança.
 
 ### Passo 3 · Consoles de telemetria ✅
 
@@ -126,16 +126,56 @@ O plugin **Cesium for Unreal** traz o relevo do mundo inteiro e imagens de saté
 **Detalhes que valem explicar:**
 
 - **O token:** o Cesium precisa de um token do Cesium ion em `Tools/local.env`, um arquivo que não vai para o git. Sem o token, o jogo usa um chão plano, e o voo é idêntico.
-- **A altura do terreno:** o terreno medido na plataforma está 16 m acima do elipsoide, mas o sítio nos dados do simulador está a 0 m. A diferença ainda não entra no voo e está anotada para um passo futuro.
+- **A altura do terreno:** o terreno medido na plataforma está 16 m acima do elipsoide, e o sítio nos dados estava a 0 m. Com isso, o foguete começava enterrado 16 m no chão. O passo 6 corrigiu: o sítio agora tem 16 m nos dados.
 - **Prova:** as capturas acima saíram de uma única execução sem janela. O jogo espera o terreno carregar e só então lança, para que cada captura saia no instante pedido.
 
-### Passo 6 · Câmeras, pluma e separação de estágios ⏭️ próximo
+### Passo 6 · Câmeras, pluma e separação de estágios ✅
 
-Câmeras que acompanham o voo; a pluma dos motores, presa ao socket `Exhaust` de cada motor; estágios e metades da carenagem que se separam e se afastam de verdade; e as asas do Mirante-1 abrindo em órbita.
+O voo ganha o que se espera de uma transmissão de lançamento: câmeras que acompanham, o fogo dos motores e as peças que se soltam.
+
+**Três câmeras e um diretor automático.**
+
+- **Solo:** fica parada a 350 m da plataforma e fecha o zoom conforme o foguete sobe, como as câmeras de rastreio de um centro de lançamento.
+- **Perseguição:** acompanha o foguete de lado, a 200 m.
+- **Bordo:** fica no casco do 2º estágio, olhando para trás, como as câmeras dos lançadores reais.
+
+No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo por 12 s depois da separação e a perseguição no resto. A tecla **C** alterna as câmeras, e o comando `ov.Camera` escolhe uma.
+
+![O Kestrel 9 decolando, visto da câmera no solo, com o mar de Alcântara ao fundo](img/m2-passo6-solo-T1.jpg)
+
+*T+0: a câmera no solo na decolagem, com a pluma dos nove motores começando.*
+
+**A pluma muda com a altitude.** Cada motor tem duas camadas: um núcleo brilhante e um envelope mais tênue. Perto do chão, a pressão do ar segura o gás, e a pluma é estreita. Conforme o ar rarefaz, o gás se expande e a pluma se abre. A pressão vem da mesma atmosfera padrão que o simulador usa no empuxo. Cada pluma se prende ao ponto `Exhaust` do modelo do motor, e só os motores acesos na simulação brilham. Numa falha, o motor apagado fica escuro.
+
+![O Kestrel 9 em T+61 s, perto do Max-Q, visto de lado pela câmera de perseguição, com a pluma dos nove motores](img/m2-passo6-pluma-T61.jpg)
+
+*T+61 s: perto do Max-Q, a 11 km e Mach 1,6, com a pluma já mais longa que na decolagem.*
+
+**As peças soltas caem de verdade.** Quando o 1º estágio se separa, ou quando a carenagem é ejetada, a peça vira um corpo próprio na simulação. Ela parte com a velocidade do foguete mais um empurrão (molas na separação, as metades da carenagem para os lados) e passa a seguir só a gravidade da Terra, calculada no mesmo referencial e com a mesma física do voo. Um teste garante que o resultado não depende de como os quadros dividem o tempo, como já valia para o voo.
+
+![A câmera de bordo depois da separação: o bocal do motor de vácuo aceso e o 1º estágio ficando para trás](img/m2-passo6-bordo-T158.jpg)
+
+*T+158 s: a câmera de bordo mostra o bocal do motor de vácuo aceso e o 1º estágio ficando para trás, com a Terra à esquerda.*
+
+![As duas metades da carenagem se abrindo como pétalas, com o Mirante-1 exposto no topo do 2º estágio](img/m2-passo6-carenagem-T171.jpg)
+
+*T+171 s: a carenagem se abre em duas metades, e o Mirante-1 aparece no topo do 2º estágio.*
+
+**Defeitos que o passo 6 encontrou e corrigiu:**
+
+- **Foguete enterrado:** o foguete começava 16 m abaixo do chão (veja o passo 5).
+- **Câmera atrasada:** a simulação avançava depois de o foguete e as câmeras se moverem no quadro. A 3 km/s com o tempo acelerado, a câmera de bordo ficava 500 m atrás do foguete. Agora a simulação avança no começo do quadro, e o foguete e as câmeras se movem no mesmo instante.
+- **Pluma invisível:** a Unreal só desenha um objeto depois de preparar o shader dele. Uma pluma escondida até a ignição nunca ficava pronta. Agora ela existe desde o início, com brilho zero.
+
+**Pendências que ficaram registradas:**
+
+- **Atitude instantânea:** o simulador ainda não tem dinâmica de atitude. Na ignição do 2º estágio, a guiagem aponta o foguete cerca de 40° para outra direção de uma vez. Na câmera de bordo, o 1º estágio aparece atravessado por isso.
+- **Cesium com o tempo acelerado:** com o tempo 10× mais rápido, o terreno do Cesium carrega e descarta pedaços tão rápido que a GPU cai (erro `VK_ERROR_DEVICE_LOST` e falha de memória da GPU no registro do kernel). Sem o Cesium, ou em velocidade normal, o voo inteiro roda sem falhas. As capturas deste passo foram feitas em velocidade normal. A correção é a próxima tarefa.
+- **Mirante-1:** a soltura do satélite e a abertura das asas ficam para o passo 7. A simulação termina na inserção em órbita, e o satélite precisa de uma órbita que continue andando.
 
 ### Passo 7 · Mapa orbital e tela de pré-voo
 
-A visão da órbita em volta da Terra, para acompanhar o voo depois que o foguete sai do campo de visão, e a tela de escolha antes do lançamento.
+A visão da órbita em volta da Terra, para acompanhar o voo depois que o foguete sai do campo de visão, e a tela de escolha antes do lançamento. Aqui a órbita passa a continuar depois da inserção, e o Mirante-1 se solta do 2º estágio e abre as asas.
 
 **O M2 termina** quando o jogador lança o Kestrel 9 de Alcântara, assiste ao voo dentro do jogo e vê o Mirante-1 em órbita no mapa.
 
@@ -169,4 +209,6 @@ Esferas de influência e pouso, empresas concorrentes controladas por IA, estaç
 | **Elipsoide (WGS84)** | O formato matemático da Terra, um pouco achatada nos polos, usado pelo GPS e pelo Cesium. |
 | **Tile** | Um pedaço do terreno ou da imagem de satélite, carregado só quando a câmera precisa dele. |
 | **Socket** | Um ponto de encaixe nomeado num modelo 3D, onde outra peça ou um efeito se prende. |
+| **Pluma** | O jato de gás quente que sai do bocal de um motor. Ela se abre conforme o ar em volta rarefaz. |
+| **Carenagem** | A capa que protege o satélite durante a subida e é ejetada quando o ar já não oferece risco. |
 | **Nanite** | O sistema da Unreal que desenha modelos muito detalhados sem precisar de versões simplificadas (LODs). |

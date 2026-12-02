@@ -6,11 +6,22 @@
 #include "Engine/StaticMeshSocket.h"
 #include "Engine/World.h"
 #include "Flight/FlightSimulationSubsystem.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "Math/RotationMatrix.h"
+#include "Orbital/Atmosphere.h"
 
 namespace
 {
 	constexpr double VehicleMetersToCentimeters = 100.0;
+	constexpr double SeaLevelPressure = 101325.0;     // Pa
+	constexpr double StagePush = 150.0;               // cm/s: as molas da separação afastam o estágio para trás
+	constexpr double StageSpinRate = 0.01;            // rad/s
+	constexpr double FairingPush = 300.0;             // cm/s: cada metade sai para o seu lado
+	constexpr double FairingSpinRate = 0.35;          // rad/s: as metades se abrem em volta da base, como pétalas
+	constexpr double OnboardCameraHeight = 1.5;       // m acima do plano de separação, no casco do 2º estágio
+	constexpr double OnboardCameraStandoff = 0.4;     // m para fora do casco
+	constexpr double OnboardCameraTilt = 8.0;         // graus para fora do eixo, para enxergar o casco de lado
 
 	/** Nome de asset a partir do nome nos dados: só letras e números ("Harrier-1 Vac" vira "Harrier1Vac"). */
 	FString ToAssetName(const std::string& Name)
@@ -46,6 +57,11 @@ AFlightVehicleActor::AFlightVehicleActor()
 void AFlightVehicleActor::BuildFromDefinition(const Vehicle::FVehicleDef& Definition)
 {
 	const FString VehicleAsset = ToAssetName(Definition.Name);
+	PlumeMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Effects/M_Plume.M_Plume"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	for (const Vehicle::FStageDef& Stage : Definition.Stages)
+	{
+		StageDiameters.Add(Stage.Diameter);
+	}
 
 	double BaseHeight = 0.0;
 	for (int32 StageIndex = 0; StageIndex < static_cast<int32>(Definition.Stages.size()); ++StageIndex)
@@ -53,10 +69,48 @@ void AFlightVehicleActor::BuildFromDefinition(const Vehicle::FVehicleDef& Defini
 		AddStage(VehicleAsset, StageIndex, Definition.Stages[StageIndex], BaseHeight);
 		BaseHeight += Definition.Stages[StageIndex].Length;
 	}
+	PayloadBaseHeight = BaseHeight;
 	if (Definition.FairingLength > 0.0 && !Definition.Stages.empty())
 	{
 		AddFairing(VehicleAsset, Definition, BaseHeight);
 	}
+}
+
+void AFlightVehicleActor::AddPayload(const FString& Folder, const FString& Name)
+{
+	UStaticMesh* BusMesh = LoadVehicleMesh(Folder, FString::Printf(TEXT("SM_%s_Bus"), *Name));
+	UStaticMesh* WingMesh = LoadVehicleMesh(Folder, FString::Printf(TEXT("SM_%s_SolarWing"), *Name));
+	if (!BusMesh || !WingMesh)
+	{
+		UE_LOG(LogFlight, Warning, TEXT("Carga %s nao encontrada em /Game/Vehicles/%s: voo sem a carga visivel."), *Name, *Folder);
+		return;
+	}
+	UStaticMeshComponent* Bus = AddPart(BusMesh, RootComponent);
+	Bus->SetRelativeLocation(FVector(0.0, 0.0, PayloadBaseHeight * VehicleMetersToCentimeters));
+	// Recolhida: 90° em torno do X do socket, levando o +Y da asa para o −Z do corpo (contrato, seção do satélite).
+	const FQuat Stowed(FVector::XAxisVector, -UE_HALF_PI);
+	for (const TCHAR* Socket : {TEXT("Wing_A"), TEXT("Wing_B")})
+	{
+		UStaticMeshComponent* Wing = AddPart(WingMesh, Bus, Socket);
+		Wing->SetRelativeRotation(Stowed);
+	}
+}
+
+bool AFlightVehicleActor::GetOnboardCameraTransform(FTransform& OutTransform) const
+{
+	if (StageParts.Num() < 2 || !StageParts[1])
+	{
+		return false;
+	}
+	const double Radius = 0.5 * StageDiameters[1];
+	const double Tilt = FMath::DegreesToRadians(OnboardCameraTilt);
+	// No espaço do estágio: olhando para −Z, inclinada para fora, com o "cima" da imagem apontando para fora do casco.
+	const FVector Forward(FMath::Sin(Tilt), 0.0, -FMath::Cos(Tilt));
+	const FVector Up(FMath::Cos(Tilt), 0.0, FMath::Sin(Tilt));
+	const FTransform Local(FRotationMatrix::MakeFromXZ(Forward, Up).ToQuat(),
+		FVector(Radius + OnboardCameraStandoff, 0.0, OnboardCameraHeight) * VehicleMetersToCentimeters);
+	OutTransform = Local * StageParts[1]->GetComponentTransform();
+	return true;
 }
 
 void AFlightVehicleActor::AddStage(const FString& VehicleAsset, int32 StageIndex, const Vehicle::FStageDef& Stage, double BaseHeight)
@@ -96,7 +150,43 @@ void AFlightVehicleActor::AddStage(const FString& VehicleAsset, int32 StageIndex
 		// deixa nos empties não valem.
 		UStaticMeshComponent* EnginePart = AddPart(EngineMesh, StagePart);
 		EnginePart->SetRelativeLocation(Socket->RelativeLocation);
+		AddPlume(EnginePart, EngineMesh, StageIndex, EngineIndex);
 	}
+}
+
+void AFlightVehicleActor::AddPlume(UStaticMeshComponent* EnginePart, UStaticMesh* EngineMesh, int32 StageIndex, int32 EngineIndex)
+{
+	const UStaticMeshSocket* Exhaust = EngineMesh->FindSocket(TEXT("Exhaust"));
+	UStaticMesh* Cone = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cone.Cone"));
+	if (!Exhaust || !Cone || !PlumeMaterial)
+	{
+		UE_LOG(LogFlight, Warning, TEXT("Motor sem pluma: falta o socket Exhaust, o cone da engine ou o M_Plume."));
+		return;
+	}
+
+	FEnginePlume Plume;
+	Plume.StageIndex = StageIndex;
+	Plume.EngineIndex = EngineIndex;
+	// O ponto mais largo do motor é a saída do bocal.
+	Plume.ExitDiameter = 2.0 * EngineMesh->GetBounds().BoxExtent.X / VehicleMetersToCentimeters;
+	Plume.Exhaust = Exhaust->RelativeLocation;
+
+	// O núcleo tem a base no bocal e afina para trás (escala Z negativa vira o cone); o envelope tem a ponta no
+	// bocal e se abre. NozzleSide diz ao material qual ponta da malha está no bocal.
+	auto MakeLayer = [&](double NozzleSide, TObjectPtr<UStaticMeshComponent>& Component, TObjectPtr<UMaterialInstanceDynamic>& Material)
+	{
+		Component = AddPart(Cone, EnginePart);
+		Component->SetCastShadow(false);
+		// Sempre visível, com brilho zero quando o motor está apagado: a Unreal só desenha uma malha depois de
+		// preparar o shader dela, e uma pluma escondida até a ignição só seria preparada no meio do voo.
+		Material = UMaterialInstanceDynamic::Create(PlumeMaterial, this);
+		Material->SetScalarParameterValue(TEXT("NozzleSide"), NozzleSide);
+		Material->SetScalarParameterValue(TEXT("Intensity"), 0.0f);
+		Component->SetMaterial(0, Material);
+	};
+	MakeLayer(-1.0, Plume.Core, Plume.CoreMaterial);
+	MakeLayer(1.0, Plume.Envelope, Plume.EnvelopeMaterial);
+	Plumes.Add(Plume);
 }
 
 void AFlightVehicleActor::AddFairing(const FString& VehicleAsset, const Vehicle::FVehicleDef& Definition, double BaseHeight)
@@ -123,11 +213,11 @@ void AFlightVehicleActor::AddFairing(const FString& VehicleAsset, const Vehicle:
 	}
 }
 
-UStaticMeshComponent* AFlightVehicleActor::AddPart(UStaticMesh* Mesh, USceneComponent* Parent)
+UStaticMeshComponent* AFlightVehicleActor::AddPart(UStaticMesh* Mesh, USceneComponent* Parent, FName Socket)
 {
 	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
 	Part->SetMobility(EComponentMobility::Movable);
-	Part->SetupAttachment(Parent);
+	Part->SetupAttachment(Parent, Socket);
 	Part->SetStaticMesh(Mesh);
 	Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Part->RegisterComponent();
@@ -148,8 +238,8 @@ void AFlightVehicleActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	const UWorld* World = GetWorld();
-	const UFlightSimulationSubsystem* Flight = World ? World->GetSubsystem<UFlightSimulationSubsystem>() : nullptr;
+	UWorld* World = GetWorld();
+	UFlightSimulationSubsystem* Flight = World ? World->GetSubsystem<UFlightSimulationSubsystem>() : nullptr;
 	if (!Flight || !Flight->HasFlight())
 	{
 		return;
@@ -157,14 +247,90 @@ void AFlightVehicleActor::Tick(float DeltaSeconds)
 
 	SetActorLocationAndRotation(Flight->GetVehicleWorldLocation(), FRotationMatrix::MakeFromZ(Flight->GetVehicleWorldDirection()).Rotator());
 
-	// Provisório até a separação do passo 3: o estágio separado e a carenagem ejetada somem, com os motores.
 	const Vehicle::FTelemetry Telemetry = Flight->GetSimulation()->GetTelemetry();
-	for (int32 Index = 0; Index < StageParts.Num(); ++Index)
+	// O estágio separado sai para trás, com os motores e as plumas apagadas; as metades da carenagem se abrem
+	// para os lados. Daí em diante, cada peça segue a própria trajetória na simulação.
+	for (; ReleasedStages < Telemetry.StageIndex && ReleasedStages < StageParts.Num(); ++ReleasedStages)
 	{
-		StageParts[Index]->SetVisibility(Index >= Telemetry.StageIndex, true);
+		// O estágio gira em torno do meio, perto do centro de massa, e não do pivô na base.
+		UStaticMeshComponent* Stage = StageParts[ReleasedStages];
+		const FVector Middle = Stage->GetStaticMesh() ? Stage->GetStaticMesh()->GetBounds().Origin : FVector::ZeroVector;
+		Release(*Flight, Stage, -GetActorUpVector() * StagePush, GetActorForwardVector(), StageSpinRate, Middle);
 	}
-	for (UStaticMeshComponent* Part : FairingParts)
+	if (!bFairingReleased && !Telemetry.bFairingAttached && Flight->IsLaunched())
 	{
-		Part->SetVisibility(Telemetry.bFairingAttached, true);
+		bFairingReleased = true;
+		for (int32 Index = 0; Index < FairingParts.Num(); ++Index)
+		{
+			// A metade A fica em +Y e a B em −Y: cada uma é empurrada para o seu lado e gira com o topo para fora.
+			const double Side = Index == 0 ? 1.0 : -1.0;
+			Release(*Flight, FairingParts[Index], GetActorRightVector() * (Side * FairingPush), GetActorForwardVector(), -Side * FairingSpinRate, FVector::ZeroVector);
+		}
+	}
+
+	UpdatePlumes(*Flight);
+	UpdateLooseParts(*Flight);
+}
+
+void AFlightVehicleActor::Release(UFlightSimulationSubsystem& Flight, USceneComponent* Part, const FVector& Push, const FVector& SpinAxis, double SpinRate, const FVector& SpinCenter)
+{
+	if (!Part)
+	{
+		return;
+	}
+	Part->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+	FLoosePart Loose;
+	Loose.Part = Part;
+	Loose.SpinCenter = SpinCenter;
+	// A simulação acompanha o ponto em torno do qual a peça gira.
+	const FVector Center = Part->GetComponentTransform().TransformPosition(SpinCenter);
+	Loose.BodyIndex = Flight.ReleaseLooseBody(Center - GetActorLocation(), Push);
+	Loose.StartRotation = Part->GetComponentQuat();
+	Loose.SpinAxis = SpinAxis.GetSafeNormal();
+	Loose.SpinRate = SpinRate;
+	Loose.ReleaseTime = Flight.GetSimulation()->GetTime();
+	LooseParts.Add(Loose);
+}
+
+void AFlightVehicleActor::UpdateLooseParts(const UFlightSimulationSubsystem& Flight)
+{
+	const double Time = Flight.GetSimulation()->GetTime();
+	for (const FLoosePart& Loose : LooseParts)
+	{
+		const FQuat Rotation = FQuat(Loose.SpinAxis, Loose.SpinRate * (Time - Loose.ReleaseTime)) * Loose.StartRotation;
+		const FVector Center = Flight.GetLooseBodyWorldLocation(Loose.BodyIndex);
+		Loose.Part->SetWorldLocationAndRotation(Center - Rotation.RotateVector(Loose.SpinCenter * Loose.Part->GetComponentScale()), Rotation);
+	}
+}
+
+void AFlightVehicleActor::UpdatePlumes(const UFlightSimulationSubsystem& Flight)
+{
+	const Vehicle::FTelemetry Telemetry = Flight.GetSimulation()->GetTelemetry();
+	const bool bBurning = Flight.IsLaunched() && Telemetry.ThrustAcceleration > 0.0 && Telemetry.Throttle > 0.0;
+	// Vácuo de 0 (no nível do mar) a 1: sem ar em volta, o gás se expande e a pluma se abre e fica mais tênue.
+	const double Vacuum = 1.0 - FMath::Clamp(Orbital::SampleEarthAtmosphere(Telemetry.Altitude).Pressure / SeaLevelPressure, 0.0, 1.0);
+
+	for (const FEnginePlume& Plume : Plumes)
+	{
+		const bool bLit = bBurning && Plume.StageIndex == Telemetry.StageIndex && Plume.EngineIndex < Telemetry.ActiveEngines;
+		if (!bLit)
+		{
+			Plume.CoreMaterial->SetScalarParameterValue(TEXT("Intensity"), 0.0f);
+			Plume.EnvelopeMaterial->SetScalarParameterValue(TEXT("Intensity"), 0.0f);
+			continue;
+		}
+		const double D = Plume.ExitDiameter;
+		const double CoreLength = D * (8.0 - 5.0 * Vacuum);
+		const double EnvelopeLength = D * (12.0 + 14.0 * Vacuum);
+		const double EnvelopeWidth = D * (1.2 + 5.0 * Vacuum);
+		// As formas básicas medem 1 m com o pivô no centro: escala em metros, e meio comprimento para trás do bocal.
+		Plume.Core->SetRelativeScale3D(FVector(0.95 * D, 0.95 * D, -CoreLength));
+		Plume.Core->SetRelativeLocation(Plume.Exhaust - FVector(0.0, 0.0, 0.5 * CoreLength * VehicleMetersToCentimeters));
+		Plume.Envelope->SetRelativeScale3D(FVector(EnvelopeWidth, EnvelopeWidth, EnvelopeLength));
+		Plume.Envelope->SetRelativeLocation(Plume.Exhaust - FVector(0.0, 0.0, 0.5 * EnvelopeLength * VehicleMetersToCentimeters));
+
+		const double Throttle = Telemetry.Throttle;
+		Plume.CoreMaterial->SetScalarParameterValue(TEXT("Intensity"), 30.0 * Throttle);
+		Plume.EnvelopeMaterial->SetScalarParameterValue(TEXT("Intensity"), (6.0 - 4.5 * Vacuum) * Throttle);
 	}
 }

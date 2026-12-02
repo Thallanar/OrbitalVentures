@@ -36,10 +36,14 @@ namespace ReferenceVehicles
 		return Vehicle;
 	}
 
-	/** Plataforma do VLS no Centro de Lançamento de Alcântara (2°19′04″S, 44°22′04″W): o sítio inicial do jogo. */
+	/**
+	 * Plataforma do VLS no Centro de Lançamento de Alcântara (2°19′04″S, 44°22′04″W): o sítio inicial do jogo.
+	 * A altura é a do terreno do Cesium World Terrain nesse ponto, medida pelo jogo (16,0 m acima do elipsoide).
+	 * Com ela, a origem do mundo fica no chão, e o foguete não começa enterrado.
+	 */
 	inline Vehicle::FLaunchSite MakeAlcantara()
 	{
-		return {.Name = "Alcântara", .Latitude = Orbital::DegToRad(-2.31770), .Longitude = Orbital::DegToRad(-44.36779)};
+		return {.Name = "Alcântara", .Latitude = Orbital::DegToRad(-2.31770), .Longitude = Orbital::DegToRad(-44.36779), .Height = 16.0};
 	}
 
 	inline Vehicle::FLaunchSite MakeCapeCanaveral()
