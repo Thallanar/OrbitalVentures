@@ -6,6 +6,7 @@
 #include "CesiumSampleHeightResult.h"
 #include "Engine/World.h"
 #include "Flight/FlightSimulationSubsystem.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
 #include "Orbital/MathUtil.h"
 
@@ -51,6 +52,15 @@ namespace CesiumEarth
 						UTF8_TO_TCHAR(SiteName.c_str()), Results[0].LongitudeLatitudeHeight.Z, SiteHeight);
 				}
 			}));
+
+		// Por padrão, a thread do jogo prepara o quadro seguinte enquanto a de renderização ainda desenha o
+		// anterior. Com o tempo acelerado, o Cesium troca tiles em massa nessa sobreposição, e a GPU trava no
+		// culling do Nanite (VK_ERROR_DEVICE_LOST, Xid 109 e 31 no kernel). Sem a sobreposição, o voo a 10× e
+		// a 50× chega à órbita, ao custo de uns 8% dos quadros por segundo. Veja docs/Roadmap.md, passo 6.
+		if (IConsoleVariable* ThreadLag = IConsoleManager::Get().FindConsoleVariable(TEXT("r.OneFrameThreadLag")))
+		{
+			ThreadLag->Set(0, ECVF_SetByCode);
+		}
 
 		UE_LOG(LogFlight, Display, TEXT("Terra do Cesium: relevo %lld e imagens %lld, origem em %.5f, %.5f"),
 			WorldTerrainAssetId, BingAerialAssetId, Latitude, Longitude);
