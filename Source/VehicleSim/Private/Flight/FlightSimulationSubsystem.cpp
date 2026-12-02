@@ -141,7 +141,7 @@ void UFlightSimulationSubsystem::AdvanceFrame(UWorld* TickedWorld, ELevelTick Ti
 		OnFlightEvent.Broadcast(Events[BroadcastEventCount]);
 	}
 
-	if (!bSummaryLogged && Simulation->GetOutcome() != Vehicle::EFlightOutcome::InFlight)
+	if (!bSummaryLogged && Simulation->IsFlightOver())
 	{
 		LogFlightSummary();
 		bSummaryLogged = true;

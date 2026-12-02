@@ -253,9 +253,36 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo por 
 - **Lançamento sem capturas:** com `-AutoLaunch` e sem capturas, como na comparação de eventos, o lançamento continua imediato, sem contagem, e os braços somem de uma vez. Isso não aparece em nenhuma imagem.
 - **Vapor e jato no defletor:** os pontos `Plume` e `Trench_Exit` ainda não são usados.
 
-### Passo 7 · Mapa orbital e tela de pré-voo
+### Passo 7 · Órbita, mapa orbital e tela de pré-voo
 
-A visão da órbita em volta da Terra, para acompanhar o voo depois que o foguete sai do campo de visão, e a tela de escolha antes do lançamento. Aqui a órbita passa a continuar depois da inserção, e o Mirante-1 se solta do 2º estágio e abre as asas.
+O passo foi dividido em três partes, cada uma com o próprio PR: **7a**, a órbita que continua e a soltura do Mirante-1; **7b**, o mapa orbital, a Terra vista de longe com a órbita desenhada; **7c**, a tela de pré-voo, onde o jogador escolhe a órbita antes da contagem.
+
+#### 7a · A órbita continua e o Mirante-1 se solta ✅
+
+**O que entrega:** depois da inserção em órbita, o voo não para mais. O 2º estágio segue em órbita, um minuto depois o Mirante-1 se solta, e em seguida as asas solares se abrem.
+
+**Por que agora:** até aqui, a simulação parava na inserção, e o foguete ficava congelado no espaço. O mapa orbital (7b) precisa de uma órbita que ande.
+
+**A ideia em palavras simples:**
+
+- **O mesmo passo da simulação, sem empuxo.** Depois da inserção, a simulação entra numa fase nova, *em órbita*. A física é a mesma do voo: gravidade com o achatamento da Terra (J2) e o arrasto, ínfimo a 200 km. O resultado do voo ("órbita atingida") continua sendo decidido na inserção, como antes.
+- **A soltura é um evento da simulação.** Ela acontece um intervalo fixo depois da inserção, um dado do veículo (`PayloadSeparationDelay`, 60 s no Kestrel 9). O voo só termina depois dela: o `LaunchSim` e a comparação de eventos agora incluem a linha `PayloadSeparation`.
+- **O satélite vira um corpo próprio**, como o estágio separado e a carenagem. Ele parte com a velocidade do foguete, mais 0,4 m/s das molas do adaptador, e um giro residual lento. Dez segundos depois, cada asa gira da pose recolhida até a aberta, em 20 s.
+- **A câmera de perseguição passa para o satélite**, a 25 m, depois da soltura.
+
+![A soltura do Mirante-1: o satélite saindo do 2º estágio, as asas a meio caminho e as asas abertas](img/m2-passo7a-soltura.jpg)
+
+*T+8:16, T+8:34 e T+8:55, com o tempo 10×: o satélite deixa o 2º estágio, as asas se abrem e ficam retas.*
+
+**Como sabemos que funciona:**
+
+- Um teste confere a soltura 60 s depois da inserção e o fim do voo nesse instante.
+- O mesmo teste confere a massa do estágio sem a carga e uma volta inteira em órbita depois: a energia muda menos de 0,01%, e a altitude fica entre o perigeu e o apogeu.
+- Outro teste confere que, sem carga, o voo termina na inserção.
+- Os eventos do jogo continuam idênticos aos do `LaunchSim`, agora até a soltura, e os 60 testes passam.
+- As capturas saíram de uma única execução a 10×, sem erros de GPU.
+
+**O que fica para depois:** a câmera do satélite (o socket `Aperture`) e o que acontece com o 2º estágio depois da soltura, que hoje só segue em órbita. Foguetes reais fazem uma queima para reentrar e não deixar lixo espacial.
 
 **O M2 termina** quando o jogador lança o Kestrel 9 de Alcântara, assiste ao voo dentro do jogo e vê o Mirante-1 em órbita no mapa.
 

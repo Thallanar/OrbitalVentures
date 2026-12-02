@@ -17,7 +17,7 @@ namespace Vehicle
 
 		bool IsPoweredPhase(EFlightPhase Phase)
 		{
-			return Phase != EFlightPhase::StagingCoast && Phase != EFlightPhase::Finished;
+			return Phase != EFlightPhase::StagingCoast && Phase != EFlightPhase::Orbit && Phase != EFlightPhase::Finished;
 		}
 
 		/** Estágios contados a partir de 1, como a sala de controle fala. */
@@ -40,6 +40,7 @@ namespace Vehicle
 			case EFlightPhase::GravityTurn: return "GIRO GRAVITACIONAL";
 			case EFlightPhase::StagingCoast: return "SEPARAÇÃO DE ESTÁGIO";
 			case EFlightPhase::ClosedLoop: return "GUIAGEM EM MALHA FECHADA";
+			case EFlightPhase::Orbit: return "EM ÓRBITA";
 			case EFlightPhase::Finished: return "VOO ENCERRADO";
 			}
 			return "";
@@ -109,6 +110,9 @@ namespace Vehicle
 				break;
 			case EFlightEventType::OrbitInsertion:
 				Line.Text = "Inserção orbital";
+				break;
+			case EFlightEventType::PayloadSeparation:
+				Line.Text = "Separação da carga";
 				break;
 			case EFlightEventType::Impact:
 				Line.Text = "Impacto";

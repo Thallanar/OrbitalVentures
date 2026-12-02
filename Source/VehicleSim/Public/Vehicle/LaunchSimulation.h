@@ -17,6 +17,7 @@ namespace Vehicle
 		GravityTurn,
 		StagingCoast,
 		ClosedLoop,
+		Orbit,    // depois da inserção: o estágio e a carga seguem em órbita, sem empuxo
 		Finished,
 	};
 
@@ -32,6 +33,7 @@ namespace Vehicle
 		EngineFailure,
 		StructuralFailure,
 		OrbitInsertion,
+		PayloadSeparation,
 		Impact,
 	};
 
@@ -82,6 +84,7 @@ namespace Vehicle
 		double Inclination = 0.0;        // rad
 		Orbital::FVec3 ThrustDirection;  // inercial e unitária; guarda a última direção quando o motor está desligado
 		bool bFairingAttached = false;
+		bool bPayloadAttached = false;
 	};
 
 	/** Nomes estáveis, sem acento, para logs e comparação entre o LaunchSim e a Unreal. */
@@ -105,7 +108,14 @@ namespace Vehicle
 		/** Avança um intervalo de tempo real (já multiplicado pelo time warp). Retorna os passos executados. */
 		int Advance(double DeltaSeconds);
 		void Step();
+		/** Avança até o fim do voo (IsFlightOver) ou até MaxDuration. */
 		void RunToCompletion(double MaxDuration = 3600.0);
+
+		/**
+		 * O voo acabou: falhou, ou chegou à órbita e já soltou a carga. Entre a inserção e a soltura o resultado já
+		 * é OrbitAchieved, mas a missão continua. Em órbita, Step continua avançando o estágio mesmo depois do fim.
+		 */
+		bool IsFlightOver() const;
 
 		const FVehicleDef& GetDefinition() const { return Definition; }
 		const FLaunchSite& GetSite() const { return Site; }
@@ -151,6 +161,8 @@ namespace Vehicle
 		std::vector<double> StagePropellant;
 		std::vector<int> StageEngines;
 		bool bFairingAttached = false;
+		bool bPayloadAttached = false;
+		double InsertionTime = 0.0;
 		bool bLiftedOff = false;
 		bool bClosedLoopEngaged = false;
 		double StagingTimer = 0.0;
