@@ -96,3 +96,39 @@ OV_TEST(RollProgramStartsAboveTowerAndEndsBeforePitchover)
 	}
 	OV_CHECK_NEAR(RollProgramFraction(0.5 * (Program.StartHeight + Program.EndHeight), Program), 0.5, 1e-12);
 }
+
+OV_TEST(SlewTowardLimitsTheTurnPerStep)
+{
+	const Orbital::FVec3 Up(0.0, 0.0, 1.0);
+	const Orbital::FVec3 East(1.0, 0.0, 0.0);
+	const double Step = Orbital::DegToRad(0.5);
+
+	// Longe do alvo, gira exatamente o limite, no plano dos dois vetores, e continua unitário.
+	const Orbital::FVec3 First = SlewToward(Up, East, Step);
+	OV_CHECK_NEAR(std::acos(Orbital::Dot(Up, First)), Step, 1e-12);
+	OV_CHECK_NEAR(First.Y, 0.0, 1e-12);
+	OV_CHECK(First.X > 0.0);
+	OV_CHECK_NEAR(Orbital::Length(First), 1.0, 1e-12);
+
+	// Perto do alvo, chega nele; sem limite, chega de uma vez.
+	const Orbital::FVec3 Near = Orbital::Normalized(Up * std::cos(Orbital::DegToRad(0.2)) + East * std::sin(Orbital::DegToRad(0.2)));
+	const Orbital::FVec3 Arrived = SlewToward(Up, Near, Step);
+	OV_CHECK(Arrived.X == Near.X && Arrived.Y == Near.Y && Arrived.Z == Near.Z);
+	const Orbital::FVec3 Unlimited = SlewToward(Up, East, 0.0);
+	OV_CHECK(Unlimited.X == East.X && Unlimited.Z == East.Z);
+
+	// 90° a 0,5° por passo levam 180 passos.
+	Orbital::FVec3 Current = Up;
+	int Steps = 0;
+	while (Orbital::Dot(Current, East) < 1.0 - 1e-12 && Steps < 1000)
+	{
+		Current = SlewToward(Current, East, Step);
+		++Steps;
+	}
+	OV_CHECK(Steps == 180);
+
+	// Vetores opostos não definem um plano, mas o giro continua limitado e unitário.
+	const Orbital::FVec3 Flipped = SlewToward(Up, -Up, Step);
+	OV_CHECK_NEAR(std::acos(Orbital::Dot(Up, Flipped)), Step, 1e-9);
+	OV_CHECK_NEAR(Orbital::Length(Flipped), 1.0, 1e-12);
+}

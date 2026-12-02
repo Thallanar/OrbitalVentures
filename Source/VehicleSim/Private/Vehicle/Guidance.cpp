@@ -43,6 +43,24 @@ namespace Vehicle
 		return Orbital::DegToRad(GuidanceMinKickDegrees + (GuidanceMaxKickDegrees - GuidanceMinKickDegrees) * Clamped);
 	}
 
+	Orbital::FVec3 SlewToward(const Orbital::FVec3& Current, const Orbital::FVec3& Target, double MaxAngle)
+	{
+		const double Angle = std::acos(std::clamp(Orbital::Dot(Current, Target), -1.0, 1.0));
+		if (MaxAngle <= 0.0 || Angle <= MaxAngle)
+		{
+			return Target;
+		}
+		// Gira Current no plano dos dois vetores. Opostos não definem um plano: qualquer perpendicular serve.
+		Orbital::FVec3 Axis = Orbital::Cross(Current, Target);
+		if (Orbital::LengthSquared(Axis) < 1e-24)
+		{
+			Axis = Orbital::Cross(Current, std::abs(Current.X) < 0.9 ? Orbital::FVec3(1.0, 0.0, 0.0) : Orbital::FVec3(0.0, 1.0, 0.0));
+		}
+		Axis = Orbital::Normalized(Axis);
+		// Rodrigues, com o eixo perpendicular a Current: v cos θ + (k × v) sen θ.
+		return Orbital::Normalized(Current * std::cos(MaxAngle) + Orbital::Cross(Axis, Current) * std::sin(MaxAngle));
+	}
+
 	double RollProgramFraction(double HeightAboveSite, const FRollProgram& Program)
 	{
 		if (Program.EndHeight <= Program.StartHeight)

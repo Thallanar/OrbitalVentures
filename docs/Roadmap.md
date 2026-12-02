@@ -186,7 +186,7 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo por 
 
 **Pendências que ficaram registradas:**
 
-- **Atitude instantânea:** o simulador ainda não tem dinâmica de atitude. Na ignição do 2º estágio, a guiagem aponta o foguete cerca de 40° para outra direção de uma vez. Na câmera de bordo, o 1º estágio aparece atravessado por isso.
+- **Atitude instantânea:** na ignição do 2º estágio, a guiagem virava o foguete cerca de 40° de uma vez, e na câmera de bordo o 1º estágio pulava para fora do quadro. Corrigido depois do passo 7a (veja [O foguete gira devagar](#correção--o-foguete-gira-devagar-)).
 - **Cesium com o tempo acelerado:** com o tempo 10× mais rápido e o Cesium ligado, a GPU caía perto de T+200 s. Corrigido logo depois do passo 6 (veja a seção seguinte).
 - **Mirante-1:** a soltura do satélite e a abertura das asas ficam para o passo 7. A simulação termina na inserção em órbita, e o satélite precisa de uma órbita que continue andando.
 
@@ -283,6 +283,27 @@ O passo foi dividido em três partes, cada uma com o próprio PR: **7a**, a órb
 - As capturas saíram de uma única execução a 10×, sem erros de GPU.
 
 **O que fica para depois:** a câmera do satélite (o socket `Aperture`) e o que acontece com o 2º estágio depois da soltura, que hoje só segue em órbita. Foguetes reais fazem uma queima para reentrar e não deixar lixo espacial.
+
+#### Correção · O foguete gira devagar ✅
+
+**O que entrega:** o foguete não muda mais de direção de uma vez. Na separação de estágios, a câmera de bordo mostra o 1º estágio se afastando e atravessando a imagem devagar, enquanto o 2º estágio acende e gira.
+
+**Por que agora:** jogando, o usuário notou um "pulo" na separação: o 1º estágio aparecia solto e sumia de repente. A causa era uma pendência do passo 6. Na ignição do 2º estágio, a guiagem em malha fechada pede uma direção 42° diferente da do 1º estágio, e a simulação virava o foguete num único passo de 0,05 s. A câmera de bordo, presa ao 2º estágio, girava junto.
+
+**A ideia em palavras simples:** um foguete de verdade gira com o empuxo desviado do motor, e isso leva tempo. Agora a simulação limita a velocidade de giro do veículo, um dado novo (`MaxAttitudeRate`, 10°/s no Kestrel 9). A guiagem continua pedindo a direção que quer, e o veículo chega lá aos poucos, por uma função pura (`SlewToward`). O giro de 42° vira uns 5,5 s de manobra. O limite também suaviza o início do giro gravitacional.
+
+![A separação vista pela câmera de bordo: o 1º estágio logo abaixo, atravessando a imagem enquanto o 2º estágio gira, e já distante](img/m2-giro-separacao.jpg)
+
+*T+2:36,5, T+2:38,5 e T+2:40,7: o 2º estágio acende e gira aos poucos, e o 1º estágio atravessa a imagem até virar um ponto. Em [vídeo, de T+150 a T+172](video/m2-giro-separacao.mp4).*
+
+**Como sabemos que funciona:**
+
+- Um teste confere a função de giro: o limite por passo, a chegada ao alvo, o caso de vetores opostos e o resultado sempre unitário.
+- A arfagem na ignição do 2º estágio, antes um salto de +27° para −16°, agora varia 0,5° a cada 0,05 s.
+- A física cobra o preço de verdade: girar devagar gasta mais propelente com o motor fora da direção ideal, e o Δv que sobra na órbita cai de 2211 para 2108 m/s. A órbita sai em 206 × 200 km, e os 61 testes passam.
+- Os eventos do jogo continuam idênticos aos do `LaunchSim`. Mudaram os instantes depois do giro: a inserção, por exemplo, foi de T+434,8 para T+437,6 s.
+
+**O que fica para depois:** a guiagem do 1º estágio sobe mais íngreme do que precisa, e por isso o 2º estágio aponta o nariz uns 26° abaixo do horizonte no começo da queima. Ajustar o programa de arfagem do 1º estágio deixaria a subida mais eficiente e mais parecida com a de lançadores reais.
 
 **O M2 termina** quando o jogador lança o Kestrel 9 de Alcântara, assiste ao voo dentro do jogo e vê o Mirante-1 em órbita no mapa.
 
