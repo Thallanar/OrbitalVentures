@@ -38,6 +38,12 @@ public:
 	void Launch();
 
 	void SetTimeWarp(double NewTimeWarp);
+
+	/**
+	 * Com Seconds > 0, cada quadro avança exatamente esse tempo de voo, por mais que o quadro demore: é o que a
+	 * gravação de vídeo usa para ter um quadro a cada 1/30 s de voo. Zero volta ao tempo real vezes o time warp.
+	 */
+	void SetFixedFrameStep(double Seconds) { FixedFrameStep = FMath::Max(0.0, Seconds); }
 	double GetTimeWarp() const { return TimeWarp; }
 
 	bool HasFlight() const { return Simulation.IsValid(); }
@@ -81,6 +87,7 @@ private:
 	TArray<Vehicle::FLooseBody> LooseBodies;
 	Orbital::FLocalFrame SiteFrame;
 	double TimeWarp = 1.0;
+	double FixedFrameStep = 0.0;
 	bool bLaunched = false;
 	bool bSummaryLogged = false;
 	int32 BroadcastEventCount = 0;

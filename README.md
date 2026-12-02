@@ -85,6 +85,12 @@ Tools/ue.sh editor -game -RenderOffScreen -windowed -ResX=1600 -ResY=900 -ForceR
 
 Com o Cesium ligado, capture em velocidade normal (`-FlightWarp=1`): com o tempo acelerado, a GPU cai depois de uns 150 s de voo (pendência registrada no [roadmap](docs/Roadmap.md)). `-FlightCamera=bordo` fixa uma câmera.
 
+Trechos do voo em vídeo (MP4 em `Saved/Videos/`, gravados quadro a quadro sem janela; precisa de um `ffmpeg` com libx264):
+
+```bash
+Tools/record_clip.sh 0-20,150-175     # decolagem e separação
+```
+
 O material da pluma dos motores (`Content/Effects/M_Plume`) é gerado por script: `Tools/Effects/build.sh`.
 
 Para verificar a ponte sem janela: o voo dentro da Unreal precisa produzir os mesmos eventos, nos mesmos instantes, que o `LaunchSim`.

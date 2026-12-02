@@ -29,6 +29,12 @@ struct IConsoleCommand;
  * (padrão "Voo"), -ScreenshotWarmup=<s> espera a cena carregar antes da primeira (padrão 5 s; com -AutoLaunch, o
  * lançamento também espera, para os instantes saírem certos com qualquer time warp) e
  * -QuitAfterScreenshot fecha o jogo depois da última.
+ *
+ * Trechos em vídeo: -RecordClip=0-20,150-175 grava cada trecho de voo quadro a quadro em
+ * Intermediate/Clips/<nome>_T+0150-0175/, que o Tools/record_clip.sh junta num MP4. Ao chegar no início de um
+ * trecho, o voo para por -ClipHold=<s> reais (padrão 3 s) para o terreno carregar; durante o trecho, o tempo
+ * avança 1/-ClipFps (padrão 30) por quadro, em velocidade normal, por mais que cada quadro demore para ser
+ * desenhado e gravado. Com -QuitAfterScreenshot, o jogo fecha depois do último trecho.
  */
 /** As câmeras do voo. Auto deixa o diretor escolher pelo momento do voo. */
 enum class EFlightCameraMode : uint8
@@ -52,6 +58,22 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 private:
+	/** Um trecho de voo para gravar em vídeo, em segundos de voo. */
+	struct FClip
+	{
+		double Start = 0.0;
+		double End = 0.0;
+	};
+
+	enum class EClipState : uint8
+	{
+		Waiting,   // o voo ainda não chegou ao início do próximo trecho
+		Holding,   // voo parado no início do trecho, esperando o terreno carregar
+		Recording, // um quadro gravado por quadro desenhado
+	};
+
+	void UpdateClip(UFlightSimulationSubsystem& Flight);
+	void QuitIfCapturesDone();
 	void SpawnEnvironment(const Vehicle::FLaunchSite& Site);
 	void UpdateCamera(const UFlightSimulationSubsystem& Flight);
 	EFlightCameraMode ChooseCamera(const UFlightSimulationSubsystem& Flight) const;
@@ -82,4 +104,14 @@ private:
 	bool bLaunchAfterWarmup = false; // -AutoLaunch com capturas: lança quando a espera acaba
 	bool bLaunchSeen = false;        // já passou um quadro depois do lançamento
 	bool bQuitRequested = false;
+
+	TArray<FClip> Clips;
+	int32 NextClip = 0;
+	EClipState ClipState = EClipState::Waiting;
+	double ClipFps = 30.0;
+	double ClipHold = 3.0;      // s reais parados no início de cada trecho
+	double ClipHoldUntil = 0.0; // tempo real
+	double WarpBeforeClip = 1.0;
+	int32 ClipFrame = 0;
+	FString ClipFolder;
 };

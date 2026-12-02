@@ -57,6 +57,9 @@ Tools/ue.sh editor -game -nullrhi -unattended -stdout -AutoLaunch -FlightWarp=50
 Tools/ue.sh editor -game -RenderOffScreen -windowed -ResX=1600 -ResY=900 -ForceRes -AutoLaunch \
   -FlightWarp=1 -ScreenshotAt=1,61,158,171,300 -ScreenshotWarmup=25 -QuitAfterScreenshot
 
+# Trechos em vídeo: Saved/Videos/Voo_T+0150-0175.mp4 (os quadros passam por Intermediate/Clips/ e são apagados)
+Tools/record_clip.sh 0-20,150-175
+
 # Materiais de efeito do código (Content/Effects/, como o M_Plume), gerados por Tools/Effects/make_effects.py
 Tools/Effects/build.sh
 
@@ -66,6 +69,7 @@ Tools/Art/import.sh --review
 
 - Com o Cesium ligado, use `-ScreenshotWarmup=20`: o terreno leva alguns segundos para carregar. O lançamento espera a espera terminar.
 - `-ScreenshotName=<nome>` troca o prefixo das capturas.
+- Os vídeos não pesam mais na GPU que as capturas: durante o trecho, o tempo avança 1/30 s por quadro, por mais que o quadro demore. O custo é tempo e disco (~1 GB de PNG temporário por 25 s). Os melhores trechos vão para `docs/video/`.
 - `-FlightCamera=solo|perseguicao|bordo` fixa uma câmera; sem ele, o diretor automático escolhe. No jogo, a tecla C e `ov.Camera` fazem o mesmo.
 - `Content/Effects/` é do código, e `Content/Vehicles/` é da arte.
 

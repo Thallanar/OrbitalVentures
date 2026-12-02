@@ -160,12 +160,34 @@ void AOrbitalVenturesGameMode::StartPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("ScreenshotName="), ScreenshotName);
 	FParse::Value(FCommandLine::Get(), TEXT("ScreenshotWarmup="), ScreenshotWarmup);
 	bQuitAfterScreenshot = FParse::Param(FCommandLine::Get(), TEXT("QuitAfterScreenshot"));
+	FString ClipList;
+	if (FParse::Value(FCommandLine::Get(), TEXT("RecordClip="), ClipList, false))
+	{
+		TArray<FString> Entries;
+		ClipList.ParseIntoArray(Entries, TEXT(","));
+		for (const FString& Entry : Entries)
+		{
+			FString StartText, EndText;
+			if (Entry.Split(TEXT("-"), &StartText, &EndText) && FCString::Atod(*EndText) > FCString::Atod(*StartText))
+			{
+				Clips.Add({FCString::Atod(*StartText), FCString::Atod(*EndText)});
+			}
+			else
+			{
+				UE_LOG(LogFlight, Warning, TEXT("Trecho invalido em -RecordClip: %s (use inicio-fim, como 150-175)"), *Entry);
+			}
+		}
+		Clips.Sort([](const FClip& A, const FClip& B) { return A.Start < B.Start; });
+	}
+	FParse::Value(FCommandLine::Get(), TEXT("ClipFps="), ClipFps);
+	FParse::Value(FCommandLine::Get(), TEXT("ClipHold="), ClipHold);
+	ClipFps = FMath::Clamp(ClipFps, 1.0, 120.0);
 	ShowConsoles();
 	if (FParse::Param(FCommandLine::Get(), TEXT("AutoLaunch")))
 	{
 		// Com capturas pedidas, o lançamento espera a cena e o terreno carregarem: se o voo corresse durante a
 		// espera, as capturas sairiam em instantes posteriores aos pedidos.
-		if (ScreenshotTimes.IsEmpty())
+		if (ScreenshotTimes.IsEmpty() && Clips.IsEmpty())
 		{
 			Flight->Launch();
 		}
@@ -248,6 +270,7 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 
 	UpdateCamera(*Flight);
 	UpdateScreenshot(*Flight);
+	UpdateClip(*GetWorld()->GetSubsystem<UFlightSimulationSubsystem>());
 
 	if (bQuitWhenFlightEnds && !bQuitRequested && Flight->GetSimulation()->GetOutcome() != Vehicle::EFlightOutcome::InFlight)
 	{
@@ -377,11 +400,7 @@ void AOrbitalVenturesGameMode::UpdateScreenshot(const UFlightSimulationSubsystem
 		}
 		bScreenshotPending = false;
 		++NextScreenshot;
-		if (NextScreenshot == ScreenshotTimes.Num() && bQuitAfterScreenshot && !bQuitRequested)
-		{
-			bQuitRequested = true;
-			FPlatformMisc::RequestExitWithStatus(false, 0, TEXT("QuitAfterScreenshot"));
-		}
+		QuitIfCapturesDone();
 		return;
 	}
 
@@ -407,4 +426,69 @@ void AOrbitalVenturesGameMode::UpdateScreenshot(const UFlightSimulationSubsystem
 	bScreenshotPending = true;
 	UE_LOG(LogFlight, Display, TEXT("Captura pedida em T+%.1f s: %s"), Flight.GetSimulation()->GetTime(),
 		*FPaths::ConvertRelativePathToFull(Filename));
+}
+
+void AOrbitalVenturesGameMode::UpdateClip(UFlightSimulationSubsystem& Flight)
+{
+	if (NextClip >= Clips.Num() || !Flight.IsLaunched())
+	{
+		return;
+	}
+	const FClip& Clip = Clips[NextClip];
+	const double Time = Flight.GetSimulation()->GetTime();
+	const double RealTime = GetWorld()->GetRealTimeSeconds();
+
+	switch (ClipState)
+	{
+	case EClipState::Waiting:
+		if (Time >= Clip.Start)
+		{
+			// Para o voo no início do trecho até o terreno carregar em volta da câmera.
+			WarpBeforeClip = Flight.GetTimeWarp();
+			Flight.SetTimeWarp(0.0);
+			ClipHoldUntil = RealTime + ClipHold;
+			ClipState = EClipState::Holding;
+		}
+		break;
+
+	case EClipState::Holding:
+		if (RealTime >= ClipHoldUntil)
+		{
+			// Passo fixo: cada quadro avança 1/ClipFps de voo, por mais que demore para ser desenhado e gravado.
+			Flight.SetTimeWarp(1.0);
+			Flight.SetFixedFrameStep(1.0 / ClipFps);
+			ClipFrame = 0;
+			ClipFolder = FPaths::ProjectIntermediateDir() / TEXT("Clips")
+				/ FString::Printf(TEXT("%s_T+%04d-%04d"), *ScreenshotName, FMath::FloorToInt32(Clip.Start), FMath::FloorToInt32(Clip.End));
+			ClipState = EClipState::Recording;
+			UE_LOG(LogFlight, Display, TEXT("Gravando trecho T+%.1f a T+%.1f a %.0f quadros/s em %s"), Clip.Start, Clip.End, ClipFps, *ClipFolder);
+		}
+		break;
+
+	case EClipState::Recording:
+		if (Time > Clip.End)
+		{
+			Flight.SetFixedFrameStep(0.0);
+			Flight.SetTimeWarp(WarpBeforeClip);
+			UE_LOG(LogFlight, Display, TEXT("Trecho gravado: %d quadros em %s"), ClipFrame, *ClipFolder);
+			ClipState = EClipState::Waiting;
+			++NextClip;
+			QuitIfCapturesDone();
+			break;
+		}
+		// O pedido é atendido no fim deste quadro, depois que o foguete e a câmera já se moveram.
+		FScreenshotRequest::RequestScreenshot(ClipFolder / FString::Printf(TEXT("%05d.png"), ClipFrame), true, false);
+		++ClipFrame;
+		break;
+	}
+}
+
+void AOrbitalVenturesGameMode::QuitIfCapturesDone()
+{
+	if (!bQuitAfterScreenshot || bQuitRequested || bScreenshotPending || NextScreenshot < ScreenshotTimes.Num() || NextClip < Clips.Num())
+	{
+		return;
+	}
+	bQuitRequested = true;
+	FPlatformMisc::RequestExitWithStatus(false, 0, TEXT("QuitAfterScreenshot"));
 }
