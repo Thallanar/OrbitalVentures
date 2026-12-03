@@ -147,6 +147,7 @@ namespace Vehicle
 		FAscentProfile Profile;
 		FLaunchPlane Plane;
 		double KickAngle = 0.0;
+		double PitchoverStartTime = 0.0; // s, quando o tombo começou
 		double TargetRadius = 0.0;
 		double LaunchHeading = 0.0; // rad a partir do norte, na Terra que gira
 
@@ -166,6 +167,7 @@ namespace Vehicle
 		bool bLiftedOff = false;
 		bool bClosedLoopEngaged = false;
 		double StagingTimer = 0.0;
+		bool bSeparationPending = false; // o estágio cortou, mas ainda não se separou
 
 		Orbital::FVec3 LastDirection;
 		Orbital::FVec3 AttitudeRate; // rad/s, a velocidade angular do eixo do veículo

@@ -17,7 +17,9 @@ namespace Vehicle
 {
 	namespace
 	{
-		constexpr double LaunchStagingCoastDuration = 3.0;         // s entre a separação e a ignição seguinte
+		// A troca de estágio em três tempos, como nos lançadores reais: corte do motor, separação e ignição.
+		constexpr double LaunchSeparationDelay = 2.0;              // s entre o corte e a separação
+		constexpr double LaunchStagingCoastDuration = 4.0;         // s entre a separação e a ignição seguinte
 		constexpr double LaunchGuidanceFreezeTime = 5.0;          // s: perto do corte, a direção fica congelada
 		constexpr double LaunchMinStablePeriapsisAltitude = 120e3; // m
 		constexpr double LaunchDragCutoffAltitude = 1000e3;        // m
@@ -254,7 +256,13 @@ namespace Vehicle
 		case EFlightPhase::VerticalAscent:
 			return Orbital::GeodeticUp(State.Position);
 		case EFlightPhase::Pitchover:
-			return Orbital::GeodeticUp(State.Position) * std::cos(KickAngle) + LaunchHeadingDirection() * std::sin(KickAngle);
+		{
+			// A guiagem pede o tombo aos poucos, à taxa do perfil, até o ângulo do empurrão.
+			const double Tilt = Profile.PitchoverRate > 0.0
+				? std::min(KickAngle, Profile.PitchoverRate * (Time - PitchoverStartTime))
+				: KickAngle;
+			return Orbital::GeodeticUp(State.Position) * std::cos(Tilt) + LaunchHeadingDirection() * std::sin(Tilt);
+		}
 		case EFlightPhase::GravityTurn:
 		{
 			// Giro gravitacional: empuxo alinhado à velocidade relativa ao ar, com ângulo de ataque nulo. O corredor
@@ -357,6 +365,7 @@ namespace Vehicle
 			{
 				Phase = EFlightPhase::Pitchover;
 				AddEvent(EFlightEventType::PitchoverStart, StageIndex);
+				PitchoverStartTime = Time;
 			}
 			break;
 		case EFlightPhase::Pitchover:
@@ -367,7 +376,14 @@ namespace Vehicle
 			break;
 		case EFlightPhase::StagingCoast:
 			StagingTimer -= FixedTimeStep;
-			if (StagingTimer <= 0.0)
+			if (bSeparationPending && StagingTimer <= 1e-9)
+			{
+				bSeparationPending = false;
+				AddEvent(EFlightEventType::StageSeparation, StageIndex);
+				++StageIndex;
+				StagingTimer = LaunchStagingCoastDuration;
+			}
+			else if (!bSeparationPending && StagingTimer <= 1e-9)
 			{
 				Phase = EFlightPhase::ClosedLoop;
 				AddEvent(EFlightEventType::StageIgnition, StageIndex);
@@ -403,10 +419,10 @@ namespace Vehicle
 			return;
 		}
 
-		AddEvent(EFlightEventType::StageSeparation, StageIndex);
-		++StageIndex;
+		// O estágio vazio continua preso por alguns segundos, até o empuxo residual acabar, e só então se separa.
 		Phase = EFlightPhase::StagingCoast;
-		StagingTimer = LaunchStagingCoastDuration;
+		bSeparationPending = true;
+		StagingTimer = LaunchSeparationDelay;
 	}
 
 	void FLaunchSimulation::CutOffAtTargetEnergy()

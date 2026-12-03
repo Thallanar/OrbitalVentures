@@ -13,7 +13,7 @@ namespace Vehicle
 		constexpr double GuidanceMaxVerticalFraction = 0.95; // o empuxo nunca aponta totalmente para cima ou para baixo
 		constexpr double GuidanceMaxCrossFraction = 0.3;     // correção lateral limitada
 		constexpr double GuidanceMinKickDegrees = 5.0;
-		constexpr double GuidanceMaxKickDegrees = 20.0;
+		constexpr double GuidanceMaxKickDegrees = 40.0;
 	}
 
 	FLaunchPlane ComputeLaunchPlane(const Orbital::FVec3& SitePosition, double TargetInclination)
@@ -110,17 +110,6 @@ namespace Vehicle
 		// A velocidade angular acompanha o eixo novo, perpendicular a ele.
 		Omega -= Next * Orbital::Dot(Omega, Next);
 		return {Next, Omega};
-	}
-
-	double RollProgramFraction(double HeightAboveSite, const FRollProgram& Program)
-	{
-		if (Program.EndHeight <= Program.StartHeight)
-		{
-			return HeightAboveSite >= Program.StartHeight ? 1.0 : 0.0;
-		}
-		const double X = std::clamp((HeightAboveSite - Program.StartHeight) / (Program.EndHeight - Program.StartHeight), 0.0, 1.0);
-		// Começa e termina devagar, como uma manobra comandada.
-		return X * X * (3.0 - 2.0 * X);
 	}
 
 	FClosedLoopCommand ComputeClosedLoopCommand(const FClosedLoopInput& Input)

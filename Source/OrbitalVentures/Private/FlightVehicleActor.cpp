@@ -20,6 +20,7 @@ namespace
 	constexpr double StageSpinRate = 0.01;            // rad/s
 	constexpr double FairingPush = 300.0;             // cm/s: cada metade sai para o seu lado
 	constexpr double FairingSpinRate = 0.35;          // rad/s: as metades se abrem em volta da base, como pétalas
+	constexpr double PlumeRampTime = 0.5;             // s de voo para a pluma acender ou apagar: o empuxo não some num instante
 	constexpr double PayloadPush = 40.0;              // cm/s: as molas do adaptador empurram o satélite para a frente
 	constexpr double PayloadSpinRate = 0.02;          // rad/s: o giro residual da soltura, que o satélite corrige depois
 	constexpr double WingDeployDelay = 10.0;          // s depois da soltura, longe o bastante do estágio
@@ -252,13 +253,11 @@ void AFlightVehicleActor::Tick(float DeltaSeconds)
 		return;
 	}
 
-	// Na mesa, a frente (+X) aponta para o leste, com o conduíte (−X) de frente para a torre. O programa de
-	// rolamento leva a frente para o sul (+Y do mundo) depois da torre, e o voo segue com esse rolamento: as
-	// metades da carenagem se abrem para os lados do plano da trajetória, e a câmera de bordo vê a Terra de lado.
-	const FVector Location = Flight->GetVehicleWorldLocation();
-	const double Roll = Vehicle::RollProgramFraction(Location.Z / VehicleMetersToCentimeters) * UE_HALF_PI;
-	const FVector Front = FVector::XAxisVector * FMath::Cos(Roll) + FVector::YAxisVector * FMath::Sin(Roll);
-	SetActorLocationAndRotation(Location, FRotationMatrix::MakeFromZX(Flight->GetVehicleWorldDirection(), Front).Rotator());
+	// A frente do foguete (+X) aponta para o sul (+Y do mundo) da mesa à órbita, sem rolamento: na mesa, o
+	// conduíte (−X) fica de frente para a torre, ao norte; no voo, as metades da carenagem se abrem para os lados
+	// do plano da trajetória, e a câmera de bordo vê a Terra de lado.
+	SetActorLocationAndRotation(Flight->GetVehicleWorldLocation(),
+		FRotationMatrix::MakeFromZX(Flight->GetVehicleWorldDirection(), FVector::YAxisVector).Rotator());
 
 	const Vehicle::FTelemetry Telemetry = Flight->GetSimulation()->GetTelemetry();
 	// O estágio separado sai para trás, com os motores e as plumas apagadas; as metades da carenagem se abrem
@@ -360,19 +359,26 @@ void AFlightVehicleActor::UpdatePlumes(const UFlightSimulationSubsystem& Flight)
 	const bool bBurning = Flight.IsLaunched() && Telemetry.ThrustAcceleration > 0.0 && Telemetry.Throttle > 0.0;
 	// Vácuo de 0 (no nível do mar) a 1: sem ar em volta, o gás se expande e a pluma se abre e fica mais tênue.
 	const double Vacuum = 1.0 - FMath::Clamp(Orbital::SampleEarthAtmosphere(Telemetry.Altitude).Pressure / SeaLevelPressure, 0.0, 1.0);
+	// A pluma segue o empuxo com um atraso curto, em tempo de voo: no corte, ela encolhe e apaga em meio segundo.
+	const double Now = Flight.GetSimulation()->GetTime();
+	const double Step = FMath::Max(0.0, Now - LastPlumeTime) / PlumeRampTime;
+	LastPlumeTime = Now;
 
-	for (const FEnginePlume& Plume : Plumes)
+	for (FEnginePlume& Plume : Plumes)
 	{
 		const bool bLit = bBurning && Plume.StageIndex == Telemetry.StageIndex && Plume.EngineIndex < Telemetry.ActiveEngines;
-		if (!bLit)
+		const double Target = bLit ? Telemetry.Throttle : 0.0;
+		Plume.Level = Target > Plume.Level ? FMath::Min(Target, Plume.Level + Step) : FMath::Max(Target, Plume.Level - Step);
+		if (Plume.Level <= 0.0)
 		{
 			Plume.CoreMaterial->SetScalarParameterValue(TEXT("Intensity"), 0.0f);
 			Plume.EnvelopeMaterial->SetScalarParameterValue(TEXT("Intensity"), 0.0f);
 			continue;
 		}
 		const double D = Plume.ExitDiameter;
-		const double CoreLength = D * (8.0 - 5.0 * Vacuum);
-		const double EnvelopeLength = D * (12.0 + 14.0 * Vacuum);
+		const double Reach = 0.3 + 0.7 * Plume.Level; // a pluma encolhe junto com o empuxo
+		const double CoreLength = D * (8.0 - 5.0 * Vacuum) * Reach;
+		const double EnvelopeLength = D * (12.0 + 14.0 * Vacuum) * Reach;
 		const double EnvelopeWidth = D * (1.2 + 5.0 * Vacuum);
 		// As formas básicas medem 1 m com o pivô no centro: escala em metros, e meio comprimento para trás do bocal.
 		Plume.Core->SetRelativeScale3D(FVector(0.95 * D, 0.95 * D, -CoreLength));
@@ -380,8 +386,7 @@ void AFlightVehicleActor::UpdatePlumes(const UFlightSimulationSubsystem& Flight)
 		Plume.Envelope->SetRelativeScale3D(FVector(EnvelopeWidth, EnvelopeWidth, EnvelopeLength));
 		Plume.Envelope->SetRelativeLocation(Plume.Exhaust - FVector(0.0, 0.0, 0.5 * EnvelopeLength * VehicleMetersToCentimeters));
 
-		const double Throttle = Telemetry.Throttle;
-		Plume.CoreMaterial->SetScalarParameterValue(TEXT("Intensity"), 30.0 * Throttle);
-		Plume.EnvelopeMaterial->SetScalarParameterValue(TEXT("Intensity"), (6.0 - 4.5 * Vacuum) * Throttle);
+		Plume.CoreMaterial->SetScalarParameterValue(TEXT("Intensity"), 30.0 * Plume.Level);
+		Plume.EnvelopeMaterial->SetScalarParameterValue(TEXT("Intensity"), (6.0 - 4.5 * Vacuum) * Plume.Level);
 	}
 }

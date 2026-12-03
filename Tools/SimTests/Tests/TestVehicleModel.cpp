@@ -76,28 +76,6 @@ OV_TEST(PitchoverKickIsClampedToItsRange)
 	OV_CHECK(PitchoverKickAngle(0.5) < PitchoverKickAngle(1.0));
 }
 
-OV_TEST(RollProgramStartsAboveTowerAndEndsEarlyInTheTurn)
-{
-	const FRollProgram Program;
-	// Na mesa e até passar a torre, nada de rolamento; depois, completo no começo do giro gravitacional.
-	OV_CHECK_NEAR(RollProgramFraction(0.0, Program), 0.0, 1e-12);
-	OV_CHECK_NEAR(RollProgramFraction(Program.StartHeight, Program), 0.0, 1e-12);
-	OV_CHECK(Program.StartHeight > 82.0);
-	OV_CHECK_NEAR(RollProgramFraction(Program.EndHeight, Program), 1.0, 1e-12);
-	OV_CHECK(Program.EndHeight > FAscentProfile().PitchoverAltitude && Program.EndHeight <= 1500.0);
-	OV_CHECK_NEAR(RollProgramFraction(1e6, Program), 1.0, 1e-12);
-
-	// Sobe sem voltar atrás e passa pela metade no meio do trecho.
-	double Previous = 0.0;
-	for (double Height = 0.0; Height <= 1000.0; Height += 10.0)
-	{
-		const double Fraction = RollProgramFraction(Height, Program);
-		OV_CHECK(Fraction >= Previous);
-		Previous = Fraction;
-	}
-	OV_CHECK_NEAR(RollProgramFraction(0.5 * (Program.StartHeight + Program.EndHeight), Program), 0.5, 1e-12);
-}
-
 OV_TEST(SlewTowardLimitsTheTurnPerStep)
 {
 	const Orbital::FVec3 Up(0.0, 0.0, 1.0);

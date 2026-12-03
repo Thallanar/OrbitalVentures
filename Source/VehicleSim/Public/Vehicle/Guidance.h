@@ -22,11 +22,13 @@ namespace Vehicle
 	{
 		double TargetAltitude = 200e3;     // m, órbita circular alvo
 		double TargetInclination = 0.0;    // rad; abaixo da latitude do sítio vira lançamento para leste
-		// O padrão foi afinado com o LaunchSim para o Kestrel 9 com 10 t, girando com inércia (até 2°/s): um
-		// empurrão de 15,5° a partir de 500 m. O 2º estágio corrige uns 5° na ignição, e o voo ainda chega à órbita
-		// perdendo um motor na decolagem. Começar mais cedo, ou com menos, quebra a estrutura nesse caso.
-		double PitchoverAltitude = 500.0; // m, onde começa o giro
-		double Aggressiveness = 0.7;      // 0..1: quanto o foguete inclina no início do giro
+		// O padrão foi afinado com o LaunchSim para o Kestrel 9 com 10 t: logo acima da torre, a guiagem tomba o
+		// foguete a 0,75°/s, como nos lançadores reais, e o giro gravitacional assume na mesma taxa quando a direção
+		// do movimento alcança o nariz. O 2º estágio corrige só uns 1° na ignição, e o voo ainda chega à órbita
+		// perdendo um motor na decolagem.
+		double PitchoverAltitude = 200.0;                       // m, onde começa o giro
+		double Aggressiveness = 0.6;                            // 0..1: até quanto o foguete inclina no tombo
+		double PitchoverRate = 0.75 * Orbital::Constants::Pi / 180.0; // rad/s com que a guiagem pede o tombo; 0 = de uma vez
 		double MaxAcceleration = 4.0 * Orbital::Constants::StandardGravity; // m/s²; <= 0 desliga o limite
 	};
 
@@ -45,18 +47,6 @@ namespace Vehicle
 
 	/** Ângulo (rad) do chute inicial do giro gravitacional para uma agressividade 0..1. */
 	VEHICLESIM_API double PitchoverKickAngle(double Aggressiveness);
-
-	/**
-	 * O programa de rolamento: na mesa, o foguete fica com a frente (+X) para o leste, o conduíte voltado para a
-	 * torre. Depois de passar a torre, ele gira 90° em torno do próprio eixo até a orientação do voo, junto com o
-	 * começo do giro gravitacional, como o "roll and pitch" de lançadores reais. Só a imagem usa o rolamento: a
-	 * simulação acompanha apenas a direção do eixo, que o rolamento não muda.
-	 */
-	struct FRollProgram
-	{
-		double StartHeight = 100.0; // m acima do sítio, já acima da torre (82 m com os para-raios)
-		double EndHeight = 1000.0;  // m acima do sítio, já durante o giro gravitacional
-	};
 
 	/**
 	 * A direção que o veículo consegue apontar a partir de Current, girando no máximo MaxAngle (rad) em direção a
@@ -78,9 +68,6 @@ namespace Vehicle
 	 */
 	VEHICLESIM_API FAttitudeState StepAttitude(const FAttitudeState& State, const Orbital::FVec3& Target, double MaxRate,
 		double MaxAcceleration, double Dt);
-
-	/** Quanto do rolamento já foi feito (0 na mesa, 1 no fim), numa curva suave pela altura acima do sítio. */
-	VEHICLESIM_API double RollProgramFraction(double HeightAboveSite, const FRollProgram& Program = FRollProgram());
 
 	struct FClosedLoopInput
 	{
