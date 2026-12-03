@@ -168,6 +168,7 @@ namespace Vehicle
 		double StagingTimer = 0.0;
 
 		Orbital::FVec3 LastDirection;
+		Orbital::FVec3 AttitudeRate; // rad/s, a velocidade angular do eixo do veículo
 		double LastThrottle = 0.0;
 		double LastThrustAcceleration = 0.0;
 

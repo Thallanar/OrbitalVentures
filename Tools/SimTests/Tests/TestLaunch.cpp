@@ -167,7 +167,9 @@ OV_TEST(AggressiveEarlyPitchoverBreaksTheStructure)
 
 OV_TEST(TimidProfileWastesPropellantAgainstGravity)
 {
+	// O empurrão mínimo, começando tarde: o foguete sobe reto demais e gasta o propelente contra a gravidade.
 	FAscentProfile Ascent = MakeProfile(CapeLatitudeDegrees());
+	Ascent.PitchoverAltitude = 1000.0;
 	Ascent.Aggressiveness = 0.0;
 	const FLaunchSimulation Sim = RunLaunch(10000.0, Ascent);
 	OV_CHECK(Sim.GetOutcome() == EFlightOutcome::PropellantExhausted);

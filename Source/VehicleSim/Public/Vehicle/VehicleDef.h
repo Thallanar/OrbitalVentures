@@ -40,6 +40,7 @@ namespace Vehicle
 		double MaxDynamicPressure = 0.0;      // Pa; acima disso a estrutura falha. 0 = sem limite
 		double PayloadSeparationDelay = 60.0; // s da inserção em órbita até a soltura da carga
 		double MaxAttitudeRate = 0.0;         // rad/s que o controle consegue girar o veículo; 0 = sem limite
+		double MaxAttitudeAcceleration = 0.0; // rad/s² com que o giro acelera e freia; 0 = sem inércia
 	};
 
 	/** Vazão mássica com empuxo máximo. Independe da pressão externa. */

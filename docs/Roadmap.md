@@ -228,7 +228,7 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo por 
 - **A plataforma manda no lugar do foguete.** O ponto de referência dela é o mesmo do foguete e fica na origem do mundo. Um braço vai em cada ponto de encaixe (socket) que a arte deixou na torre.
 - **Os braços giram para sair do caminho.** Cada um gira 70° em torno da própria dobradiça, para o lado onde não há torre. A 90°, ele ficaria rente à face da torre.
 - **A contagem é de verdade.** A tecla **Espaço** (ou o comando `ov.Launch`) inicia uma contagem de 15 s, e o relógio dos consoles mostra `T−00:00:12`, por exemplo. A contagem anda no tempo do jogo, sem a aceleração: o tempo acelerado vale só para o voo. As capturas aceitam instantes negativos (`-ScreenshotAt=-14,-8,-4`).
-- **O rolamento.** Na mesa, a frente do foguete (+X) aponta para o leste, e o conduíte (−X) fica de frente para a torre. Entre 150 m (acima da torre, que chega a 82 m) e 800 m de altura, o foguete gira 90° em torno do eixo, até a frente apontar para o sul. É a orientação que o voo já usava, então as câmeras de perseguição e de bordo e a abertura da carenagem não mudaram. A física também não muda: a simulação só acompanha a direção do eixo, e o rolamento gira o foguete em volta dele.
+- **O rolamento.** Na mesa, a frente do foguete (+X) aponta para o leste, e o conduíte (−X) fica de frente para a torre. Entre 100 m (acima da torre, que chega a 82 m) e 1000 m de altura, o foguete gira 90° em torno do eixo, até a frente apontar para o sul. Desde a correção do giro, o rolamento acontece junto com o começo do giro gravitacional, como o "roll and pitch" do ônibus espacial e do Atlas V. É a orientação que o voo já usava, então as câmeras de perseguição e de bordo e a abertura da carenagem não mudaram. A física também não muda: a simulação só acompanha a direção do eixo, e o rolamento gira o foguete em volta dele.
 - **Dá para jogar o lançamento.** Sem usar o console, o jogador inicia a contagem com Espaço, acelera ou desacelera o tempo com as setas ↑ e ↓ (1×, 2×, 5×, 10×, 50× e 100×) e troca a câmera com C. O console abre com F10, porque nem todo teclado tem a tecla à esquerda do 1 que a Unreal usa por padrão.
 - **O terreno é recortado sob o pátio.** O relevo real de Alcântara sobe e desce em volta da plataforma e, em alguns pontos, cobria o pátio. Um polígono do Cesium recorta o terreno no retângulo do pátio (90 × 70 m), e a malha da plataforma, com o talude, ocupa o lugar.
 
@@ -284,26 +284,52 @@ O passo foi dividido em três partes, cada uma com o próprio PR: **7a**, a órb
 
 **O que fica para depois:** a câmera do satélite (o socket `Aperture`) e o que acontece com o 2º estágio depois da soltura, que hoje só segue em órbita. Foguetes reais fazem uma queima para reentrar e não deixar lixo espacial.
 
-#### Correção · O foguete gira devagar ✅
+#### Correção · O foguete gira com inércia, e a subida foi afinada ✅
 
-**O que entrega:** o foguete não muda mais de direção de uma vez. Na separação de estágios, a câmera de bordo mostra o 1º estágio se afastando e atravessando a imagem devagar, enquanto o 2º estágio acende e gira.
+**O que entrega:** o foguete não muda mais de direção de uma vez. Ele acelera e freia o giro aos poucos, como um corpo de 500 t e 70 m, e a subida entrega o 2º estágio quase na direção que ele precisa. Na separação, a câmera de bordo mostra o 1º estágio se afastando reto para trás até virar um ponto, como nas transmissões de lançamentos reais.
 
-**Por que agora:** jogando, o usuário notou um "pulo" na separação: o 1º estágio aparecia solto e sumia de repente. A causa era uma pendência do passo 6. Na ignição do 2º estágio, a guiagem em malha fechada pede uma direção 42° diferente da do 1º estágio, e a simulação virava o foguete num único passo de 0,05 s. A câmera de bordo, presa ao 2º estágio, girava junto.
+**Por que agora:** jogando, o usuário notou um "pulo" na separação: o 1º estágio aparecia solto e sumia de repente. A causa era uma pendência do passo 6. Na ignição do 2º estágio, a guiagem pedia uma direção 42° diferente, e a simulação virava o foguete num único passo de 0,05 s, com a câmera de bordo girando junto. Depois de duas tentativas, uma com o giro limitado a 10°/s e outra a 2°/s constantes, o usuário ainda via "alguém girando o volante": o giro começava e parava de repente.
 
-**A ideia em palavras simples:** um foguete de verdade gira com o empuxo desviado do motor, e isso leva tempo. Agora a simulação limita a velocidade de giro do veículo, um dado novo (`MaxAttitudeRate`, 10°/s no Kestrel 9). A guiagem continua pedindo a direção que quer, e o veículo chega lá aos poucos, por uma função pura (`SlewToward`). O giro de 42° vira uns 5,5 s de manobra. O limite também suaviza o início do giro gravitacional.
+**A ideia em palavras simples.** Num foguete real, quase todo o giro da subida é feito pela gravidade:
 
-![A separação vista pela câmera de bordo: o 1º estágio logo abaixo, atravessando a imagem enquanto o 2º estágio gira, e já distante](img/m2-giro-separacao.jpg)
+1. **Subida vertical:** o foguete sobe reto até passar a torre e ganhar velocidade.
+2. **O empurrão (pitch kick):** o controle inclina o jato do motor e tomba o foguete alguns graus para o leste. É o único giro comandado de verdade.
+3. **Giro gravitacional:** daí em diante, o controle só mantém o nariz alinhado com a direção do movimento. A gravidade puxa essa direção para baixo, e o foguete vai deitando junto, sem forçar a estrutura contra o ar.
 
-*T+2:36,5, T+2:38,5 e T+2:40,7: o 2º estágio acende e gira aos poucos, e o 1º estágio atravessa a imagem até virar um ponto. Em [vídeo, de T+150 a T+172](video/m2-giro-separacao.mp4).*
+O nosso giro gravitacional já funcionava assim. O que parecia forçado era o empurrão e a correção do 2º estágio. Foram três mudanças:
+
+- **Inércia:** a simulação agora tem uma dinâmica de atitude simples (`StepAttitude`, função pura, com teste). O giro acelera a no máximo 0,5°/s², não passa de 2°/s e freia a tempo de parar na direção pedida, sem passar dela. São dois dados novos do veículo, `MaxAttitudeRate` e `MaxAttitudeAcceleration`.
+- **A subida foi afinada:** o giro de 42° existia porque o 1º estágio subia íngreme demais. Na separação, o apogeu já estava em 201 km, e o 2º estágio precisava baixar o nariz. Medimos com o `LaunchSim` mais de cem combinações da altura em que o empurrão começa e do tamanho dele, já com a inércia, e com 5, 10 e 15 t de carga. O padrão agora é um empurrão de 15,5° a partir de 500 m (antes, 12° a partir de 1000 m).
+- **O rolamento acontece junto com o giro:** com o empurrão começando a 500 m, o rolamento da plataforma vai de 100 a 1000 m, junto com o começo do giro gravitacional.
+
+**Por que o empurrão não ficou menor.** Lançadores reais tombam poucos graus, e testamos isso: um empurrão de 5 a 8° também chega à órbita. Mas, com o nosso modelo de guiagem, o 1º estágio fica íngreme e o 2º precisa girar de 20 a 30° na ignição. Começando mais cedo, a perda de um motor na decolagem (um requisito do GDD) faz o foguete passar baixo demais no ar denso e quebrar a estrutura. O empurrão de 15,5° é o menor que sobrevive a esse caso e deixa a separação quase sem giro. Com a inércia, ele não parece mais um volante: começa e termina devagar, ao longo de uns 10 s.
+
+![A arfagem antes e agora: na decolagem, o chute de 12° de uma vez virou uma curva suave de 15,5°; na separação, o salto de 42° virou uma correção suave de uns 5°](img/m2-arfagem-antes-depois.jpg)
+
+*A arfagem (o ângulo do nariz acima do horizonte) nos dois trechos, calculada pelo `LaunchSim`. A linha tracejada é o voo antes da correção.*
+
+![A separação vista pela câmera de bordo: o 1º estágio logo abaixo, se afastando reto para trás, e já distante](img/m2-giro-separacao.jpg)
+
+*T+2:34,5, T+2:39 e T+2:43,5: o 1º estágio se afasta reto para trás. Depois da ignição, ele aparece de topo, alaranjado pela pluma do 2º estágio, até virar um ponto, e a Terra continua no quadro. Em vídeo: [a separação, de T+150 a T+172](video/m2-giro-separacao.mp4), e [a decolagem com o rolamento e o empurrão, de T+0 a T+40](video/m2-giro-decolagem.mp4).*
 
 **Como sabemos que funciona:**
 
-- Um teste confere a função de giro: o limite por passo, a chegada ao alvo, o caso de vetores opostos e o resultado sempre unitário.
-- A arfagem na ignição do 2º estágio, antes um salto de +27° para −16°, agora varia 0,5° a cada 0,05 s.
-- A física cobra o preço de verdade: girar devagar gasta mais propelente com o motor fora da direção ideal, e o Δv que sobra na órbita cai de 2211 para 2108 m/s. A órbita sai em 206 × 200 km, e os 61 testes passam.
-- Os eventos do jogo continuam idênticos aos do `LaunchSim`. Mudaram os instantes depois do giro: a inserção, por exemplo, foi de T+434,8 para T+437,6 s.
+| | Antes | Agora |
+|---|---|---|
+| Empurrão do giro gravitacional | 12° num passo, a 1000 m | 15,5° em uns 10 s, acelerando e freando, a 500 m |
+| Giro do 2º estágio na ignição | 42° num passo de 0,05 s | uns 5°, devagar |
+| Δv que sobra na órbita | 2211 m/s | 2388 m/s |
+| Max-Q | 42,2 kPa | 45,4 kPa (limite: 60) |
+| Inserção em órbita | T+7:14,8 | T+7:09,9 |
 
-**O que fica para depois:** a guiagem do 1º estágio sobe mais íngreme do que precisa, e por isso o 2º estágio aponta o nariz uns 26° abaixo do horizonte no começo da queima. Ajustar o programa de arfagem do 1º estágio deixaria a subida mais eficiente e mais parecida com a de lançadores reais.
+- A subida nova é também mais eficiente: sobram 177 m/s a mais de Δv.
+- Um teste novo confere a inércia: o giro parte do repouso, nunca muda de velocidade mais que o limite por passo, chega a 2°/s e para no alvo sem passar dele. Outro confere a função de giro sem inércia (`SlewToward`).
+- O teste do "perfil tímido" passou a dizer o que ele quer provar: um empurrão mínimo começando tarde, a 1000 m.
+- O voo ainda chega à órbita perdendo um motor na decolagem, em Alcântara e no Cabo.
+- Os 62 testes passam, e os eventos do jogo continuam idênticos aos do `LaunchSim`.
+- Os dois vídeos foram conferidos quadro a quadro.
+
+**O que fica para depois:** o perfil foi afinado para 10 t. Com 15 t, o 2º estágio gira uns 11° na ignição, e com 5 t, uns 22°, sempre devagar. Na tela de pré-voo (7c), o jogador vai poder ajustar o perfil à carga, e o jogo pode sugerir o melhor. Uma guiagem de 1º estágio mais parecida com a real, com um programa de arfagem contínuo em vez de um empurrão e espera, permitiria um empurrão de poucos graus.
 
 **O M2 termina** quando o jogador lança o Kestrel 9 de Alcântara, assiste ao voo dentro do jogo e vê o Mirante-1 em órbita no mapa.
 

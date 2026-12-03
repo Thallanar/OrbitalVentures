@@ -61,6 +61,57 @@ namespace Vehicle
 		return Orbital::Normalized(Current * std::cos(MaxAngle) + Orbital::Cross(Axis, Current) * std::sin(MaxAngle));
 	}
 
+	FAttitudeState StepAttitude(const FAttitudeState& State, const Orbital::FVec3& Target, double MaxRate,
+		double MaxAcceleration, double Dt)
+	{
+		if (MaxRate <= 0.0)
+		{
+			return {Target, Orbital::FVec3(0.0, 0.0, 0.0)};
+		}
+		if (MaxAcceleration <= 0.0)
+		{
+			const Orbital::FVec3 Next = SlewToward(State.Direction, Target, MaxRate * Dt);
+			return {Next, Orbital::FVec3(0.0, 0.0, 0.0)};
+		}
+
+		// A velocidade que o controle quer: na direção do alvo, no máximo MaxRate, e pequena o bastante para frear
+		// até parar no alvo sem passar dele. Freando a·Dt por passo, a partir de v, o eixo ainda anda
+		// v²/(2a) + v·Dt/2; igualar isso ao ângulo que falta dá a velocidade máxima de agora.
+		const double Error = std::acos(std::clamp(Orbital::Dot(State.Direction, Target), -1.0, 1.0));
+		Orbital::FVec3 Desired(0.0, 0.0, 0.0);
+		const Orbital::FVec3 Cross = Orbital::Cross(State.Direction, Target);
+		if (Error > 1e-12 && Orbital::LengthSquared(Cross) > 1e-24)
+		{
+			const double BrakeStep = MaxAcceleration * Dt;
+			const double BrakingSpeed = BrakeStep * (std::sqrt(0.25 + 2.0 * Error / (BrakeStep * Dt)) - 0.5);
+			const double Speed = std::min({MaxRate, BrakingSpeed, Error / Dt});
+			Desired = Orbital::Normalized(Cross) * Speed;
+		}
+
+		// A velocidade real muda no máximo MaxAcceleration·Dt por passo.
+		Orbital::FVec3 Change = Desired - State.AngularVelocity;
+		const double ChangeLength = Orbital::Length(Change);
+		if (ChangeLength > MaxAcceleration * Dt)
+		{
+			Change = Change * (MaxAcceleration * Dt / ChangeLength);
+		}
+		Orbital::FVec3 Omega = State.AngularVelocity + Change;
+		Omega -= State.Direction * Orbital::Dot(Omega, State.Direction); // sem rolamento
+
+		// Gira o eixo em torno de Omega: com o eixo de giro perpendicular, v cos θ + (k × v) sen θ.
+		const double Rate = Orbital::Length(Omega);
+		if (Rate * Dt < 1e-15)
+		{
+			return {State.Direction, Omega};
+		}
+		const double Angle = Rate * Dt;
+		const Orbital::FVec3 Axis = Omega / Rate;
+		const Orbital::FVec3 Next = Orbital::Normalized(State.Direction * std::cos(Angle) + Orbital::Cross(Axis, State.Direction) * std::sin(Angle));
+		// A velocidade angular acompanha o eixo novo, perpendicular a ele.
+		Omega -= Next * Orbital::Dot(Omega, Next);
+		return {Next, Omega};
+	}
+
 	double RollProgramFraction(double HeightAboveSite, const FRollProgram& Program)
 	{
 		if (Program.EndHeight <= Program.StartHeight)

@@ -172,8 +172,17 @@ namespace Vehicle
 			}
 			Thrust = Throttle * FullThrust;
 			MassFlow = Throttle * StageEngines[StageIndex] * MassFlowRate(Stage.Engine);
-			// O veículo não aponta para a direção pedida de uma vez: o controle gira o corpo a uma taxa limitada.
-			Direction = SlewToward(LastDirection, ComputeThrustDirection(Thrust / StartMass), Definition.MaxAttitudeRate * Dt);
+			// O veículo não aponta para a direção pedida de uma vez: o controle gira o corpo com inércia, acelerando e
+			// freando o giro aos poucos.
+			const FAttitudeState Attitude = StepAttitude({LastDirection, AttitudeRate}, ComputeThrustDirection(Thrust / StartMass),
+				Definition.MaxAttitudeRate, Definition.MaxAttitudeAcceleration, Dt);
+			Direction = Attitude.Direction;
+			AttitudeRate = Attitude.AngularVelocity;
+		}
+		else
+		{
+			// Sem empuxo, o veículo segura a atitude.
+			AttitudeRate = Orbital::FVec3(0.0, 0.0, 0.0);
 		}
 
 		if (!bLiftedOff)
