@@ -1,5 +1,6 @@
 #include "Orbital/OrbitalElements.h"
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -124,5 +125,40 @@ namespace Orbital
 			return std::numeric_limits<double>::infinity();
 		}
 		return Elements.SemiMajorAxis * (1.0 + Elements.Eccentricity);
+	}
+
+	std::vector<FVec3> SampleOrbitPath(const FStateVector& State, double Mu, int Count, double MaxRadius)
+	{
+		std::vector<FVec3> Points;
+		if (Count < 2)
+		{
+			return Points;
+		}
+		FOrbitalElements Elements = StateToElements(State, Mu);
+		const double Ecc = Elements.Eccentricity;
+		Points.reserve(static_cast<size_t>(Count));
+		if (Ecc < 1.0)
+		{
+			for (int Index = 0; Index < Count; ++Index)
+			{
+				const double Eccentric = 2.0 * Constants::Pi * Index / (Count - 1);
+				// Anomalia verdadeira a partir da excêntrica, sem perder o quadrante.
+				Elements.TrueAnomaly = 2.0 * std::atan2(std::sqrt(1.0 + Ecc) * std::sin(0.5 * Eccentric),
+					std::sqrt(1.0 - Ecc) * std::cos(0.5 * Eccentric));
+				Points.push_back(ElementsToState(Elements, Mu).Position);
+			}
+			return Points;
+		}
+		// Aberta: r = p / (1 + e cos ν), até MaxRadius ou perto da assíntota.
+		const double SemiLatusRectum = Elements.SemiMajorAxis * (1.0 - Ecc * Ecc);
+		const double Asymptote = std::acos(-1.0 / Ecc);
+		const double CosAtMax = std::clamp((SemiLatusRectum / MaxRadius - 1.0) / Ecc, -1.0, 1.0);
+		const double Limit = std::min(std::acos(CosAtMax), Asymptote - 1e-6);
+		for (int Index = 0; Index < Count; ++Index)
+		{
+			Elements.TrueAnomaly = -Limit + 2.0 * Limit * Index / (Count - 1);
+			Points.push_back(ElementsToState(Elements, Mu).Position);
+		}
+		return Points;
 	}
 }

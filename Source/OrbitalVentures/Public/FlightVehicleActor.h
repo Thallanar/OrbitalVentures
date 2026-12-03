@@ -97,6 +97,12 @@ public:
 	 */
 	bool GetPayloadView(FVector& OutCenter, FVector& OutAxis) const;
 
+	/** Câmera do satélite: no telescópio (socket Aperture), olhando para onde ele aponta. Falso antes da soltura. */
+	bool GetSatelliteCameraTransform(FTransform& OutTransform) const;
+
+	/** A peça solta da simulação que é o satélite, ou INDEX_NONE antes da soltura. */
+	int32 GetPayloadBodyIndex() const { return PayloadBodyIndex; }
+
 private:
 	UStaticMeshComponent* AddPart(UStaticMesh* Mesh, USceneComponent* Parent, FName Socket = NAME_None);
 	UStaticMeshComponent* AddPlaceholderPart(UStaticMesh* Mesh, double Diameter, double Length, double BaseHeight);
@@ -109,6 +115,10 @@ private:
 	void UpdatePlumes(const UFlightSimulationSubsystem& Flight);
 	void UpdateLooseParts(const UFlightSimulationSubsystem& Flight);
 	void UpdateSolarWings(const UFlightSimulationSubsystem& Flight);
+	/** Para onde fica o Sol, a partir da luz direcional da cena; zero se não houver. */
+	FVector GetSunDirection();
+	/** A atitude do satélite solto: giro residual, frenagem e apontamento para a Terra. */
+	FQuat UpdatePayloadAttitude(const UFlightSimulationSubsystem& Flight, const FLoosePart& Loose, double Time);
 
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMeshComponent>> StageParts;
@@ -137,5 +147,13 @@ private:
 	bool bFairingReleased = false;
 	bool bPayloadReleased = false;
 	double PayloadReleaseTime = 0.0; // s de voo
+	int32 PayloadBodyIndex = INDEX_NONE;
+	int32 PayloadLooseIndex = INDEX_NONE;  // posição do satélite em LooseParts
+	FQuat PayloadAttitude = FQuat::Identity;
+	bool bPayloadPointing = false;         // o controle já freou o giro e está apontando para a Terra
+	double LastAttitudeTime = 0.0;         // s de voo
+	TArray<FQuat> WingTracking;            // giro de cada asa em torno do próprio comprimento, para o Sol
+	double LastWingTime = 0.0;             // s de voo
+	TWeakObjectPtr<AActor> Sun;
 	double LastPlumeTime = 0.0;      // s de voo na última atualização das plumas
 };

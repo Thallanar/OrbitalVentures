@@ -81,6 +81,15 @@ public:
 	/** Posição de uma peça solta no mundo da Unreal, em centímetros. */
 	FVector GetLooseBodyWorldLocation(int32 Index) const;
 
+	/** Estado inercial de uma peça solta (m e m/s), para o mapa orbital. Falso se o índice não existe. */
+	bool GetLooseBodyInertialState(int32 Index, Orbital::FStateVector& OutState) const;
+
+	/**
+	 * Uma posição inercial (m) no mundo da Unreal (cm), no instante dado: a Terra gira, e o mundo gira com ela. É o
+	 * que o mapa orbital usa para desenhar uma órbita inteira com a rotação de um único instante.
+	 */
+	FVector InertialToWorld(const Orbital::FVec3& Inertial, double Time) const;
+
 	/** Disparado uma vez por evento, na ordem em que a simulação os registra. */
 	FOnFlightEvent OnFlightEvent;
 

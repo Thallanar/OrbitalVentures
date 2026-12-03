@@ -182,8 +182,23 @@ namespace Vehicle
 			}};
 		}
 
-		FReadoutPanel MakeTrajectoryPanel(const FLaunchSimulation& Simulation, const FTelemetry& T)
+		FReadoutPanel MakeTrajectoryPanel(const FLaunchSimulation& Simulation, const FTelemetry& T, bool bLaunched)
 		{
+			const FReadoutLine Target{"Órbita alvo", FormatDecimal(Simulation.GetProfile().TargetAltitude / ReadoutMetersPerKilometer, 0), "km", EReadoutStatus::Inactive};
+			const FReadoutLine TargetInclination{"Inclinação alvo", FormatDecimal(Orbital::RadToDeg(Simulation.GetLaunchPlane().Inclination), 2), "°", EReadoutStatus::Inactive};
+			if (!bLaunched)
+			{
+				// Na mesa ainda não há trajetória: o "plano da órbita" do foguete parado, girando com a Terra, teria
+				// inclinação igual à latitude e perigeu perto do centro da Terra, números certos que só confundem.
+				return {"TRAJETÓRIA", {
+					{"Apogeu", "—", "km", EReadoutStatus::Inactive},
+					{"Perigeu", "—", "km", EReadoutStatus::Inactive},
+					{"Inclinação", "—", "°", EReadoutStatus::Inactive},
+					Target,
+					TargetInclination,
+				}};
+			}
+
 			FReadoutLine Apoapsis{"Apogeu", "ESCAPE", ""};
 			if (std::isfinite(T.ApoapsisAltitude))
 			{
@@ -195,8 +210,8 @@ namespace Vehicle
 				Apoapsis,
 				{"Perigeu", FormatDecimal(T.PeriapsisAltitude / ReadoutMetersPerKilometer, 1), "km"},
 				{"Inclinação", FormatDecimal(Orbital::RadToDeg(T.Inclination), 2), "°"},
-				{"Órbita alvo", FormatDecimal(Simulation.GetProfile().TargetAltitude / ReadoutMetersPerKilometer, 0), "km", EReadoutStatus::Inactive},
-				{"Inclinação alvo", FormatDecimal(Orbital::RadToDeg(Simulation.GetLaunchPlane().Inclination), 2), "°", EReadoutStatus::Inactive},
+				Target,
+				TargetInclination,
 			}};
 		}
 	}
@@ -269,7 +284,7 @@ namespace Vehicle
 		Readout.Panels = {
 			MakeFlightPanel(Simulation, T),
 			MakePropulsionPanel(Simulation, T, bPowered),
-			MakeTrajectoryPanel(Simulation, T),
+			MakeTrajectoryPanel(Simulation, T, bLaunched),
 		};
 
 		if (!bLaunched && std::isfinite(SecondsToLaunch) && SecondsToLaunch >= 0.0)
@@ -287,7 +302,7 @@ namespace Vehicle
 			Readout.PhaseText = "NA PLATAFORMA";
 			Readout.Status = EReadoutStatus::Inactive;
 			Readout.StatusText = StatusText(Readout.Status);
-			Readout.Notice = "Na plataforma. Espaço inicia a contagem final; as setas ↑ e ↓ aceleram o tempo, e C troca a câmera.";
+			Readout.Notice = "Na plataforma. Espaço inicia a contagem final; as setas ↑ e ↓ aceleram o tempo, C troca a câmera e M abre o mapa.";
 			return Readout;
 		}
 

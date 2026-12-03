@@ -112,6 +112,15 @@ OV_TEST(ReadoutOnPadWaitsForLaunch)
 
 	const FReadoutLine* Engines = FindLine(Readout, "Motores");
 	OV_CHECK(Engines && Engines->Value == "9/9" && Engines->Status == EReadoutStatus::Inactive);
+
+	// Sem trajetória na mesa: nada de perigeu no centro da Terra nem de inclinação igual à latitude.
+	for (const char* Label : {"Apogeu", "Perigeu", "Inclinação"})
+	{
+		const FReadoutLine* Line = FindLine(Readout, Label);
+		OV_CHECK(Line && Line->Value == "—" && Line->Status == EReadoutStatus::Inactive);
+	}
+	const FReadoutLine* Target = FindLine(Readout, "Órbita alvo");
+	OV_CHECK(Target && Target->Value == "200");
 }
 
 OV_TEST(NominalFlightNeverLeavesGreen)

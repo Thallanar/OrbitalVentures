@@ -195,6 +195,21 @@ FVector UFlightSimulationSubsystem::GetLooseBodyWorldLocation(int32 Index) const
 	return EarthFixedToWorld(Orbital::InertialToEarthFixed(Body.GetState().Position, Body.GetTime()));
 }
 
+bool UFlightSimulationSubsystem::GetLooseBodyInertialState(int32 Index, Orbital::FStateVector& OutState) const
+{
+	if (!LooseBodies.IsValidIndex(Index))
+	{
+		return false;
+	}
+	OutState = LooseBodies[Index].GetState();
+	return true;
+}
+
+FVector UFlightSimulationSubsystem::InertialToWorld(const Orbital::FVec3& Inertial, double Time) const
+{
+	return EarthFixedToWorld(Orbital::InertialToEarthFixed(Inertial, Time));
+}
+
 FVector UFlightSimulationSubsystem::EarthFixedToWorld(const Orbital::FVec3& EarthFixed) const
 {
 	const Orbital::FVec3 Local = Orbital::EarthFixedToLocal(SiteFrame, EarthFixed);

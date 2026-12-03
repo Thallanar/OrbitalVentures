@@ -112,6 +112,14 @@ namespace Vehicle
 		return {Next, Omega};
 	}
 
+	FNadirFrame NadirPointing(const Orbital::FVec3& Position, const Orbital::FVec3& Velocity)
+	{
+		const Orbital::FVec3 Down = Orbital::Normalized(-Position);
+		// A velocidade sem a parte vertical: numa órbita elíptica, ela não é perpendicular ao raio.
+		const Orbital::FVec3 Horizontal = Velocity - Down * Orbital::Dot(Velocity, Down);
+		return {Down, Orbital::Normalized(Horizontal)};
+	}
+
 	FClosedLoopCommand ComputeClosedLoopCommand(const FClosedLoopInput& Input)
 	{
 		const Orbital::FVec3& Position = Input.State.Position;

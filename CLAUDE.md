@@ -74,7 +74,7 @@ Tools/Art/import.sh --review
 - `-ScreenshotName=<nome>` troca o prefixo das capturas.
 - `-ScreenshotAt` aceita instantes negativos, durante a contagem final de 15 s: `-ScreenshotAt=-14,-8,1` gera `Voo_T-0014.png` etc. A espera (`-ScreenshotWarmup`) precisa ser maior que a contagem para pegar o começo dela. No jogo, Espaço ou `ov.Launch` inicia a contagem, e `ov.Launch 0` lança na hora. As setas ↑ e ↓ mudam a aceleração do tempo, e o console abre com F10.
 - Os vídeos não pesam mais na GPU que as capturas: durante o trecho, o tempo avança 1/30 s por quadro, por mais que o quadro demore. O custo é tempo e disco (~1 GB de PNG temporário por 25 s). Os melhores trechos vão para `docs/video/`.
-- `-FlightCamera=solo|perseguicao|bordo` fixa uma câmera; sem ele, o diretor automático escolhe. No jogo, a tecla C e `ov.Camera` fazem o mesmo.
+- `-FlightCamera=solo|perseguicao|bordo|mapa|satelite` fixa uma câmera; sem ele, o diretor automático escolhe. No jogo, a tecla C e `ov.Camera` fazem o mesmo, e M abre e fecha o mapa orbital (a roda do mouse aproxima e afasta).
 - `Content/Effects/` é do código, e `Content/Vehicles/` é da arte.
 
 ## A máquina
@@ -90,7 +90,7 @@ Tools/Art/import.sh --review
 ## Armadilhas conhecidas
 
 - **Sem `CESIUM_ION_TOKEN`, o chão é plano** e o jogo avisa no log. O voo é o mesmo, mas as imagens não mostram a Terra.
-- **`r.OneFrameThreadLag=0` com o Cesium:** o `CesiumEarth.cpp` liga essa variável. Sem ela, o voo acelerado (10× ou mais) trava a GPU perto de T+200 s, com `VK_ERROR_DEVICE_LOST` no log e `Xid 109` e `Xid 31` em `journalctl -k`. Não tire sem repetir vários voos a 10× com o token: a queda nem sempre acontece no mesmo instante, e um voo que passa não prova nada. A história está no `docs/Roadmap.md`, logo depois do passo 6.
+- **`r.OneFrameThreadLag=0` com o Cesium:** o `CesiumEarth.cpp` liga essa variável. Sem ela, o voo acelerado (10× ou mais) trava a GPU perto de T+200 s, com `VK_ERROR_DEVICE_LOST` no log e `Xid 109` e `Xid 31` em `journalctl -k`. Não tire sem repetir vários voos a 10× com o token: a queda nem sempre acontece no mesmo instante, e um voo que passa não prova nada. A história está no `docs/Roadmap.md`, logo depois do passo 6. Mesmo com ela, ainda houve 1 queda em 10 execuções aceleradas (a 10×, em órbita): numa queda numa execução sem janela, confira `journalctl -k | grep Xid` e repita.
 - **Malha escondida até o meio do voo não aparece.** A Unreal só desenha uma malha depois de preparar o shader dela ("Preparing Shaders" na tela). Por isso a pluma existe desde o início, com brilho zero.
 - **Ordem do quadro:** a simulação avança em `OnWorldPreActorTick`, antes dos atores, e o GameMode (câmeras) depende do ator do foguete. Algo que leia a posição do foguete num quadro deve rodar depois disso, ou ficará um quadro atrás: 500 m a 3 km/s com o tempo 10×.
 - **Medida de altura do terreno com `-nullrhi`:** sai sem sentido (cerca de −19 km). Use a das execuções com imagem: 16,0 m em Alcântara.
