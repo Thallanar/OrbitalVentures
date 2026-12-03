@@ -4,7 +4,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshSocket.h"
+#include "Engine/DirectionalLight.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Flight/FlightSimulationSubsystem.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -25,6 +27,14 @@ namespace
 	constexpr double PayloadSpinRate = 0.02;          // rad/s: o giro residual da soltura, que o satélite corrige depois
 	constexpr double WingDeployDelay = 10.0;          // s depois da soltura, longe o bastante do estágio
 	constexpr double WingDeployDuration = 20.0;       // s para cada asa ir de recolhida a aberta
+	constexpr double WingTrackingRate = 3.0;          // graus/s com que cada asa gira para acompanhar o Sol
+	// O controle de atitude do satélite: alguns segundos com o giro residual da soltura, a frenagem desse giro e o
+	// apontamento do telescópio para a Terra, que ele mantém dali em diante.
+	constexpr double PayloadTipOffTime = 10.0;        // s depois da soltura em que o controle liga
+	constexpr double PayloadDetumbleTime = 20.0;      // s de frenagem do giro
+	constexpr double PayloadDetumbleConstant = 5.0;   // s: o giro cai a 1/e nesse tempo
+	constexpr double PayloadSlewRate = 2.0;           // graus/s ao apontar para a Terra
+	constexpr double SatelliteCameraStandoff = 60.0;  // cm à frente do telescópio
 	constexpr double OnboardCameraHeight = 1.5;       // m acima do plano de separação, no casco do 2º estágio
 	constexpr double OnboardCameraStandoff = 0.4;     // m para fora do casco
 	constexpr double OnboardCameraTilt = 8.0;         // graus para fora do eixo, para enxergar o casco de lado
@@ -287,6 +297,8 @@ void AFlightVehicleActor::Tick(float DeltaSeconds)
 		PayloadReleaseTime = Flight->GetSimulation()->GetTime();
 		const FVector Middle = PayloadBus->GetStaticMesh() ? PayloadBus->GetStaticMesh()->GetBounds().Origin : FVector::ZeroVector;
 		Release(*Flight, PayloadBus, GetActorUpVector() * PayloadPush, GetActorForwardVector(), PayloadSpinRate, Middle);
+		PayloadBodyIndex = LooseParts.Num() > 0 ? LooseParts.Last().BodyIndex : INDEX_NONE;
+		PayloadLooseIndex = LooseParts.Num() - 1;
 	}
 
 	UpdatePlumes(*Flight);
@@ -301,13 +313,51 @@ void AFlightVehicleActor::UpdateSolarWings(const UFlightSimulationSubsystem& Fli
 		return;
 	}
 	// Da pose recolhida (90° em torno do X do socket) à aberta (rotação zero), começando e terminando devagar.
-	const double Progress = FMath::Clamp((Flight.GetSimulation()->GetTime() - PayloadReleaseTime - WingDeployDelay) / WingDeployDuration, 0.0, 1.0);
+	const double Time = Flight.GetSimulation()->GetTime();
+	const double Step = FMath::Max(0.0, Time - LastWingTime);
+	LastWingTime = Time;
+	const double Progress = FMath::Clamp((Time - PayloadReleaseTime - WingDeployDelay) / WingDeployDuration, 0.0, 1.0);
 	const double Smooth = Progress * Progress * (3.0 - 2.0 * Progress);
 	const FQuat Stowed(FVector::XAxisVector, -UE_HALF_PI);
-	for (UStaticMeshComponent* Wing : SolarWings)
+	WingTracking.SetNum(SolarWings.Num());
+
+	// Abertas, as asas giram em torno do próprio comprimento (o Y delas) até as células (o +Z) ficarem de frente
+	// para o Sol, como o motor na base de cada asa de um satélite real. O corpo continua apontado para a Terra.
+	const FVector SunDirection = GetSunDirection();
+	for (int32 Index = 0; Index < SolarWings.Num(); ++Index)
 	{
-		Wing->SetRelativeRotation(FQuat::Slerp(Stowed, FQuat::Identity, Smooth));
+		UStaticMeshComponent* Wing = SolarWings[Index];
+		if (Progress >= 1.0 && !SunDirection.IsNearlyZero() && Wing->GetAttachParent())
+		{
+			const FTransform Socket = Wing->GetAttachParent()->GetSocketTransform(Wing->GetAttachSocketName());
+			const FVector SunLocal = Socket.InverseTransformVectorNoScale(SunDirection);
+			const FVector Facing(SunLocal.X, 0.0, SunLocal.Z);
+			if (!Facing.IsNearlyZero())
+			{
+				const FQuat Target = FRotationMatrix::MakeFromYZ(FVector::YAxisVector, Facing).ToQuat();
+				const double Remaining = WingTracking[Index].AngularDistance(Target);
+				const double MaxTurn = FMath::DegreesToRadians(WingTrackingRate) * Step;
+				WingTracking[Index] = Remaining > MaxTurn && Remaining > UE_KINDA_SMALL_NUMBER
+					? FQuat::Slerp(WingTracking[Index], Target, MaxTurn / Remaining)
+					: Target;
+			}
+		}
+		Wing->SetRelativeRotation(FQuat::Slerp(Stowed, FQuat::Identity, Smooth) * WingTracking[Index]);
 	}
+}
+
+FVector AFlightVehicleActor::GetSunDirection()
+{
+	if (!Sun.IsValid())
+	{
+		TActorIterator<ADirectionalLight> It(GetWorld());
+		if (It)
+		{
+			Sun = *It;
+		}
+	}
+	// A luz aponta do Sol para a cena: o Sol fica do lado oposto.
+	return Sun.IsValid() ? -Sun->GetActorForwardVector() : FVector::ZeroVector;
 }
 
 bool AFlightVehicleActor::GetPayloadView(FVector& OutCenter, FVector& OutAxis) const
@@ -345,12 +395,68 @@ void AFlightVehicleActor::Release(UFlightSimulationSubsystem& Flight, USceneComp
 void AFlightVehicleActor::UpdateLooseParts(const UFlightSimulationSubsystem& Flight)
 {
 	const double Time = Flight.GetSimulation()->GetTime();
-	for (const FLoosePart& Loose : LooseParts)
+	for (int32 Index = 0; Index < LooseParts.Num(); ++Index)
 	{
-		const FQuat Rotation = FQuat(Loose.SpinAxis, Loose.SpinRate * (Time - Loose.ReleaseTime)) * Loose.StartRotation;
+		const FLoosePart& Loose = LooseParts[Index];
+		const FQuat Rotation = Index == PayloadLooseIndex
+			? UpdatePayloadAttitude(Flight, Loose, Time)
+			: FQuat(Loose.SpinAxis, Loose.SpinRate * (Time - Loose.ReleaseTime)) * Loose.StartRotation;
 		const FVector Center = Flight.GetLooseBodyWorldLocation(Loose.BodyIndex);
 		Loose.Part->SetWorldLocationAndRotation(Center - Rotation.RotateVector(Loose.SpinCenter * Loose.Part->GetComponentScale()), Rotation);
 	}
+}
+
+FQuat AFlightVehicleActor::UpdatePayloadAttitude(const UFlightSimulationSubsystem& Flight, const FLoosePart& Loose, double Time)
+{
+	const double Since = Time - Loose.ReleaseTime;
+	const double Step = FMath::Max(0.0, Time - LastAttitudeTime);
+	LastAttitudeTime = Time;
+
+	if (!bPayloadPointing)
+	{
+		// Giro residual da soltura e, depois que o controle liga, a frenagem: o ângulo acumulado tende a um limite.
+		const double Spun = Since <= PayloadTipOffTime
+			? Since
+			: PayloadTipOffTime + PayloadDetumbleConstant * (1.0 - FMath::Exp(-(Since - PayloadTipOffTime) / PayloadDetumbleConstant));
+		PayloadAttitude = FQuat(Loose.SpinAxis, Loose.SpinRate * Spun) * Loose.StartRotation;
+		bPayloadPointing = Since >= PayloadTipOffTime + PayloadDetumbleTime;
+		return PayloadAttitude;
+	}
+
+	// Apontado para a Terra: o telescópio (+Z do corpo) para baixo e a frente (+X) na direção do movimento.
+	Orbital::FStateVector State;
+	if (!Flight.GetLooseBodyInertialState(Loose.BodyIndex, State))
+	{
+		return PayloadAttitude;
+	}
+	const Vehicle::FNadirFrame Frame = Vehicle::NadirPointing(State.Position, State.Velocity);
+	const FVector Origin = Flight.InertialToWorld(State.Position, Time);
+	const FVector Down = (Flight.InertialToWorld(State.Position + Frame.Down, Time) - Origin).GetSafeNormal();
+	const FVector Ahead = (Flight.InertialToWorld(State.Position + Frame.AlongTrack, Time) - Origin).GetSafeNormal();
+	const FQuat Target = FRotationMatrix::MakeFromXZ(Ahead, Down).ToQuat();
+
+	// Gira a no máximo PayloadSlewRate até lá; depois só acompanha a órbita.
+	const double Remaining = PayloadAttitude.AngularDistance(Target);
+	const double MaxTurn = FMath::DegreesToRadians(PayloadSlewRate) * Step;
+	PayloadAttitude = Remaining > MaxTurn && Remaining > UE_KINDA_SMALL_NUMBER
+		? FQuat::Slerp(PayloadAttitude, Target, MaxTurn / Remaining)
+		: Target;
+	PayloadAttitude.Normalize();
+	return PayloadAttitude;
+}
+
+bool AFlightVehicleActor::GetSatelliteCameraTransform(FTransform& OutTransform) const
+{
+	if (!bPayloadReleased || !PayloadBus || !PayloadBus->DoesSocketExist(TEXT("Aperture")))
+	{
+		return false;
+	}
+	// No telescópio, olhando para onde ele aponta (+Z do socket), com o +X do satélite para cima na imagem.
+	const FTransform Aperture = PayloadBus->GetSocketTransform(TEXT("Aperture"));
+	const FVector Look = Aperture.GetUnitAxis(EAxis::Z);
+	OutTransform = FTransform(FRotationMatrix::MakeFromXZ(Look, Aperture.GetUnitAxis(EAxis::X)).ToQuat(),
+		Aperture.GetLocation() + Look * SatelliteCameraStandoff);
+	return true;
 }
 
 void AFlightVehicleActor::UpdatePlumes(const UFlightSimulationSubsystem& Flight)

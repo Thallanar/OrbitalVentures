@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <vector>
 #include "TestHarness.h"
 
 #include "Orbital/Constants.h"
@@ -76,4 +78,40 @@ OV_TEST(ApsisRadii)
 	OV_CHECK_NEAR(PeriapsisRadius(Elements), 6930e3, 1e-6);
 	OV_CHECK_NEAR(ApoapsisRadius(Elements), 7070e3, 1e-6);
 	OV_CHECK(std::isinf(ApoapsisRadius(MakeElements(-20000e3, 1.5, 0.0, 0.0, 0.0, 0.0))));
+}
+
+OV_TEST(SampledOrbitPathIsTheClosedEllipse)
+{
+	// Uma órbita inclinada e excêntrica: os pontos ficam no plano dela, entre o perigeu e o apogeu, e a volta fecha.
+	const FOrbitalElements Elements = MakeElements(Re + 2000e3, 0.2, 51.6, 40.0, 30.0, 123.0);
+	const FStateVector State = ElementsToState(Elements, Mu);
+	const std::vector<FVec3> Path = SampleOrbitPath(State, Mu, 181, 1e9);
+	OV_CHECK(Path.size() == 181);
+
+	const FVec3 Normal = Normalized(Cross(State.Position, State.Velocity));
+	const double Periapsis = PeriapsisRadius(Elements);
+	const double Apoapsis = ApoapsisRadius(Elements);
+	double Lowest = 1e30;
+	double Highest = 0.0;
+	for (const FVec3& Point : Path)
+	{
+		OV_CHECK(std::abs(Dot(Point, Normal)) < 1e-3);
+		Lowest = std::min(Lowest, Length(Point));
+		Highest = std::max(Highest, Length(Point));
+	}
+	OV_CHECK_NEAR(Length(Path.front()), Periapsis, 1e-3);
+	OV_CHECK_NEAR(Lowest, Periapsis, 1e-3);
+	OV_CHECK_NEAR(Highest, Apoapsis, 1.0);
+	OV_CHECK(Length(Path.front() - Path.back()) < 1e-3);
+
+	// Uma trajetória aberta vai até o raio pedido de cada lado, sem passar dele.
+	const FStateVector Escape{FVec3(Re + 300e3, 0.0, 0.0), FVec3(0.0, 12e3, 0.0)};
+	const std::vector<FVec3> Open = SampleOrbitPath(Escape, Mu, 101, 10.0 * Re);
+	OV_CHECK(Open.size() == 101);
+	for (const FVec3& Point : Open)
+	{
+		OV_CHECK(Length(Point) <= 10.0 * Re * (1.0 + 1e-9));
+	}
+	OV_CHECK_NEAR(Length(Open.front()), 10.0 * Re, 1.0);
+	OV_CHECK_NEAR(Length(Open[50]), Re + 300e3, 1.0);
 }

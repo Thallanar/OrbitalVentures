@@ -4,8 +4,8 @@
 #   Tools/jogar.sh --tela-cheia   abre em tela cheia
 #   Tools/jogar.sh --sem-compilar pula a compilação (mais rápido, se nada mudou desde a última)
 # Outros argumentos vão direto para o jogo, como -FlightCamera=bordo.
-# No jogo: Espaço inicia a contagem, as setas ↑ e ↓ mudam a aceleração do tempo, C troca a câmera e F10 abre o
-# console (quit fecha o jogo).
+# No jogo: Espaço inicia a contagem, as setas ↑ e ↓ mudam a aceleração do tempo, C troca a câmera, M abre o mapa
+# orbital (a roda do mouse aproxima e afasta) e F10 abre o console (quit fecha o jogo).
 set -euo pipefail
 
 TOOLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

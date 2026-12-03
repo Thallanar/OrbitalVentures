@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "Orbital/OrbitalCoreApi.h"
 #include "Orbital/Vec3.h"
 
@@ -34,4 +36,11 @@ namespace Orbital
 	ORBITALCORE_API double PeriapsisRadius(const FOrbitalElements& Elements);
 	/** Infinito para órbitas abertas. */
 	ORBITALCORE_API double ApoapsisRadius(const FOrbitalElements& Elements);
+
+	/**
+	 * Pontos da trajetória cônica que passa pelo estado, no mesmo referencial dele, para desenhar a órbita num
+	 * mapa. Elípticas: a volta inteira, começando no periapse e fechando nele, com os pontos espaçados pela
+	 * anomalia excêntrica (mais densos onde a órbita curva mais). Abertas: o ramo até MaxRadius de cada lado.
+	 */
+	ORBITALCORE_API std::vector<FVec3> SampleOrbitPath(const FStateVector& State, double Mu, int Count, double MaxRadius);
 }

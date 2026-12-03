@@ -9,6 +9,7 @@
 class ACameraActor;
 class AFlightVehicleActor;
 class ALaunchPadActor;
+class AOrbitMapActor;
 class SFlightConsoles;
 class UFlightSimulationSubsystem;
 struct IConsoleCommand;
@@ -44,6 +45,8 @@ enum class EFlightCameraMode : uint8
 	Ground,  // no solo, perto da plataforma, acompanhando o foguete com zoom
 	Chase,   // ao lado do foguete, acompanhando
 	Onboard, // no casco do 2º estágio, olhando para trás
+	Map,       // o mapa orbital: a Terra de longe, com as órbitas
+	Satellite, // no telescópio do satélite, olhando para onde ele aponta
 };
 
 UCLASS()
@@ -82,6 +85,14 @@ private:
 	void CycleCamera();
 	/** Espaço: inicia a contagem final. Setas para cima e para baixo: mudam a aceleração do tempo. */
 	void StartCountdown();
+	/** M: abre e fecha o mapa orbital. Roda do mouse: aproxima e afasta a câmera do mapa. */
+	void ToggleMap();
+	void ZoomMapIn();
+	void ZoomMapOut();
+	void UpdateMapCamera(const UFlightSimulationSubsystem& Flight);
+	FVector GroundCameraEye(const UFlightSimulationSubsystem& Flight) const;
+	/** Falso quando a Terra fica entre a câmera do solo e o foguete, ou quando ele está longe demais para se ver. */
+	bool IsGroundCameraClear(const UFlightSimulationSubsystem& Flight) const;
 	void IncreaseWarp();
 	void DecreaseWarp();
 	void StepWarp(int32 Direction);
@@ -97,6 +108,11 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<ALaunchPadActor> LaunchPad;
+
+	UPROPERTY()
+	TObjectPtr<AOrbitMapActor> OrbitMap;
+
+	double MapZoom = 1.0; // multiplica a distância da câmera do mapa; a roda do mouse muda
 
 	TSharedPtr<SFlightConsoles> Consoles;
 

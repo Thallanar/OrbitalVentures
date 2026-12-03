@@ -18,6 +18,7 @@
 #include "FlightConsoles.h"
 #include "FlightVehicleActor.h"
 #include "LaunchPadActor.h"
+#include "OrbitMapActor.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/InputComponent.h"
 #include "HAL/IConsoleManager.h"
@@ -30,6 +31,7 @@
 #include "Orbital/Constants.h"
 #include "UnrealClient.h"
 #include "Vehicle/FlightReadout.h"
+#include "Vehicle/Guidance.h"
 #include "Vehicle/ReferenceVehicles.h"
 
 namespace
@@ -43,12 +45,20 @@ namespace
 	// a inclinação do foguete aparece muito maior do que é; de longe, ela aparece como é.
 	const FVector PadCameraEye(-70000.0, 75000.0, 3000.0);       // cm: ~1 km a sudoeste, 30 m acima
 	const FVector TrackingCameraEye(-70000.0, 190000.0, 3000.0); // cm: 2 km a sul-sudoeste, 30 m acima
+	constexpr double GroundCameraRange = 8000000.0;               // cm: a 80 km, o foguete vira um ponto mesmo com o zoom máximo
 	constexpr double TrackingCameraTime = 8.0;                   // s de voo: o foguete já passou a torre, e o tombo começa logo depois
 	constexpr double GroundCameraFraming = 200.0;               // m que a câmera no solo tenta manter no quadro
 	constexpr double ChaseSide = 20000.0;                       // cm ao lado do foguete
 	constexpr double ChaseBack = 3000.0;                        // cm para trás, ao longo do eixo
-	constexpr double PayloadChaseSide = 2500.0;                 // cm ao lado do satélite, que tem 5 m
-	constexpr double PayloadChaseBack = 600.0;                  // cm para trás, ao longo do eixo do satélite
+	constexpr double PayloadChaseSide = 2500.0;                 // cm atrás do satélite, na órbita: ele tem 5 m
+	constexpr double PayloadChaseAbove = 900.0;                 // cm acima do satélite, para a Terra aparecer atrás dele
+	constexpr double MapCameraDistance = 3.0;                   // raios da Terra da mira até a câmera do mapa
+	constexpr double MapCameraElevation = 40.0;                 // graus acima do plano da órbita
+	constexpr double MapAimFraction = 0.6;                      // a mira vai do centro da Terra (0) até o corpo acompanhado (1)
+	constexpr double MapLinePixels = 2.0;                       // espessura das órbitas na tela
+	constexpr double MapMarkerPixels = 9.0;                     // tamanho do marcador de cada corpo
+	constexpr double SatelliteCameraAfterSeparation = 40.0;     // s depois da soltura: as asas já abriram, e o diretor mostra a vista do satélite
+	constexpr double MapAfterSeparationTime = 100.0;            // s depois da soltura: o satélite já aponta para a Terra, e o diretor mostra o mapa
 	constexpr double WarpSteps[] = {1.0, 2.0, 5.0, 10.0, 50.0, 100.0}; // aceleração do tempo pelas setas
 
 	struct FCameraName
@@ -61,6 +71,8 @@ namespace
 		{EFlightCameraMode::Ground, TEXT("solo")},
 		{EFlightCameraMode::Chase, TEXT("perseguicao")},
 		{EFlightCameraMode::Onboard, TEXT("bordo")},
+		{EFlightCameraMode::Map, TEXT("mapa")},
+		{EFlightCameraMode::Satellite, TEXT("satelite")},
 	};
 
 	bool ParseCameraName(const FString& Name, EFlightCameraMode& OutMode)
@@ -137,6 +149,9 @@ void AOrbitalVenturesGameMode::StartPlay()
 			if (InputComponent)
 			{
 				InputComponent->BindKey(EKeys::C, IE_Pressed, this, &AOrbitalVenturesGameMode::CycleCamera);
+				InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AOrbitalVenturesGameMode::ToggleMap);
+				InputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &AOrbitalVenturesGameMode::ZoomMapIn);
+				InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &AOrbitalVenturesGameMode::ZoomMapOut);
 				InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &AOrbitalVenturesGameMode::StartCountdown);
 				InputComponent->BindKey(EKeys::Up, IE_Pressed, this, &AOrbitalVenturesGameMode::IncreaseWarp);
 				InputComponent->BindKey(EKeys::Down, IE_Pressed, this, &AOrbitalVenturesGameMode::DecreaseWarp);
@@ -149,7 +164,7 @@ void AOrbitalVenturesGameMode::StartPlay()
 		UE_LOG(LogFlight, Warning, TEXT("Camera desconhecida: %s"), *CameraArgument);
 	}
 	CameraCommand = IConsoleManager::Get().RegisterConsoleCommand(TEXT("ov.Camera"),
-		TEXT("Escolhe a camera do voo: auto, solo, perseguicao ou bordo."),
+		TEXT("Escolhe a camera do voo: auto, solo, perseguicao, bordo, mapa ou satelite."),
 		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandleCameraCommand));
 
 	double Warp = 1.0;
@@ -252,6 +267,7 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 	}
 
 	// A plataforma tem o pivô na origem do mundo: o pivô dela é o ponto de referência do foguete.
+	OrbitMap = World->SpawnActor<AOrbitMapActor>();
 	LaunchPad = World->SpawnActor<ALaunchPadActor>(FVector::ZeroVector, ALaunchPadActor::GetPlacementRotation());
 	const bool bHasPad = LaunchPad && LaunchPad->Build();
 	if (CesiumEarth::SpawnCesiumEarth(*World, Site, bHasPad ? ALaunchPadActor::GetDeckRectangle() : FBox2D(ForceInit)))
@@ -314,6 +330,22 @@ EFlightCameraMode AOrbitalVenturesGameMode::ChooseCamera(const UFlightSimulation
 	{
 		return EFlightCameraMode::Ground;
 	}
+	// Em órbita, depois da soltura: a perseguição mostra as asas abrindo, a câmera do satélite mostra a Terra
+	// enquanto ele se aponta para ela, e o mapa mostra onde ele está.
+	for (const Vehicle::FFlightEvent& Event : Flight.GetSimulation()->GetEvents())
+	{
+		if (Event.Type == Vehicle::EFlightEventType::PayloadSeparation)
+		{
+			if (Time - Event.Time >= MapAfterSeparationTime)
+			{
+				return EFlightCameraMode::Map;
+			}
+			if (Time - Event.Time >= SatelliteCameraAfterSeparation)
+			{
+				return EFlightCameraMode::Satellite;
+			}
+		}
+	}
 	// A câmera de bordo entra no corte dos motores de um estágio que vai se separar, para mostrar a separação
 	// inteira: o estágio ainda preso, as molas e o estágio se afastando.
 	const int32 LastStage = static_cast<int32>(Flight.GetSimulation()->GetDefinition().Stages.size()) - 1;
@@ -340,6 +372,16 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 	{
 		Mode = EFlightCameraMode::Chase;
 	}
+	FTransform SatelliteView;
+	if (Mode == EFlightCameraMode::Satellite && !FlightVehicle->GetSatelliteCameraTransform(SatelliteView))
+	{
+		Mode = EFlightCameraMode::Chase;
+	}
+	// A câmera do solo não enxerga através da Terra: com o foguete abaixo do horizonte dela, só veria o chão.
+	if (Mode == EFlightCameraMode::Ground && !IsGroundCameraClear(Flight))
+	{
+		Mode = EFlightCameraMode::Chase;
+	}
 	if (Mode != ShownCamera)
 	{
 		UE_LOG(LogFlight, Display, TEXT("Camera: %s em T+%.1f s"), CameraName(Mode), Flight.GetSimulation()->GetTime());
@@ -356,7 +398,7 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 		// Como as câmeras de rastreio de um centro de lançamento: fica no lugar e fecha o zoom conforme o foguete se
 		// afasta, para ele continuar com o mesmo tamanho na tela.
 		const FVector Target = Location + Direction * 3300.0; // o meio do foguete
-		const FVector Eye = Flight.IsLaunched() && Flight.GetSimulation()->GetTime() >= TrackingCameraTime ? TrackingCameraEye : PadCameraEye;
+		const FVector Eye = GroundCameraEye(Flight);
 		const double Distance = FVector::Dist(Eye, Target) / 100.0;
 		Camera->SetFieldOfView(static_cast<float>(FMath::Clamp(FMath::RadiansToDegrees(2.0 * FMath::Atan(0.5 * GroundCameraFraming / Distance)), 1.5, 50.0)));
 		FlightCamera->SetActorLocationAndRotation(Eye, FRotationMatrix::MakeFromX(Target - Eye).Rotator());
@@ -365,32 +407,136 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 	case EFlightCameraMode::Chase:
 	{
 		// Do lado +X do foguete: as metades da carenagem se abrem em ±Y, para a esquerda e a direita da imagem.
-		// Depois da soltura, a câmera passa para o satélite, mais perto, e as asas se abrem em ±Y também.
-		const FVector Side = FlightVehicle->GetActorForwardVector();
+		FVector Side = FlightVehicle->GetActorForwardVector();
+		FVector Axis = Direction;
+		FVector Target = Location + Direction * 2500.0;
+		FVector Eye = Target + Side * ChaseSide - Direction * ChaseBack;
+		// Depois da soltura, a câmera passa para o satélite: um pouco atrás dele na órbita e um pouco acima, com as asas
+		// abertas de ponta a ponta e a Terra embaixo do quadro, por mais que o satélite gire.
 		FVector PayloadCenter, PayloadAxis;
-		const bool bFollowPayload = FlightVehicle->GetPayloadView(PayloadCenter, PayloadAxis);
-		const FVector Axis = bFollowPayload ? PayloadAxis : Direction;
-		const FVector Target = bFollowPayload ? PayloadCenter : Location + Direction * 2500.0;
-		const FVector Eye = bFollowPayload
-			? Target + Side * PayloadChaseSide - Axis * PayloadChaseBack
-			: Target + Side * ChaseSide - Direction * ChaseBack;
+		Orbital::FStateVector PayloadState;
+		if (FlightVehicle->GetPayloadView(PayloadCenter, PayloadAxis)
+			&& Flight.GetLooseBodyInertialState(FlightVehicle->GetPayloadBodyIndex(), PayloadState))
+		{
+			const double Time = Flight.GetSimulation()->GetTime();
+			const Vehicle::FNadirFrame Frame = Vehicle::NadirPointing(PayloadState.Position, PayloadState.Velocity);
+			const FVector Origin = Flight.InertialToWorld(PayloadState.Position, Time);
+			const FVector Ahead = (Flight.InertialToWorld(PayloadState.Position + Frame.AlongTrack, Time) - Origin).GetSafeNormal();
+			Axis = -(Flight.InertialToWorld(PayloadState.Position + Frame.Down, Time) - Origin).GetSafeNormal();
+			Target = PayloadCenter;
+			Eye = Target - Ahead * PayloadChaseSide + Axis * PayloadChaseAbove;
+		}
 		Camera->SetFieldOfView(50.0f);
 		FlightCamera->SetActorLocationAndRotation(Eye, FRotationMatrix::MakeFromXZ(Target - Eye, Axis).Rotator());
 		break;
 	}
+	case EFlightCameraMode::Map:
+		UpdateMapCamera(Flight);
+		break;
+	case EFlightCameraMode::Satellite:
+		Camera->SetFieldOfView(40.0f);
+		FlightCamera->SetActorLocationAndRotation(SatelliteView.GetLocation(), SatelliteView.GetRotation());
+		break;
 	case EFlightCameraMode::Onboard:
 	default:
 		Camera->SetFieldOfView(70.0f);
 		FlightCamera->SetActorLocationAndRotation(Onboard.GetLocation(), Onboard.GetRotation());
 		break;
 	}
+	if (Mode != EFlightCameraMode::Map && OrbitMap)
+	{
+		OrbitMap->Clear();
+	}
+}
+
+void AOrbitalVenturesGameMode::UpdateMapCamera(const UFlightSimulationSubsystem& Flight)
+{
+	// A Terra de longe, com a câmera acima do plano da órbita, do lado de onde o corpo acompanhado está: ele fica
+	// na frente do planeta, e a órbita aparece como uma elipse inclinada em volta dele.
+	const Vehicle::FLaunchSimulation* Simulation = Flight.GetSimulation();
+	const double Time = Simulation->GetTime();
+	const int32 PayloadBody = FlightVehicle ? FlightVehicle->GetPayloadBodyIndex() : INDEX_NONE;
+	Orbital::FStateVector Focus = Simulation->GetState();
+	Orbital::FStateVector Payload;
+	if (PayloadBody != INDEX_NONE && Flight.GetLooseBodyInertialState(PayloadBody, Payload))
+	{
+		Focus = Payload;
+	}
+
+	const FVector EarthCenter = Flight.InertialToWorld(Orbital::FVec3(0.0, 0.0, 0.0), Time);
+	const FVector Radial = (Flight.InertialToWorld(Focus.Position, Time) - EarthCenter).GetSafeNormal();
+	const Orbital::FVec3 AngularMomentum = Orbital::Normalized(Orbital::Cross(Focus.Position, Focus.Velocity));
+	const FVector Normal = (Flight.InertialToWorld(AngularMomentum, Time) - EarthCenter).GetSafeNormal();
+	const double Elevation = FMath::DegreesToRadians(MapCameraElevation);
+	const double Distance = MapCameraDistance * MapZoom * Orbital::Constants::Earth::EquatorialRadius * 100.0;
+	// A mira fica entre o centro da Terra e o corpo: ele entra no quadro, com o planeta e a órbita atrás.
+	const FVector Aim = FMath::Lerp(EarthCenter, Flight.InertialToWorld(Focus.Position, Time), MapAimFraction);
+	const FVector Eye = Aim + (Radial * FMath::Cos(Elevation) + Normal * FMath::Sin(Elevation)) * Distance;
+
+	UCameraComponent* Camera = FlightCamera->GetCameraComponent();
+	Camera->SetFieldOfView(50.0f);
+	FlightCamera->SetActorLocationAndRotation(Eye, FRotationMatrix::MakeFromXZ(Aim - Eye, Normal).Rotator());
+
+	if (!OrbitMap)
+	{
+		return;
+	}
+	// Linhas com espessura constante na tela: o tamanho de um pixel, em centímetros, à distância da mira.
+	double ViewportHeight = 900.0;
+	if (GEngine && GEngine->GameViewport)
+	{
+		FVector2D Size;
+		GEngine->GameViewport->GetViewportSize(Size);
+		ViewportHeight = FMath::Max(1.0, Size.Y);
+	}
+	const double CentimetersPerPixel = 2.0 * Distance * FMath::Tan(FMath::DegreesToRadians(0.5 * 50.0)) / ViewportHeight;
+	OrbitMap->Draw(Flight, PayloadBody, MapLinePixels * CentimetersPerPixel, MapMarkerPixels);
+}
+
+FVector AOrbitalVenturesGameMode::GroundCameraEye(const UFlightSimulationSubsystem& Flight) const
+{
+	return Flight.IsLaunched() && Flight.GetSimulation()->GetTime() >= TrackingCameraTime ? TrackingCameraEye : PadCameraEye;
+}
+
+bool AOrbitalVenturesGameMode::IsGroundCameraClear(const UFlightSimulationSubsystem& Flight) const
+{
+	// Longe demais, o foguete some no céu, como nas câmeras de rastreio reais.
+	if (FVector::Dist(GroundCameraEye(Flight), Flight.GetVehicleWorldLocation()) > GroundCameraRange)
+	{
+		return false;
+	}
+	// A Terra como uma esfera do raio polar, um pouco por dentro do relevo: se o segmento da câmera ao foguete passa
+	// por dentro dela, o foguete está abaixo do horizonte.
+	const FVector EarthCenter = Flight.InertialToWorld(Orbital::FVec3(0.0, 0.0, 0.0), Flight.GetSimulation()->GetTime());
+	const double Radius = Orbital::Constants::Earth::EquatorialRadius * (1.0 - Orbital::Constants::Earth::Flattening) * 100.0;
+	const FVector Eye = GroundCameraEye(Flight);
+	const FVector Target = Flight.GetVehicleWorldLocation();
+	const FVector Segment = Target - Eye;
+	const double Along = FMath::Clamp(FVector::DotProduct(EarthCenter - Eye, Segment) / FMath::Max(Segment.SizeSquared(), 1.0), 0.0, 1.0);
+	return FVector::Dist(Eye + Segment * Along, EarthCenter) > Radius;
+}
+
+void AOrbitalVenturesGameMode::ToggleMap()
+{
+	CameraMode = CameraMode == EFlightCameraMode::Map ? EFlightCameraMode::Auto : EFlightCameraMode::Map;
+	UE_LOG(LogFlight, Display, TEXT("Camera escolhida: %s"), CameraName(CameraMode));
+}
+
+void AOrbitalVenturesGameMode::ZoomMapIn()
+{
+	MapZoom = FMath::Clamp(MapZoom * 0.85, 0.45, 8.0);
+}
+
+void AOrbitalVenturesGameMode::ZoomMapOut()
+{
+	MapZoom = FMath::Clamp(MapZoom / 0.85, 0.45, 8.0);
 }
 
 void AOrbitalVenturesGameMode::HandleCameraCommand(const TArray<FString>& Args)
 {
 	if (Args.Num() == 0 || !ParseCameraName(Args[0], CameraMode))
 	{
-		UE_LOG(LogFlight, Display, TEXT("Uso: ov.Camera auto|solo|perseguicao|bordo (agora: %s)"), CameraName(CameraMode));
+		UE_LOG(LogFlight, Display, TEXT("Uso: ov.Camera auto|solo|perseguicao|bordo|mapa|satelite (agora: %s)"), CameraName(CameraMode));
 		return;
 	}
 	UE_LOG(LogFlight, Display, TEXT("Camera escolhida: %s"), CameraName(CameraMode));

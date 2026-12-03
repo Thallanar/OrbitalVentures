@@ -159,3 +159,19 @@ OV_TEST(AttitudeTurnsWithInertiaAndStopsOnTarget)
 	}
 	OV_CHECK(Elapsed > 7.5 && Elapsed < 10.0);
 }
+
+OV_TEST(NadirPointingLooksDownAndAhead)
+{
+	// Uma órbita elíptica, num ponto em que a velocidade tem parte vertical.
+	const Orbital::FVec3 Position(7000e3, 1000e3, 500e3);
+	const Orbital::FVec3 Velocity(-300.0, 7300.0, 900.0);
+	const FNadirFrame Frame = NadirPointing(Position, Velocity);
+
+	OV_CHECK_NEAR(Orbital::Length(Frame.Down), 1.0, 1e-12);
+	OV_CHECK_NEAR(Orbital::Length(Frame.AlongTrack), 1.0, 1e-12);
+	OV_CHECK_NEAR(Orbital::Dot(Frame.Down, Orbital::Normalized(Position)), -1.0, 1e-12);
+	OV_CHECK_NEAR(Orbital::Dot(Frame.Down, Frame.AlongTrack), 0.0, 1e-12);
+	OV_CHECK(Orbital::Dot(Frame.AlongTrack, Velocity) > 0.0);
+	// A frente fica no plano da órbita.
+	OV_CHECK_NEAR(Orbital::Dot(Frame.AlongTrack, Orbital::Normalized(Orbital::Cross(Position, Velocity))), 0.0, 1e-12);
+}

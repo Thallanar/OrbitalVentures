@@ -213,6 +213,8 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo desd
 
 **O que fica para depois:** a causa está dentro da Unreal ou do Cesium, não no nosso código. Quando sair uma versão nova de um dos dois, vale tirar a correção e repetir o teste (`-FlightWarp=10` com o Cesium, em execuções repetidas, porque a queda não acontece sempre no mesmo instante).
 
+**Atualização, no passo 7b:** a correção reduziu as quedas, mas não as eliminou. Nos registros guardados das execuções aceleradas com o Cesium depois dela, houve 1 queda em 10, contra 16 em 17 antes. Ela aconteceu numa gravação a 10×, em órbita, com a câmera de perseguição no satélite e a Terra passando rápido por baixo. Em velocidade normal, ou jogando com o tempo acelerado só por alguns instantes, não houve quedas. A investigação continua na etapa M2.5, a de desempenho, onde a carga da GPU vai ser medida de verdade.
+
 ### A plataforma no jogo ✅
 
 **O que entrega:** o Kestrel 9 agora espera na plataforma de lançamento, e não sobre o terreno nu. Antes da decolagem, há uma contagem final de 15 s. Nela, os braços da torre se soltam do foguete, primeiro o da carenagem e depois o do 2º estágio. O foguete fica na mesa com o conduíte voltado para a torre, já na orientação do voo.
@@ -343,6 +345,47 @@ Além disso, duas coisas que não eram da física pesavam na imagem:
 - Os vídeos foram conferidos quadro a quadro.
 
 **O que fica para depois:** o perfil foi afinado para 10 t. Com 5 ou 15 t, o 2º estágio corrige uns 15° na ignição, sempre devagar. Na tela de pré-voo (7c), o jogador vai poder ajustar o perfil à carga, e o jogo pode sugerir o melhor.
+
+#### 7b · O mapa orbital ✅
+
+**O que entrega:** a Terra vista de longe, com a órbita desenhada e um marcador onde o veículo está. A tecla **M** abre e fecha o mapa, a roda do mouse aproxima e afasta, e o comando `ov.Camera mapa` também o escolhe. No automático, o mapa entra sozinho 100 s depois da soltura do satélite, quando ele já abriu as asas e apontou o telescópio para a Terra.
+
+**Por que agora:** depois da inserção, as câmeras de perto mostram o satélite, mas não mostram *onde* ele está nem *que órbita* ele faz. O mapa é a vista que o jogo vai usar para acompanhar satélites, planejar manobras e, mais adiante, ir à Lua.
+
+**A ideia em palavras simples:**
+
+- **A Terra é a mesma do voo.** De longe, o Cesium carrega só os pedaços grossos do terreno, e o planeta inteiro aparece em escala real, com a atmosfera em volta. Não há um "modelo de Terra" separado para o mapa.
+- **A órbita vem da física, não de uma animação.** A partir da posição e da velocidade de cada corpo, uma função pura do `OrbitalCore` (`SampleOrbitPath`, com teste) calcula a elipse inteira que ele percorre. Ela é levada ao mundo com a rotação da Terra de um único instante, então a elipse fecha.
+- **Durante a subida, o mapa mostra o arco que o foguete percorreria se o motor desligasse:** sai de Alcântara, sobe até o apogeu e volta ao chão. Ele cresce durante a subida e, na inserção, vira a volta completa a 200 km. É o jeito mais claro de ver o foguete "ganhando órbita". Matematicamente, esse arco faz parte de uma elipse que atravessa a Terra, mas a primeira versão desenhava a elipse inteira, e o usuário, jogando, achou o círculo confuso. Agora a parte por dentro do planeta fica de fora.
+- **A parte de trás aparece apagada.** A 200 km de altura, a órbita fica colada na Terra, e metade dela passa atrás do planeta. Cada órbita é desenhada duas vezes: uma normal, que o planeta esconde, e outra por cima, apagada, que mostra o caminho do outro lado.
+- **Depois da soltura, duas órbitas:** o satélite em azul e o 2º estágio em cinza, quase sobrepostas.
+- **A câmera** fica acima do plano da órbita e mira um ponto entre o centro da Terra e o satélite, então ele fica dentro do quadro, com o planeta atrás. As linhas têm a mesma espessura na tela a qualquer distância.
+
+![O mapa orbital em T+4:25, T+7:20 e T+9:20: primeiro o arco da subida, de Alcântara até o apogeu e de volta ao chão; depois a órbita completa na inserção; e, depois da soltura, a órbita do satélite em azul e a do estágio em cinza](img/m2-passo7b-mapa.jpg)
+
+*T+4:25, T+7:20 e T+9:20 (tempo 10×): o arco da subida sobre o Atlântico; na inserção, a órbita fecha a volta, com a parte atrás do planeta apagada; depois da soltura, o satélite (azul) e o 2º estágio (cinza) seguem órbitas quase iguais.*
+
+**Como sabemos que funciona:**
+
+- Um teste confere a elipse: os pontos ficam no plano da órbita, entre o perigeu e o apogeu, e a volta fecha. Para uma trajetória aberta, eles vão até o raio pedido de cada lado.
+- As capturas acima saíram de uma única execução a 10×, sem erros de GPU. Outra execução, no automático, confirma o diretor: a perseguição no satélite, a câmera do satélite a partir de T+8:52,8 e o mapa a partir de T+9:52,8.
+- Os 64 testes passam, e os eventos do jogo continuam idênticos aos do `LaunchSim`. Testes novos conferem o apontamento para a Terra e o painel de trajetória na mesa.
+
+**As câmeras em órbita, revistas depois do teste manual.** Jogando, o usuário notou cinco problemas, todos corrigidos neste passo:
+
+- **O satélite girava sem parar.** O giro lento da soltura, que é realista, nunca era freado. Agora ele tem controle de atitude em três fases: 10 s com o giro da soltura, uns 20 s de frenagem e o apontamento do telescópio para a Terra (o nadir), girando a até 2°/s, com a frente na direção do movimento. Depois ele acompanha a órbita, sempre apontado. A orientação de apontamento é uma função pura da simulação (`NadirPointing`, com teste).
+- **As asas ficavam com as células viradas para a Terra.** No modelo, as células ficam do mesmo lado do telescópio, e com o telescópio para baixo, os painéis olhavam o chão. Satélites reais têm um motor na base de cada asa, que gira o painel em torno do próprio comprimento para acompanhar o Sol enquanto o corpo aponta para a Terra. Agora as asas fazem isso, a até 3°/s, a partir da luz do Sol da cena.
+- **A câmera do solo ficava toda verde em órbita:** ela continua em Alcântara, e com o foguete abaixo do horizonte, a linha de visão atravessava o planeta. Agora, se a Terra fica no caminho ou o foguete passa de 80 km (onde ele vira um ponto até com o zoom máximo), a câmera do solo dá lugar à perseguição.
+- **Uma câmera nova, no satélite:** fica no telescópio (o ponto `Aperture` do modelo) e mostra para onde ele aponta: a Terra, 200 km abaixo. Ela entra no ciclo da tecla C e no diretor automático, de 40 s a 100 s depois da soltura.
+- **Na mesa, o painel de trajetória mostrava a "latitude":** era a inclinação da órbita, o ângulo entre o plano da trajetória e o equador. Para o foguete parado, girando com a Terra, ela é igual à latitude de Alcântara, e o perigeu fica perto do centro da Terra. São números certos que só confundem antes da decolagem, e por isso o painel agora mostra "—" até o foguete sair da mesa.
+
+A perseguição do satélite também mudou: a câmera fica atrás dele na órbita e um pouco acima, com as asas abertas de ponta a ponta e a Terra embaixo do quadro, por mais que ele gire. No automático, depois da soltura, a sequência é: a perseguição (as asas abrindo), a câmera do satélite (enquanto ele se aponta para a Terra) e o mapa.
+
+![O satélite depois da soltura: girando para apontar o telescópio para a Terra; já apontado, com as asas voltadas para o Sol; e a vista da câmera do satélite sobre a África Central](img/m2-passo7b-satelite.jpg)
+
+*T+9:02 e T+10:42, pela perseguição: o satélite girando para apontar o telescópio para a Terra e, depois, apontado, com o anel de fixação para cima e as células das asas voltadas para o Sol. T+21:42, pela câmera do satélite: a África Central, com nuvens e rios, 200 km abaixo.*
+
+**O que fica para depois:** marcar no mapa o apogeu e o perigeu, com a altura, e girar a câmera com o mouse. Os consoles já mostram esses números.
 
 **O M2 termina** quando o jogador lança o Kestrel 9 de Alcântara, assiste ao voo dentro do jogo e vê o Mirante-1 em órbita no mapa.
 

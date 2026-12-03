@@ -69,6 +69,16 @@ namespace Vehicle
 	VEHICLESIM_API FAttitudeState StepAttitude(const FAttitudeState& State, const Orbital::FVec3& Target, double MaxRate,
 		double MaxAcceleration, double Dt);
 
+	/** A orientação de um satélite apontado para a Terra (nadir), no mesmo referencial do estado de entrada. */
+	struct FNadirFrame
+	{
+		Orbital::FVec3 Down;       // unitário, para o centro da Terra: para onde o telescópio aponta
+		Orbital::FVec3 AlongTrack; // unitário, perpendicular a Down, no sentido do movimento
+	};
+
+	/** O satélite de observação com o telescópio para a Terra e a frente na direção em que ele anda. */
+	VEHICLESIM_API FNadirFrame NadirPointing(const Orbital::FVec3& Position, const Orbital::FVec3& Velocity);
+
 	struct FClosedLoopInput
 	{
 		Orbital::FStateVector State;
