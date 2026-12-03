@@ -9,8 +9,13 @@ namespace
 	const TCHAR* const LaunchPadMeshPath = TEXT("/Game/Sites/LaunchPad/SM_LaunchPad.SM_LaunchPad");
 	const TCHAR* const LaunchPadArmPath = TEXT("/Game/Sites/LaunchPad/SM_LaunchPad_Arm.SM_LaunchPad_Arm");
 
-	// O pátio, do contrato de modelagem: x de −40 a 50 m e y de −35 a 35 m.
+	// O pátio, do contrato de modelagem, nos eixos da plataforma: x de −40 a 50 m e y de −35 a 35 m.
 	const FBox2D LaunchPadDeck(FVector2D(-40.0, -35.0), FVector2D(50.0, 35.0));
+
+	// A plataforma vai girada 90° no mundo: o +X dela, para onde a vala leva o jato, aponta para o sul, e a torre
+	// fica ao norte. Assim o foguete sai da mesa já com a frente (+X) para o sul, a orientação do voo, e não precisa
+	// rolar em torno do eixo depois da torre, como o Falcon 9, cuja plataforma já é alinhada com o voo.
+	constexpr double LaunchPadYawDegrees = 90.0;
 
 	// Quanto o braço gira para sair do caminho. A 90°, ele ficaria rente à face leste da torre; 70° deixa folga.
 	constexpr double ArmRetractDegrees = 70.0;
@@ -85,7 +90,21 @@ void ALaunchPadActor::SetSecondsToLaunch(double SecondsToLaunch)
 	}
 }
 
+FRotator ALaunchPadActor::GetPlacementRotation()
+{
+	return FRotator(0.0, LaunchPadYawDegrees, 0.0);
+}
+
 FBox2D ALaunchPadActor::GetDeckRectangle()
 {
-	return LaunchPadDeck;
+	// Os cantos do pátio, girados com a plataforma para os eixos do mundo.
+	const FRotator Placement = GetPlacementRotation();
+	FBox2D World(ForceInit);
+	for (const FVector2D& Corner : {LaunchPadDeck.Min, FVector2D(LaunchPadDeck.Max.X, LaunchPadDeck.Min.Y), LaunchPadDeck.Max,
+		FVector2D(LaunchPadDeck.Min.X, LaunchPadDeck.Max.Y)})
+	{
+		const FVector Rotated = Placement.RotateVector(FVector(Corner, 0.0));
+		World += FVector2D(Rotated.X, Rotated.Y);
+	}
+	return World;
 }

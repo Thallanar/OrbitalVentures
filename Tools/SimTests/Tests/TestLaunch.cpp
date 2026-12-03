@@ -88,6 +88,10 @@ OV_TEST(NominalLaunchEventsHappenInOrder)
 	OV_CHECK(MaxQ->Time < BoosterCutoff->Time);
 	OV_CHECK(BoosterCutoff->Time <= Separation->Time);
 	OV_CHECK(Separation->Time < UpperIgnition->Time);
+	// A troca de estágio em três tempos: o estágio vazio fica preso 2 s depois do corte, e o seguinte acende 4 s
+	// depois da separação.
+	OV_CHECK_NEAR(Separation->Time - BoosterCutoff->Time, 2.0, FLaunchSimulation::FixedTimeStep);
+	OV_CHECK_NEAR(UpperIgnition->Time - Separation->Time, 4.0, FLaunchSimulation::FixedTimeStep);
 	OV_CHECK(UpperIgnition->Time < Insertion->Time);
 	OV_CHECK(Fairing->Time < Insertion->Time);
 
@@ -156,8 +160,10 @@ OV_TEST(LosingTwoEnginesAtLiftoffLosesTheMission)
 OV_TEST(AggressiveEarlyPitchoverBreaksTheStructure)
 {
 	FAscentProfile Ascent = MakeProfile(CapeLatitudeDegrees());
+	// Um tombo forte, logo cedo e pedido de uma vez: o foguete deita no ar denso e a estrutura não aguenta.
 	Ascent.PitchoverAltitude = 300.0;
 	Ascent.Aggressiveness = 1.0;
+	Ascent.PitchoverRate = 0.0;
 	const FLaunchSimulation Sim = RunLaunch(10000.0, Ascent);
 
 	OV_CHECK(Sim.GetOutcome() == EFlightOutcome::StructuralFailure);
@@ -167,7 +173,9 @@ OV_TEST(AggressiveEarlyPitchoverBreaksTheStructure)
 
 OV_TEST(TimidProfileWastesPropellantAgainstGravity)
 {
+	// O empurrão mínimo, começando tarde: o foguete sobe reto demais e gasta o propelente contra a gravidade.
 	FAscentProfile Ascent = MakeProfile(CapeLatitudeDegrees());
+	Ascent.PitchoverAltitude = 1000.0;
 	Ascent.Aggressiveness = 0.0;
 	const FLaunchSimulation Sim = RunLaunch(10000.0, Ascent);
 	OV_CHECK(Sim.GetOutcome() == EFlightOutcome::PropellantExhausted);
@@ -271,4 +279,26 @@ OV_TEST(WithoutPayloadTheFlightEndsAtInsertion)
 	OV_CHECK(Sim.IsFlightOver());
 	OV_CHECK(FindEvent(Sim, EFlightEventType::PayloadSeparation) == nullptr);
 	OV_CHECK(Sim.GetEvents().back().Type == EFlightEventType::OrbitInsertion);
+}
+
+OV_TEST(TheFirstStageTipsOverGently)
+{
+	// O perfil padrão tomba o foguete devagar logo acima da torre, e o giro gravitacional segue na mesma
+	// toada: em nenhum segundo do voo do 1º estágio o nariz cai mais que 1°.
+	FLaunchSimulation Sim(ReferenceVehicles::MakeKestrel9(10000.0), ReferenceVehicles::MakeAlcantara(),
+		MakeProfile(Orbital::RadToDeg(std::abs(ReferenceVehicles::MakeAlcantara().Latitude))));
+	double PreviousPitch = Sim.GetTelemetry().PitchAngle;
+	double FastestTip = 0.0;
+	while (Sim.GetTime() < 150.0 && !Sim.IsFlightOver())
+	{
+		Sim.Advance(1.0);
+		const double Pitch = Sim.GetTelemetry().PitchAngle;
+		FastestTip = std::max(FastestTip, PreviousPitch - Pitch);
+		PreviousPitch = Pitch;
+	}
+	OV_CHECK(FastestTip > Orbital::DegToRad(0.5));
+	OV_CHECK(FastestTip < Orbital::DegToRad(1.0));
+
+	const FFlightEvent* Pitchover = FindEvent(Sim, EFlightEventType::PitchoverStart);
+	OV_CHECK(Pitchover && Pitchover->Time < 15.0);
 }

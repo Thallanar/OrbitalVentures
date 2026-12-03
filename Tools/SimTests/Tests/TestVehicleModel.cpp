@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 
 #include "TestHarness.h"
@@ -75,28 +76,6 @@ OV_TEST(PitchoverKickIsClampedToItsRange)
 	OV_CHECK(PitchoverKickAngle(0.5) < PitchoverKickAngle(1.0));
 }
 
-OV_TEST(RollProgramStartsAboveTowerAndEndsBeforePitchover)
-{
-	const FRollProgram Program;
-	// Na mesa e até passar a torre, nada de rolamento; depois, completo antes do giro gravitacional.
-	OV_CHECK_NEAR(RollProgramFraction(0.0, Program), 0.0, 1e-12);
-	OV_CHECK_NEAR(RollProgramFraction(Program.StartHeight, Program), 0.0, 1e-12);
-	OV_CHECK(Program.StartHeight > 82.0);
-	OV_CHECK_NEAR(RollProgramFraction(Program.EndHeight, Program), 1.0, 1e-12);
-	OV_CHECK(Program.EndHeight < FAscentProfile().PitchoverAltitude);
-	OV_CHECK_NEAR(RollProgramFraction(1e6, Program), 1.0, 1e-12);
-
-	// Sobe sem voltar atrás e passa pela metade no meio do trecho.
-	double Previous = 0.0;
-	for (double Height = 0.0; Height <= 1000.0; Height += 10.0)
-	{
-		const double Fraction = RollProgramFraction(Height, Program);
-		OV_CHECK(Fraction >= Previous);
-		Previous = Fraction;
-	}
-	OV_CHECK_NEAR(RollProgramFraction(0.5 * (Program.StartHeight + Program.EndHeight), Program), 0.5, 1e-12);
-}
-
 OV_TEST(SlewTowardLimitsTheTurnPerStep)
 {
 	const Orbital::FVec3 Up(0.0, 0.0, 1.0);
@@ -131,4 +110,52 @@ OV_TEST(SlewTowardLimitsTheTurnPerStep)
 	const Orbital::FVec3 Flipped = SlewToward(Up, -Up, Step);
 	OV_CHECK_NEAR(std::acos(Orbital::Dot(Up, Flipped)), Step, 1e-9);
 	OV_CHECK_NEAR(Orbital::Length(Flipped), 1.0, 1e-12);
+}
+
+OV_TEST(AttitudeTurnsWithInertiaAndStopsOnTarget)
+{
+	const Orbital::FVec3 Up(0.0, 0.0, 1.0);
+	const double Tilt = Orbital::DegToRad(10.0);
+	const Orbital::FVec3 Target(std::sin(Tilt), 0.0, std::cos(Tilt));
+	const double MaxRate = Orbital::DegToRad(2.0);
+	const double MaxAcceleration = Orbital::DegToRad(0.5);
+	const double Dt = 0.05;
+
+	// Parte do repouso, acelera aos poucos, não passa do limite e para no alvo sem passar dele.
+	FAttitudeState State{Up, Orbital::FVec3(0.0, 0.0, 0.0)};
+	double PreviousRate = 0.0;
+	double PeakRate = 0.0;
+	double PreviousError = std::acos(Orbital::Dot(Up, Target));
+	double Time = 0.0;
+	bool bRateJumped = false;
+	bool bOvershot = false;
+	while (Time < 30.0)
+	{
+		State = StepAttitude(State, Target, MaxRate, MaxAcceleration, Dt);
+		Time += Dt;
+		const double Rate = Orbital::Length(State.AngularVelocity);
+		bRateJumped = bRateJumped || std::abs(Rate - PreviousRate) > MaxAcceleration * Dt * (1.0 + 1e-9);
+		PeakRate = std::max(PeakRate, Rate);
+		const double Error = std::acos(std::clamp(Orbital::Dot(State.Direction, Target), -1.0, 1.0));
+		bOvershot = bOvershot || Error > PreviousError + 1e-9;
+		PreviousRate = Rate;
+		PreviousError = Error;
+		OV_CHECK_NEAR(Orbital::Length(State.Direction), 1.0, 1e-12);
+	}
+	OV_CHECK(!bRateJumped);
+	OV_CHECK(!bOvershot);
+	OV_CHECK(PeakRate <= MaxRate * (1.0 + 1e-9));
+	OV_CHECK(PeakRate > 0.9 * MaxRate);
+	OV_CHECK(PreviousError < Orbital::DegToRad(0.01));
+	OV_CHECK(Orbital::Length(State.AngularVelocity) < Orbital::DegToRad(0.05));
+
+	// 10° com 2°/s e 0,5°/s²: 4 s acelerando, 1 s a 2°/s e 4 s freando, uns 9 s no total.
+	FAttitudeState Timed{Up, Orbital::FVec3(0.0, 0.0, 0.0)};
+	double Elapsed = 0.0;
+	while (std::acos(std::clamp(Orbital::Dot(Timed.Direction, Target), -1.0, 1.0)) > Orbital::DegToRad(0.1) && Elapsed < 30.0)
+	{
+		Timed = StepAttitude(Timed, Target, MaxRate, MaxAcceleration, Dt);
+		Elapsed += Dt;
+	}
+	OV_CHECK(Elapsed > 7.5 && Elapsed < 10.0);
 }

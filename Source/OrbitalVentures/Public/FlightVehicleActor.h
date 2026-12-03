@@ -33,6 +33,7 @@ struct FEnginePlume
 	int32 StageIndex = 0;
 	int32 EngineIndex = 0;
 	double ExitDiameter = 1.0; // m
+	double Level = 0.0;        // 0..1, o empuxo que a pluma mostra, atrasado em relação ao da simulação
 	FVector Exhaust = FVector::ZeroVector; // socket Exhaust no espaço do motor, cm
 };
 
@@ -136,4 +137,5 @@ private:
 	bool bFairingReleased = false;
 	bool bPayloadReleased = false;
 	double PayloadReleaseTime = 0.0; // s de voo
+	double LastPlumeTime = 0.0;      // s de voo na última atualização das plumas
 };

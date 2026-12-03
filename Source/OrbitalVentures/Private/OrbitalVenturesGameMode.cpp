@@ -37,8 +37,13 @@ namespace
 	constexpr double GameModePayloadMass = 10000.0;             // kg
 	constexpr double GameModeGroundHalfWidth = 50000.0;         // m: 100 km de chão plano ao redor da plataforma
 	constexpr double GroundCameraTime = 20.0;                   // s de voo vistos do solo, no automático
-	constexpr double OnboardCameraTime = 12.0;                  // s de câmera de bordo depois de cada separação
-	const FVector GroundCameraEye(-24000.0, 26000.0, 1800.0);  // cm: 350 m a oeste-sul da plataforma, 18 m acima
+	constexpr double OnboardCameraTime = 18.0;                  // s de câmera de bordo desde o corte dos motores de cada estágio
+	// Duas câmeras no solo, como nas transmissões: uma perto, que enquadra a plataforma na contagem e na decolagem,
+	// e uma de rastreio, longe e quase de lado para a trajetória (que vai para o leste). Olhando de perto e de baixo,
+	// a inclinação do foguete aparece muito maior do que é; de longe, ela aparece como é.
+	const FVector PadCameraEye(-70000.0, 75000.0, 3000.0);       // cm: ~1 km a sudoeste, 30 m acima
+	const FVector TrackingCameraEye(-70000.0, 190000.0, 3000.0); // cm: 2 km a sul-sudoeste, 30 m acima
+	constexpr double TrackingCameraTime = 8.0;                   // s de voo: o foguete já passou a torre, e o tombo começa logo depois
 	constexpr double GroundCameraFraming = 200.0;               // m que a câmera no solo tenta manter no quadro
 	constexpr double ChaseSide = 20000.0;                       // cm ao lado do foguete
 	constexpr double ChaseBack = 3000.0;                        // cm para trás, ao longo do eixo
@@ -246,8 +251,8 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 		Sky->GetLightComponent()->SetRealTimeCapture(true);
 	}
 
-	// A plataforma tem o pivô na origem do mundo, sem rotação: o pivô dela é o ponto de referência do foguete.
-	LaunchPad = World->SpawnActor<ALaunchPadActor>(FVector::ZeroVector, FRotator::ZeroRotator);
+	// A plataforma tem o pivô na origem do mundo: o pivô dela é o ponto de referência do foguete.
+	LaunchPad = World->SpawnActor<ALaunchPadActor>(FVector::ZeroVector, ALaunchPadActor::GetPlacementRotation());
 	const bool bHasPad = LaunchPad && LaunchPad->Build();
 	if (CesiumEarth::SpawnCesiumEarth(*World, Site, bHasPad ? ALaunchPadActor::GetDeckRectangle() : FBox2D(ForceInit)))
 	{
@@ -309,9 +314,12 @@ EFlightCameraMode AOrbitalVenturesGameMode::ChooseCamera(const UFlightSimulation
 	{
 		return EFlightCameraMode::Ground;
 	}
+	// A câmera de bordo entra no corte dos motores de um estágio que vai se separar, para mostrar a separação
+	// inteira: o estágio ainda preso, as molas e o estágio se afastando.
+	const int32 LastStage = static_cast<int32>(Flight.GetSimulation()->GetDefinition().Stages.size()) - 1;
 	for (const Vehicle::FFlightEvent& Event : Flight.GetSimulation()->GetEvents())
 	{
-		if (Event.Type == Vehicle::EFlightEventType::StageSeparation && Time - Event.Time < OnboardCameraTime)
+		if (Event.Type == Vehicle::EFlightEventType::StageCutoff && Event.StageIndex < LastStage && Time - Event.Time < OnboardCameraTime)
 		{
 			return EFlightCameraMode::Onboard;
 		}
@@ -348,9 +356,10 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 		// Como as câmeras de rastreio de um centro de lançamento: fica no lugar e fecha o zoom conforme o foguete se
 		// afasta, para ele continuar com o mesmo tamanho na tela.
 		const FVector Target = Location + Direction * 3300.0; // o meio do foguete
-		const double Distance = FVector::Dist(GroundCameraEye, Target) / 100.0;
+		const FVector Eye = Flight.IsLaunched() && Flight.GetSimulation()->GetTime() >= TrackingCameraTime ? TrackingCameraEye : PadCameraEye;
+		const double Distance = FVector::Dist(Eye, Target) / 100.0;
 		Camera->SetFieldOfView(static_cast<float>(FMath::Clamp(FMath::RadiansToDegrees(2.0 * FMath::Atan(0.5 * GroundCameraFraming / Distance)), 1.5, 50.0)));
-		FlightCamera->SetActorLocationAndRotation(GroundCameraEye, FRotationMatrix::MakeFromX(Target - GroundCameraEye).Rotator());
+		FlightCamera->SetActorLocationAndRotation(Eye, FRotationMatrix::MakeFromX(Target - Eye).Rotator());
 		break;
 	}
 	case EFlightCameraMode::Chase:

@@ -9,7 +9,7 @@ class UStaticMeshComponent;
 
 /**
  * A plataforma de lançamento do contrato de modelagem (docs/Arte/ContratoDeModelagem.md, "Plataforma de
- * lançamento"): /Game/Sites/LaunchPad/SM_LaunchPad na origem do mundo, sem rotação, com um
+ * lançamento"): /Game/Sites/LaunchPad/SM_LaunchPad na origem do mundo, girada por GetPlacementRotation, com um
  * SM_LaunchPad_Arm em cada socket Arm_*. Com rotação zero, cada braço está ligado ao foguete. Antes do
  * lançamento, o braço gira em torno do Z do socket, para o lado −Y, que não encosta na torre.
  */
@@ -29,6 +29,9 @@ public:
 	 * recolhidos durante ela e recolhidos de vez depois. Infinito (sem contagem) mantém os braços ligados.
 	 */
 	void SetSecondsToLaunch(double SecondsToLaunch);
+
+	/** Como a plataforma é posta no mundo: 90° de yaw, com a torre ao norte e a vala para o sul. */
+	static FRotator GetPlacementRotation();
 
 	/** O pátio, em metros nos eixos do mundo: o retângulo que o terreno não pode cobrir. */
 	static FBox2D GetDeckRectangle();

@@ -67,8 +67,10 @@ namespace
 			"  --altitude <km>        orbita circular alvo (padrao 200)\n"
 			"  --site <alcantara|cabo> sitio de lancamento (padrao alcantara)\n"
 			"  --inclination <graus>  inclinacao alvo (padrao: latitude do sitio)\n"
-			"  --pitchover <m>        altitude do inicio do giro (padrao 1000)\n"
-			"  --aggressiveness <0-1> agressividade do giro (padrao 0.5)\n"
+			"  --pitchover <m>        altitude do inicio do giro (padrao 200)\n"
+			"  --aggressiveness <0-1> agressividade do giro (padrao 0.6)\n"
+			"  --pitch-rate <graus/s> taxa do tombo pedida pela guiagem (padrao 0.75)\n"
+			"  --max-rate <graus/s>   giro maximo do veiculo (padrao: o dos dados; 0 = sem limite)\n"
 			"  --engine-out <T>:<estagio>:<motores>  falha agendada, estagio a partir de 1\n"
 			"  --interval <s>         intervalo da telemetria (padrao 10)\n"
 			"  --event-log            so a lista final de eventos, para comparar com a Unreal\n");
@@ -83,6 +85,7 @@ int main(int Argc, char** Argv)
 	Vehicle::FAscentProfile Ascent;
 	bool bInclinationGiven = false;
 	bool bEventLog = false;
+	double MaxRateDegrees = -1.0;
 	std::vector<Vehicle::FEngineFailure> Failures;
 
 	for (int Index = 1; Index < Argc; ++Index)
@@ -115,7 +118,9 @@ int main(int Argc, char** Argv)
 		}
 		else if (std::strcmp(Arg, "--pitchover") == 0) { Ascent.PitchoverAltitude = std::atof(Value); }
 		else if (std::strcmp(Arg, "--aggressiveness") == 0) { Ascent.Aggressiveness = std::atof(Value); }
+		else if (std::strcmp(Arg, "--pitch-rate") == 0) { Ascent.PitchoverRate = Orbital::DegToRad(std::atof(Value)); }
 		else if (std::strcmp(Arg, "--interval") == 0) { IntervalSeconds = std::atof(Value); }
+		else if (std::strcmp(Arg, "--max-rate") == 0) { MaxRateDegrees = std::atof(Value); }
 		else if (std::strcmp(Arg, "--engine-out") == 0)
 		{
 			Vehicle::FEngineFailure Failure;
@@ -140,7 +145,12 @@ int main(int Argc, char** Argv)
 		Ascent.TargetInclination = std::abs(LaunchSite.Latitude);
 	}
 
-	Vehicle::FLaunchSimulation Sim(ReferenceVehicles::MakeKestrel9(PayloadTonnes * 1000.0), LaunchSite, Ascent);
+	Vehicle::FVehicleDef Vehicle = ReferenceVehicles::MakeKestrel9(PayloadTonnes * 1000.0);
+	if (MaxRateDegrees >= 0.0)
+	{
+		Vehicle.MaxAttitudeRate = Orbital::DegToRad(MaxRateDegrees);
+	}
+	Vehicle::FLaunchSimulation Sim(Vehicle, LaunchSite, Ascent);
 	for (const Vehicle::FEngineFailure& Failure : Failures)
 	{
 		Sim.ScheduleEngineFailure(Failure);

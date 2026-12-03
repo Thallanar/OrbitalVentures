@@ -158,6 +158,7 @@ O primeiro asset de cena: a plataforma onde o Kestrel 9 fica de pé antes do voo
 
 - **Pivô (0, 0, 0):** o ponto de referência do foguete, isto é, o plano de saída dos bocais do estágio 1 no eixo. Ele coincide com a origem do mundo. O foguete se apoia nas garras pela placa térmica, em z = 2,2 m.
 - **Eixos:** os do mundo. +X é leste, +Y é sul e +Z é para cima. A torre fica a oeste (−X), do lado do conduíte do foguete. A vala de chamas leva o jato para leste (+X), longe da torre.
+  - **No jogo**, o código põe a plataforma girada 90° (yaw), para o foguete sair da mesa já na orientação do voo, sem rolar depois da torre: o +X da plataforma aponta para o sul, a torre fica ao norte, e a vala leva o jato para o sul. O modelo continua nos eixos acima.
 - **O chão:** o pátio de concreto fica em z = 0,15 m, 15 cm acima do chão do sítio (z = 0), para não brigar com o terreno. Dele, um talude 1:1 desce 20 m até a base (z = −19,85 m), entrando no chão onde o relevo desce.
 
 | Parte | Medidas |
@@ -210,9 +211,9 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | Mirante-1 (`Bus`, `SolarWing`, `Wing_A/B`) | Dentro da carenagem, sobre o `Top` do 2º estágio, com as asas recolhidas (90° em torno do X do socket). Aparece quando a carenagem é ejetada. Na soltura, 60 s depois da inserção, o corpo sai para +Z a 0,4 m/s e gira devagar em torno do centro dos limites da malha. Dez segundos depois, as asas vão da pose recolhida à aberta (rotação zero) em 20 s. A câmera de perseguição passa a enquadrar o satélite a 25 m. | M2 passo 6; soltura no 7a |
 | `Aperture` | Ainda não usado: a câmera do satélite vem depois do passo 7. | — |
 | Câmera de bordo | Fica no lado **+X** do 2º estágio, 1,5 m acima do plano de separação e 0,4 m para fora do casco, olhando para trás. Detalhe de casco nesse trecho aparece em close. | M2 passo 6 |
-| `SM_LaunchPad` | Na origem do mundo, sem rotação, com o pátio recortado do terreno do Cesium (x de −40 a 50 m, y de −35 a 35 m). | M2, depois do passo 6 |
-| `SM_LaunchPad_Arm` em `Arm_Fairing` e `Arm_S2` | Ligados até a contagem final. Na contagem, giram 70° em torno do Z do socket, para o −Y: o da carenagem de T−10 a T−6 s, o do 2º estágio de T−6 a T−2 s. | M2, depois do passo 6 |
-| `Vehicle` | O foguete fica na origem, que coincide com o socket, com o +X para o leste (+X da plataforma). Entre 150 e 800 m de altura, um programa de rolamento gira o foguete 90° até o +X apontar para o sul, a orientação do voo. | M2, depois do passo 6 |
+| `SM_LaunchPad` | Na origem do mundo, girada 90° (yaw): o +X da plataforma aponta para o sul e a torre fica ao norte. O pátio (x de −40 a 50 m e y de −35 a 35 m, nos eixos da plataforma) é recortado do terreno do Cesium, girado junto. | M2, depois do passo 6 |
+| `SM_LaunchPad_Arm` em `Arm_Fairing` e `Arm_S2` | Ligados até a contagem final. Na contagem, giram 70° em torno do Z do socket, para o −Y (o leste, com a plataforma girada): o da carenagem de T−10 a T−6 s, o do 2º estágio de T−6 a T−2 s. | M2, depois do passo 6 |
+| `Vehicle` | O foguete fica na origem, que coincide com o socket, com o +X alinhado ao +X da plataforma: o sul, a orientação do voo. Não há rolamento: o +X continua para o sul até a órbita. | M2, depois do passo 6 |
 | `Plume`, `Trench_Exit`, `Camera_*` | Ainda não usados. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 
@@ -226,7 +227,7 @@ Desde o passo 5 do M2, a Terra do jogo é o **Cesium for Unreal**: relevo mundia
 - **Sem token do Cesium**, o jogo usa um chão plano em z = 0. Imagens de revisão que dependem do terreno precisam do token.
 - **Escala real:** a câmera vai do pé do foguete até a órbita. Detalhe fino só importa a poucos metros; de longe, o que conta é a silhueta e a pintura.
 
-**A plataforma** segue estas regras: o pivô coincide com a origem do mundo, +X aponta para leste, e a base desce 20 m abaixo do pátio. As medidas estão na seção [Plataforma de lançamento](#plataforma-de-lançamento).
+**A plataforma** segue estas regras: o pivô coincide com a origem do mundo, a base desce 20 m abaixo do pátio, e o modelo é feito com o +X para leste. No jogo, o código a põe girada 90°, com o +X para o sul. As medidas estão na seção [Plataforma de lançamento](#plataforma-de-lançamento).
 
 ## Pedidos
 
@@ -237,7 +238,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Medidas do satélite nos dados:** o simulador só conhece a massa da carga (`PayloadMass`). O tamanho do Mirante-1 está só no `mirante1_params.py`. Quando houver contratos com cargas diferentes, as dimensões e o envelope de cada carga precisam entrar nos dados.
 - ~~**Para a arte: usage flag Nanite nos materiais**~~: atendido em 2026-12-02. O `import_to_unreal.py` liga `used_with_nanite` no `M_VehicleSurface` e salva de novo as instâncias, e a verificação confere a flag. Numa execução com imagem (`-RenderOffScreen`), o aviso `missing usage flag Nanite` não aparece mais.
 - ~~**Para o código: a plataforma no jogo.**~~ Atendido em 2026-12-02: a `SM_LaunchPad` fica na origem, com um braço em cada socket `Arm_*`, e os braços giram 70° para o −Y durante a contagem final de 15 s.
-- ~~**Para o código: a orientação do foguete na plataforma.**~~ Atendido em 2026-12-02: na mesa, o +X do foguete fica no +X do mundo, e o conduíte de frente para a torre. Como o voo usava o +X para o sul, e as câmeras e a carenagem dependem disso, um programa de rolamento leva o foguete de uma orientação à outra entre 150 e 800 m de altura.
+- ~~**Para o código: a orientação do foguete na plataforma.**~~ Atendido em 2026-12-02: na mesa, o +X do foguete fica alinhado ao +X da plataforma, e o conduíte de frente para a torre. A primeira versão fazia um rolamento de 90° depois da torre, porque o voo usa o +X para o sul. Ele foi trocado pela plataforma girada 90° no mundo: o foguete sai da mesa já na orientação do voo.
 - ~~**Para o código: recortar o terreno sob a plataforma.**~~ Atendido em 2026-12-02 com um `CesiumCartographicPolygon` e uma `CesiumPolygonRasterOverlay` no retângulo do pátio.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
@@ -278,4 +279,5 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
 - 2026-12-02 (código): o voo acelerado com a Terra do Cesium deixa de travar a GPU (`r.OneFrameThreadLag=0`, ligado no `CesiumEarth.cpp`). Nada muda para a arte: o Nanite continua ligado em todas as malhas, e o que o código usa dos modelos é o mesmo. Os testes desligaram o Nanite só para isolar a causa.
 - 2026-12-02 (código): a plataforma entra no jogo. Atende os três pedidos dela: a `SM_LaunchPad` na origem com os braços, que se recolhem na contagem final; o +X do foguete para o leste na mesa, com um programa de rolamento depois da torre; e o terreno recortado sob o pátio. Nada muda nos modelos. A tabela [O que o código usa hoje](#o-que-o-código-usa-hoje) ganhou as linhas da plataforma.
 - 2026-12-02 (código): passo 7a do M2. O Mirante-1 se solta 60 s depois da inserção e abre as asas da pose recolhida à aberta, exatamente como as poses do contrato. Nada muda nos modelos. Com a câmera a 25 m, o satélite inteiro aparece em close: o corpo, a manta térmica e a borda das asas ficam em primeiro plano.
-- 2026-12-02 (código): o foguete gira a no máximo 10°/s. Na separação, a câmera de bordo mostra o 1º estágio atravessando a imagem devagar, então o topo do interestágio e a base dos motores do 1º estágio aparecem em close por alguns segundos. Nada muda nos modelos.
+- 2026-12-02 (código): o foguete tomba devagar logo acima da torre (0,75°/s a partir de 200 m), gira com inércia (até 2°/s, acelerando a 0,5°/s²) e troca de estágio em três tempos: corte, separação 2 s depois e ignição 4 s depois. O rolamento vai de 100 a 1000 m, junto com o tombo. A câmera de bordo entra no corte e mostra o 1º estágio ainda preso por 2 s, então o topo do interestágio e a base dos motores do 1º estágio aparecem em close. Nada muda nos modelos.
+- 2026-12-02 (código): a plataforma passa a ser posta girada 90° no mundo (torre ao norte, vala para o sul), e o rolamento do foguete sai: ele girava 90° em torno do eixo logo depois da torre, com pico de 10°/s. O modelo não muda. A câmera do solo virou duas: uma a 1 km a sudoeste, que enquadra a plataforma, e uma de rastreio a 2 km a sul-sudoeste. A face sul da plataforma, com a vala, passa a ser a que mais aparece.
