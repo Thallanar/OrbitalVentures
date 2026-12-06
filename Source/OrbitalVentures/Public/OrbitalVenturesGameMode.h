@@ -11,6 +11,7 @@ class ACameraActor;
 class AFlightVehicleActor;
 class ALaunchPadActor;
 class AOrbitMapActor;
+class FFlightPerfLog;
 class FPreflightPlanner;
 class SFlightConsoles;
 class SPreflightScreen;
@@ -30,6 +31,10 @@ struct IConsoleCommand;
  *
  * Linha de comando: -AutoLaunch pula o pré-voo e lança ao começar, com o perfil padrão, -FlightWarp=<fator> acelera o
  * tempo e -QuitWhenFlightEnds fecha o jogo quando o voo termina (usado na verificação sem janela).
+ *
+ * Desempenho: -PerfLog=<nome> grava cada quadro em Saved/Perf/<nome>.csv, com a fase do voo e a câmera (veja
+ * Tools/Perf/measure.sh). -ConsoleAt="-10:ProfileGPU;61:stat dumpframe -ms=0.2" roda comandos do console nesses
+ * instantes do voo (negativos na contagem final), como os perfis da GPU e do processador no log.
  *
  * Câmera livre (C, ov.Camera livre ou -FlightCamera=livre): arrastar com o botão esquerdo ou direito gira em volta
  * do foguete, e a roda do mouse aproxima e afasta. -FreeCameraSpin=<graus/s> a faz girar sozinha, para as capturas, e
@@ -124,6 +129,8 @@ private:
 	void StepWarp(int32 Direction);
 	void ShowConsoles();
 	void UpdateScreenshot(const UFlightSimulationSubsystem& Flight);
+	/** A fase do voo para o registro de desempenho: plataforma, decolagem, subida, separação, 2º estágio ou órbita. */
+	static const TCHAR* PerfPhase(const UFlightSimulationSubsystem& Flight);
 
 	/** O veículo com a carga escolhida no pré-voo. */
 	Vehicle::FVehicleDef MakeDefinition() const;
@@ -161,6 +168,16 @@ private:
 	double FreeBlend = 1.0;              // 0..1 do deslize entre os dois alvos
 
 	TSharedPtr<SFlightConsoles> Consoles;
+	TSharedPtr<FFlightPerfLog> PerfLog;
+
+	/** Um comando do -ConsoleAt: roda quando o voo chega no instante. */
+	struct FTimedCommand
+	{
+		double Time = 0.0;
+		FString Command;
+	};
+	TArray<FTimedCommand> TimedCommands; // em ordem
+	int32 NextTimedCommand = 0;
 
 	Vehicle::FLaunchSite LaunchSite;
 	bool bPreflight = false;

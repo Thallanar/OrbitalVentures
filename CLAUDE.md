@@ -66,6 +66,12 @@ Tools/record_clip.sh 0-20,150-175
 # Materiais de efeito do código (Content/Effects/, como o M_Plume), gerados por Tools/Effects/make_effects.py
 Tools/Effects/build.sh
 
+# Desempenho: registro quadro a quadro, nvidia-smi junto e resumo por fase e câmera em Saved/Perf/<nome>_resumo.md
+Tools/Perf/measure.sh Voo1080 -RenderOffScreen -windowed -ResX=1920 -ResY=1080 -ForceRes -AutoLaunch \
+  -ScreenshotAt=660 -ScreenshotWarmup=60 -QuitAfterScreenshot
+# Perfis da GPU e do processador em instantes do voo: -ConsoleAt="-10:ProfileGPU;61:stat dumpframe -ms=0.3"
+Tools/Perf/gpu_profile.py Saved/Perf/Voo1080.log
+
 # Modelos: Blender, importação na Unreal e verificação; --review renderiza as imagens
 Tools/Art/import.sh --review
 ```
@@ -92,6 +98,7 @@ Tools/Art/import.sh --review
 ## Armadilhas conhecidas
 
 - **Sem `CESIUM_ION_TOKEN`, o chão é plano** e o jogo avisa no log. O voo é o mesmo, mas as imagens não mostram a Terra.
+- **`r.OneFrameThreadLag=0` custa desempenho perto do chão:** na plataforma, 88 quadros por segundo contra 111 com o valor 1 (M2.5, passo 1). Em voo, quase nada.
 - **`r.OneFrameThreadLag=0` com o Cesium:** o `CesiumEarth.cpp` liga essa variável. Sem ela, o voo acelerado (10× ou mais) trava a GPU perto de T+200 s, com `VK_ERROR_DEVICE_LOST` no log e `Xid 109` e `Xid 31` em `journalctl -k`. Não tire sem repetir vários voos a 10× com o token: a queda nem sempre acontece no mesmo instante, e um voo que passa não prova nada. A história está no `docs/Roadmap.md`, logo depois do passo 6. Mesmo com ela, ainda houve 1 queda em 10 execuções aceleradas (a 10×, em órbita): numa queda numa execução sem janela, confira `journalctl -k | grep Xid` e repita.
 - **Malha escondida até o meio do voo não aparece.** A Unreal só desenha uma malha depois de preparar o shader dela ("Preparing Shaders" na tela). Por isso a pluma existe desde o início, com brilho zero.
 - **Ordem do quadro:** a simulação avança em `OnWorldPreActorTick`, antes dos atores, e o GameMode (câmeras) depende do ator do foguete. Algo que leia a posição do foguete num quadro deve rodar depois disso, ou ficará um quadro atrás: 500 m a 3 km/s com o tempo 10×.

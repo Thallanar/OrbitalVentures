@@ -483,11 +483,11 @@ Quanto mais pesado o foguete, mais devagar ele sobe, e mais alto o tombo precisa
 
 **Os passos:**
 
-1. **Medir o voo de verdade:** em tela cheia, a 1440p, com as ferramentas de perfil da Unreal (Unreal Insights e `stat gpu`), separando decolagem, subida e órbita. Hoje só temos a contagem de quadros do log, sem janela.
+1. ✅ **Medir o voo de verdade:** a 1080p e a 1440p, com o perfil de cada quadro e da GPU, separando plataforma, decolagem, subida, separação, 2º estágio e órbita. Feito sem janela e confirmado em tela cheia. Veja [Passo 1 · Medir o voo](#passo-1--medir-o-voo-).
 2. **Câmera de RTS sobre Alcântara:** girar, inclinar e aproximar de 20 km até 30 m do chão, medindo quadros por segundo, memória de vídeo e o carregamento do terreno. Com capturas de cada altura, para julgar a qualidade do chão.
 3. **Teste de carga de prédios:** centenas de cópias de estruturas provisórias espalhadas pela base, com sombras e luzes, até achar onde a máquina começa a sofrer.
 4. **O chão da base:** comparar o terreno do Cesium com uma área local detalhada (relevo próprio, materiais e vegetação) recortada do Cesium, como já fizemos com o pátio da plataforma. O GDD já previa "uma área detalhada no sítio de lançamento" como saída para esse risco.
-5. **Orçamento e níveis de qualidade:** fixar uma meta, por exemplo 60 quadros por segundo a 1440p no nível alto numa RTX 3060 Ti, e criar os níveis baixo, médio, alto e ultra, para outras máquinas.
+5. **Orçamento e níveis de qualidade:** fixar uma meta, por exemplo 60 quadros por segundo no nível alto numa RTX 3060 Ti, a 1080p (os monitores desta máquina) com folga para 1440p, e criar os níveis baixo, médio, alto e ultra, para outras máquinas.
 
 **Como vamos saber que funciona:** uma tabela de medidas por cenário (voo, base vazia, base cheia, cada altura de câmera), capturas da câmera de RTS e, no fim, uma decisão escrita aqui: o que fica como está, o que muda e quanto custa cada nível de qualidade.
 
@@ -514,6 +514,54 @@ Tudo sai de geradores em Python no Blender, a partir de medidas de normas e de l
 ![Os quatro contêineres: 20 pés azul fechado, 20 pés vermelho com as portas abertas, 40 pés verde e o escritório branco ao fundo](img/m2-cenario-conteineres.jpg)
 
 *Os contêineres, nas medidas da ISO 668, com as corrugações, as ferragens das portas e as marcações pintadas. O branco, ao fundo, é o escritório da campanha de lançamento.*
+
+### Passo 1 · Medir o voo ✅
+
+**O que entrega:** os primeiros números de desempenho do jogo, medidos do mesmo jeito que todas as medidas seguintes vão ser, e uma ferramenta para repetir a medida a qualquer momento.
+
+**A ferramenta:**
+
+- `-PerfLog=<nome>` grava cada quadro em `Saved/Perf/<nome>.csv`: o tempo do quadro, o das linhas de execução do jogo, de renderização e do RHI e o da GPU, com a fase do voo, a câmera e a aceleração do tempo.
+- `Tools/Perf/measure.sh <nome> [argumentos do jogo]` roda o jogo com o registro, mede a memória de vídeo e o uso da GPU com o `nvidia-smi` ao mesmo tempo e resume tudo por fase e por câmera (`Tools/Perf/summarize.py`). A tabela inclui a média, os piores quadros (p95 e p99) e os engasgos acima de 50 ms.
+- `-ConsoleAt="-10:ProfileGPU;61:stat dumpframe -ms=0.3"` roda comandos do console em instantes do voo. Com o `ProfileGPU`, o log ganha o custo de cada etapa do desenho na GPU, e `Tools/Perf/gpu_profile.py` mostra as mais caras.
+
+**Como medimos:** o voo inteiro, da plataforma ao mapa orbital, com o tempo normal (1×) e as câmeras do diretor automático, sem janela, a 1920×1080 e a 2560×1440, numa RTX 3060 Ti de 8 GB com um i5-12400. Os monitores desta máquina são de 1920×1080 a 144 Hz. O minuto de carregamento fica fora das médias.
+
+![Quadros por segundo em cada fase do voo, a 1080p e a 1440p: entre 100 e 133 em voo, 88 e 68 na plataforma, todos acima da meta de 60](img/m25-passo1-quadros.jpg)
+
+*Em voo, o jogo roda entre 100 e 133 quadros por segundo nas duas resoluções. A plataforma, parada perto do chão, é a cena mais lenta: 88 a 1080p e 68 a 1440p.*
+
+| | 1080p | 1440p |
+|---|---|---|
+| Quadros por segundo em voo | 118 a 133 | 100 a 115 |
+| Na plataforma | 88 | 68 |
+| Piores quadros em voo (p99) | 12 a 14 ms | 13 a 15 ms |
+| Tempo da GPU por quadro | 6,4 a 8,0 ms | 7,8 a 9,8 ms |
+| Memória de vídeo, no máximo | 5,95 GB | 6,38 GB |
+| Engasgos acima de 50 ms em 11 min de voo | 5 | 6 |
+
+**O que os números dizem:**
+
+- **O voo tem folga.** Ele passa da meta de 60 quadros por segundo com sobra, e a GPU gasta uns 8 ms dos 16,7 ms que um quadro a 60 tem. Sobram uns 8 ms para a base.
+- **A resolução quase não pesa.** A 1440p, com 78% mais pixels, a GPU gasta só uns 20% a mais. A imagem não é desenhada na resolução da tela: a 1080p, ela sai a 1400×788, e o TSR (o anti-serrilhado temporal da Unreal) a amplia. O custo é quase todo fixo por quadro.
+- **Para onde vai a GPU, a 1080p:**
+  - o TSR, uns 2 ms, metade deles só para atualizar o histórico, guardado em 3840×2160, o dobro da tela, no nível "Epic";
+  - as sombras virtuais, de 1 a 1,9 ms, mais em órbita, onde a sombra cobre a Terra inteira;
+  - o campo de distância, uns 0,9 ms, recalculado porque o foguete se move;
+  - a iluminação direta, uns 0,8 ms;
+  - o Lumen, uns 2,3 ms, que roda em paralelo, no pipeline de cálculo.
+- **A memória de vídeo é o recurso mais justo:** até 6,4 GB dos 8 GB, quase tudo do terreno e das imagens do Cesium. É ela que mais vai limitar a base.
+- **Na plataforma, o gargalo não é a GPU, que fica só 60% a 70% ocupada.** No processador, o Cesium gasta 2,7 ms por quadro escolhendo os pedaços de terreno de perto, e a linha de execução do jogo passa 8 ms esperando a renderização. A espera vem do `r.OneFrameThreadLag=0`, que o `CesiumEarth.cpp` liga para evitar a [queda da GPU no voo acelerado](#correção--o-voo-acelerado-com-a-terra-do-cesium-): com ele, o jogo não prepara um quadro enquanto o anterior é desenhado. Com o valor de volta a 1, a plataforma sobe de 88 para 111 quadros por segundo (+26%), e o voo quase não muda.
+
+**O que isso muda nos próximos passos:**
+
+- A vista da base (passo 2) vai ser parecida com a plataforma: perto do chão, com o Cesium carregando detalhe fino. Ela já começa sem a folga do voo.
+- A troca do `r.OneFrameThreadLag` vale 20% justamente ali. Antes de mexer, é preciso repetir vários voos acelerados (a queda é aleatória), e talvez ligá-la só nas cenas paradas.
+- O TSR e as sombras são os primeiros botões dos níveis de qualidade (passo 5): o histórico a 100% em vez de 200% economiza uns 0,5 ms.
+
+**A confirmação em tela cheia:** o mesmo voo a 1×, em tela cheia no monitor de 1080p, com o usuário olhando, quase todo pela câmera livre. Em voo, deu de 118 a 123 quadros por segundo, com a GPU em 7,2 a 7,8 ms por quadro e no máximo 5,99 GB de memória de vídeo, sem erros de GPU. São os mesmos números da medida sem janela: desenhar na tela não muda o custo.
+
+**O que fica para depois:** a linha diagonal que aparece às vezes no céu, perto do horizonte, que entra na lista de qualidade.
 
 ## M2.6 · Falhas visíveis
 
