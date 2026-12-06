@@ -28,6 +28,7 @@
 #include "HAL/PlatformMisc.h"
 #include "InputCoreTypes.h"
 #include "Math/RotationMatrix.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -63,6 +64,19 @@ namespace
 	constexpr double SatelliteCameraAfterSeparation = 40.0;     // s depois da soltura: as asas já abriram, e o diretor mostra a vista do satélite
 	constexpr double MapAfterSeparationTime = 100.0;            // s depois da soltura: o satélite já aponta para a Terra, e o diretor mostra o mapa
 	constexpr double WarpSteps[] = {1.0, 2.0, 5.0, 10.0, 50.0, 100.0}; // aceleração do tempo pelas setas
+	// Câmera livre: a distância é proporcional ao tamanho do que ela acompanha, e o mouse gira em graus por unidade.
+	constexpr double FreeDistanceFactor = 2.6;      // tamanhos do alvo até a câmera, sem zoom: o alvo inteiro cabe na altura da imagem, com folga
+	constexpr double FreeLookDegreesPerUnit = 1.2;  // graus por unidade do eixo do mouse
+	constexpr double FreeMaxPitch = 89.0;           // graus: para não passar por cima do polo e virar a imagem
+	constexpr double FreeZoomStep = 0.85;           // cada clique da roda
+	constexpr double FreeMinZoom = 0.15;
+	constexpr double FreeMaxZoom = 40.0;
+	constexpr double SatelliteSize = 1500.0;        // cm, o Mirante-1 com as asas abertas (a envergadura ainda não está nos dados)
+	constexpr int32 FreeSatelliteTarget = -2;       // o alvo da câmera livre depois da soltura
+	constexpr double FreeBlendTime = 2.0;           // s de deslize quando o alvo muda (separação e soltura)
+	constexpr double FreeMaxFrameStep = 1.0 / 30.0; // s: o deslize e o giro automático andam no máximo isso por quadro
+	constexpr double FreeMinHeight = 200.0;         // cm acima do nível da plataforma: perto do chão, a câmera não entra na terra
+	constexpr double FreeGroundRange = 1000000.0;   // cm: até 10 km da plataforma, o nível dela vale como o chão
 	constexpr double PreflightShotSettle = 0.5;                 // s reais depois de cada mudança, antes da captura do pré-voo
 	constexpr int32 PreflightScreenZOrder = 10;                 // por cima dos consoles
 
@@ -93,6 +107,7 @@ namespace
 		{EFlightCameraMode::Onboard, TEXT("bordo")},
 		{EFlightCameraMode::Map, TEXT("mapa")},
 		{EFlightCameraMode::Satellite, TEXT("satelite")},
+		{EFlightCameraMode::Free, TEXT("livre")},
 	};
 
 	bool ParseCameraName(const FString& Name, EFlightCameraMode& OutMode)
@@ -173,6 +188,13 @@ void AOrbitalVenturesGameMode::StartPlay()
 				InputComponent->BindKey(EKeys::M, IE_Pressed, this, &AOrbitalVenturesGameMode::ToggleMap);
 				InputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &AOrbitalVenturesGameMode::ZoomMapIn);
 				InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &AOrbitalVenturesGameMode::ZoomMapOut);
+				for (const FKey& Button : {EKeys::LeftMouseButton, EKeys::RightMouseButton})
+				{
+					InputComponent->BindKey(Button, IE_Pressed, this, &AOrbitalVenturesGameMode::FreeDragPressed);
+					InputComponent->BindKey(Button, IE_Released, this, &AOrbitalVenturesGameMode::FreeDragReleased);
+				}
+				InputComponent->BindAxisKey(EKeys::MouseX, this, &AOrbitalVenturesGameMode::FreeLookX);
+				InputComponent->BindAxisKey(EKeys::MouseY, this, &AOrbitalVenturesGameMode::FreeLookY);
 				InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &AOrbitalVenturesGameMode::StartCountdown);
 				InputComponent->BindKey(EKeys::Up, IE_Pressed, this, &AOrbitalVenturesGameMode::IncreaseWarp);
 				InputComponent->BindKey(EKeys::Down, IE_Pressed, this, &AOrbitalVenturesGameMode::DecreaseWarp);
@@ -188,6 +210,11 @@ void AOrbitalVenturesGameMode::StartPlay()
 		TEXT("Escolhe a camera do voo: auto, solo, perseguicao, bordo, mapa ou satelite."),
 		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandleCameraCommand));
 
+	FParse::Value(FCommandLine::Get(), TEXT("FreeCameraSpin="), FreeSpin);
+	if (FParse::Value(FCommandLine::Get(), TEXT("FreeCameraPitch="), FreePitch))
+	{
+		FreePitch = FMath::Clamp(FreePitch, -FreeMaxPitch, FreeMaxPitch);
+	}
 	double Warp = 1.0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("FlightWarp="), Warp))
 	{
@@ -484,6 +511,9 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 	case EFlightCameraMode::Map:
 		UpdateMapCamera(Flight);
 		break;
+	case EFlightCameraMode::Free:
+		UpdateFreeCamera(Flight);
+		break;
 	case EFlightCameraMode::Satellite:
 		Camera->SetFieldOfView(40.0f);
 		FlightCamera->SetActorLocationAndRotation(SatelliteView.GetLocation(), SatelliteView.GetRotation());
@@ -575,11 +605,21 @@ void AOrbitalVenturesGameMode::ToggleMap()
 
 void AOrbitalVenturesGameMode::ZoomMapIn()
 {
+	if (ShownCamera == EFlightCameraMode::Free)
+	{
+		FreeZoom = FMath::Clamp(FreeZoom * FreeZoomStep, FreeMinZoom, FreeMaxZoom);
+		return;
+	}
 	MapZoom = FMath::Clamp(MapZoom * 0.85, 0.45, 8.0);
 }
 
 void AOrbitalVenturesGameMode::ZoomMapOut()
 {
+	if (ShownCamera == EFlightCameraMode::Free)
+	{
+		FreeZoom = FMath::Clamp(FreeZoom / FreeZoomStep, FreeMinZoom, FreeMaxZoom);
+		return;
+	}
 	MapZoom = FMath::Clamp(MapZoom / 0.85, 0.45, 8.0);
 }
 
@@ -973,4 +1013,128 @@ void AOrbitalVenturesGameMode::UpdatePreflightShots()
 	bPreflightShotPending = true;
 	++PreflightShotIndex;
 	UE_LOG(LogFlight, Display, TEXT("Captura do pre-voo pedida: %s"), *FPaths::ConvertRelativePathToFull(Filename));
+}
+
+void AOrbitalVenturesGameMode::FreeDragPressed()
+{
+	++FreeDragButtons;
+}
+
+void AOrbitalVenturesGameMode::FreeDragReleased()
+{
+	FreeDragButtons = FMath::Max(0, FreeDragButtons - 1);
+}
+
+void AOrbitalVenturesGameMode::FreeLookX(float Value)
+{
+	if (FreeDragButtons > 0 && ShownCamera == EFlightCameraMode::Free)
+	{
+		// Arrastar para a direita leva a câmera para a esquerda: o foguete gira para a direita na tela, como quem o
+		// segura com a mão.
+		FreeYaw = FMath::Fmod(FreeYaw - Value * FreeLookDegreesPerUnit + 360.0, 360.0);
+	}
+}
+
+void AOrbitalVenturesGameMode::FreeLookY(float Value)
+{
+	if (FreeDragButtons > 0 && ShownCamera == EFlightCameraMode::Free)
+	{
+		FreePitch = FMath::Clamp(FreePitch - Value * FreeLookDegreesPerUnit, -FreeMaxPitch, FreeMaxPitch);
+	}
+}
+
+int32 AOrbitalVenturesGameMode::FreeCameraTargetKind(const UFlightSimulationSubsystem& Flight) const
+{
+	FVector PayloadCenter, PayloadAxis;
+	if (FlightVehicle && FlightVehicle->GetPayloadBodyIndex() != INDEX_NONE && FlightVehicle->GetPayloadView(PayloadCenter, PayloadAxis))
+	{
+		return FreeSatelliteTarget;
+	}
+	return Flight.GetSimulation()->GetTelemetry().StageIndex;
+}
+
+void AOrbitalVenturesGameMode::FreeCameraTarget(const UFlightSimulationSubsystem& Flight, int32 Kind, FVector& OutTarget, double& OutSize) const
+{
+	FVector PayloadCenter, PayloadAxis;
+	if (Kind == FreeSatelliteTarget && FlightVehicle && FlightVehicle->GetPayloadView(PayloadCenter, PayloadAxis))
+	{
+		OutTarget = PayloadCenter;
+		OutSize = SatelliteSize;
+		return;
+	}
+	// A altura do que voa a partir desse estágio vem dos dados: os estágios de cima e a carenagem, ou a carga, no topo.
+	const Vehicle::FVehicleDef& Definition = Flight.GetSimulation()->GetDefinition();
+	double Height = Definition.FairingLength;
+	for (size_t Index = FMath::Max(0, Kind); Index < Definition.Stages.size(); ++Index)
+	{
+		Height += Definition.Stages[Index].Length;
+	}
+	OutSize = Height * 100.0;
+	OutTarget = Flight.GetVehicleWorldLocation() + Flight.GetVehicleWorldDirection() * (0.5 * OutSize);
+}
+
+void AOrbitalVenturesGameMode::UpdateFreeCamera(const UFlightSimulationSubsystem& Flight)
+{
+	// O giro automático e o deslize andam no tempo real, como o mouse, e não aceleram com o time warp. O limite por
+	// quadro mantém os dois iguais nos vídeos, em que cada quadro demora muito mais que 1/30 s para ser gravado.
+	const double FrameStep = FMath::Min(FApp::GetDeltaTime(), FreeMaxFrameStep);
+	if (FreeSpin != 0.0)
+	{
+		FreeYaw = FMath::Fmod(FreeYaw + FreeSpin * FrameStep + 360.0, 360.0);
+	}
+
+	// Quando o alvo muda, na separação e na soltura, a câmera desliza do antigo ao novo em vez de saltar.
+	const int32 Kind = FreeCameraTargetKind(Flight);
+	if (FreeTargetKind == INDEX_NONE)
+	{
+		FreeTargetKind = Kind;
+		FreeBlend = 1.0;
+	}
+	else if (Kind != FreeTargetKind)
+	{
+		FreePreviousKind = FreeTargetKind;
+		FreeTargetKind = Kind;
+		FreeBlend = 0.0;
+	}
+	FreeBlend = FMath::Min(1.0, FreeBlend + FrameStep / FreeBlendTime);
+
+	FVector Target;
+	double Size = 0.0;
+	FreeCameraTarget(Flight, FreeTargetKind, Target, Size);
+	if (FreeBlend < 1.0 && FreePreviousKind != INDEX_NONE)
+	{
+		FVector PreviousTarget;
+		double PreviousSize = 0.0;
+		FreeCameraTarget(Flight, FreePreviousKind, PreviousTarget, PreviousSize);
+		const double Smooth = FMath::SmoothStep(0.0, 1.0, FreeBlend);
+		Target = FMath::Lerp(PreviousTarget, Target, Smooth);
+		Size = FMath::Lerp(PreviousSize, Size, Smooth);
+	}
+
+	// O "para cima" é a vertical local, do centro da Terra ao alvo: a câmera gira igual na plataforma e em órbita.
+	const FVector EarthCenter = Flight.InertialToWorld(Orbital::FVec3(0.0, 0.0, 0.0), Flight.GetSimulation()->GetTime());
+	const FVector Up = (Target - EarthCenter).GetSafeNormal();
+	// O leste local: o X do mundo (leste na plataforma) sem a parte vertical. Longe da plataforma, continua uma
+	// direção horizontal estável, que só serve de referência para o ângulo.
+	FVector East = FVector::XAxisVector - Up * FVector::DotProduct(FVector::XAxisVector, Up);
+	East = East.IsNearlyZero() ? FVector::YAxisVector : East.GetSafeNormal();
+	const FVector North = FVector::CrossProduct(East, Up); // o Y do mundo é o sul: leste × cima, na mão esquerda da Unreal
+
+	const double Yaw = FMath::DegreesToRadians(FreeYaw);
+	const double Pitch = FMath::DegreesToRadians(FreePitch);
+	const FVector Offset = (East * FMath::Cos(Yaw) + North * FMath::Sin(Yaw)) * FMath::Cos(Pitch) + Up * FMath::Sin(Pitch);
+	FVector Eye = Target + Offset * (Size * FreeDistanceFactor * FreeZoom);
+	// Perto da plataforma, olhando de baixo, a câmera ficaria dentro da terra: ela para 2 m acima do nível do pátio.
+	if (Target.Size() < FreeGroundRange)
+	{
+		const double Height = (Eye - EarthCenter).Size() - EarthCenter.Size();
+		if (Height < FreeMinHeight)
+		{
+			Eye += Up * (FreeMinHeight - Height);
+		}
+	}
+
+	UCameraComponent* Camera = FlightCamera->GetCameraComponent();
+	Camera->SetFieldOfView(50.0f);
+	FlightCamera->SetActorLocationAndRotation(Eye, FRotationMatrix::MakeFromXZ(Target - Eye, Up).Rotator());
 }

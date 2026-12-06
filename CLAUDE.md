@@ -76,7 +76,7 @@ Tools/Art/import.sh --review
 - `-PreflightShots="carga 15,giro 200"` captura a tela de pré-voo como chega (`<nome>_Prevoo_0.png`) e depois de cada comando, com as contas prontas, e então confirma sozinho. Use sem `-AutoLaunch`. O voo que segue pode ser comparado com `LaunchSim --payload 15 --suggest --event-log` (sem a linha `SUGGEST`).
 - `-ScreenshotAt` aceita instantes negativos, durante a contagem final de 15 s: `-ScreenshotAt=-14,-8,1` gera `Voo_T-0014.png` etc. A espera (`-ScreenshotWarmup`) precisa ser maior que a contagem para pegar o começo dela. No jogo, Espaço ou `ov.Launch` inicia a contagem, e `ov.Launch 0` lança na hora. As setas ↑ e ↓ mudam a aceleração do tempo, e o console abre com F10.
 - Os vídeos não pesam mais na GPU que as capturas: durante o trecho, o tempo avança 1/30 s por quadro, por mais que o quadro demore. O custo é tempo e disco (~1 GB de PNG temporário por 25 s). Os melhores trechos vão para `docs/video/`.
-- `-FlightCamera=solo|perseguicao|bordo|mapa|satelite` fixa uma câmera; sem ele, o diretor automático escolhe. No jogo, a tecla C e `ov.Camera` fazem o mesmo, e M abre e fecha o mapa orbital (a roda do mouse aproxima e afasta).
+- `-FlightCamera=solo|perseguicao|bordo|mapa|satelite|livre` fixa uma câmera; sem ele, o diretor automático escolhe. No jogo, a tecla C e `ov.Camera` fazem o mesmo, e M abre e fecha o mapa orbital (a roda do mouse aproxima e afasta). Na câmera livre, arrastar com o botão esquerdo ou direito gira em volta do foguete, e a roda aproxima; `-FreeCameraSpin=30` a faz girar sozinha nas capturas, e `-FreeCameraPitch=-20` olha de baixo.
 - `Content/Effects/` é do código, e `Content/Vehicles/` é da arte.
 
 ## A máquina

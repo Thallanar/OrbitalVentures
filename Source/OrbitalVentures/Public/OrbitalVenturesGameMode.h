@@ -31,6 +31,10 @@ struct IConsoleCommand;
  * Linha de comando: -AutoLaunch pula o pré-voo e lança ao começar, com o perfil padrão, -FlightWarp=<fator> acelera o
  * tempo e -QuitWhenFlightEnds fecha o jogo quando o voo termina (usado na verificação sem janela).
  *
+ * Câmera livre (C, ov.Camera livre ou -FlightCamera=livre): arrastar com o botão esquerdo ou direito gira em volta
+ * do foguete, e a roda do mouse aproxima e afasta. -FreeCameraSpin=<graus/s> a faz girar sozinha, para as capturas, e
+ * -FreeCameraPitch=<graus> escolhe o ângulo inicial acima do horizonte (negativo olha de baixo).
+ *
  * Câmeras: no automático, o diretor mostra o solo nos primeiros 20 s, a câmera de bordo por 12 s depois de cada
  * separação de estágio e a perseguição no resto. A tecla C alterna as câmeras (auto, solo, perseguição, bordo),
  * o comando ov.Camera <auto|solo|perseguicao|bordo> escolhe uma, e -FlightCamera=<nome> escolhe ao começar.
@@ -56,6 +60,7 @@ enum class EFlightCameraMode : uint8
 	Onboard, // no casco do 2º estágio, olhando para trás
 	Map,       // o mapa orbital: a Terra de longe, com as órbitas
 	Satellite, // no telescópio do satélite, olhando para onde ele aponta
+	Free,      // gira em volta do foguete (ou do satélite) com o mouse, em qualquer ângulo
 };
 
 UCLASS()
@@ -98,6 +103,18 @@ private:
 	void ToggleMap();
 	void ZoomMapIn();
 	void ZoomMapOut();
+	/** Câmera livre: o mouse gira enquanto um botão está pressionado. */
+	void FreeDragPressed();
+	void FreeDragReleased();
+	void FreeLookX(float Value);
+	void FreeLookY(float Value);
+	/**
+	 * O que a câmera livre acompanha: o foguete a partir do estágio dado (0 é o foguete inteiro) ou, com
+	 * FreeSatelliteTarget, o satélite solto. Devolve o centro e o tamanho do alvo, em centímetros.
+	 */
+	int32 FreeCameraTargetKind(const UFlightSimulationSubsystem& Flight) const;
+	void FreeCameraTarget(const UFlightSimulationSubsystem& Flight, int32 Kind, FVector& OutTarget, double& OutSize) const;
+	void UpdateFreeCamera(const UFlightSimulationSubsystem& Flight);
 	void UpdateMapCamera(const UFlightSimulationSubsystem& Flight);
 	FVector GroundCameraEye(const UFlightSimulationSubsystem& Flight) const;
 	/** Falso quando a Terra fica entre a câmera do solo e o foguete, ou quando ele está longe demais para se ver. */
@@ -133,6 +150,15 @@ private:
 	TObjectPtr<AOrbitMapActor> OrbitMap;
 
 	double MapZoom = 1.0; // multiplica a distância da câmera do mapa; a roda do mouse muda
+
+	double FreeYaw = 225.0;  // graus, a partir do leste local, para o norte: começa a sudoeste, como a câmera do solo
+	double FreePitch = 10.0; // graus acima do horizonte local
+	double FreeZoom = 1.0;   // multiplica a distância da câmera livre; a roda do mouse muda
+	double FreeSpin = 0.0;   // graus por segundo real de giro automático (-FreeCameraSpin)
+	int32 FreeDragButtons = 0; // botões do mouse pressionados
+	int32 FreeTargetKind = INDEX_NONE;   // o alvo de agora (veja FreeCameraTargetKind)
+	int32 FreePreviousKind = INDEX_NONE; // o alvo de antes da última troca, de onde a câmera desliza
+	double FreeBlend = 1.0;              // 0..1 do deslize entre os dois alvos
 
 	TSharedPtr<SFlightConsoles> Consoles;
 
