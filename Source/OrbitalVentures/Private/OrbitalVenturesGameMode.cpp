@@ -19,6 +19,9 @@
 #include "FlightVehicleActor.h"
 #include "LaunchPadActor.h"
 #include "OrbitMapActor.h"
+#include "PreflightPlanner.h"
+#include "PreflightScreen.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/InputComponent.h"
 #include "HAL/IConsoleManager.h"
@@ -60,6 +63,23 @@ namespace
 	constexpr double SatelliteCameraAfterSeparation = 40.0;     // s depois da soltura: as asas já abriram, e o diretor mostra a vista do satélite
 	constexpr double MapAfterSeparationTime = 100.0;            // s depois da soltura: o satélite já aponta para a Terra, e o diretor mostra o mapa
 	constexpr double WarpSteps[] = {1.0, 2.0, 5.0, 10.0, 50.0, 100.0}; // aceleração do tempo pelas setas
+	constexpr double PreflightShotSettle = 0.5;                 // s reais depois de cada mudança, antes da captura do pré-voo
+	constexpr int32 PreflightScreenZOrder = 10;                 // por cima dos consoles
+
+	/** Os nomes dos ajustes no ov.Preflight, sem acento, como os outros comandos. */
+	struct FPreflightFieldName
+	{
+		Vehicle::EPreflightField Field;
+		const TCHAR* Name;
+	};
+	constexpr FPreflightFieldName PreflightFieldNames[] = {
+		{Vehicle::EPreflightField::Payload, TEXT("carga")},
+		{Vehicle::EPreflightField::TargetAltitude, TEXT("altitude")},
+		{Vehicle::EPreflightField::TargetInclination, TEXT("inclinacao")},
+		{Vehicle::EPreflightField::PitchoverAltitude, TEXT("giro")},
+		{Vehicle::EPreflightField::PitchoverRate, TEXT("taxa")},
+		{Vehicle::EPreflightField::Aggressiveness, TEXT("tombo")},
+	};
 
 	struct FCameraName
 	{
@@ -113,7 +133,8 @@ void AOrbitalVenturesGameMode::StartPlay()
 	Super::StartPlay();
 
 	UWorld* World = GetWorld();
-	const Vehicle::FLaunchSite Site = ReferenceVehicles::MakeAlcantara();
+	LaunchSite = ReferenceVehicles::MakeAlcantara();
+	const Vehicle::FLaunchSite& Site = LaunchSite;
 	SpawnEnvironment(Site);
 
 	UFlightSimulationSubsystem* Flight = World->GetSubsystem<UFlightSimulationSubsystem>();
@@ -123,10 +144,10 @@ void AOrbitalVenturesGameMode::StartPlay()
 		return;
 	}
 
-	const Vehicle::FVehicleDef Definition = ReferenceVehicles::MakeKestrel9(GameModePayloadMass);
-	Vehicle::FAscentProfile Profile;
-	Profile.TargetInclination = FMath::Abs(Site.Latitude);
-	Flight->PrepareFlight(Definition, Site, Profile);
+	// Até o jogador confirmar o pré-voo, o voo preparado é o padrão: o mesmo do LaunchSim sem opções.
+	PreflightSettings = Vehicle::MakeDefaultPreflightSettings(Site, GameModePayloadMass);
+	const Vehicle::FVehicleDef Definition = MakeDefinition();
+	Flight->PrepareFlight(Definition, Site, PreflightSettings.Profile);
 
 	FlightVehicle = World->SpawnActor<AFlightVehicleActor>();
 	if (FlightVehicle)
@@ -210,7 +231,19 @@ void AOrbitalVenturesGameMode::StartPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("ClipHold="), ClipHold);
 	ClipFps = FMath::Clamp(ClipFps, 1.0, 120.0);
 	ShowConsoles();
-	if (FParse::Param(FCommandLine::Get(), TEXT("AutoLaunch")))
+	PreflightCommand = IConsoleManager::Get().RegisterConsoleCommand(TEXT("ov.Preflight"),
+		TEXT("Muda um ajuste do pre-voo: ov.Preflight <carga|altitude|inclinacao|giro|taxa|tombo> <valor>, ov.Preflight sugestao <0|1> ou ov.Preflight confirmar."),
+		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandlePreflightCommand));
+	FString ShotList;
+	if (FParse::Value(FCommandLine::Get(), TEXT("PreflightShots="), ShotList, false))
+	{
+		ShotList.ParseIntoArray(PreflightShots, TEXT(","));
+	}
+	if (!FParse::Param(FCommandLine::Get(), TEXT("AutoLaunch")))
+	{
+		ShowPreflight();
+	}
+	else
 	{
 		// Com capturas pedidas, o lançamento espera a cena e o terreno carregarem: se o voo corresse durante a
 		// espera, as capturas sairiam em instantes posteriores aos pedidos. Sem capturas, como na comparação de
@@ -233,11 +266,23 @@ void AOrbitalVenturesGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		IConsoleManager::Get().UnregisterConsoleObject(CameraCommand);
 		CameraCommand = nullptr;
 	}
+	if (PreflightCommand)
+	{
+		IConsoleManager::Get().UnregisterConsoleObject(PreflightCommand);
+		PreflightCommand = nullptr;
+	}
 	if (Consoles && GEngine && GEngine->GameViewport)
 	{
 		GEngine->GameViewport->RemoveViewportWidgetContent(Consoles.ToSharedRef());
 	}
 	Consoles.Reset();
+	if (PreflightScreen && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(PreflightScreen.ToSharedRef());
+	}
+	PreflightScreen.Reset();
+	// Espera as contas em andamento: elas só usam cópias, mas não devem passar do fim do jogo.
+	Planner.Reset();
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -292,6 +337,12 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 	if (!Flight || !Flight->HasFlight())
 	{
 		return;
+	}
+
+	if (bPreflight)
+	{
+		UpdatePreflight();
+		UpdatePreflightShots();
 	}
 
 	// A contagem final termina quando a espera acaba: o terreno carrega durante a espera, e as capturas
@@ -544,6 +595,12 @@ void AOrbitalVenturesGameMode::HandleCameraCommand(const TArray<FString>& Args)
 
 void AOrbitalVenturesGameMode::StartCountdown()
 {
+	if (bPreflight)
+	{
+		// Na tela de pré-voo, Espaço confirma as escolhas, e a confirmação inicia a contagem.
+		ConfirmPreflight();
+		return;
+	}
 	UFlightSimulationSubsystem* Flight = GetWorld()->GetSubsystem<UFlightSimulationSubsystem>();
 	if (Flight && Flight->HasFlight() && !Flight->IsLaunched() && !Flight->IsCountingDown())
 	{
@@ -725,4 +782,195 @@ void AOrbitalVenturesGameMode::QuitIfCapturesDone()
 	}
 	bQuitRequested = true;
 	FPlatformMisc::RequestExitWithStatus(false, 0, TEXT("QuitAfterScreenshot"));
+}
+
+Vehicle::FVehicleDef AOrbitalVenturesGameMode::MakeDefinition() const
+{
+	return ReferenceVehicles::MakeKestrel9(PreflightSettings.PayloadMass);
+}
+
+void AOrbitalVenturesGameMode::ShowPreflight()
+{
+	bPreflight = true;
+	Planner = MakeShared<FPreflightPlanner>();
+	if (Consoles)
+	{
+		// Os consoles do voo voltam com a contagem final; até lá, a tela de pré-voo ocupa o lugar deles.
+		Consoles->SetVisibility(EVisibility::Collapsed);
+	}
+	if (GEngine && GEngine->GameViewport)
+	{
+		TWeakObjectPtr<AOrbitalVenturesGameMode> WeakThis = this;
+		PreflightScreen = SNew(SPreflightScreen)
+			.Site(LaunchSite)
+			.Source([WeakThis]
+			{
+				const AOrbitalVenturesGameMode* Self = WeakThis.Get();
+				if (!Self || !Self->Planner)
+				{
+					return FPreflightView();
+				}
+				// A sugestão só aparece quando é a da carga e da órbita atuais; enquanto a busca roda, o painel mostra "…".
+				const Vehicle::FAscentSuggestion* Suggestion = Self->Planner->IsSuggestionCurrent() ? Self->Planner->GetSuggestion() : nullptr;
+				return FPreflightView{Self->PreflightSettings, Vehicle::BuildPreflightReadout(Self->MakeDefinition(), Self->LaunchSite,
+					Self->PreflightSettings, Self->Planner->GetPrediction(), Suggestion)};
+			})
+			.OnSettingsChanged([WeakThis](const Vehicle::FPreflightSettings& Settings)
+			{
+				if (AOrbitalVenturesGameMode* Self = WeakThis.Get())
+				{
+					Self->PreflightSettings = Settings;
+				}
+			})
+			.OnConfirm([WeakThis]
+			{
+				if (AOrbitalVenturesGameMode* Self = WeakThis.Get())
+				{
+					Self->ConfirmPreflight();
+				}
+			});
+		GEngine->GameViewport->AddViewportWidgetContent(PreflightScreen.ToSharedRef(), PreflightScreenZOrder);
+	}
+	if (APlayerController* Controller = GetWorld()->GetFirstPlayerController())
+	{
+		// O mouse aparece para os controles; o teclado continua indo para o jogo (Espaço, C, M e as setas).
+		Controller->SetShowMouseCursor(true);
+		FInputModeGameAndUI InputMode;
+		InputMode.SetHideCursorDuringCapture(false);
+		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		Controller->SetInputMode(InputMode);
+	}
+	UE_LOG(LogFlight, Display, TEXT("Pre-voo aberto: Espaco ou o botao iniciam a contagem final"));
+}
+
+void AOrbitalVenturesGameMode::UpdatePreflight()
+{
+	if (!Planner)
+	{
+		return;
+	}
+	Planner->Update(MakeDefinition(), LaunchSite, PreflightSettings);
+	if (PreflightSettings.bFollowSuggestion && Planner->IsSuggestionCurrent())
+	{
+		const Vehicle::FAscentSuggestion* Suggestion = Planner->GetSuggestion();
+		Vehicle::FAscentProfile& Profile = PreflightSettings.Profile;
+		const Vehicle::FAscentProfile& Suggested = Suggestion->Profile;
+		const bool bDiffers = Profile.PitchoverAltitude != Suggested.PitchoverAltitude || Profile.PitchoverRate != Suggested.PitchoverRate
+			|| Profile.Aggressiveness != Suggested.Aggressiveness;
+		if (Suggestion->bReachesOrbit && bDiffers)
+		{
+			// Só o perfil muda; a carga e a órbita são as que o jogador escolheu. A previsão do perfil novo começa já.
+			Profile.PitchoverAltitude = Suggested.PitchoverAltitude;
+			Profile.PitchoverRate = Suggested.PitchoverRate;
+			Profile.Aggressiveness = Suggested.Aggressiveness;
+			Planner->Update(MakeDefinition(), LaunchSite, PreflightSettings);
+		}
+	}
+}
+
+void AOrbitalVenturesGameMode::ConfirmPreflight()
+{
+	UFlightSimulationSubsystem* Flight = GetWorld()->GetSubsystem<UFlightSimulationSubsystem>();
+	if (!bPreflight || !Flight)
+	{
+		return;
+	}
+	bPreflight = false;
+
+	const Vehicle::FAscentProfile& Profile = PreflightSettings.Profile;
+	Flight->PrepareFlight(MakeDefinition(), LaunchSite, Profile);
+	UE_LOG(LogFlight, Display, TEXT("Pre-voo confirmado: carga %.1f t, orbita %.0f km, inclinacao %.2f graus, giro a %.0f m, %.2f graus/s, agressividade %.2f"),
+		PreflightSettings.PayloadMass / 1000.0, Profile.TargetAltitude / 1000.0, FMath::RadiansToDegrees(Profile.TargetInclination),
+		Profile.PitchoverAltitude, FMath::RadiansToDegrees(Profile.PitchoverRate), Profile.Aggressiveness);
+
+	if (PreflightScreen && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(PreflightScreen.ToSharedRef());
+	}
+	PreflightScreen.Reset();
+	Planner.Reset();
+	if (Consoles)
+	{
+		Consoles->SetVisibility(EVisibility::HitTestInvisible);
+	}
+	if (APlayerController* Controller = GetWorld()->GetFirstPlayerController())
+	{
+		Controller->SetShowMouseCursor(false);
+		Controller->SetInputMode(FInputModeGameOnly());
+	}
+	Flight->RequestLaunch(UFlightSimulationSubsystem::DefaultCountdown);
+}
+
+void AOrbitalVenturesGameMode::HandlePreflightCommand(const TArray<FString>& Args)
+{
+	if (!bPreflight)
+	{
+		UE_LOG(LogFlight, Warning, TEXT("ov.Preflight: o pre-voo ja foi confirmado"));
+		return;
+	}
+	if (Args.Num() == 1 && Args[0].Equals(TEXT("confirmar"), ESearchCase::IgnoreCase))
+	{
+		ConfirmPreflight();
+		return;
+	}
+	if (Args.Num() != 2)
+	{
+		UE_LOG(LogFlight, Warning, TEXT("Uso: ov.Preflight <carga|altitude|inclinacao|giro|taxa|tombo|sugestao> <valor> ou ov.Preflight confirmar"));
+		return;
+	}
+	const double Value = FCString::Atod(*Args[1]);
+	if (Args[0].Equals(TEXT("sugestao"), ESearchCase::IgnoreCase))
+	{
+		PreflightSettings.bFollowSuggestion = Value != 0.0;
+		return;
+	}
+	for (const FPreflightFieldName& Entry : PreflightFieldNames)
+	{
+		if (Args[0].Equals(Entry.Name, ESearchCase::IgnoreCase))
+		{
+			Vehicle::SetPreflightValue(PreflightSettings, Entry.Field, Value, LaunchSite);
+			UE_LOG(LogFlight, Display, TEXT("Pre-voo: %s = %s"), Entry.Name, *Args[1]);
+			return;
+		}
+	}
+	UE_LOG(LogFlight, Warning, TEXT("ov.Preflight: ajuste desconhecido: %s"), *Args[0]);
+}
+
+void AOrbitalVenturesGameMode::UpdatePreflightShots()
+{
+	if (PreflightShots.IsEmpty() || !Planner)
+	{
+		return;
+	}
+	if (bPreflightShotPending)
+	{
+		if (FScreenshotRequest::IsScreenshotRequested())
+		{
+			return;
+		}
+		bPreflightShotPending = false;
+		if (PreflightShotIndex > PreflightShots.Num())
+		{
+			ConfirmPreflight();
+			return;
+		}
+		// O próximo comando, e a captura dele quando as contas terminarem.
+		TArray<FString> Args;
+		PreflightShots[PreflightShotIndex - 1].ParseIntoArrayWS(Args);
+		HandlePreflightCommand(Args);
+		PreflightShotNotBefore = GetWorld()->GetRealTimeSeconds() + PreflightShotSettle;
+		return;
+	}
+	// A primeira captura espera a cena carregar, como as do voo; todas esperam as contas e a sugestão aplicada.
+	const double RealTime = GetWorld()->GetRealTimeSeconds();
+	// IsIdle já inclui a sugestão aplicada: aplicá-la muda o perfil e pede outra previsão no mesmo quadro.
+	if (RealTime < ScreenshotWarmup || RealTime < PreflightShotNotBefore || !Planner->IsIdle())
+	{
+		return;
+	}
+	const FString Filename = FPaths::ProjectSavedDir() / TEXT("Screenshots") / FString::Printf(TEXT("%s_Prevoo_%d.png"), *ScreenshotName, PreflightShotIndex);
+	FScreenshotRequest::RequestScreenshot(Filename, true, false);
+	bPreflightShotPending = true;
+	++PreflightShotIndex;
+	UE_LOG(LogFlight, Display, TEXT("Captura do pre-voo pedida: %s"), *FPaths::ConvertRelativePathToFull(Filename));
 }

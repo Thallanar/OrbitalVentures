@@ -552,8 +552,9 @@
   <div class="status-row">
     <span class="chip done">M0 estrutura &check;</span>
     <span class="chip done">M1 núcleo orbital &check;</span>
-    <span class="chip next">M2 em andamento &middot; simulador de voo pronto</span>
-    <span class="chip">35 testes</span>
+    <span class="chip done">M2 primeiro satélite em órbita &check;</span>
+    <span class="chip next">M2.5 a seguir &middot; desempenho e vista da base</span>
+    <span class="chip">75 testes</span>
     <span class="chip">UE 5.8.2 &middot; C++</span>
     <span class="chip">nome provisório</span>
   </div>
@@ -1172,8 +1173,8 @@
           <div class="m-head"><span class="code">M1</span><span class="t">Núcleo orbital</span><span class="chip done">concluído</span></div>
           <p>Elementos orbitais, propagação analítica, integradores, achatamento da Terra, manobras e atmosfera padrão &mdash; com 20 testes passando em gcc e clang.</p>
         </div>
-        <div class="milestone now">
-          <div class="m-head"><span class="code">M2</span><span class="t">Primeiro satélite em órbita baixa</span><span class="chip next">em andamento</span></div>
+        <div class="milestone done">
+          <div class="m-head"><span class="code">M2</span><span class="t">Primeiro satélite em órbita baixa</span><span class="chip done">concluído</span></div>
           <p><strong>Pronto:</strong> o simulador de voo, testado fora do motor &mdash; empuxo que varia com a pressão, estágios, arrasto, giro gravitacional com o rumo corrigido pela rotação da Terra e um corredor de subida, guiagem em malha fechada, perda de motor, limite estrutural e aceleração de tempo sem alterar o resultado.</p>
           <p><strong>Pronto também:</strong> Unreal Engine 5.8.2 instalada; os dez módulos compilam em pouco mais de um minuto e carregam no editor.</p>
           <p><strong>Ponte pronta:</strong> um subsystem da Unreal avança o voo a cada quadro e converte o estado para o mundo, com origem na plataforma de Alcântara e os eixos do Cesium. Voando dentro da Unreal com o tempo acelerado 50 vezes, o Kestrel 9 produz os mesmos eventos, nos mesmos instantes, que o <code>LaunchSim</code> no terminal.</p>
@@ -1183,10 +1184,10 @@
           <p><strong>Plataforma pronta:</strong> o Kestrel 9 espera na plataforma de lançamento, com o terreno recortado sob o pátio; uma contagem final de 15 s recolhe os braços da torre, e a plataforma é alinhada com o voo, para o foguete não precisar rolar em torno do eixo.</p>
           <p><strong>Órbita e soltura prontas:</strong> depois da inserção, o 2º estágio segue em órbita e o Mirante-1 se solta e abre as asas, como um evento da simulação. O foguete tomba devagar logo acima da torre, gira com inércia e troca de estágio em três tempos (corte, separação e ignição), como um lançador real.</p>
           <p><strong>Mapa orbital pronto:</strong> a Terra de longe, em escala real, com a órbita calculada da física, a parte atrás do planeta apagada e um marcador para cada corpo. O satélite tem controle de atitude: aponta o telescópio para a Terra e gira as asas para o Sol, e uma câmera nele mostra o que ele vê.</p>
-          <p><strong>Falta:</strong> a tela de pré-voo. O passo a passo explicado, com imagens, está em <a href="../Roadmap.md">docs/Roadmap.md</a>.</p>
+          <p><strong>Pré-voo pronto:</strong> antes da contagem, o jogador escolhe a carga, a órbita e o perfil de subida, e a tela mostra o voo previsto, simulado inteiro a cada ajuste: a órbita, o Δv que sobra, o Max-Q e se o voo aguenta perder um motor. O jogo sugere o melhor perfil para cada carga, buscando entre uns 200 voos simulados. O passo a passo explicado, com imagens, está em <a href="../Roadmap.md">docs/Roadmap.md</a>.</p>
         </div>
-        <div class="milestone">
-          <div class="m-head"><span class="code">M2.5</span><span class="t">Prova técnica: desempenho e a vista da base</span></div>
+        <div class="milestone now">
+          <div class="m-head"><span class="code">M2.5</span><span class="t">Prova técnica: desempenho e a vista da base</span><span class="chip next">a seguir</span></div>
           <p>Medir o voo em tela cheia, testar uma câmera de RTS sobre Alcântara, do alto até o chão, com centenas de prédios provisórios, comparar o terreno do Cesium com uma área local detalhada e fixar um orçamento com níveis de qualidade. A resposta vem antes do editor e da base.</p>
         </div>
         <div class="milestone">

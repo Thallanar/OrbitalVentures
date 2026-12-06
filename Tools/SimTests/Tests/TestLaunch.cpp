@@ -229,6 +229,28 @@ OV_TEST(TimeWarpDoesNotChangeTheFlight)
 	OV_CHECK(RealTime.GetEvents().size() == Warped.GetEvents().size());
 }
 
+OV_TEST(AdvanceStopsWhereTheFlightEnds)
+{
+	// Com o tempo acelerado, um quadro executa muitos passos. O voo termina num deles, e quem chama precisa ver o
+	// estado desse instante, como o LaunchSim vê: é o que o resumo do jogo compara com ele.
+	const FAscentProfile Ascent = MakeProfile(CapeLatitudeDegrees());
+	FLaunchSimulation Sim(ReferenceVehicles::MakeKestrel9(10000.0), ReferenceVehicles::MakeCapeCanaveral(), Ascent);
+	constexpr double Chunk = 7.0; // não é múltiplo do intervalo da soltura: o fim cai no meio de um bloco
+	int Chunks = 0;
+	while (!Sim.IsFlightOver())
+	{
+		Sim.Advance(Chunk);
+		++Chunks;
+	}
+	OV_CHECK(Sim.GetEvents().back().Type == EFlightEventType::PayloadSeparation);
+	OV_CHECK(Sim.GetTime() == Sim.GetEvents().back().Time);
+
+	// O resto do bloco não se perde: a chamada seguinte executa os passos que faltaram, e a conta fecha.
+	Sim.Advance(0.0);
+	const int64_t Expected = static_cast<int64_t>(std::floor(Chunks * Chunk / FLaunchSimulation::FixedTimeStep + 1e-6));
+	OV_CHECK(Sim.GetStepCount() == Expected);
+}
+
 OV_TEST(PayloadSeparatesAfterInsertionAndTheStageKeepsOrbiting)
 {
 	FLaunchSimulation Sim = RunLaunch(10000.0, MakeProfile(CapeLatitudeDegrees()));
