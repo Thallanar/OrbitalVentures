@@ -10,8 +10,8 @@ O modelo e o código são feitos em paralelo, por instâncias diferentes. Para n
 
 | Quem | Mexe em | Não mexe em |
 |---|---|---|
-| Arte | `Tools/Art/`, `Content/Vehicles/`, `Content/Sites/`, este documento (seção Pedidos e Registro) | `Source/`, `Config/`, `*.uproject`, `Tools/ue.sh`, `Tools/SimTests/` |
-| Código | `Source/`, `Config/`, o resto | `Content/Vehicles/`, `Content/Sites/` |
+| Arte | `Tools/Art/`, `Content/Vehicles/`, `Content/Sites/`, `Content/Environment/`, este documento (seção Pedidos e Registro) | `Source/`, `Config/`, `*.uproject`, `Tools/ue.sh`, `Tools/SimTests/` |
+| Código | `Source/`, `Config/`, o resto | `Content/Vehicles/`, `Content/Sites/`, `Content/Environment/` |
 
 - A arte trabalha numa branch própria, como `arte/kestrel9`, de preferência numa worktree separada.
 - `.uasset` é binário, vai pelo Git LFS e **não faz merge**: nunca duas branches mexem no mesmo asset.
@@ -215,6 +215,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_LaunchPad_Arm` em `Arm_Fairing` e `Arm_S2` | Ligados até a contagem final. Na contagem, giram 70° em torno do Z do socket, para o −Y (o leste, com a plataforma girada): o da carenagem de T−10 a T−6 s, o do 2º estágio de T−6 a T−2 s. | M2, depois do passo 6 |
 | `Vehicle` | O foguete fica na origem, que coincide com o socket, com o +X alinhado ao +X da plataforma: o sul, a orientação do voo. Não há rolamento: o +X continua para o sul até a órbita. | M2, depois do passo 6 |
 | `Plume`, `Trench_Exit`, `Camera_*` | Ainda não usados. | — |
+| Cenário (`Content/Environment/`) e `Light_NN` dos postes | Ainda não usados: o espalhamento espera o passo 4 da M2.5, e as luzes dos postes, a noite no jogo. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 
 ## Cena: a Terra e a plataforma
@@ -229,6 +230,390 @@ Desde o passo 5 do M2, a Terra do jogo é o **Cesium for Unreal**: relevo mundia
 
 **A plataforma** segue estas regras: o pivô coincide com a origem do mundo, a base desce 20 m abaixo do pátio, e o modelo é feito com o +X para leste. No jogo, o código a põe girada 90°, com o +X para o sul. As medidas estão na seção [Plataforma de lançamento](#plataforma-de-lançamento).
 
+## Cenário
+
+A vegetação, as pedras e os objetos pequenos que dão cara a um sítio são organizados **por bioma, não por sítio**. Um bioma é um conjunto de plantas e de chão que aparece junto na natureza, como o manguezal ou a restinga. Cada sítio de lançamento diz quais biomas usa. Um sítio novo reaproveita os biomas que já existem e só cria os que faltam: um manguezal serve tanto a Alcântara quanto a Kourou.
+
+### Os biomas de Alcântara
+
+Alcântara é um mosaico de quatro ambientes ([fontes](#fontes-do-cenário)): manguezal na faixa do litoral, restinga nas praias e babaçu no interior. As formações secundárias, com ou sem babaçu, são hoje o tipo de vegetação mais comum no município, e a base fica no meio delas. O quarto bioma, `Comum`, junta as pedras e os objetos que servem a qualquer sítio.
+
+| Bioma (pasta) | Onde fica em Alcântara | Espécies e itens | Situação |
+|---|---|---|---|
+| `Babacual` | Interior: mata secundária aberta, a formação mais comum | Babaçu (*Attalea speciosa*); depois, arbustos e capim da mata secundária | Babaçu pronto |
+| `Manguezal` | Faixa litorânea e margens da baía; o mangue cobre boa parte das bordas da ilha | Mangue-vermelho, siriúba e mangue-branco, as três dominantes | Pronto: as três espécies e um tufo de pneumatóforos |
+| `Restinga` | Praias, como a de Itatinga, e dunas baixas | Salsa-da-praia e ciperáceas junto à praia; murici, cajueiro e mandacaru nos fruticetos; carnaúba | Pronto: seis espécies, com a carnaúba |
+| `Comum` | Qualquer sítio | Pedras (arenito e dolomito), cerca de arame farpado, postes, placas da base, biruta, luz de obstáculo, contêineres | Prontos |
+
+Os biomas e os sítios estão em `Tools/Art/flora_params.py` (`BIOMES` e `SITES`), a mesma fonte do gerador e da verificação.
+
+### Regras
+
+| Regra | Valor |
+|---|---|
+| Escala | Real, 1 unidade do Blender = 1 m, como o resto do jogo |
+| Pivô | No chão (z = 0), no pé da planta, dentro dela: o código põe o pivô sobre a altura do terreno |
+| Base enterrada | A geometria desce até 0,5 m abaixo do pivô (`SINK`), para não flutuar num terreno inclinado. As pedras pequenas descem menos (6 a 30 cm), com o valor próprio da variação (`sink`). Os mourões da cerca descem o que as normas pedem: 0,5 m o de suporte e 0,6 m o esticador. O poste da rede desce o engastamento da norma, 1,70 m, e os vãos de cabos ficam no ar |
+| Eixos | +Z para cima; o +X não tem significado, e o código gira cada instância à vontade |
+| Pasta | `Content/Environment/<Bioma>/<Espécie>/`, com os materiais em `Content/Environment/Materials/` |
+| Nomes | `SM_<Espécie>_<Estágio>_NN`, sem acento: `SM_Babacu_Adult_01`, `SM_Babacu_Young_01` |
+| Variações | 3 a 5 por espécie, misturando estágios de vida quando eles mudam a forma (a pindoba, o mangue jovem), todas no mesmo arquivo de parâmetros |
+| Folhagem | Geometria de verdade, com faces simples e material de dois lados. Nada de recorte por alpha (*masked*), que pesa mais no Nanite |
+| Nanite | Ligado, com *shape preservation* em `PreserveArea` nas malhas com folhas: de longe, a copa mantém a área em vez de sumir. A 5.8 também tem `Voxelize`, a técnica nova para folhagem, que fica para testar com medida na M2.5 |
+| Colisão | Nenhuma por enquanto, como nas outras malhas. Quando o jogo precisar (construir perto de árvores, por exemplo), vira pedido |
+| Vento | Nenhum por enquanto. O movimento por vértice (WPO) custa caro no Nanite e nas sombras virtuais; se entrar, será só perto da câmera |
+
+**Materiais.** A vegetação tem um material mestre próprio, o `M_Vegetation`, de dois lados, com uma instância por slot (`MI_EnvBark`, `MI_EnvLeaf`, `MI_EnvFruit`):
+
+| Slot | Uso |
+|---|---|
+| `Bark` | Estipe, tronco, galhos, bainhas, raízes e estolões |
+| `Leaf` | Folhas, folíolos, a raque (a nervura central da folha) e as partes verdes do cacto |
+| `Fruit` | Frutos, flores, cachos, espiguetas e propágulos |
+
+- **Sombra no canal G:** o canal G da cor de vértice escurece a cor (`× (1 − G)`). O gerador marca nele o fundo dos sulcos do mandacaru e as fendas do tronco, sem textura pintada. As outras malhas têm G = 0.
+- **Cor viva e cor seca:** o canal R da cor de vértice mistura `BaseColor` (0) com `DryColor` (1). O gerador põe 0 a 0,3 nas folhas verdes (as mais velhas, mais amarelas) e 0,85 a 1 nas folhas secas.
+- **Tom por instância:** `InstanceVariation` (0,25) clareia ou escurece cada cópia espalhada pelo terreno, com o `PerInstanceRandom`. Assim, a mesma árvore repetida não parece clonada.
+- **Cores por espécie:** quando uma espécie tem cor própria (a folha escura e brilhante do mangue-vermelho, a acinzentada da siriúba), ela ganha instâncias `MI_<Espécie>_<Slot>` na pasta dela, com as cores do `flora_params.py`. Os slots sem cor própria ficam com as `MI_Env<Slot>`. A verificação confere qual instância está em cada slot.
+- **Usage flags:** Nanite e instâncias (`used_with_instanced_static_meshes`), porque a vegetação vai ser espalhada em massa.
+- **Pedras e objetos:** o `M_EnvSurface` tem o mesmo grafo do `M_Vegetation`, mas com um lado só, porque pedras são sólidos fechados. O slot é `Stone`, com a instância `MI_EnvStone`, e cada pedra tem cor própria (`MI_Arenito_Stone`, `MI_Dolomito_Stone`). Na pedra, o R mistura as manchas (a "cor seca") e o G escurece cavidades e sulcos.
+- **Madeira e arame:** a cerca usa mais dois slots no `M_EnvSurface`: `Wood` (mourões) e `Wire` (arame), com as instâncias `MI_EnvWood` e `MI_EnvWire` e as cores próprias `MI_Cerca_Wood` e `MI_Cerca_Wire`. O mestre ganhou o parâmetro `Metallic`, com 0 em tudo e 1 no arame galvanizado. No arame, a "cor seca" é a ferrugem.
+- **Concreto, porcelana e pintura:** o poste da rede usa mais três slots no `M_EnvSurface`: `Precast` (concreto pré-moldado), `Ceramic` (porcelana vidrada) e `Paint` (pintura, fibra e polímero), com as instâncias `MI_EnvPrecast`, `MI_EnvCeramic` e `MI_EnvPaint` e as cores próprias `MI_PosteRede_<Slot>`. O `Concrete` da plataforma é outro slot, do material dos veículos, e não serve aqui: ele não tem a cor seca nem o escurecimento pelo G. O poste de iluminação acrescenta `Lens` (`MI_EnvLens`), a lente das luminárias: escura, com os LEDs claros na "cor seca".
+
+### Babaçu
+
+A primeira espécie, gerada por `Tools/Art/build_flora.py`. As medidas das fontes: a adulta tem 15 a 20 m (até 30 m nas mais altas) e um estipe isolado de 25 a 60 cm de diâmetro. Ela tem 7 a 30 folhas pinadas, de 4 a 9 m, eretas e levemente arqueadas, com os folíolos regulares, num mesmo plano. A copa tem de 5 a 9 m de diâmetro, em média. Os estágios de vida são a pindoba (sem estipe visível), o palmiteiro e a adulta.
+
+| Asset | Estipe | Folhas | Altura | Copa | Triângulos |
+|---|---|---|---|---|---|
+| `SM_Babacu_Adult_01` | 11,0 m, 40 cm | 20 verdes e 2 secas, de 7,0 m; 3 cachos | 18,1 m | 11,2 m | 57.604 |
+| `SM_Babacu_Adult_02` | 14,5 m, 36 cm | 17 verdes e 1 seca, de 6,5 m; 2 cachos | 21,6 m | 11,0 m | 48.082 |
+| `SM_Babacu_Adult_03` | 7,0 m, 46 cm, com 2,5 m de bainhas velhas | 24 verdes e 3 secas, de 7,0 m; 3 cachos | 14,8 m | 11,8 m | 64.688 |
+| `SM_Babacu_Young_01` (pindoba) | Sem estipe visível | 9 verdes e 1 seca, de 4,8 m | 5,0 m | 8,5 m | 17.720 |
+
+- **Copa:** a coluna mede o dobro da ponta mais afastada do eixo, o extremo da folha mais aberta. É mais que a média das fontes. A verificação aceita até 12 m.
+- **Detalhes:** base do estipe alargada, anéis de cicatrizes das folhas, bainhas velhas presas logo abaixo da copa, cachos de coco pendentes e folhas secas penduradas rentes ao estipe. A pindoba tem uma folha seca deitada no chão.
+- **Folíolos:** 110 de cada lado da raque, de até 1,05 m (proporcionais ao comprimento da folha), abrindo 38° para a frente, com as pontas caídas.
+
+### Manguezal
+
+As três espécies dominantes nos manguezais da baía de São Marcos, onde fica Alcântara. Numa amostra de um manguezal de São Luís, do outro lado da baía, foram 447 mangues-vermelhos, 119 siriúbas e 54 mangues-brancos em 620 árvores. Por isso o mangue-vermelho é o que deve aparecer mais quando o mangue for espalhado.
+
+As três são árvores de folha larga, feitas por um gerador comum (`tree` no `build_flora.py`):
+- **Galhos:** o tronco e os galhos crescem em níveis. Cada galho se divide num número fixo de filhos, com ângulo, comprimento e curvatura da espécie, e o último filho continua o eixo, sem deixar toco na ponta.
+- **Altura:** o esqueleto é medido e escalado até a ponta mais alta chegar à altura pedida. A espessura do tronco não muda com a escala.
+- **Folhas:** opostas e cruzadas, cada par a 90° do anterior, no tamanho real da espécie, nos dois últimos níveis de ramos. Cada folha é um losango de 2 triângulos. 3% delas saem amarelas.
+- **Detalhes de cada espécie:** raízes-escora, raízes aéreas, propágulos e pneumatóforos.
+
+| Espécie | O que a distingue (fontes) | No modelo |
+|---|---|---|
+| Mangue-vermelho (*Rhizophora mangle*) | Até 25 m. Raízes-escora em arco que partem do tronco e chegam à lama, e raízes aéreas que descem dos galhos | Folha de 12 × 5 cm, verde-escura e brilhante. 22 a 30 raízes-escora em alturas variadas, com um joelho perto do tronco, que se dividem até duas vezes. Raízes aéreas retas e propágulos pendentes de 20 a 30 cm |
+| Siriúba (*Avicennia germinans*) | Nas partes mais altas e salinas do mangue. Pneumatóforos que saem da lama até um pouco acima da maré alta, cerca de 20 cm. Folhas de 5 a 8 cm | Folha de 8 × 3 cm, verde-acinzentada, e copa mais aberta. 300 a 500 pneumatóforos de 8 a 22 cm em volta, mais densos perto do tronco, até 6 m |
+| Mangue-branco (*Laguncularia racemosa*) | Presente em toda a amostra, mas menor: até 11,3 m num levantamento | Folha de 9 × 4,5 cm, verde-amarelada, e copa mais estreita e alta |
+
+| Asset | Altura | Copa | Triângulos |
+|---|---|---|---|
+| `SM_MangueVermelho_Adult_01` | 14,0 m | 14,2 m | 217.920 |
+| `SM_MangueVermelho_Adult_02` (dois troncos) | 9,0 m | 8,2 m | 269.472 |
+| `SM_MangueVermelho_Young_01` | 3,2 m | 3,8 m | 21.456 |
+| `SM_Siriuba_Adult_01` | 12,0 m | 12,6 m | 191.450 |
+| `SM_Siriuba_Adult_02` (dois troncos) | 8,0 m | 12,3 m | 221.724 |
+| `SM_Siriuba_Adult_03` (dois troncos) | 15,0 m | 16,9 m | 229.724 |
+| `SM_Siriuba_Pneumatophores_01` (tufo de 3 × 3 m, para espalhar no chão do mangue) | 0,22 m | — | 6.400 |
+| `SM_MangueBranco_Adult_01` | 9,0 m | 6,1 m | 129.600 |
+| `SM_MangueBranco_Adult_02` (dois troncos) | 6,0 m | 4,0 m | 155.664 |
+| `SM_MangueBranco_Adult_03` | 11,0 m | 9,8 m | 129.600 |
+
+- **Copa:** como no babaçu, a coluna mede o dobro da ponta mais afastada do eixo. Na siriúba, ela inclui os pneumatóforos. As fontes não dão o diâmetro da copa dessas espécies, então os limites da verificação (mangue-vermelho e siriúba até 18 m, mangue-branco até 12 m) são nossos, só para pegar um erro grosseiro.
+- **Triângulos:** de 130 mil a 270 mil por árvore, bem mais que o babaçu. Uma copa densa com folhas do tamanho real e sem transparência pede dezenas de milhares de folhas por árvore. A M2.5 vai medir o custo de espalhar essas árvores; se pesar, a saída é a técnica `Voxelize` do Nanite ou menos folhas por ramo, e não folhas maiores.
+- **O chão do mangue:** a lama, a água da maré e o relevo das margens ficam para a decisão do terreno, como o resto do relevo.
+
+### Restinga
+
+O levantamento da restinga da praia de Itatinga, em Alcântara ([Correia et al., 2020](#fontes-do-cenário)), registrou 148 espécies e descreveu três fisionomias. Elas vão da praia para o interior, e escolhemos as espécies que marcam cada uma:
+
+| Fisionomia | Como é (fonte) | Assets |
+|---|---|---|
+| Campo aberto, junto à praia | Herbáceo, em solo quase sem matéria orgânica. Salsa-da-praia, *Ipomoea imperati*, *Cyperus ligularis*, *Mitracarpus strigosus* e *Chamaecrista diphylla*, com moitas isoladas de murici de 1 a 1,5 m. A carnaúba aparece aqui e no fruticeto fechado | Salsa-da-praia, *Cyperus ligularis*, murici baixo, carnaúba |
+| Fruticeto aberto | Arbustos espaçados de 1,5 a 2 m (murici e *Tocoyena sellowiana*), com solo nu ou capim entre eles | Murici, mandacaru |
+| Fruticeto fechado | Lenhosas de 2 a 6 m, com copas juntas; cajueiro, *Manilkara triflora*, *Ouratea fieldingiana* e outras | Cajueiro, mandacaru, carnaúba |
+
+Quatro geradores novos se juntam ao de árvore, que faz o murici e o cajueiro:
+- **Tapete rasteiro** (salsa-da-praia): estolões que andam pelo chão, enraízam nos nós e levam em cada nó uma folha num pecíolo, com flores de vez em quando. Cada tapete ocupa um quadrado de 3 m, para espalhar.
+- **Touceira** (*Cyperus ligularis*): folhas em fita que saem da base e se curvam, e hastes triangulares com a umbela no topo (brácteas e espiguetas).
+- **Palmeira de leque** (carnaúba):
+  - **Estipe:** tem anéis, fendas finas na sombra e cor mais clara e gasta embaixo. Na parte de baixo, as bases dos pecíolos velhos são placas curvas, rentes e sobrepostas como escamas, numa espiral densa, cada uma com o entalhe em V da base bifurcada.
+  - **Copa:** esférica, com as folhas em espiral, das novas, eretas, às velhas, abertas, e folhas secas penduradas.
+  - **Folha:** um pecíolo achatado, grosso e amarelado na base, com espinhos curvos nas bordas, e um leque **plissado**. Cristas e vincos se alternam, e os vincos ficam na sombra, pelo canal G.
+  - **Leque:** a metade de dentro é uma superfície contínua (`artlib.grid`, com os vértices compartilhados, para o sombreamento ficar suave). Daí para fora, cada segmento é solto, estreita e cai até a ponta, que seca. O leque todo dobra um pouco para cima ao longo do eixo.
+  - **Cachos de flores:** longos, arqueiam para fora da copa.
+- **Cacto de costelas** (mandacaru): tronco lenhoso curto, eixo central e braços que nascem dentro dele, fazem um cotovelo e sobem. As costelas são a seção em estrela do `sweep` (`shape`), com a crista fina e o sulco largo e escuro (`shade`, no canal G). Os gomos estreitam nas articulações, e o topo é uma cúpula. A cor vai do verde-azulado no topo ao mais seco e acinzentado perto do chão. Na crista de cada costela, a cada ~3,5 cm, há uma aréola: um tufo de feltro claro com 5 a 7 espinhos radiais e 2 a 4 centrais, amarelados.
+
+| Espécie | Medidas das fontes | No modelo |
+|---|---|---|
+| Salsa-da-praia (*Ipomoea pes-caprae*) | Estolões que enraízam nos nós, a cada 7,6 a 17,8 cm. Folha em "pé de cabra", mais larga que comprida, de 6,4 a 12 cm. De 10 a 41 cm de altura. Flor rosa-arroxeada | Folha de 6,4 a 10 cm, 1,2 vez mais larga que comprida, num pecíolo de 5 a 16 cm. Raízes nos nós até −0,5 m |
+| *Cyperus ligularis* | Touceira do campo aberto. **As fontes consultadas não dão a altura** | 0,55 a 0,9 m, **estimativa nossa**, a confirmar |
+| Murici (*Byrsonima crassifolia*) | Moitas de 1 a 2 m na restinga. Folha elíptica, oposta, de 7 a 15 × 3 a 7 cm (média de 11,8 × 6,4 cm) | Arbusto de 2 a 4 troncos, folha de 11,8 × 6,4 cm |
+| Cajueiro (*Anacardium occidentale*) | Lenhosa de 2 a 6 m no fruticeto fechado. Folha obovada, alterna, em média 16 × 8 cm | Tronco curto, galhos baixos e abertos que pousam no chão, folha alterna de 16 × 8 cm, mais larga perto da ponta |
+| Carnaúba (*Copernicia prunifera*) | Estipe de 10 a 20 m (7 a 15 m noutras fontes) e 15 a 25 cm, com as bases dos pecíolos em espiral embaixo; copa esférica; folha palmada de 0,6 a 1,0 m, dividida até a metade; pecíolo espinhoso de 1,0 a 1,5 m; cachos de 1,5 a 3 m | Estipe de 19 a 25 cm, folha de 0,6 a 1,0 m, pecíolo de 1,0 a 1,5 m, cachos de 1,5 a 2,6 m. **Estimativas nossas:** 32 folhas na copa, 44 segmentos por folha e dobras de 3,2% do diâmetro da folha |
+| Mandacaru (*Cereus jamacaru*) | Até 6 a 9 m; ramificado desde a base, tronco de 3 a 5 m com cerca de 20 cm; ramos articulados com 4 a 6 costelas (5 é o comum); aréolas com 5 a 7 espinhos radiais e 2 a 4 centrais | 5 costelas fundas, tronco de 18 a 22 cm, aréolas com o número de espinhos da fonte. **Estimativas nossas:** ramos de 13 cm, aréolas a cada 3,5 cm e espinhos de 0,8 a 4 cm |
+
+| Asset | Altura | Copa | Triângulos |
+|---|---|---|---|
+| `SM_SalsaDaPraia_Patch_01` a `_03` (tapetes de 3 m) | 0,19 m | 4,0 a 4,3 m | 9.154 a 24.214 |
+| `SM_Cyperus_Tuft_01` a `_03` | 0,57 a 0,90 m | 0,8 a 1,2 m | 1.796 a 2.177 |
+| `SM_Murici_01` a `_03` | 1,27 a 2,09 m | 1,4 a 2,3 m | 7.056 a 14.112 |
+| `SM_Cajueiro_01` a `_03` | 3,22 a 6,02 m | 6,4 a 12,3 m | 35.544 a 47.512 |
+| `SM_Carnauba_Adult_01` a `_03` | 6,7 a 13,2 m | 5,3 a 5,6 m | 86.123 a 92.687 |
+| `SM_Carnauba_Young_01` (sem estipe visível) | 1,9 m | 3,0 m | 25.405 |
+| `SM_Mandacaru_01` a `_03` | 3,8 a 6,5 m | 1,5 a 1,7 m | 25.270 a 101.017 |
+| `SM_Mandacaru_Young_01` (uma coluna só) | 1,4 m | 0,2 m | 4.916 |
+
+- **Limites de copa nossos,** como no mangue: salsa-da-praia até 5 m, *Cyperus* até 2,5 m, murici até 4 m, cajueiro até 14 m, mandacaru até 6 m e carnaúba até 8 m.
+
+### Pedras
+
+As falésias de Alcântara são sedimentares: a Formação Barreiras por cima e o Membro Alcântara da Formação Itapecuru por baixo, com pelitos, arenitos e dolomitos. Na base da falésia da Baronesa, um terraço de abrasão é coberto de dolomito, a pedra usada no calçamento da cidade. Daí as duas pedras do bioma: blocos de **arenito**, avermelhados e mosqueados, caídos das falésias, e lajes de **dolomito**, cinza-creme, aflorando no chão. Elas saem de um gerador só (`rock` no `build_flora.py`):
+
+- **Forma:** uma icosfera nas medidas da pedra, cortada por planos de fratura com quinas arredondadas (um mínimo suave entre a superfície e cada plano). Nas lajes, os cortes são quase todos verticais, mais um no topo. As quinas ganham **lascas** conchoidais (bacias rasas), e algumas pedras têm **fendas** de junta que as atravessam, serpenteando. Em volta das fendas, a malha é subdividida duas vezes antes do relevo, para o fundo e as bordas da fenda ficarem definidos.
+- **Relevo em três escalas:** o volume, as ondulações e o grão, ao longo da normal suavizada (sem suavizar, o relevo dobrava a superfície nas quinas vivas).
+- **Arenito do Barreiras:** camadas de espessura irregular nas laterais, com algumas faixas **ferruginosas**, escuras e um pouco salientes (mais duras); **estratificação cruzada**, em lâminas inclinadas; **alvéolos** de intemperismo (tafoni) em manchas, mais perto do chão; raros **seixos de quartzo** (claros) e **nódulos de ferro** (escuros); e o mosqueado em duas escalas, com o grão miúdo na cor.
+- **Dolomito:** **laminação** fina nas laterais, cavidades de dissolução rasas e **fraturas poligonais** no topo das lajes (um padrão de Voronoi deformado por ruído), com **manchas de líquen** no topo.
+- **Todas:** uma mancha de terra até uns 8 cm acima do chão, e a sombra nas cavidades e nas fendas (G).
+- **Altura exata:** o gerador estica a pedra em z até o topo chegar à altura pedida, com o pé no `sink` da variação.
+- **Cascalho:** pedrinhas de 4 a 22 cm num disco, para espalhar junto dos blocos. **Calçada:** seis lajes de dolomito lado a lado, separadas por juntas de 3 a 8 cm, cada uma com uma altura, como o terraço de abrasão da Baronesa.
+
+| Asset | Tamanho (c × l) | Altura acima do chão | Enterrada | Triângulos |
+|---|---|---|---|---|
+| `SM_Arenito_Boulder_01` | 1,9 × 1,4 m | 1,10 m | 0,50 m | 204.856 |
+| `SM_Arenito_Boulder_02` | 1,1 × 0,9 m | 0,60 m | 0,30 m | 53.274 |
+| `SM_Arenito_Boulder_03` | 2,4 × 1,9 m | 1,45 m | 0,50 m | 198.934 |
+| `SM_Arenito_Block_01` (anguloso, 9 fraturas) | 2,6 × 1,5 m | 1,30 m | 0,50 m | 236.442 |
+| `SM_Arenito_Block_02` | 1,5 × 1,0 m | 0,85 m | 0,50 m | 70.738 |
+| `SM_Arenito_Ledge_01` (laje em camadas) | 2,3 × 1,5 m | 0,45 m | 0,50 m | 173.404 |
+| `SM_Arenito_Stone_01` e `_02` | 0,45 e 0,32 m | 0,24 e 0,16 m | 0,08 e 0,06 m | 5.120 |
+| `SM_Arenito_Gravel_01` e `_02` (cascalho) | discos de 2,4 e 1,6 m | até 0,22 e 0,14 m | 0,06 e 0,05 m | 57.600 e 19.200 |
+| `SM_Dolomito_Slab_01` | 2,4 × 1,6 m | 0,28 m | 0,50 m | 175.100 |
+| `SM_Dolomito_Slab_02` | 3,6 × 2,2 m | 0,35 m | 0,50 m | 166.082 |
+| `SM_Dolomito_Slab_03` | 1,5 × 1,1 m | 0,20 m | 0,30 m | 52.318 |
+| `SM_Dolomito_Pavement_01` (calçada, seis lajes) | 4,0 × 3,0 m | 0,25 m | 0,30 m | 253.296 |
+| `SM_Dolomito_Stone_01` | 0,7 × 0,5 m | 0,32 m | 0,12 m | 68.468 |
+| `SM_Dolomito_Stone_02` | 0,5 × 0,4 m | 0,22 m | 0,08 m | 6.546 |
+| `SM_Dolomito_Stone_03` | 0,95 × 0,6 m | 0,42 m | 0,15 m | 79.454 |
+| `SM_Dolomito_Gravel_01` (cascalho) | disco de 2,0 m | até 0,16 m | 0,05 m | 23.724 |
+
+- **Tamanhos nossos:** as fontes dizem quais pedras há, mas não o tamanho dos blocos. A verificação aceita ±15% na altura e limita a pegada a 4 m no arenito e a 4,5 m no dolomito (5,5 m na calçada).
+- **Triângulos:** os blocos grandes passam de 200 mil, quase todos no relevo fino e em volta das fendas. O Nanite simplifica de longe. Se a M2.5 medir peso demais no espalhamento, as pedras baixam um nível de subdivisão (`detail`) sem mudar mais nada.
+
+### Cerca de arame farpado
+
+A cerca de divisa rural, com quatro fios de arame farpado em mourões de madeira roliça. As medidas são das normas de cercas de divisa de rodovias do DNIT e do DER-PR e da especificação do arame ([fontes](#fontes-do-cenário)):
+
+| Medida | Fonte | No modelo |
+|---|---|---|
+| Fios | 4, o de baixo a 0,30 m do chão e os outros a cada 0,40 m | 0,30, 0,70, 1,10 e 1,50 m, com até 1 cm de diferença de uma ponta à outra (grampeado à mão) |
+| Mourões de suporte | A cada 2,50 m, cravados 0,50 m | Igual; 10 a 13 cm de diâmetro (estimativa nossa) |
+| Esticadores | A cada 50 m e nas mudanças de direção, cravados 0,60 m, com duas escoras | Igual; 20 cm de diâmetro (estimativa nossa) |
+| Arame | Dois fios de 1,6 mm torcidos, farpas a cada 125 mm | Igual, com uma volta a cada 7,5 cm; cada farpa com 4 pontas de 1,2 cm |
+
+- **Estimativas nossas:** 1,60 m de mourão acima do chão, escoras de 10 cm presas no esticador a 1,0 m de altura e apoiadas no chão a 1,5 m dele, e a barriga do fio entre os mourões (0,8 a 2 cm).
+- **Peças modulares:** o trecho tem 10 m, de −5 a +5 m em x, com o pivô no meio, os fios e os três mourões do meio. As emendas vão a cada 10 m, nas pontas: um mourão comum, um esticador (a cada 50 m) ou um canto. Os fios passam na face +Y dos mourões, a 6,5 cm do eixo da cerca. No esticador e no canto eles entram na madeira, como se dessem a volta nela.
+- **Canto:** as escoras ficam em +X e +Y, então as duas pernas da cerca saem nessas direções. Um trecho girado 90° vira a perna em +Y.
+- **Mourão** (`wood_post` no `build_flora.py`): eixo um pouco torto, seção irregular que afina 15% para cima, calombos e nós, rachaduras de secagem que descem do topo e corte em bisel. O G escurece as rachaduras e os veios, e o R o pé úmido (até uns 35 cm do chão) e manchas compridas de tempo.
+
+| Asset | Peça | Altura | Enterrada | Triângulos |
+|---|---|---|---|---|
+| `SM_Cerca_Trecho_01` e `_02` | 10 m de cerca, 4 fios e 3 mourões | 1,62 a 1,63 m | 0,50 m | 71.500 |
+| `SM_Cerca_Mourao_01` | Mourão de suporte, para as emendas | 1,61 m | 0,50 m | 5.470 |
+| `SM_Cerca_Esticador_01` | Esticador com uma escora para cada lado | 1,64 m | 0,60 m | 17.154 |
+| `SM_Cerca_Canto_01` | Esticador com escoras em +X e +Y | 1,62 m | 0,60 m | 17.154 |
+
+- **Triângulos:** 80% do trecho é arame. De longe, o fio de 3 mm some, como numa cerca de verdade vista de cima. Se o Nanite mostrar tremulação ou serrilhado no arame, a medida vem na M2.5.
+- **Terreno inclinado:** os trechos são retos. Num declive, o código pode inclinar o trecho inteiro, já que os mourões descem 0,5 m. Se isso não bastar, vira pedido.
+
+### Poste da rede elétrica rural
+
+O poste de concreto que acompanha as estradas de Alcântara, com a rede de média tensão (13,8 kV) de cabo nu. O poste é o duplo T (DT) de 11 m, o padrão das distribuidoras, e as estruturas são as da norma de redes rurais da Neoenergia ([fontes](#fontes-do-cenário)). A Equatorial, que atende o Maranhão, não tem norma pública, e as estruturas N1 e U1 são as mesmas nas distribuidoras do Nordeste.
+
+| Medida | Fonte | No modelo |
+|---|---|---|
+| Poste | DT 11 m / 300 daN; face A (a das gavetas) de 140 mm no topo a 448 mm na base, face B (a lisa) de 110 a 330 mm | Igual. A face A fica de frente para a linha (±X), e a face B para os lados (±Y) |
+| Engastamento | e = 0,10 L + 0,60 = 1,70 m | 1,70 m enterrados; 9,30 m acima do chão |
+| Gavetas | A primeira começa a 4,525 m do topo | Cinco gavetas, até 0,25 m da base, separadas por travessas de 10 cm (o número e as travessas são estimativa nossa). Na gaveta, a seção é um I: alma de 50 mm e mesas de 4 a 6 cm, com as paredes um pouco inclinadas, como saem da fôrma |
+| Furos | 44 por face, a cada 100 mm, do topo até 4,50 m dele; ø 19 mm | Igual: discos escuros nas quatro faces, o primeiro a 150 mm do topo nas faces A e a 100 mm nas faces B |
+| Marcas | Traço de referência a 3,00 m da base; identificação gravada na face B a 4,00 m; centro de gravidade pintado | O traço com a letra R, gravado em +Y e pintado de preto em −Y; a identificação gravada de baixo para cima, em três linhas (fabricante fictício "ALC", 11/300 e mês/ano); o símbolo do centro de gravidade em −Y, a 42% do comprimento (estimativa) |
+| Cruzeta | Fibra, 90 × 90 mm, 2,4 m, a 150 mm do topo (no primeiro furo); duas mãos-francesas planas de 710 mm | Igual, na face −X (o lado da fonte, como pede a norma). As mãos-francesas descem 0,45 m e ficam com 0,71 m |
+| Isoladores | De pilar, de porcelana, 15 kV | Três na N1, em y = −1,10, −0,45 e +1,10 m (medidos no desenho); o cabo passa 0,25 m acima da cruzeta (estimativa) |
+| Neutro | 0,95 m abaixo do suporte, na U1 | Numa armação secundária com roldana, na face −X, a 1,15 m do topo (o furo mais perto) nas duas estruturas |
+| Cabo | 4 AWG CAA (Swan), 6,35 mm | Igual, com a amarração de fio de alumínio: espiras dos dois lados do isolador e uma volta no pescoço dele |
+| Vão | 80 m ou mais na rede rural; flecha de 0,33 m no vão de 80 m a 10 °C | 80 m, com flecha de 0,45 m (uma tarde quente) e 8% de diferença entre os cabos |
+| Transformador | A 7,0 m do chão | 45 kVA trifásico (medidas estimadas), pendurado em duas cantoneiras na face +X, com três chaves fusíveis numa segunda cruzeta, três para-raios na tampa, a baixa tensão numa armação de quatro estribos na face −Y e o fio terra descendo pelo poste |
+
+- **Cores:** o concreto (`Precast`) tem respingo de terra no pé, escorridos de chuva mais fortes no alto e as gavetas mais sujas, tudo no R. O G escurece os furos e as marcas: pouco na gravação e quase preto na tinta. A porcelana (`Ceramic`) é marrom vidrada. A cruzeta de fibra, o transformador e os para-raios usam `Paint`, cinza, e o cabo de baixa tensão é o mesmo slot com o G quase todo, o que dá o preto do isolamento. As ferragens e os cabos nus usam `Wire`.
+- **Peças modulares:** os vãos são peças separadas, com o pivô no chão, no meio, e os cabos de x = −40 a +40 m. Um poste vai em cada ponta. O poste traz um pedaço de cabo de 1,2 m em cada fase, amarrado no isolador, que se sobrepõe ao vão. A linha corre em X, e o código gira o conjunto.
+- **Pontos dos cabos:** a função `pole_wires` do `flora_params.py` dá onde cada cabo passa. O poste e o vão usam a mesma conta, então os dois sempre se encontram.
+
+| Asset | Peça | Altura | Enterrada | Triângulos |
+|---|---|---|---|---|
+| `SM_PosteRede_N1_01` | Poste com a estrutura N1 (trifásica) e o neutro | 9,45 m | 1,70 m | 25.632 |
+| `SM_PosteRede_U1_01` | Poste com a estrutura U1 (monofásica) e o neutro | 9,61 m | 1,70 m | 17.984 |
+| `SM_PosteRede_Trafo_01` | N1 com transformador, chaves fusíveis e para-raios | 9,45 m | 1,70 m | 44.296 |
+| `SM_PosteRede_VaoN1_01` | Vão de 80 m: três fases e o neutro | 9,45 m (o cabo mais baixo a 7,7 m) | no ar | 12.800 |
+| `SM_PosteRede_VaoU1_01` | Vão de 80 m: a fase e o neutro | 9,60 m (o cabo mais baixo a 7,7 m) | no ar | 6.400 |
+
+- **Verificação dos vãos:** em vez da base enterrada, a importação confere a altura livre: nenhum cabo abaixo de 5,5 m. O alcance horizontal de 80 m tem limite próprio na variação.
+- **Terreno inclinado:** os cabos são parábolas entre pontos na mesma altura. Num declive, o código pode inclinar o vão inteiro. Se as pontas não encontrarem os postes, vira pedido.
+- **Fica para depois:** a rede de baixa tensão entre postes (o transformador já sai com os cabos até a armação), a estrutura de fim de linha e a de ângulo, com estais.
+
+### Poste de iluminação
+
+Os postes de luz das vias e dos pátios da base: aço galvanizado, cônico e contínuo, fixado por flange numa base de concreto. As medidas são da especificação de postes de aço da Rioluz, a companhia de iluminação do Rio de Janeiro ([fontes](#fontes-do-cenário)). As luminárias e os projetores são genéricos, de LED, sem marca.
+
+| Medida | Fonte | No modelo |
+|---|---|---|
+| Poste curvo | 9 m de altura útil, braço com projeção de 2,50 m, raio de curvatura de 2,55 m, ponta de 58 mm | Igual. O arco tem 80°, e a ponta sai 10° acima da horizontal (estimativa) |
+| Braço duplo | Os braços a 180° | Igual; o segundo braço nasce da mesma coluna |
+| Poste reto de 12 m | Topo de 114 mm, com adaptador | Igual, com uma travessa de 1,6 m e quatro projetores |
+| Torre de 20 m | Topo de 125 mm | Igual, com 16 lados, uma emenda de encaixe na metade, uma coroa de 0,85 m de raio com oito projetores e um captor de raios de 1,5 m (estimativas) |
+| Conicidade | Entre 1:80 e 1:100 | 1:90: o curvo chega a 17 cm na base, e a torre a 35 cm |
+| Fixação | Tipo II: flange soldado na base, com chumbadores | Flange de 34 cm (curvo), 42 cm (12 m) ou 80 cm (torre), com 4 ou 8 chumbadores, arruela e porca dupla, sobre uma base de concreto que sobe 10 cm acima do chão (medidas estimadas) |
+| Acabamento | Galvanizado a fogo, com o topo tampado | Igual. O zinco velho escurece em manchas e escorridos (R) |
+
+- **Altura útil:** vai do assentamento (o topo do flange) ao topo do poste, como na especificação. O flange fica 12 a 14 cm acima do chão, então o topo do poste curvo fica a 9,12 m.
+- **Detalhes:** janela de inspeção com dois parafusos no pé do poste curvo e porta com fechadura no pé da torre; número do ponto pintado de preto no fuste ("017", "P04", "T01"). A luminária tem aletas no dorso e a lente escura com 36 LEDs claros, e o projetor tem aletas atrás, moldura, 12 LEDs e a lira.
+- **Materiais:** aço galvanizado em `Wire`, a base em `Precast`, as luminárias em `Paint` (cinza-escuro) e um slot novo, `Lens`, para as lentes. Na lente, a "cor seca" (R = 1) é a dos LEDs.
+- **Sockets `Light_NN`:** um por luminária ou projetor, no centro da lente, com escala 1 e só o yaw: o yaw é para onde a luz aponta. Na luminária de via, a luz desce. Nos projetores, ela sai pelo +X do socket, inclinada para baixo: 30° no poste de 12 m (`FLOOD_TILT`) e 25° na torre (`CROWN_TILT`). Por enquanto, nada acende: a luz é pedido para o código.
+
+| Asset | Peça | Altura | Enterrada | Triângulos | Sockets |
+|---|---|---|---|---|---|
+| `SM_PosteLuz_Curvo_01` | Curvo de 9 m, um braço | 9,27 m | 0,80 m | 6.008 | `Light_01` (yaw 0) |
+| `SM_PosteLuz_CurvoDuplo_01` | Curvo de 9 m, dois braços | 9,27 m | 0,80 m | 8.436 | `Light_01` e `_02` (yaw 0 e 180) |
+| `SM_PosteLuz_Projetores_01` | Reto de 12 m, quatro projetores para +X | 12,33 m | 1,00 m | 7.220 | `Light_01` a `_04` (yaw 0) |
+| `SM_PosteLuz_Torre_01` | Torre de 20 m, coroa com oito projetores | 21,64 m | 2,00 m | 15.948 | `Light_01` a `_08` (yaw 0, 45, … 315) |
+
+### Texto e direção: a exportação espelhada
+
+A Unreal espelha o Y do FBX ao importar. O foguete e o satélite já são exportados espelhados, para chegar certos. A vegetação é simétrica e não precisava disso. Os postes, por outro lado, têm texto e lados certos: a identificação gravada, o "45 kVA" e o yaw das luzes. Por isso, as espécies com `mirror_export=True` no `flora_params.py` espelham o Y só durante a exportação (malha, normais e sockets), e as imagens de revisão mostram a peça como o jogo vai mostrar.
+
+### Placas da base
+
+Só as placas que contam a história de uma base de lançamento: a **área restrita** no perímetro e os **alertas** dos riscos que a base tem de verdade. Placas de trânsito ficaram de fora, porque não diriam nada sobre o jogo. As regras são da ABNT NBR 16820, reproduzida na Nota Técnica 2-05 do Corpo de Bombeiros do RJ ([fontes](#fontes-do-cenário)):
+
+| Regra | Fonte | No modelo |
+|---|---|---|
+| Tamanho | Área da placa maior que L² / 200 (L = distância de leitura) | Área restrita de 1,20 × 0,90 m (lida a ~15 m), alertas de 0,60 × 0,85 m, zona de exclusão de 1,80 × 1,20 m (~20 m) e a placa da cerca de 0,60 × 0,38 m |
+| Alerta | Triângulo de fundo amarelo, faixa e pictograma pretos; A-1 (alerta geral, sempre com mensagem), A-2 (incêndio), A-3 (explosão) | Explosivos (A-3), querosene (A-2) e oxigênio líquido (A-1, com "oxidante e frio extremo") |
+| Proibição | Círculo branco, faixa e barra vermelhas, pictograma preto; P-2 (proibido produzir chama) | Igual |
+| Cores | Vermelha 5R 4/14 e amarela 5Y 8/12 (Munsell) | Nas cores próprias da espécie |
+| Letras | Caixa alta, Helvetica Bold; altura h = L / 125 | Uma fonte de traço em negrito, no `build_flora.py` (`SIGN_FONT`), com os acentos do português; o tamanho se ajusta para a linha mais longa caber na chapa |
+| Altura | Nível superior: 1,80 m ou mais do chão | A borda de baixo a 1,80 m |
+
+- **Construção (estimativas nossas):** chapa de alumínio de 2 mm com a borda dobrada, presa por abraçadeiras em postes de tubo galvanizado de 2" (um ou dois), com 0,6 m enterrados. A placa da cerca é amarrada com arame nos fios de 1,10 e 1,50 m. O pivô dela fica no meio da placa, e no jogo ele vai 1,4 cm à frente do fio (`FENCE_WIRE_Y + 0,0156`).
+- **Textos:** genéricos, sem a marca de nenhuma instituição real. A área restrita pode ganhar o nome da empresa do jogador mais tarde.
+- **Materiais:** dois slots novos no `M_EnvSurface`. `Sign` é a película branca, com o vermelho no R e o preto no G, e `SignYellow` a amarela, com o preto no G. As letras e os pictogramas são faces chapadas um pouco à frente da chapa, cada traço numa camada, para não brigarem pelo pixel.
+
+| Asset | Placa | Altura | Triângulos |
+|---|---|---|---|
+| `SM_Placa_AreaRestrita_01` | Área restrita, em dois postes | 2,70 m | 6.052 |
+| `SM_Placa_AreaRestritaCerca_01` | Área restrita, amarrada na cerca | 1,10 a 1,50 m (no ar) | 2.896 |
+| `SM_Placa_Explosivos_01` | Perigo, explosivos (A-3) | 2,65 m | 2.272 |
+| `SM_Placa_Inflamavel_01` | Cuidado, inflamável (A-2) | 2,65 m | 1.788 |
+| `SM_Placa_Oxigenio_01` | Oxigênio líquido, oxidante e frio extremo (A-1) | 2,65 m | 3.550 |
+| `SM_Placa_ProibidoChama_01` | Proibido produzir chama (P-2) | 2,65 m | 2.742 |
+| `SM_Placa_ZonaExclusao_01` | Zona de exclusão de lançamento, com moldura zebrada | 3,00 m | 5.939 |
+
+### Biruta
+
+Toda base de lançamento tem uma: o vento decide se o lançamento sai. Se a simulação ganhar vento, a biruta vira um indicador de verdade. Ela segue o padrão da OACI (Anexo 14): cone de tecido com 3,6 m de comprimento e 0,9 m na boca, laranja e branco em cinco faixas, com as pontas laranja. Fica toda esticada com 15 nós ou mais e pende uns 30° com 6 nós ([fontes](#fontes-do-cenário)).
+
+- **Peças separadas:** o mastro (`SM_Biruta_Mastro_01`, 6 m, estimativa nossa) tem o socket `Sock` no pivô do giro. As três mangas têm o pivô no eixo do giro e apontam para +X: `SM_Biruta_MangaCheia_01` (vento forte), `SM_Biruta_MangaMeia_01` (moderado, pende 30°) e `SM_Biruta_MangaMurcha_01` (calmo, quase pendurada). O código gira a manga para onde o vento vai e troca a peça com a força dele.
+- **Tecido:** um slot novo, `Cloth`, de dois lados (no `M_Vegetation`, como as folhas), laranja-aviação, com o branco das faixas no R. A manga murcha amassa e enruga.
+- **Verificação:** as mangas ficam no ar, como os vãos de cabo, e a verificação aceita o pé até 4 m abaixo do pivô.
+
+### Luz de obstáculo
+
+A luz vermelha de baixa intensidade, tipo A da OACI (fixa, 10 cd ou mais, 360°), que vai no topo das estruturas altas. `SM_LuzObstaculo_01` é a luminária de LED (15 cm, estimativa nossa), com a cúpula vermelha e o socket `Light_01` no centro dela. A torre de iluminação de 20 m ganhou o suporte e o socket `Obstacle_01`, onde o código a põe. A torre da plataforma pode ganhar o mesmo socket depois.
+
+### Contêineres
+
+Numa base, o contêiner é depósito de equipamento e escritório da campanha de lançamento. As medidas são da ISO 668 e da especificação técnica de um contêiner seco de 20 pés ([fontes](#fontes-do-cenário)):
+
+| Medida | Fonte | No modelo |
+|---|---|---|
+| Externas | 20 pés: 6,058 × 2,438 × 2,591 m; 40 pés: 12,192 m de comprimento | Igual |
+| Laterais | Aço de 1,6 mm (2,0 mm nas pontas), corrugado na vertical em trapézio | Faces de 72 e 70 mm, rampas de 68 mm, 36 mm de fundura, passo de 278 mm (perfil de fabricante) |
+| Frente e teto | Frente corrugada; teto estampado | Frente com faces de 110 e 104 mm e 45,6 mm de fundura; teto com 20 mm de fundura e passo de 209 mm |
+| Portas | 2,0 mm, corrugadas na horizontal; 4 dobradiças por folha; 2 barras de travamento galvanizadas por folha, com cames e batentes | Cinco corrugações de 36 mm; barras de 33 mm com cames, três guias e a alavanca com a trava (estimativa); a folha da esquerda abre primeiro |
+| Estrutura | Trilhos de cima de 60 × 60 mm, de baixo em "C" de 158 mm; cantos ISO 1161, 6 mm acima do teto | Igual; cantos de 178 × 162 × 118 mm, com as aberturas ovais (estimativa) |
+| Empilhadeira | Bolsos de 360 × 115 mm, a 2,05 m de centro a centro | Igual, no de 20 pés |
+
+- **Variações e cores:** cada contêiner tem a sua cor: o 20 pés azul, o 20 pés aberto vermelho-óxido, o 40 pés verde e o escritório branco. Por isso o pipeline ganhou **cores por variação**: `colors` na variação vira a instância `MI_<Variação>_<Slot>` (sem o "SM_"), na pasta da espécie, com prioridade sobre a da espécie. A ferrugem é a "cor seca" (R): escorridos do alto, a barra de baixo e pontos; o G suja a parte de baixo.
+- **Marcações:** o código do dono e o número de série (fictícios, "OVCU", de Orbital Ventures, com o dígito de controle) e o tipo ISO ("22G1" ou "42G1") nas portas e nas laterais; os pesos e a placa CSC de inox na folha da esquerda. São tinta branca (`Sign`), na fonte das placas, picadas em pedaços de 8 mm que seguem a corrugação, deitados na superfície.
+- **Aberto:** as portas giradas a 270°, encostadas nas laterais. As paredes, a frente e o teto ganham a face de dentro, e o piso de compensado (`Wood`) aparece.
+- **Escritório de campanha:** na lateral −Y, duas janelas com vidro escuro (`Lens`) e grade, a porta de pessoal com a escada de dois degraus e o corrimão, a condensadora do ar-condicionado (`Sign`, branca) com a grade da hélice e os tubos, a luminária e a placa "CONTROLE DE CAMPANHA". Desse lado, o código não é pintado.
+- **Pivô:** no chão, no meio; a frente em −X e as portas em +X. Apoiado pelos cantos de baixo, sem nada enterrado.
+
+| Asset | Peça | Comprimento | Triângulos |
+|---|---|---|---|
+| `SM_Conteiner_20_01` | 20 pés, fechado, azul | 6,058 m | 24.686 |
+| `SM_Conteiner_20_Aberto_01` | 20 pés, portas abertas, vermelho-óxido | 6,058 m | 36.478 |
+| `SM_Conteiner_40_01` | 40 pés, fechado, verde | 12,192 m | 35.866 |
+| `SM_Conteiner_Escritorio_01` | 20 pés, escritório de campanha, branco | 6,058 m | 25.644 |
+
+### O que fica para depois
+
+O relevo, a grama e o **espalhamento** da vegetação pelo terreno esperam o passo 4 da etapa M2.5 do [roadmap](../Roadmap.md), que decide entre o terreno do Cesium como está e uma área local detalhada na base. Os modelos soltos, como o babaçu, servem aos dois caminhos.
+
+### Verificação
+
+- **No gerador do Blender:** a base enterrada exatamente 0,5 m, a altura na faixa do estágio de vida (adulta: 12 a 22 m; pindoba: 2,5 a 7 m) e a copa até 12 m. Com erro, o gerador para antes de exportar.
+- **Na importação:** as regras comuns (Nanite, colisão, UV0, só os slots da lista), *preserve area* ligado nas malhas com folhas, o z mínimo (−50 cm, ou o `sink` da pedra), a altura na faixa da espécie, o pivô dentro da planta, a copa pelos limites e a instância de material de cada slot. O `M_Vegetation` precisa estar com dois lados, o `M_EnvSurface` com um só, e os dois com as duas usage flags.
+- **Imagens de revisão:** `Intermediate/Art/review_flora_*.png`, com uma pessoa de 1,75 m para a escala:
+  - babaçu: as quatro variações lado a lado, a copa de perto, a vista de cima (como a câmera de RTS) e a vista de quem está a pé;
+  - manguezal: cada espécie lado a lado, as raízes-escora do mangue-vermelho, os pneumatóforos da siriúba e um trecho de mangue visto de cima;
+  - restinga: o campo aberto de perto, a salsa-da-praia em close, as espécies lado a lado, os mandacarus (de longe e de perto), as carnaúbas (lado a lado, a copa e o estipe) e uma faixa da praia ao fruticeto fechado vista de cima;
+  - pedras: o arenito e o dolomito, cada um em fila com a pessoa, de perto, num detalhe da superfície e (no arenito) o bloco anguloso; a calçada de lajes; e um afloramento misturado visto de cima;
+  - cerca: uma cerca em L com canto, esticador e emendas, vista de lado, o arame e as farpas de perto, o esticador, o canto e a vista de cima;
+  - poste da rede: os três postes lado a lado, a cruzeta da N1 de perto, o transformador, o concreto (gavetas, furos e marcas pintadas), a identificação gravada, e uma linha trifásica e uma monofásica com vãos de 80 m, vistas da estrada e de cima;
+  - poste de iluminação: os quatro lado a lado, a luminária por baixo e de lado, o pé com o flange e a janela, os projetores, a coroa da torre e o pé da torre;
+  - placas: todas em fila, a área restrita, os alertas, a zona de exclusão e a placa amarrada na cerca; a biruta, com as três mangas; e a luz de obstáculo de perto;
+  - contêineres: os quatro juntos, as portas de perto, o aberto por dentro, o canto com o código e o escritório.
+- **Resolução:** desde 2026-12-05, as imagens de revisão saem em 3200 × 2000 (6,4 MP), renderizadas na GPU (`artlib.review_render`, OptiX, com a CPU de reserva), com o redutor de ruído também na GPU e a cena mantida entre uma imagem e outra (`use_persistent_data`). Medido nas 9 imagens das pedras: de 27,3 s para 7,1 s por imagem, com a CPU de 9,3 para 2,0 núcleos ocupados e a GPU de 16% para 67% de uso.
+
+### Fontes do cenário
+
+- [Alcântara (Maranhão)](https://pt.wikipedia.org/wiki/Alc%C3%A2ntara_(Maranh%C3%A3o)), na Wikipédia: manguezais no litoral e mata aberta com babaçu no interior.
+- [Ambientes de ocorrência e flora acompanhante do gênero *Himatanthus* em Alcântara](https://www.scielo.br/j/rbpm/a/kd35BNmGFYxbPKDdKydBDLF/?format=html&lang=pt) (Revista Brasileira de Plantas Medicinais): formações secundárias com e sem babaçu como a vegetação mais comum.
+- [Florística e formas de vida da restinga de Alcântara](https://lebufma.com.br/wp-content/uploads/2022/11/2020_Correia-et-al_Floristica-e-formas-de-vida-restinga-Alcantara-MA-final.pdf) (Correia et al., 2020, *Revista Brasileira de Geografia Física*): 148 espécies na praia de Itatinga, as três fisionomias, as espécies de cada uma e as alturas.
+- [Dissertação da UFMA sobre Alcântara](https://tedebc.ufma.br/jspui/bitstream/tede/5346/2/DISSERTACAO___Anderson.pdf): manguezais nas bordas da ilha; mangue-vermelho, siriúba e mangue-branco dominantes nas Reentrâncias Maranhenses.
+- [Métricas de babaçu](https://wiki-baites.ufma.br/pt-br/metricas/M%C3%A9tricasDeBabacu) (wiki da UFMA): altura, estipe, número e comprimento de folhas, copa e estágios.
+- [Composição florística e fitossociológica do manguezal da zona portuária de São Luís](https://www.researchgate.net/publication/325890808_COMPOSICAO_FLORISTICA_E_FITOSSOCIOLOGICA_DO_MANGUEZAL_DA_ZONA_PORTUARIA_DE_SAO_LUIS_MARANHAO_BRASIL): 447 mangues-vermelhos, 119 siriúbas e 54 mangues-brancos em 620 árvores; o mangue-branco em todas as parcelas.
+- [*Scientia Plena*](https://www.scientiaplena.org.br/sp/article/download/1010/532): o mangue-branco chegando a 11,3 m.
+- [*Rhizophora mangle*](https://en.wikipedia.org/wiki/Rhizophora_mangle), na Wikipédia: até 25 m de altura.
+- [Dissertação da UFRN](https://repositorio.ufrn.br/server/api/core/bitstreams/cafa1b47-92ad-4ceb-ab84-07c0e61cc177/content): as raízes aéreas do mangue-vermelho, em arco do tronco até o chão, e as raízes respiratórias da *Avicennia*.
+- [UF/IFAS](https://ask.ifas.ufl.edu/publication/FR321) e [manual de mangue do Sea Grant de Porto Rico](https://issuu.com/seagrantpr/docs/mangrove_students_handbook/s/25394473): pneumatóforos da siriúba até um pouco acima da maré alta (até cerca de 20 cm) e folhas de 5 a 8 cm.
+- [Salsa-da-praia, UF/IFAS](https://edis.ifas.ufl.edu/publication/EP587/pdf) e [*Ipomoea pes-caprae*](https://en.wikipedia.org/wiki/Ipomoea_pes-caprae), na Wikipédia: estolões, nós, folha e altura.
+- [Murici, Embrapa](https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/859538/1/foldermurici.pdf) e [Plantas para o Futuro, Região Norte](https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1144560/1/Plantas-para-o-Futuro-Norte-222-237.pdf) (Embrapa): folha do murici.
+- [Morfologia foliar do cajueiro](https://periodicoscientificos.ufmt.br/ojs/index.php/afor/article/view/19885/15952): folha de 16 × 8 cm em média.
+- [Mandacaru, Britannica](https://www.britannica.com/plant/mandacaru), [ESALQ/USP](https://www.esalq.usp.br/d-plant/node/2280) e [Embrapa](https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/876299/1/RE10072.pdf): altura, tronco e costelas.
+- [Fenologia da *Copernicia prunifera* numa área de Caatinga do RN](http://www.scielo.br/j/cerne/a/8ZfBtXNjssPQkqGhFZL6w5d/?lang=pt) (*Cerne*): estipe de 10 a 20 m por 15 a 25 cm, com os pecíolos velhos presos na base. [Projeto Carnarte: botânica da carnaúba](http://projetocarnarte.blogspot.com/2010/02/botanica-da-carnauba-copernicia.html), [*Copernicia prunifera*](https://en.wikipedia.org/wiki/Copernicia_prunifera) (Wikipédia) e [Palmpedia](https://palmpedia.net/wiki/C._prunifera): folha, pecíolo espinhoso, bainhas em espiral, copa e cachos (fontes de divulgação, coerentes com a da *Cerne*).
+- [Babaçu](https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1050840/1/Babacu.pdf) (Embrapa) e [*Acta Amazonica*](https://doaj.org/article/7772bcb410eb4792951536bb07dedc45) (2011): estipe de 25 a 44 cm e altura máxima de cerca de 30 m.
+- [Falésia da Baronesa](https://repositorio.usp.br/bitstreams/ab8b4f31-a8fd-47ae-986b-f51875fa69ef) (USP): a falésia na Formação Barreiras e no Membro Alcântara da Formação Itapecuru, e o terraço de abrasão de dolomito, usado no calçamento da cidade.
+- [Dissertação da UFPA sobre a paligorsquita da Formação Alcântara](https://www.repositorio.ufpa.br/bitstream/2011/11888/1/Dissertacao_MineralogiaGeoquimicaPalygorskita.pdf): pelitos, arenitos e dolomitos aflorando nas falésias de Alcântara.
+- [DNIT 099/2009-ES: cercas de divisa](https://www.gov.br/dnit/pt-br/assuntos/planejamento-e-pesquisa/ipr/coletanea-de-normas/coletanea-de-normas/especificacao-de-servico-es/dnit099_2009_es.pdf): os quatro fios (0,30 m e três intervalos de 0,40 m), os esticadores a cada 50 m e nas mudanças de direção, com duas escoras, e a profundidade dos mourões.
+- [DER-PR ES-OC 11/18: cercas](https://www.der.pr.gov.br/sites/der/arquivos_restritos/files/documento/2019-10/esoc1118cercas.pdf): mourões a cada 2,50 m.
+- [DNER-EM 366/97: arame farpado](https://www.gov.br/dnit/pt-br/assuntos/planejamento-e-pesquisa/ipr/coletanea-de-normas/coletanea-de-normas/especificacao-de-material-em/dner_em_366_97.pdf), que segue a NBR 6317, e o [catálogo da Belgo](https://www.belgo.com.br/wp-content/uploads/2023/01/catalogo_agro_2022.pdf): fio de 1,6 mm e farpas a cada 125 mm.
+- [Neoenergia DIS-ETE-011 rev. 06: postes de concreto armado para redes de distribuição](https://www.neoenergia.com/documents/d/rn/dis-ete-011-rev-06-pdf) (Anexo I, Tabela 1, e Anexo II, Desenho 1): as medidas do poste DT de 11 m, a conicidade, as gavetas, os furos e as marcas.
+- [Eletropaulo NTE-8.280: poste duplo T](https://www.enel.com.br/content/dam/enel-br/one-hub-brasil---2018/sp/padroes-normas-tecnicas-espec/NTE-8.280%20-%20POSTE%20DUPLO%20T%20v3.pdf) (Anexo A): o desenho da seção, a fórmula do engastamento e os furos de 19 mm.
+- [Neoenergia DIS-NOR-018 rev. 01: estruturas para redes aéreas com condutores nus até 36,2 kV](https://neoenergia.com/documents/d/pernambuco/dis-nor-018) (Anexo I, Estruturas 1 e 6, e Anexo IX, Quadro 10): as estruturas U1 e N1, a cruzeta de fibra de 2,4 m, as mãos-francesas de 710 mm, os isoladores, o cabo 4 CAA e as flechas dos vãos rurais.
+- [Light PTL0426DT/18: dimensionamento de postes](https://www.light.com.br/Documentos%20Compartilhados/Compartilhamento-infra/PTL0426DT%2018%20R1%20.pdf) (Anexo I e exemplo 3): a confirmação das medidas do DT de 11 m e o transformador a 7,0 m do chão.
+- [Rioluz EM-RIOLUZ-04: postes de aço](https://rioluz.prefeitura.rio/wp-content/uploads/sites/54/2022/11/EM-RIOLUZ004.pdf) (itens 2, 3.3.2, 3.3.3 e 3.4): os postes retos e curvos, a projeção e o raio do braço, as pontas, a conicidade, a fixação por flange e a galvanização.
+- [CBMERJ, Nota Técnica 2-05 (3ª ed., 2023): sinalização de segurança](https://www.cbmerj.rj.gov.br/wp-content/uploads/2024/05/NT2-05_3Edio_2023.pdf), que reproduz a ABNT NBR 16820: a área mínima das placas (6.1.3), as cores (Tabela 2), a proibição (Tabela 3), o alerta (Tabela 4) e a altura das letras (Tabela 8).
+- [*Windsock*](https://en.wikipedia.org/wiki/Windsock), na Wikipédia: o padrão da OACI (3,6 × 0,9 m, laranja e branco em cinco faixas) e o comportamento com o vento (FAA e Transport Canada).
+- [Orga L85SA, luz de obstáculo de baixa intensidade](https://orga.nl/low-intensity-obstruction-lights/l85sa-r-dc-10/): o tipo A da OACI (Anexo 14, Vol. I, 6.3.2), vermelho, fixo, 10 cd, 360°.
+- [ISO 668](https://en.wikipedia.org/wiki/ISO_668), na Wikipédia, e a [especificação técnica de um contêiner seco de 20 pés](https://www.container-box.com/images/bh/tech.pdf) (container-box.com): as medidas, a abertura da porta, os bolsos de empilhadeira, as chapas, os trilhos, os cantos, as barras de travamento e as dobradiças.
+- [Perfil laterítico da Ilha de Itacupim](https://bdm.ufpa.br/bitstreams/a5cb9485-2a92-4426-b01d-e1233beb00bf/download) (UFPA): a crosta laterítica ferruginosa da região do Gurupi, no Pará, e não de Alcântara. Por isso a laterita saiu do bioma.
+
 ## Pedidos
 
 Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa lê esta seção e responde aqui.
@@ -240,6 +625,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - ~~**Para o código: a plataforma no jogo.**~~ Atendido em 2026-12-02: a `SM_LaunchPad` fica na origem, com um braço em cada socket `Arm_*`, e os braços giram 70° para o −Y durante a contagem final de 15 s.
 - ~~**Para o código: a orientação do foguete na plataforma.**~~ Atendido em 2026-12-02: na mesa, o +X do foguete fica alinhado ao +X da plataforma, e o conduíte de frente para a torre. A primeira versão fazia um rolamento de 90° depois da torre, porque o voo usa o +X para o sul. Ele foi trocado pela plataforma girada 90° no mundo: o foguete sai da mesa já na orientação do voo.
 - ~~**Para o código: recortar o terreno sob a plataforma.**~~ Atendido em 2026-12-02 com um `CesiumCartographicPolygon` e uma `CesiumPolygonRasterOverlay` no retângulo do pátio.
+- **Para o código: pôr a vegetação no terreno.** Os babaçus estão prontos em `Content/Environment/Babacual/Babacu/`, mas nada os coloca no mundo. Isso precisa da altura do terreno em cada ponto e de um espalhamento (instâncias com escala, giro e tom variados), e depende do passo 4 da M2.5. Até lá, os modelos ficam só no conteúdo.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -284,3 +670,69 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
 - 2026-12-02 (código): passo 7b do M2, o mapa orbital. Ele não usa modelos: a Terra é a do Cesium, e as órbitas e os marcadores são linhas desenhadas pelo código. Nada muda para a arte. Um pedido possível para depois: um ícone ou modelo simplificado do satélite para o mapa, já que a 20 mil km um modelo de verdade some.
 - 2026-12-02 (código): passo 7b, revisão das câmeras em órbita. O socket `Aperture` passa a ser usado pela câmera do satélite, e o satélite aponta o +Z do corpo (o telescópio) para a Terra, com o +X na direção do movimento, como o contrato já descrevia. A perseguição mostra o satélite por trás e de cima, com as asas abertas de ponta a ponta. Nada muda nos modelos.
 - 2026-12-02 (código): as asas do Mirante-1, depois de abertas, giram em torno do próprio comprimento (o Y da asa) para as células acompanharem o Sol: com o telescópio para a Terra, as células, do mesmo lado do corpo, olhariam o chão. Nada muda no modelo, mas um pedido possível para depois: um eixo de painel (solar array drive) visível na base de cada asa, já que agora ela gira ali.
+- 2026-12-03: seção [Cenário](#cenário) e o babaçu, a primeira espécie, gerado por `Tools/Art/build_flora.py`, com a verificação passando. Escolhas:
+  - O cenário é organizado por bioma (`Content/Environment/<Bioma>/<Espécie>/`), e cada sítio lista os biomas que usa. Alcântara tem quatro: `Babacual`, `Manguezal`, `Restinga` e `Comum`. Começamos pelo babaçu, a formação mais comum no município.
+  - Quatro variações: três adultas (14,8 a 21,6 m) e uma pindoba (5 m, sem estipe). Cada uma tem de 18 mil a 65 mil triângulos, bem abaixo do orçamento das peças do foguete.
+  - Um material mestre próprio, `M_Vegetation`, de dois lados, em vez do `M_VehicleSurface`: as folhas são faces simples, e o canal R da cor de vértice passa a misturar a cor viva com a seca, em vez de mudar a rugosidade.
+  - A copa saiu com 12,6 a 15,9 m na primeira versão. Deixei as folhas mais velhas mais eretas (50° em vez de 25°) e mais curtas na adulta baixa, como as fontes descrevem (folhas eretas, levemente arqueadas).
+  - O `artlib` ganhou `sweep` (tubo ao longo de uma curva, para raques, galhos e raízes) e `ribbon` (fita de faces simples, para folhas), e três slots novos: `Bark`, `Leaf` e `Fruit`.
+- 2026-12-03: o manguezal: mangue-vermelho, siriúba e mangue-branco, com três variações cada, e um tufo de pneumatóforos para espalhar. A verificação passou. Escolhas:
+  - Um gerador comum de árvore de folha larga (`tree` no `build_flora.py`), com o que muda entre as espécies nos dados (`Species` e `Tree` no `flora_params.py`). Ele também deve servir à restinga.
+  - A primeira versão parecia uma árvore pelada de inverno, com cerca de 10 mil folhas e ramos longos e nus. Ficou com um nível a mais de ramos, folhas nos dois últimos níveis, copa mais compacta e folhas no tamanho de cima da faixa das fontes. Cada folha caiu para 2 triângulos. O tamanho das folhas continua o real.
+  - As raízes-escora começaram como arcos iguais, uma gaiola. Agora saem em alturas variadas, fazem um joelho perto do tronco e se dividem.
+  - O último ramo de cada galho continua o eixo, porque a ponta do tronco ficava como um toco nu acima da forquilha.
+  - Cores por espécie em instâncias próprias (`MI_<Espécie>_<Slot>`), em vez de uma cor só de folha para todo o jogo.
+- 2026-12-03: a restinga: salsa-da-praia, *Cyperus ligularis*, murici, cajueiro e mandacaru, com 3 ou 4 variações cada, escolhidos pelas três fisionomias do levantamento de Itatinga. A verificação passou. Escolhas:
+  - Três geradores novos (tapete rasteiro, touceira e cacto de costelas), e o de árvore ganhou folha alterna e folha mais larga perto da ponta, para o cajueiro. O `artlib.sweep` ganhou `shape`, a forma da seção, para as costelas.
+  - A lista de fontes citava 116 espécies na restinga de Itatinga, número tirado de um resumo de busca. Lido o artigo, são 148, e a lista foi corrigida.
+  - Galhos baixos que desciam abaixo do chão, no cajueiro grande, agora pousam nele (z mínimo de 6 cm), como os cajueiros de praia, que esparramam.
+  - Na primeira versão, o mandacaru tinha pontas de lápis: a cúpula do topo cabia entre dois pontos do ramo. A cúpula ganhou pontos próprios.
+  - Duas medidas são estimativas e estão marcadas: a altura do *Cyperus ligularis* e o diâmetro dos ramos do mandacaru.
+  - O mandacaru parecia de plástico: liso, brilhante e de uma cor só. Ganhou costelas mais fundas (45% do raio), sombra no fundo dos sulcos pelo canal G (que entrou no `M_Vegetation`), cor que envelhece para baixo, cera fosca (rugosidade de 0,78) e aréolas com espinhos. Os braços passaram a nascer dentro do eixo, porque a ponta aberta aparecia como um furo na emenda. O `artlib.sweep` agora aceita uma cor por anel (`panel` em lista) e devolve os quadros de cada anel, para pôr detalhes na superfície.
+- 2026-12-03: a carnaúba, quatro variações (três adultas de 6,6 a 13,1 m e uma jovem sem estipe), com um gerador de palmeira de leque. A verificação passou. Na primeira versão, as bases dos pecíolos saíam do estipe como espetos esparsos, um porco-espinho, e as folhas velhas pendiam tanto que os pecíolos nus pareciam pernas de aranha. As bases ficaram rentes e juntas (uma a cada 1,8 cm de altura, em espiral), e as folhas velhas, menos caídas.
+- 2026-12-03: a carnaúba, mais condizente com a realidade. Com folhas chapadas como discos de raios, um furo no centro de cada leque, pecíolos de varetas e as bases do tronco como blocos, ela parecia sintética. Mudou:
+  - **Leque:** ficou plissado e suave, com a metade de dentro numa superfície contínua e os vincos na sombra. As pontas dos segmentos secam, e o leque dobra um pouco ao longo do eixo.
+  - **Pecíolo:** engrossa e amarela na base.
+  - **Estipe:** ganhou anéis, fendas e cor gasta embaixo.
+  - **Bases velhas:** passaram de caixas a placas curvas, rentes e sobrepostas, com o entalhe em V.
+  - **`artlib`:** ganhou `grid`, uma superfície com os vértices compartilhados.
+- 2026-12-04: as pedras do bioma `Comum`: três blocos de arenito, um tufo de cascalho e três de dolomito, com um gerador de pedra. A verificação passou. Escolhas:
+  - O plano dizia "laterita". A pesquisa não achou crosta laterítica em Alcântara: as falésias são de arenito e pelito, com dolomito na base. A laterita foi trocada pelas duas pedras que as fontes confirmam.
+  - Um material mestre novo, `M_EnvSurface`, com o grafo do `M_Vegetation` e um lado só, e o slot `Stone`. As pedras são sólidos fechados, e os dois lados só custariam desenho.
+  - As pedras pequenas descem menos que os 0,5 m das plantas: cada variação tem o seu `sink`, que o gerador e a verificação usam.
+  - Na primeira versão, o arenito parecia um bolo de camadas, com sulcos fundos, regulares e serrilhados e metade da pedra em manchas brancas. As camadas ficaram rasas, de espessura irregular e só nas laterais, e as manchas ficaram menores e cor de caulim. As quinas ficaram mais vivas (a pedra era um pão redondo).
+  - O dolomito tinha crateras grandes e redondas, que viravam rasgos verticais nas laterais. As cavidades ficaram rasas, de 1,5 a 6 cm, mais pequenas que grandes, e só no topo.
+  - Na `create_icosphere` do Blender 5, `subdivisions=1` já é o icosaedro, e cada chamada invalida as referências aos vértices criados antes. O cascalho pega os seus pela posição na lista.
+- 2026-12-05: a cerca de arame farpado do bioma `Comum`: dois trechos de 10 m, um mourão de emenda, um esticador e um canto, com as medidas das normas do DNIT e do DER-PR. Escolhas:
+  - Dois slots novos no `M_EnvSurface`, `Wood` e `Wire`, e o parâmetro `Metallic` no mestre (0 por padrão), para o arame galvanizado.
+  - A `sweep` da `artlib` ganhou `ring(i, ângulo)`: raio, cor e deslocamento por vértice. Com ela, as rachaduras do mourão descem do topo e afinam, e o topo é cortado em bisel.
+  - Na primeira versão, os mourões pareciam canos de plástico, lisos e de cor uniforme: as manchas de tempo eram largas e cobriam metade da madeira, e o resultado era um cinza médio. Ganharam seção irregular, afinamento, calombos, nós e rachaduras na geometria; as manchas ficaram mais finas e num quarto da superfície, os veios mais marcados, e a madeira mais clara e prateada.
+  - O arame era um tubo liso de 3,2 mm e passou a ter dois fios torcidos, como o de verdade.
+- 2026-12-05: o poste da rede elétrica rural do bioma `Comum`: o poste de concreto DT de 11 m com as estruturas N1 e U1, um poste N1 com transformador e os vãos de 80 m das duas redes. As medidas são das normas da Neoenergia (DIS-ETE-011 e DIS-NOR-018). Escolhas:
+  - Três slots novos no `M_EnvSurface`: `Precast`, `Ceramic` e `Paint`. O `Concrete` da plataforma é do material dos veículos e não tem a cor seca nem o escurecimento pelo G.
+  - Os vãos ficam no ar. Para eles, a verificação troca a base enterrada pela altura livre (nenhum cabo abaixo de 5,5 m), e o alcance de 80 m tem limite próprio. O `flora_params.py` ganhou `z_min` e `crown_max` por variação.
+  - Os pontos por onde os cabos passam saem de uma função só (`pole_wires`), usada pelo poste e pelo vão.
+  - Os furos são discos escuros sobre a face, e não buracos de verdade: são 176 por poste, e de perto já leem como furo. A identificação gravada e as marcas pintadas são traços de uma fonte simples, levados para a face inclinada do poste.
+  - Na primeira versão, o "45 kVA" do transformador saiu espelhado, o concreto estava limpo demais e a amarração do isolador era um anel flutuando em volta da cabeça. O texto foi virado, as manchas e os escorridos ficaram mais fortes, com pintas de fungo, e o isolador ganhou um pescoço, por onde a amarração passa.
+- 2026-12-05: o poste de iluminação do bioma `Comum`: curvo de 9 m com um e com dois braços, reto de 12 m com quatro projetores e torre de 20 m com coroa de oito projetores, com as medidas da especificação de postes de aço da Rioluz. Escolhas:
+  - Um slot novo, `Lens`, e os sockets `Light_NN`, com só o yaw, para o código acender as luzes. A verificação confere o yaw de cada um.
+  - **Exportação espelhada:** a Unreal espelha o Y do FBX, e o texto dos postes da rede ("ALC", "11/300", "45 kVA") chegaria espelhado no jogo, embora as imagens do Blender o mostrassem certo. As espécies com texto ou direção (os dois postes) agora espelham o Y só na exportação.
+  - Na primeira versão, a lente da luminária era clara, com os LEDs escuros. Ficou ao contrário, como numa luminária de verdade: placa escura e LEDs claros.
+  - A primeira importação achou sockets faltando: no Blender, todas as variações ficam na mesma cena, e o segundo `SOCKET_Light_01` virava `SOCKET_Light_01.001`. Depois de exportar cada variação, o gerador renomeia os sockets dela e libera os nomes para a próxima.
+- 2026-12-05: as pedras de novo, com mais detalhe e mais peças: de 7 para 18. Escolhas:
+  - O relevo era um ruído só, de baixa frequência, e as pedras pareciam sabonetes. Agora tem três escalas de ruído, lascas nas quinas, fendas de junta e, por pedra, o que a geologia do lugar dá: no arenito, faixas ferruginosas, estratificação cruzada, alvéolos, seixos e nódulos; no dolomito, laminação, fraturas poligonais no topo e líquen.
+  - As fendas finas (4 a 9 mm) saíam tracejadas e serrilhadas, porque caíam entre os vértices. Ficaram com 2,5 a 4 cm, serpenteando, e a malha é subdividida em volta delas.
+  - O relevo, deslocado ao longo da normal de verdade, dobrava a superfície nas quinas vivas e fazia "cascas". Ele passou a usar a normal suavizada, e as quinas do arenito ficaram mais arredondadas (5 cm).
+  - Os nódulos escuros, sorteados numa grade cúbica, formavam uma trama regular de pontinhos. Agora são raros e sorteados por célula de Voronoi.
+  - O cascalho e a calçada montam várias pedras na mesma malha. Como cada icosfera nova invalida as referências aos vértices anteriores, o gerador guarda índices.
+- 2026-12-05: as placas da base, a biruta e a luz de obstáculo. Escolhas:
+  - O usuário descartou as placas de trânsito: o cenário só leva o que tem a ver com a base. Ficaram a área restrita e os alertas dos riscos reais (explosivos, querosene, oxigênio líquido e chama), mais a zona de exclusão da contagem.
+  - Três slots novos: `Sign` e `SignYellow` (as películas, no `M_EnvSurface`) e `Cloth` (o tecido, de dois lados, no `M_Vegetation`). Uma fonte de traço própria, com os acentos.
+  - Na primeira versão, os traços das letras se sobrepunham no mesmo plano e deixavam quadradinhos nas juntas (z-fighting), com pontas espetando nas curvas; a chama parecia um feijão; os cantos da faixa zebrada tinham cunhas. Cada traço ganhou a sua camada e juntas redondas, a chama ganhou o contorno com ponta e línguas, e a faixa passou a ser listras na chapa inteira, com o miolo amarelo por cima.
+  - A placa da cerca tinha o pivô fora dela; agora ele fica no meio da placa.
+  - As peças no ar (vãos, placa da cerca e mangas da biruta) têm, cada uma, a altura livre mínima (`clearance`) que a verificação confere.
+- 2026-12-06: os contêineres do bioma `Comum`: 20 pés fechado e aberto, 40 pés e o escritório de campanha. Escolhas:
+  - Cores por variação no pipeline (`colors` na variação, instâncias `MI_<Variação>_<Slot>`), porque cada contêiner tem a sua cor.
+  - Na primeira versão, as marcações saíram na cor da pintura (o `Paint` não tem branco) e foram para a película branca (`Sign`); nas rampas da corrugação, os pedaços de texto ficavam de pé, com a normal da parede plana, e passaram a usar a normal da superfície ali; a fonte não tinha o 6, o 8 e o 9; e, no escritório, o código ficava atrás da luminária.
+  - A folha da esquerda não é a da direita espelhada: espelhar viraria a face. As duas usam a mesma orientação, e a da esquerda tem a dobradiça na outra ponta.
+- 2026-12-06: as imagens de revisão ficaram quase 4 vezes mais rápidas. O render já era na GPU, mas o redutor de ruído (OpenImageDenoise) rodava na CPU, e o Cycles preparava a cena do zero a cada imagem: a CPU ficava com 9,3 núcleos ocupados, e a GPU, com 16% de uso. Com `denoising_use_gpu` e `use_persistent_data`, as 9 imagens das pedras passaram de 246 s para 64 s, sem mudança visível. O gerador agora imprime o tempo e os núcleos de CPU de cada imagem.

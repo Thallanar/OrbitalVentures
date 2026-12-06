@@ -252,9 +252,7 @@ def review(bus, wing):
     world.node_tree.nodes["Background"].inputs["Strength"].default_value = 2.0
     scene.world = world
 
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
-    scene.cycles.samples = 48
+    artlib.review_render(scene, 48)
     scene.cycles.use_denoising = True
     scene.view_settings.view_transform = "AgX"
     cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))

@@ -6,8 +6,9 @@ commandlet -run=pythonscript o StaticMeshEditorSubsystem não existe. Só salva 
 passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o import.sh usa como
 resultado, porque o commandlet de Python não devolve código de saída.
 
-As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py e launchpad_params.py, as mesmas que
-os geradores do Blender usaram.
+As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py e
+flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
 import math
@@ -26,6 +27,7 @@ sys.path.insert(0, str(ART))
 import kestrel9_params as P  # noqa: E402
 import mirante1_params as S  # noqa: E402
 import launchpad_params as L  # noqa: E402
+import flora_params as F  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -33,6 +35,9 @@ ROCKET_SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark")
 SATELLITE_SLOTS = ROCKET_SLOTS + ("Foil", "Solar")
 PAD_SLOTS = ("Body", "Livery", "Metal", "Dark", "Concrete", "Lamp")
 SLOTS = SATELLITE_SLOTS + ("Concrete", "Lamp")
+FLORA_SLOTS = ("Bark", "Leaf", "Fruit", "Cloth")  # dois lados, M_Vegetation (Cloth: o tecido da biruta)
+PROP_SLOTS = ("Stone", "Wood", "Wire", "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow")  # bioma Comum: um lado só, M_EnvSurface
+ENV_SLOTS = FLORA_SLOTS + PROP_SLOTS
 TOL = 1.0  # cm
 CM = 100.0
 
@@ -53,6 +58,13 @@ ASSETS = {
     "SM_LaunchPad": LAUNCHPAD,
     "SM_LaunchPad_Arm": LAUNCHPAD,
 }
+ENVIRONMENT = "/Game/Environment"
+ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
+SPECIES_OF = {}  # nome do asset -> espécie
+for _sp in F.SPECIES:
+    for _v in _sp.variants:
+        ASSETS[_v.name] = f"{ENVIRONMENT}/{_sp.biome}/{_sp.folder}"
+        SPECIES_OF[_v.name] = _sp
 
 # Valores iniciais das instâncias de material; o jogo troca por slot.
 PAINT = {
@@ -65,6 +77,23 @@ PAINT = {
     "Solar": ((0.02, 0.035, 0.10), 0.6, 0.15),
     "Concrete": ((0.30, 0.29, 0.27), 0.0, 0.88),
     "Lamp": ((0.60, 0.03, 0.02), 0.0, 0.30, (25.0, 1.2, 0.5)),  # o 4º valor é a emissão
+}
+
+# Vegetação e Comum: (cor viva, cor seca, rugosidade[, metálico]); o canal R da cor de vértice mistura as duas.
+FLORA_PAINT = {
+    "Bark": ((0.20, 0.17, 0.13), (0.10, 0.08, 0.06), 0.90),
+    "Leaf": ((0.10, 0.20, 0.035), (0.36, 0.27, 0.13), 0.60),
+    "Fruit": ((0.24, 0.15, 0.07), (0.14, 0.09, 0.05), 0.70),
+    "Stone": ((0.40, 0.36, 0.30), (0.20, 0.18, 0.15), 0.90),
+    "Wood": ((0.40, 0.37, 0.33), (0.10, 0.08, 0.06), 0.88),
+    "Wire": ((0.52, 0.52, 0.50), (0.24, 0.10, 0.04), 0.45, 1.0),
+    "Precast": ((0.42, 0.41, 0.38), (0.17, 0.16, 0.14), 0.90),
+    "Ceramic": ((0.24, 0.10, 0.05), (0.14, 0.07, 0.04), 0.18),
+    "Paint": ((0.46, 0.47, 0.46), (0.22, 0.18, 0.13), 0.55),
+    "Lens": ((0.07, 0.075, 0.08), (0.85, 0.86, 0.88), 0.08),
+    "Sign": ((0.80, 0.80, 0.78), (0.62, 0.02, 0.03), 0.40),
+    "SignYellow": ((0.80, 0.62, 0.0), (0.45, 0.33, 0.05), 0.40),
+    "Cloth": ((0.85, 0.16, 0.02), (0.82, 0.82, 0.80), 0.80),
 }
 
 tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -171,6 +200,131 @@ def slot_material(slot, parent):
     return mi
 
 
+def vegetation_material(name="M_Vegetation", two_sided=True):
+    """Material mestre da vegetação, de dois lados: folhas e folíolos são faces simples. Com
+    name="M_EnvSurface" e two_sided=False, o mesmo grafo serve às pedras e aos objetos do bioma Comum,
+    que são sólidos fechados.
+
+    Cor = mistura(BaseColor, DryColor, VertexColor.R) × (1 − VertexColor.G)
+          × (1 + (PerInstanceRandom − 0,5) × InstanceVariation):
+    o gerador marca em R as folhas velhas e secas e em G o que fica na sombra (o fundo dos sulcos do cacto),
+    e cada instância espalhada pelo terreno ganha um tom próprio. Sem vento por enquanto (o WPO é caro no Nanite e nas sombras virtuais)."""
+    path = f"{ENV_MATERIALS}/{name}"
+    if eal.does_asset_exist(path):
+        m = unreal.load_asset(path)
+        mel.delete_all_material_expressions(m)
+    else:
+        m = tools.create_asset(name, ENV_MATERIALS, unreal.Material, unreal.MaterialFactoryNew())
+    MP = unreal.MaterialProperty
+
+    def param(cls, name, value, x, y):
+        e = mel.create_material_expression(m, cls, x, y)
+        e.set_editor_property("parameter_name", name)
+        e.set_editor_property("default_value", value)
+        return e
+
+    color = param(unreal.MaterialExpressionVectorParameter, "BaseColor", unreal.LinearColor(0.1, 0.2, 0.04, 1), -900, 0)
+    dry = param(unreal.MaterialExpressionVectorParameter, "DryColor", unreal.LinearColor(0.36, 0.27, 0.13, 1), -900, 200)
+    vc = mel.create_material_expression(m, unreal.MaterialExpressionVertexColor, -900, 400)
+    mix = mel.create_material_expression(m, unreal.MaterialExpressionLinearInterpolate, -650, 150)
+    mel.connect_material_expressions(color, "", mix, "A")
+    mel.connect_material_expressions(dry, "", mix, "B")
+    mel.connect_material_expressions(vc, "R", mix, "Alpha")
+
+    rand = mel.create_material_expression(m, unreal.MaterialExpressionPerInstanceRandom, -900, 600)
+    half = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -900, 700)
+    half.set_editor_property("r", 0.5)
+    variation = param(unreal.MaterialExpressionScalarParameter, "InstanceVariation", 0.25, -900, 800)
+    sub = mel.create_material_expression(m, unreal.MaterialExpressionSubtract, -700, 650)
+    mel.connect_material_expressions(rand, "", sub, "A")
+    mel.connect_material_expressions(half, "", sub, "B")
+    scaled = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -550, 700)
+    mel.connect_material_expressions(sub, "", scaled, "A")
+    mel.connect_material_expressions(variation, "", scaled, "B")
+    one = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -550, 800)
+    one.set_editor_property("r", 1.0)
+    tint = mel.create_material_expression(m, unreal.MaterialExpressionAdd, -400, 700)
+    mel.connect_material_expressions(one, "", tint, "A")
+    mel.connect_material_expressions(scaled, "", tint, "B")
+    shade = mel.create_material_expression(m, unreal.MaterialExpressionOneMinus, -650, 450)
+    mel.connect_material_expressions(vc, "G", shade, "")
+    shaded = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -450, 250)
+    mel.connect_material_expressions(mix, "", shaded, "A")
+    mel.connect_material_expressions(shade, "", shaded, "B")
+    final = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -250, 200)
+    mel.connect_material_expressions(shaded, "", final, "A")
+    mel.connect_material_expressions(tint, "", final, "B")
+    mel.connect_material_property(final, "", MP.MP_BASE_COLOR)
+
+    rough = param(unreal.MaterialExpressionScalarParameter, "Roughness", 0.6, -500, 400)
+    mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
+    # metálico: 0 nas plantas e nas pedras, 1 no arame da cerca
+    metallic = param(unreal.MaterialExpressionScalarParameter, "Metallic", 0.0, -500, 500)
+    mel.connect_material_property(metallic, "", MP.MP_METALLIC)
+    m.set_editor_property("two_sided", two_sided)
+    m.set_editor_property("used_with_nanite", True)
+    m.set_editor_property("used_with_instanced_static_meshes", True)
+    mel.recompile_material(m)
+    return m
+
+
+def flora_material(slot, parent):
+    name = f"MI_Env{slot}"
+    path = f"{ENV_MATERIALS}/{name}"
+    if eal.does_asset_exist(path):
+        return unreal.load_asset(path)
+    mi = tools.create_asset(name, ENV_MATERIALS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, parent)
+    paint(mi, FLORA_PAINT[slot])
+    return mi
+
+
+def paint(mi, values):
+    """(cor viva, cor seca, rugosidade[, metálico]) nos parâmetros da instância."""
+    color, dry, roughness, *metallic = values
+    mel.set_material_instance_vector_parameter_value(mi, "BaseColor", unreal.LinearColor(*color, 1.0))
+    mel.set_material_instance_vector_parameter_value(mi, "DryColor", unreal.LinearColor(*dry, 1.0))
+    mel.set_material_instance_scalar_parameter_value(mi, "Roughness", roughness)
+    mel.set_material_instance_scalar_parameter_value(mi, "Metallic", metallic[0] if metallic else 0.0)
+
+
+def species_materials(sp, parents):
+    """Instâncias próprias da espécie, MI_<Espécie>_<Slot>, na pasta dela, para os slots em que a
+    espécie tem cor própria. Os outros slots ficam com as MI_Env<Slot>."""
+    out = {}
+    folder = f"{ENVIRONMENT}/{sp.biome}/{sp.folder}"
+    for slot, values in sp.colors.items():
+        name = f"MI_{sp.folder}_{slot}"
+        path = f"{folder}/{name}"
+        if eal.does_asset_exist(path):
+            mi = unreal.load_asset(path)
+        else:
+            mi = tools.create_asset(name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+            mel.set_material_instance_parent(mi, parents[slot])
+        # as cores vêm sempre do flora_params.py: mudou lá, muda aqui na próxima importação
+        paint(mi, values)
+        out[slot] = mi
+    return out
+
+
+def variant_materials(sp, v, parents):
+    """Instâncias próprias de uma variação, MI_<Variação>_<Slot> (sem o "SM_"), na pasta da espécie: os
+    contêineres, um de cada cor. Têm prioridade sobre as da espécie."""
+    out = {}
+    folder = f"{ENVIRONMENT}/{sp.biome}/{sp.folder}"
+    for slot, values in F.variant_colors(v).items():
+        name = f"MI_{v.name[3:]}_{slot}"
+        path = f"{folder}/{name}"
+        if eal.does_asset_exist(path):
+            mi = unreal.load_asset(path)
+        else:
+            mi = tools.create_asset(name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+            mel.set_material_instance_parent(mi, parents[slot])
+        paint(mi, values)
+        out[slot] = mi
+    return out
+
+
 def apply_contract(mesh, materials):
     sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     sme.remove_collisions(mesh)
@@ -181,6 +335,11 @@ def apply_contract(mesh, materials):
             mesh.set_material(i, materials[slot])
     nanite = mesh.get_editor_property("nanite_settings")
     nanite.enabled = True
+    if any(str(sm.material_slot_name) == "Leaf" for sm in mesh.get_editor_property("static_materials")):
+        # folhagem fina: o Nanite preserva a área das faces ao simplificar de longe, em vez de a copa
+        # desaparecer aos poucos. A 5.8 também oferece VOXELIZE, a técnica nova para folhagem; fica
+        # para testar na M2.5, com medida de desempenho.
+        nanite.shape_preservation = unreal.NaniteShapePreservation.PRESERVE_AREA
     mesh.set_editor_property("nanite_settings", nanite)  # dispara o rebuild da malha
 
 
@@ -337,7 +496,50 @@ def verify(m):
 
     verify_satellite(check, m["SM_Mirante1_Bus"], m["SM_Mirante1_SolarWing"])
     verify_launchpad(check, m["SM_LaunchPad"], m["SM_LaunchPad_Arm"])
+    verify_flora(check, m)
     return check.errors
+
+
+def verify_flora(check, m):
+    """Vegetação: pivô no chão, dentro da planta; base enterrada SINK; altura e copa nas faixas das
+    fontes registradas no contrato. Folhagem com preserve area."""
+    for name, two_sided in (("M_Vegetation", True), ("M_EnvSurface", False)):
+        mat = unreal.load_asset(f"{ENV_MATERIALS}/{name}")
+        print(name)
+        check(mat.get_editor_property("two_sided") == two_sided, "dois lados" if two_sided else "um lado só")
+        check(mat.get_editor_property("used_with_nanite"), "usage flag Nanite ligada")
+        check(mat.get_editor_property("used_with_instanced_static_meshes"), "usage flag de instâncias ligada")
+    for sp in F.SPECIES:
+        for v in sp.variants:
+            verify_plant(check, sp, v, m[v.name])
+
+
+def verify_plant(check, sp, v, mesh):
+    """Uma planta: regras comuns, base enterrada, altura e copa nas faixas da espécie e o material certo
+    em cada slot."""
+    # sockets: só as luminárias têm (Light_NN), com o yaw para onde a luz aponta
+    yaws = dict(zip(getattr(v, "sockets", []), getattr(v, "light_yaws", [])))
+    check_common(check, v.name, mesh, getattr(v, "sockets", []), ENV_SLOTS, yaws)
+    slots = [str(s.material_slot_name) for s in mesh.get_editor_property("static_materials")]
+    if "Leaf" in slots:
+        sp_ = mesh.get_editor_property("nanite_settings").shape_preservation
+        check(sp_ == unreal.NaniteShapePreservation.PRESERVE_AREA, f"Nanite com preserve area na folhagem ({sp_})")
+    lo, hi = bounds(mesh)
+    if F.z_min(v) is None:  # peça no ar (os cabos de um vão): confere a altura livre
+        check(lo.z >= F.clearance(v) * CM, f"altura livre {lo.z / CM:.2f} m (mínimo {F.clearance(v)})")
+    else:
+        check.near(lo.z, F.z_min(v) * CM, "z mínimo (base enterrada)")
+    h0, h1 = sp.height_range(v)
+    check(h0 * CM <= hi.z <= h1 * CM, f"altura {hi.z / CM:.2f} m (faixa {h0}–{h1})")
+    check(lo.x < 0 < hi.x and lo.y < 0 < hi.y, "pivô dentro da planta")
+    reach = 2 * max(-lo.x, hi.x, -lo.y, hi.y) / CM
+    check(reach <= F.crown_max(sp, v), f"copa até {reach:.1f} m (máximo {F.crown_max(sp, v)})")
+    for i, sm in enumerate(mesh.get_editor_property("static_materials")):
+        slot = str(sm.material_slot_name)
+        want = (f"MI_{v.name[3:]}_{slot}" if slot in F.variant_colors(v) else
+                f"MI_{sp.folder}_{slot}" if slot in sp.colors else f"MI_Env{slot}")
+        got = sm.material_interface.get_name() if sm.material_interface else None
+        check(got == want, f"slot {slot} com {got} (esperado {want})")
 
 
 def socket_yaw(mesh, name):
@@ -422,11 +624,18 @@ def main():
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX false")
     parent = surface_material()
     materials = {slot: slot_material(slot, parent) for slot in SLOTS}
+    vegetation = vegetation_material()
+    env_surface = vegetation_material("M_EnvSurface", two_sided=False)
+    parents = {**{s: vegetation for s in FLORA_SLOTS}, **{s: env_surface for s in PROP_SLOTS}}
+    materials.update({slot: flora_material(slot, parents[slot]) for slot in ENV_SLOTS})
+    per_species = {sp.folder: species_materials(sp, parents) for sp in F.SPECIES}
+    per_variant = {v.name: variant_materials(sp, v, parents) for sp in F.SPECIES for v in sp.variants}
     meshes = {}
     for name, dest in ASSETS.items():
         print(f"importando {name} -> {dest}")
         meshes[name] = import_mesh(name, dest)
-        apply_contract(meshes[name], materials)
+        sp = SPECIES_OF.get(name)
+        apply_contract(meshes[name], {**materials, **per_species[sp.folder], **per_variant[name]} if sp else materials)
 
     errors = verify(meshes)
     if errors:
@@ -434,6 +643,11 @@ def main():
         print("VERIFICACAO: FALHOU")
         return
     for path in [f"{MATERIALS}/M_VehicleSurface"] + [f"{MATERIALS}/MI_Vehicle{s}" for s in SLOTS] + \
+            [f"{ENV_MATERIALS}/M_Vegetation", f"{ENV_MATERIALS}/M_EnvSurface"] + \
+            [f"{ENV_MATERIALS}/MI_Env{s}" for s in ENV_SLOTS] + \
+            [f"{ENVIRONMENT}/{sp.biome}/{sp.folder}/MI_{sp.folder}_{slot}" for sp in F.SPECIES for slot in sp.colors] + \
+            [f"{ENVIRONMENT}/{sp.biome}/{sp.folder}/MI_{v.name[3:]}_{slot}" for sp in F.SPECIES for v in sp.variants
+             for slot in F.variant_colors(v)] + \
             [f"{d}/{n}" for n, d in ASSETS.items()]:
         eal.save_asset(path, only_if_is_dirty=False)
     print("VERIFICACAO: OK")

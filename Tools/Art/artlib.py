@@ -19,8 +19,16 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark", "Foil", "Solar", "Concrete", "Lamp")
-# Foil e Solar: satélites. Concrete e Lamp: cenário (plataforma).
+SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark", "Foil", "Solar", "Concrete", "Lamp", "Bark", "Leaf", "Fruit", "Stone", "Wood", "Wire",
+         "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow", "Cloth")
+# Foil e Solar: satélites. Concrete e Lamp: plataforma. Bark, Leaf e Fruit: vegetação, num material
+# próprio (M_Vegetation), em que o canal R mistura a cor viva com a cor seca, em vez de mudar a rugosidade.
+# Stone, Wood e Wire: pedras e objetos do cenário, com a mesma regra de cor num material de um lado só
+# (M_EnvSurface). Wire é metálico: o arame galvanizado, que enferruja nas manchas (R). Precast (concreto
+# pré-moldado), Ceramic (porcelana vidrada) e Paint (pintura, fibra e polímero): postes e objetos.
+# Lens: a lente das luminárias e dos projetores, escura, com os LEDs claros no R (sem emissão: a
+# luz é do código). Sign e SignYellow: as películas das placas (branco e vermelho no R; amarelo), com o
+# preto no G. Cloth: tecido (a biruta), de dois lados, no M_Vegetation.
 PANEL_VARIATION = 0.10  # mesmo valor inicial do parâmetro PanelVariation na Unreal
 
 # Cores só para a imagem de revisão: na Unreal o jogo preenche cada slot.
@@ -34,7 +42,51 @@ _PREVIEW = {
     "Solar": dict(color=(0.02, 0.035, 0.10), metallic=0.6, roughness=0.15),
     "Concrete": dict(color=(0.30, 0.29, 0.27), metallic=0.0, roughness=0.88),
     "Lamp": dict(color=(0.60, 0.03, 0.02), metallic=0.0, roughness=0.30, emission=(1.0, 0.05, 0.02, 25.0)),
+    "Bark": dict(color=(0.20, 0.17, 0.13), dry=(0.10, 0.08, 0.06), metallic=0.0, roughness=0.90),
+    "Leaf": dict(color=(0.10, 0.20, 0.035), dry=(0.36, 0.27, 0.13), metallic=0.0, roughness=0.60),
+    "Fruit": dict(color=(0.24, 0.15, 0.07), dry=(0.14, 0.09, 0.05), metallic=0.0, roughness=0.70),
+    "Stone": dict(color=(0.40, 0.36, 0.30), dry=(0.20, 0.18, 0.15), metallic=0.0, roughness=0.90),
+    "Wood": dict(color=(0.40, 0.37, 0.33), dry=(0.10, 0.08, 0.06), metallic=0.0, roughness=0.88),
+    "Wire": dict(color=(0.52, 0.52, 0.50), dry=(0.24, 0.10, 0.04), metallic=1.0, roughness=0.45),
+    "Precast": dict(color=(0.42, 0.41, 0.38), dry=(0.17, 0.16, 0.14), metallic=0.0, roughness=0.90),
+    "Ceramic": dict(color=(0.24, 0.10, 0.05), dry=(0.14, 0.07, 0.04), metallic=0.0, roughness=0.18),
+    "Paint": dict(color=(0.46, 0.47, 0.46), dry=(0.22, 0.18, 0.13), metallic=0.0, roughness=0.55),
+    "Lens": dict(color=(0.07, 0.075, 0.08), dry=(0.85, 0.86, 0.88), metallic=0.0, roughness=0.08),
+    "Sign": dict(color=(0.80, 0.80, 0.78), dry=(0.62, 0.02, 0.03), metallic=0.0, roughness=0.40),
+    "SignYellow": dict(color=(0.80, 0.62, 0.0), dry=(0.45, 0.33, 0.05), metallic=0.0, roughness=0.40),
+    "Cloth": dict(color=(0.85, 0.16, 0.02), dry=(0.82, 0.82, 0.80), metallic=0.0, roughness=0.80),
 }
+
+
+REVIEW_SCALE = 200  # % da resolução das imagens de revisão: 1600 × 1000 vira 3200 × 2000 (6,4 MP)
+
+
+def review_render(scene, samples):
+    """Cycles para as imagens de revisão: na GPU (OptiX, ou CUDA), com a CPU de reserva, e na resolução
+    dobrada (REVIEW_SCALE). Avisa no log qual aparelho ficou."""
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = samples
+    scene.render.resolution_percentage = REVIEW_SCALE
+    # mantém a cena preparada (BVH etc.) de uma imagem para a outra, em vez de refazer tudo a cada render
+    scene.render.use_persistent_data = True
+    scene.cycles.device = "CPU"
+    try:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        for kind in ("OPTIX", "CUDA"):
+            prefs.compute_device_type = kind
+            prefs.get_devices()
+            gpus = [d for d in prefs.devices if d.type == kind]
+            if gpus:
+                for d in prefs.devices:
+                    d.use = d.type == kind
+                scene.cycles.device = "GPU"
+                # o redutor de ruído também na GPU: na CPU, ele ocupava os 12 núcleos a cada imagem de 6,4 MP
+                scene.cycles.denoising_use_gpu = True
+                print(f"revisão: renderizando na GPU ({kind}: {', '.join(d.name for d in gpus)})")
+                return
+    except (KeyError, TypeError, AttributeError) as e:
+        print(f"revisão: sem GPU para o Cycles ({e})")
+    print("revisão: renderizando na CPU")
 
 
 def reset_scene():
@@ -59,10 +111,35 @@ def material(slot):
             *rgb, strength = p["emission"]
             bsdf.inputs["Emission Color"].default_value = (*rgb, 1.0)
             bsdf.inputs["Emission Strength"].default_value = strength
-        # rugosidade + R × variação, como o M_VehicleSurface da Unreal
         nodes, links = mat.node_tree.nodes, mat.node_tree.links
         attr = nodes.new("ShaderNodeVertexColor")
         attr.layer_name = "Color"
+        if "dry" in p:
+            # vegetação: cor = mistura(viva, seca, R), como o M_Vegetation da Unreal
+            mix = nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.inputs["A"].default_value = (*p["color"], 1.0)
+            mix.inputs["B"].default_value = (*p["dry"], 1.0)
+            sep = nodes.new("ShaderNodeSeparateColor")
+            links.new(attr.outputs["Color"], sep.inputs["Color"])
+            links.new(sep.outputs["Red"], mix.inputs["Factor"])
+            # G escurece: cor × (1 − G), como o M_Vegetation
+            dark = nodes.new("ShaderNodeMix")
+            dark.data_type = "RGBA"
+            dark.blend_type = "MULTIPLY"
+            dark.inputs["Factor"].default_value = 1.0
+            inv = nodes.new("ShaderNodeMath")
+            inv.operation = "SUBTRACT"
+            inv.inputs[0].default_value = 1.0
+            links.new(sep.outputs["Green"], inv.inputs[1])
+            comb = nodes.new("ShaderNodeCombineColor")
+            for ch in ("Red", "Green", "Blue"):
+                links.new(inv.outputs["Value"], comb.inputs[ch])
+            links.new(mix.outputs["Result"], dark.inputs["A"])
+            links.new(comb.outputs["Color"], dark.inputs["B"])
+            links.new(dark.outputs["Result"], bsdf.inputs["Base Color"])
+            return mat
+        # rugosidade + R × variação, como o M_VehicleSurface da Unreal
         sep = nodes.new("ShaderNodeSeparateColor")
         mad = nodes.new("ShaderNodeMath")
         mad.operation = "MULTIPLY_ADD"
@@ -162,6 +239,107 @@ class Part:
             profile = [(0.0, 0.0)] + profile + [(0.0, axis.length)]
         m = Matrix.Translation(a) @ Vector((0.0, 0.0, 1.0)).rotation_difference(axis).to_matrix().to_4x4()
         self.transformed(m, lambda: self.lathe(profile, slot, segments, smooth=smooth))
+
+    def sweep(self, points, radii, slot, sides=6, panel=0.0, cap=False, smooth=True, shape=None, shade=None, ring=None):
+        """Tubo de seção circular ao longo de uma curva: nervuras de folha, galhos e raízes.
+        `radii` tem um raio por ponto. Os anéis seguem a curva por transporte paralelo, sem torção.
+        `shape(ângulo)` multiplica o raio em volta da seção: costelas de cacto, por exemplo.
+        `panel` vai no canal R; pode ser um valor só ou um por ponto. `shade(ângulo)` vai no canal G, que
+        escurece a cor no M_Vegetation: o fundo dos sulcos, por exemplo.
+        UV0 em metros: u em volta, v ao longo da curva. Devolve, por ponto, (centro, normal, binormal),
+        para pôr detalhes sobre a superfície.
+        `ring(i, ângulo)` = (fator do raio, R, G, deslocamento ao longo da curva), por vértice: substitui
+        `shape`, `panel` e `shade` quando a superfície muda ao longo da curva (rachaduras de um mourão)."""
+        mi = self.slot(slot)
+        pts = [Vector(p) for p in points]
+        tangents = []
+        for i in range(len(pts)):
+            a, b = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+            tangents.append((b - a).normalized())
+        ref = Vector((0.0, 0.0, 1.0)) if abs(tangents[0].z) < 0.9 else Vector((1.0, 0.0, 0.0))
+        normal = tangents[0].cross(ref).normalized()
+        rings, s, frames, ring_colors = [], [0.0], [], []
+        panels = panel if isinstance(panel, (list, tuple)) else [panel] * len(pts)
+        angles = [2.0 * math.pi * j / sides for j in range(sides)]
+        shades = [shade(a) if shade else 0.0 for a in angles]
+        for i, (p, t) in enumerate(zip(pts, tangents)):
+            if i:
+                normal = (normal - t * normal.dot(t)).normalized()
+                s.append(s[-1] + (p - pts[i - 1]).length)
+            binormal = t.cross(normal)
+            frames.append((p.copy(), normal.copy(), binormal.copy()))
+            if ring:
+                vals = [ring(i, a) for a in angles]
+                rings.append([self.bm.verts.new(p + t * off + radii[i] * k * (math.cos(a) * normal + math.sin(a) * binormal))
+                              for a, (k, _, _, off) in zip(angles, vals)])
+                ring_colors.append([(r, g) for _, r, g, _ in vals])
+                continue
+            rings.append([self.bm.verts.new(p + radii[i] * (shape(a) if shape else 1.0)
+                                            * (math.cos(a) * normal + math.sin(a) * binormal))
+                          for a in (2.0 * math.pi * j / sides for j in range(sides))])
+        for i in range(len(rings) - 1):
+            for j in range(sides):
+                k = (j + 1) % sides
+                f = self.bm.faces.new([rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]])
+                f.material_index = mi
+                f.smooth = smooth
+                uvs = [(radii[i] * j, s[i]), (radii[i] * (j + 1), s[i]),
+                       (radii[i + 1] * (j + 1), s[i + 1]), (radii[i + 1] * j, s[i + 1])]
+                for loop, uv, (ii, jj) in zip(f.loops, uvs, ((i, j), (i, k), (i + 1, k), (i + 1, j))):
+                    loop[self.uv].uv = uv
+                    if ring:
+                        loop[self.color] = (*ring_colors[ii][jj], 0.0, 1.0)
+                    else:
+                        loop[self.color] = (panels[ii], shades[jj], 0.0, 1.0)
+        if cap:
+            f = self.bm.faces.new(list(reversed(rings[0])))
+            self._finish(f, mi, False, ring_colors[0][0][0] if ring else panels[0])
+        return frames
+
+    def ribbon(self, rows, slot, panel=0.0):
+        """Fita de faces simples (sem espessura) entre pares de pontos [(esquerda, direita), ...]; um par
+        com os dois pontos iguais vira ponta. Para folhas e folíolos, que pedem material de dois lados.
+        UV0 em metros: u na largura, v ao longo da fita."""
+        mi = self.slot(slot)
+        verts, s = [], [0.0]
+        for i, (l, r) in enumerate(rows):
+            l, r = Vector(l), Vector(r)
+            if i:
+                s.append(s[-1] + ((l + r) / 2 - (Vector(rows[i - 1][0]) + Vector(rows[i - 1][1])) / 2).length)
+            vl = self.bm.verts.new(l)
+            vr = vl if (l - r).length < 1e-6 else self.bm.verts.new(r)
+            verts.append((vl, vr, (l - r).length))
+        for i in range(len(verts) - 1):
+            (a, b, wa), (c, d, wc) = verts[i], verts[i + 1]
+            quad = [(a, (0.0, s[i])), (b, (wa, s[i])), (d, (wc, s[i + 1])), (c, (0.0, s[i + 1]))]
+            keep = [q for k, q in enumerate(quad) if q[0] not in [x[0] for x in quad[:k]]]
+            if len(keep) < 3:
+                continue
+            f = self.bm.faces.new([v for v, _ in keep])
+            f.material_index = mi
+            f.smooth = True
+            for loop, (_, uv) in zip(f.loops, keep):
+                loop[self.uv].uv = uv
+                loop[self.color] = (panel, 0.0, 0.0, 1.0)
+
+    def grid(self, points, slot, colors=None, smooth=True):
+        """Superfície de faces simples a partir de uma grade de pontos [linha][coluna], com os vértices
+        compartilhados entre faces vizinhas: dobras e curvas ficam com sombreamento suave.
+        `colors[linha][coluna]` = (R, G) da cor de vértice. UV0 em metros, aproximado pelas distâncias."""
+        mi = self.slot(slot)
+        rows, cols = len(points), len(points[0])
+        vs = [[self.bm.verts.new(Vector(points[i][j])) for j in range(cols)] for i in range(rows)]
+        for i in range(rows - 1):
+            for j in range(cols - 1):
+                quad = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
+                f = self.bm.faces.new([vs[a][b] for a, b in quad])
+                f.material_index = mi
+                f.smooth = smooth
+                for loop, (a, b) in zip(f.loops, quad):
+                    p0 = Vector(points[a][b])
+                    loop[self.uv].uv = ((p0 - Vector(points[a][0])).length, (p0 - Vector(points[0][b])).length)
+                    r, g = colors[a][b] if colors else (0.0, 0.0)
+                    loop[self.color] = (r, g, 0.0, 1.0)
 
     def transformed(self, matrix, build):
         """Chama `build()` e aplica `matrix` só aos vértices que ela criou."""

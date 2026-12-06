@@ -408,9 +408,7 @@ def review(s1, s2, fa, fb, h1, hv):
     bg.inputs["Strength"].default_value = 0.9
     scene.world = world
 
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
-    scene.cycles.samples = 48
+    artlib.review_render(scene, 48)
     scene.cycles.use_denoising = True
     scene.view_settings.view_transform = "AgX"
     scene.render.image_settings.file_format = "PNG"
