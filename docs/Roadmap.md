@@ -411,6 +411,30 @@ A perseguição do satélite também mudou: a câmera fica atrás dele na órbit
 
 **Como vamos saber que funciona:** uma tabela de medidas por cenário (voo, base vazia, base cheia, cada altura de câmera), capturas da câmera de RTS e, no fim, uma decisão escrita aqui: o que fica como está, o que muda e quanto custa cada nível de qualidade.
 
+**Já pronto para o passo 4: o cenário de Alcântara (arte).** O passo 4 vai espalhar vegetação, pedras e objetos pelo chão da base, então os modelos vieram antes, num pacote de arte. Eles são organizados por bioma, e não por sítio: um sítio novo reaproveita os biomas que já existem.
+
+- **Babaçual:** o babaçu, em quatro estágios.
+- **Manguezal:** o mangue-vermelho, a siriúba e o mangue-branco.
+- **Restinga:** salsa-da-praia, ciperácea, murici, cajueiro, mandacaru e carnaúba.
+- **Comum** (os objetos da base):
+  - 18 pedras de arenito e de dolomito, as rochas das falésias de Alcântara;
+  - a cerca de arame farpado;
+  - o poste da rede elétrica rural, com vãos de cabo;
+  - os postes de iluminação, com sockets para as luzes;
+  - as placas de área restrita e de risco;
+  - a biruta e a luz de obstáculo;
+  - quatro contêineres, entre eles o escritório da campanha de lançamento.
+
+Tudo sai de geradores em Python no Blender, a partir de medidas de normas e de levantamentos botânicos e geológicos. As fontes estão no [contrato de modelagem](Arte/ContratoDeModelagem.md#cenário). Ainda nada aparece no jogo: o espalhamento é trabalho do passo 4.
+
+![Uma faixa de restinga vista de cima, como a câmera de RTS: salsa-da-praia e ciperáceas perto da praia, murici e mandacaru no meio, cajueiros no fruticeto fechado](img/m2-cenario-restinga.jpg)
+
+*A restinga vista de cima, como a câmera de RTS vai ver: da praia (salsa-da-praia e ciperáceas) ao fruticeto fechado (cajueiros), com mandacarus e muricis no meio.*
+
+![Os quatro contêineres: 20 pés azul fechado, 20 pés vermelho com as portas abertas, 40 pés verde e o escritório branco ao fundo](img/m2-cenario-conteineres.jpg)
+
+*Os contêineres, nas medidas da ISO 668, com as corrugações, as ferragens das portas e as marcações pintadas. O branco, ao fundo, é o escritório da campanha de lançamento.*
+
 ## M3 · Editor de foguetes
 
 Peças livres, números de desempenho ao vivo e lançar o próprio projeto. O contrato de modelagem já prepara esse passo: os motores são peças separadas, presas por sockets, e as cores vêm por função (slots de material) para a pintura da empresa.
