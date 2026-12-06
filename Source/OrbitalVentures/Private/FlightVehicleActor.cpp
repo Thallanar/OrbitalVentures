@@ -319,7 +319,12 @@ void AFlightVehicleActor::UpdateSolarWings(const UFlightSimulationSubsystem& Fli
 	const double Progress = FMath::Clamp((Time - PayloadReleaseTime - WingDeployDelay) / WingDeployDuration, 0.0, 1.0);
 	const double Smooth = Progress * Progress * (3.0 - 2.0 * Progress);
 	const FQuat Stowed(FVector::XAxisVector, -UE_HALF_PI);
-	WingTracking.SetNum(SolarWings.Num());
+	if (WingTracking.Num() != SolarWings.Num())
+	{
+		// Sem giro de acompanhamento até as asas abrirem. O FQuat da Unreal não se inicializa sozinho: um SetNum aqui
+		// deixava lixo de memória na rotação, e as asas apareciam retorcidas logo na soltura.
+		WingTracking.Init(FQuat::Identity, SolarWings.Num());
+	}
 
 	// Abertas, as asas giram em torno do próprio comprimento (o Y delas) até as células (o +Z) ficarem de frente
 	// para o Sol, como o motor na base de cada asa de um satélite real. O corpo continua apontado para a Terra.

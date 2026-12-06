@@ -16,6 +16,7 @@ Você dirige uma empresa espacial: constrói a base, projeta foguetes e disputa 
 | **M1** | Núcleo orbital: a física de órbitas, testada fora do motor | ✅ concluído |
 | **M2** | Primeiro satélite em órbita baixa, voando dentro do jogo | ✅ concluído |
 | **M2.5** | Prova técnica: desempenho do voo e a vista da base sobre a Terra 1:1 | a seguir |
+| **M2.6** | Falhas visíveis: explosão, motor apagando e segurança de voo | a fazer |
 | **M3** | Editor de foguetes | a fazer |
 | **M4** | Base RTS e economia | a fazer |
 | **M5** | Pesquisa e desenvolvimento e campanha inicial | a fazer |
@@ -442,6 +443,30 @@ Quanto mais pesado o foguete, mais devagar ele sobe, e mais alto o tombo precisa
 - **Perfis salvos por foguete:** uma pergunta em aberto no GDD, que volta no M3, com o editor.
 - **A carga ajustável é só para testes:** o modelo continua o do Mirante-1, de 10 t. Com os contratos (M4), a carga vem da missão.
 
+#### Câmera livre ✅
+
+**O que entrega:** uma câmera nova, a **livre**, que gira em volta do foguete em qualquer ângulo. Ela entra no ciclo da tecla C e no comando `ov.Camera livre`. Arrastar o mouse com o botão esquerdo ou o direito gira a câmera em volta do foguete, e a roda aproxima e afasta. Funciona na plataforma, durante o pré-voo e a contagem, e em todo o voo.
+
+**Por que agora:** até aqui, o jogador via o foguete só pelos ângulos que o diretor escolhia. Jogando, o usuário pediu para olhar o foguete de todos os lados. É também a câmera de que o editor de foguetes (M3) vai precisar para mostrar um projeto.
+
+**A ideia em palavras simples:**
+
+- **Ela acompanha o que está voando:** o foguete inteiro na plataforma e na subida, o 2º estágio depois da separação e o satélite depois da soltura. A altura do que ainda voa vem dos dados do veículo, e a distância inicial faz o alvo inteiro caber na imagem.
+- **O "para cima" é a vertical local**, a direção do centro da Terra até o foguete. Por isso, girar a câmera é igual na plataforma e em órbita, a 200 km.
+- **Perto do chão, ela não entra na terra:** olhando de baixo, a câmera para 2 m acima do nível do pátio.
+- **Para as capturas,** `-FreeCameraSpin=<graus/s>` faz a câmera girar sozinha, e `-FreeCameraPitch=<graus>` escolhe o ângulo inicial.
+
+![A câmera livre olhando de baixo: o foguete na plataforma na contagem, a subida em T+30 s e o satélite depois da soltura, com o 2º estágio ao fundo](img/m2-camera-livre.jpg)
+
+*Uma única execução, com a câmera girando sozinha a 30°/s e olhando 20° de baixo para cima: o foguete na plataforma em T−9 s, visto do nível do pátio; a subida em T+30 s; e o Mirante-1 em T+8:50, com o 2º estágio ao fundo.*
+
+**Dois defeitos achados jogando, na soltura do satélite:**
+
+- **As asas apareciam retorcidas.** O giro de cada asa para o Sol começava com um valor não inicializado: na Unreal, um `FQuat` criado sem valor fica com o que estiver na memória. Na soltura, a rotação da asa era multiplicada por esse lixo, e as asas apareciam abertas antes da hora e deformadas. Nas capturas do 7b, a memória estava limpa por acaso, e o defeito não apareceu. Agora o giro começa na identidade, sem rotação.
+- **A câmera livre saltava.** Na soltura, o alvo passa do 2º estágio, de 26 m, para o satélite, de 15 m, e a câmera mudava de lugar num só quadro. O mesmo acontecia na separação dos estágios. Agora ela desliza do alvo antigo ao novo em 2 s.
+
+**Como sabemos que funciona:** as capturas acima e outras duas execuções, de cima e de longe, mostram o alvo no centro da imagem em todas as fases do voo. A primeira versão ficava perto demais: com 50° de campo na horizontal, a vertical tem uns 30°, e os 67 m do foguete não cabiam. A distância inicial passou de 1,6 para 2,6 vezes o tamanho do alvo. Um [vídeo da soltura com a câmera livre](video/m2-soltura-camera-livre.mp4), de T+488 a T+516 s, mostra o deslize da câmera e as asas recolhidas até abrirem 10 s depois, sem deformação. A câmera não toca o voo: a simulação é a mesma.
+
 **O M2 termina** quando o jogador lança o Kestrel 9 de Alcântara, assiste ao voo dentro do jogo e vê o Mirante-1 em órbita no mapa. Com o 7c, isso está pronto: o jogador escolhe a missão e o perfil, lança, acompanha a subida e vê o satélite em órbita no mapa.
 
 ## M2.5 · Prova técnica: desempenho e a vista da base
@@ -489,6 +514,25 @@ Tudo sai de geradores em Python no Blender, a partir de medidas de normas e de l
 ![Os quatro contêineres: 20 pés azul fechado, 20 pés vermelho com as portas abertas, 40 pés verde e o escritório branco ao fundo](img/m2-cenario-conteineres.jpg)
 
 *Os contêineres, nas medidas da ISO 668, com as corrugações, as ferragens das portas e as marcações pintadas. O branco, ao fundo, é o escritório da campanha de lançamento.*
+
+## M2.6 · Falhas visíveis
+
+**O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:
+
+- **Falha estrutural:** o foguete se desfaz, com explosão, fogo e destroços que caem pela gravidade da simulação, como os estágios separados.
+- **Perda de motor:** a pluma daquele motor apaga, e o motor pode pegar fogo. O console já fica âmbar.
+- **Falta de propelente:** os motores se apagam, e o estágio segue sem empuxo até cair.
+- **Impacto:** a explosão no chão ou no mar.
+- **Segurança de voo:** o botão que destrói um foguete fora de controle, previsto no GDD. É a primeira decisão de aborto do jogador.
+- **Câmeras e consoles reagem:** o diretor mostra a falha, e os consoles registram o que aconteceu e quando.
+
+**Por que agora, e não no M5:** o sorteio das falhas depende da confiabilidade de cada peça. A peça vem com o editor (M3), e a confiabilidade, com a P&D (M5). Já a imagem da falha não depende de nada disso. Feita antes, ela fica pronta e testada, e quando o sorteio chegar, já haverá o que mostrar.
+
+**A ideia em palavras simples:** a simulação decide, e a Unreal desenha, como em todo o resto. Uma falha é um evento da simulação, com instante e estágio, e os efeitos só reagem a ele. Para testar sem esperar um sorteio, as falhas podem ser forçadas pelo console (`ov.Fail motor 3`, `ov.Fail estrutura`) e pela linha de comando, como as falhas de motor já são no `LaunchSim`.
+
+**O que pede da arte:** pouco. Destroços genéricos (pedaços de casco e de tanque) e os efeitos de fogo e fumaça. Os pedidos entram no contrato de modelagem quando o passo começar.
+
+**Como vamos saber que funciona:** os eventos das falhas forçadas saem iguais no jogo e no `LaunchSim`, e capturas de cada falha, de uma única execução, mostram o efeito no instante certo.
 
 ## M3 · Editor de foguetes
 
