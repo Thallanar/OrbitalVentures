@@ -1,5 +1,7 @@
 #include "FlightConsoles.h"
 
+#include "ConsoleStyle.h"
+
 #include "Brushes/SlateColorBrush.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
@@ -10,93 +12,16 @@
 #include "Widgets/SNullWidget.h"
 #include "Widgets/Text/STextBlock.h"
 
+using namespace ConsoleStyle;
+
 namespace
 {
-	// Cores da sala de controle, em sRGB: verde, âmbar e vermelho para go, atenção e falha.
-	const FLinearColor ConsoleNominal = FLinearColor::FromSRGBColor(FColor(0x5B, 0xE0, 0x84));
-	const FLinearColor ConsoleCaution = FLinearColor::FromSRGBColor(FColor(0xFF, 0xB8, 0x30));
-	const FLinearColor ConsoleWarning = FLinearColor::FromSRGBColor(FColor(0xFF, 0x4A, 0x3D));
-	const FLinearColor ConsoleInactive = FLinearColor::FromSRGBColor(FColor(0x6E, 0x78, 0x80));
-	const FLinearColor ConsoleText = FLinearColor::FromSRGBColor(FColor(0xE4, 0xEA, 0xEE));
-	const FLinearColor ConsoleLabel = FLinearColor::FromSRGBColor(FColor(0x9A, 0xA6, 0xAF));
-	const FLinearColor ConsoleRule = FLinearColor(1.0f, 1.0f, 1.0f, 0.14f);
-	const FLinearColor ConsolePanelBackground = FLinearColor(0.004f, 0.006f, 0.008f, 0.78f);
-	const FLinearColor ConsoleHeaderBackground = FLinearColor(0.002f, 0.003f, 0.004f, 0.88f);
-	const FLinearColor ConsoleChipText = FLinearColor::FromSRGBColor(FColor(0x08, 0x0B, 0x0D));
-
 	constexpr float ConsoleLeftColumnWidth = 320.0f;
 	constexpr float ConsoleRightColumnWidth = 360.0f;
 	constexpr float ConsoleUnitWidth = 34.0f;
 	constexpr float ConsoleEventClockWidth = 92.0f;
 	constexpr float ConsoleBarHeight = 3.0f;
 	constexpr float ConsoleGap = 12.0f;
-
-	FText ToText(const std::string& Utf8)
-	{
-		return FText::FromString(FString(UTF8_TO_TCHAR(Utf8.c_str())));
-	}
-
-	FLinearColor StatusColor(Vehicle::EReadoutStatus Status)
-	{
-		switch (Status)
-		{
-		case Vehicle::EReadoutStatus::Inactive: return ConsoleInactive;
-		case Vehicle::EReadoutStatus::Nominal: return ConsoleNominal;
-		case Vehicle::EReadoutStatus::Caution: return ConsoleCaution;
-		case Vehicle::EReadoutStatus::Warning: return ConsoleWarning;
-		}
-		return ConsoleText;
-	}
-
-	FSlateFontInfo Font(const char* Typeface, int32 Size)
-	{
-		return FCoreStyle::GetDefaultFontStyle(Typeface, Size);
-	}
-
-	const FSlateBrush* SolidBrush()
-	{
-		return FCoreStyle::Get().GetBrush("WhiteBrush");
-	}
-
-	const FProgressBarStyle& BarStyle()
-	{
-		static const FProgressBarStyle Style = FProgressBarStyle()
-			.SetBackgroundImage(FSlateColorBrush(FLinearColor(1.0f, 1.0f, 1.0f, 0.10f)))
-			.SetFillImage(FSlateColorBrush(FLinearColor::White))
-			.SetMarqueeImage(FSlateColorBrush(FLinearColor::White));
-		return Style;
-	}
-
-	TSharedRef<SWidget> MakeRule()
-	{
-		return SNew(SBox).HeightOverride(1.0f)
-			[
-				SNew(SBorder).BorderImage(SolidBrush()).BorderBackgroundColor(ConsoleRule)
-			];
-	}
-
-	TSharedRef<SWidget> MakePanelFrame(const FText& Title, const TSharedRef<SWidget>& Body)
-	{
-		return SNew(SBorder)
-			.BorderImage(SolidBrush())
-			.BorderBackgroundColor(ConsolePanelBackground)
-			.Padding(FMargin(14.0f, 10.0f))
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					SNew(STextBlock).Text(Title).Font(Font("Bold", 10)).ColorAndOpacity(ConsoleLabel)
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 6.0f, 0.0f, 6.0f)
-				[
-					MakeRule()
-				]
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					Body
-				]
-			];
-	}
 }
 
 void SFlightConsoles::Construct(const FArguments& InArgs)

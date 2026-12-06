@@ -120,7 +120,7 @@ Além disso, uma **imagem de revisão** do foguete montado na plataforma, com os
 
 ## Satélite Mirante-1
 
-A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameModePayloadMass`). As medidas estão em `Tools/Art/mirante1_params.py`, e o espaço disponível é derivado de `kestrel9_params.py`.
+A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameModePayloadMass`). Desde o passo 7c, a tela de pré-voo deixa a massa da carga ir de 1 a 25 t, só para testes: o modelo continua o mesmo, e nada nele depende da massa. As medidas estão em `Tools/Art/mirante1_params.py`, e o espaço disponível é derivado de `kestrel9_params.py`.
 
 - **Plano de referência (z = 0):** a interface de carga, isto é, o socket `Top` do estágio 2. A cinta de fixação desce até z = −0,02 m e assenta no topo do flange do adaptador. É a única parte em z negativo.
 - **Envelope:** recolhido, o satélite cabe num cilindro de 1,68 m de raio (o raio interno da carenagem menos 10 cm de folga) e não passa do trecho cilíndrico da carenagem (6,2 m). Hoje ele chega a 1,35 m de raio e 5,0 m de altura.
@@ -217,6 +217,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `Plume`, `Trench_Exit`, `Camera_*` | Ainda não usados. | — |
 | Cenário (`Content/Environment/`) e `Light_NN` dos postes | Ainda não usados: o espalhamento espera o passo 4 da M2.5, e as luzes dos postes, a noite no jogo. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
+| Massa da carga | Escolhida na tela de pré-voo, de 1 a 25 t. Muda só a simulação: o Mirante-1 aparece igual com qualquer massa. | M2 passo 7c |
 
 ## Cena: a Terra e a plataforma
 
@@ -736,3 +737,4 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - Na primeira versão, as marcações saíram na cor da pintura (o `Paint` não tem branco) e foram para a película branca (`Sign`); nas rampas da corrugação, os pedaços de texto ficavam de pé, com a normal da parede plana, e passaram a usar a normal da superfície ali; a fonte não tinha o 6, o 8 e o 9; e, no escritório, o código ficava atrás da luminária.
   - A folha da esquerda não é a da direita espelhada: espelhar viraria a face. As duas usam a mesma orientação, e a da esquerda tem a dobradiça na outra ponta.
 - 2026-12-06: as imagens de revisão ficaram quase 4 vezes mais rápidas. O render já era na GPU, mas o redutor de ruído (OpenImageDenoise) rodava na CPU, e o Cycles preparava a cena do zero a cada imagem: a CPU ficava com 9,3 núcleos ocupados, e a GPU, com 16% de uso. Com `denoising_use_gpu` e `use_persistent_data`, as 9 imagens das pedras passaram de 246 s para 64 s, sem mudança visível. O gerador agora imprime o tempo e os núcleos de CPU de cada imagem.
+- 2026-12-06 (código): o passo 7c, a tela de pré-voo. Antes da contagem, o jogador escolhe a carga, a órbita e o perfil de subida, e a tela mostra o voo previsto. Não pede nada da arte, e nenhum modelo mudou. A carga pode ir de 1 a 25 t, mas o modelo é sempre o do Mirante-1: a tabela [O que o código usa hoje](#o-que-o-código-usa-hoje) ganhou a linha da massa da carga. Quando a carga vier dos contratos (M4), cada satélite vai precisar do próprio modelo, e esse pedido entra aqui.

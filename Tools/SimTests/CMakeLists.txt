@@ -26,13 +26,14 @@ target_include_directories(SimCore PUBLIC
 	${SOURCE_DIR}/OrbitalCore/Public
 	${SOURCE_DIR}/VehicleSim/Public)
 
+find_package(Threads REQUIRED)
 file(GLOB TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/Tests/*.cpp)
 add_executable(SimTests ${TEST_SOURCES})
 target_include_directories(SimTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(SimTests PRIVATE SimCore)
+target_link_libraries(SimTests PRIVATE SimCore Threads::Threads)
 
 add_executable(LaunchSim LaunchSim.cpp)
-target_link_libraries(LaunchSim PRIVATE SimCore)
+target_link_libraries(LaunchSim PRIVATE SimCore Threads::Threads)
 
 enable_testing()
 add_test(NAME SimTests COMMAND SimTests)

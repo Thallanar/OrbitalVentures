@@ -14,8 +14,8 @@ Você dirige uma empresa espacial: constrói a base, projeta foguetes e disputa 
 |---|---|---|
 | **M0** | Estrutura do projeto | ✅ concluído |
 | **M1** | Núcleo orbital: a física de órbitas, testada fora do motor | ✅ concluído |
-| **M2** | Primeiro satélite em órbita baixa, voando dentro do jogo | 🚧 em andamento |
-| **M2.5** | Prova técnica: desempenho do voo e a vista da base sobre a Terra 1:1 | a fazer |
+| **M2** | Primeiro satélite em órbita baixa, voando dentro do jogo | ✅ concluído |
+| **M2.5** | Prova técnica: desempenho do voo e a vista da base sobre a Terra 1:1 | a seguir |
 | **M3** | Editor de foguetes | a fazer |
 | **M4** | Base RTS e economia | a fazer |
 | **M5** | Pesquisa e desenvolvimento e campanha inicial | a fazer |
@@ -52,7 +52,7 @@ Três regras atravessam todos os marcos. Elas explicam boa parte das escolhas ab
 
 **Como sabemos que funciona:** testes automatizados contra valores publicados, compilados com gcc e clang (`Tools/SimTests`). Hoje são 56 testes, contando os do M2.
 
-## M2 · Primeiro satélite em órbita baixa 🚧
+## M2 · Primeiro satélite em órbita baixa ✅
 
 **Objetivo:** lançar o foguete Kestrel 9 de Alcântara, no Maranhão, levar o satélite Mirante-1 a uma órbita de 200 km e assistir a tudo dentro do jogo. É no M2 que a escala 1:1 é provada na prática: um foguete de 67 m sobre uma Terra de 12.700 km de diâmetro, sem tremer nem perder precisão.
 
@@ -254,7 +254,7 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo desd
 - **Lançamento sem capturas:** com `-AutoLaunch` e sem capturas, como na comparação de eventos, o lançamento continua imediato, sem contagem, e os braços somem de uma vez. Isso não aparece em nenhuma imagem.
 - **Vapor e jato no defletor:** os pontos `Plume` e `Trench_Exit` ainda não são usados.
 
-### Passo 7 · Órbita, mapa orbital e tela de pré-voo
+### Passo 7 · Órbita, mapa orbital e tela de pré-voo ✅
 
 O passo foi dividido em três partes, cada uma com o próprio PR: **7a**, a órbita que continua e a soltura do Mirante-1; **7b**, o mapa orbital, a Terra vista de longe com a órbita desenhada; **7c**, a tela de pré-voo, onde o jogador escolhe a órbita antes da contagem.
 
@@ -344,7 +344,7 @@ Além disso, duas coisas que não eram da física pesavam na imagem:
 - Os 62 testes passam (o teste do rolamento saiu junto com ele), e os eventos do jogo continuam idênticos aos do `LaunchSim`.
 - Os vídeos foram conferidos quadro a quadro.
 
-**O que fica para depois:** o perfil foi afinado para 10 t. Com 5 ou 15 t, o 2º estágio corrige uns 15° na ignição, sempre devagar. Na tela de pré-voo (7c), o jogador vai poder ajustar o perfil à carga, e o jogo pode sugerir o melhor.
+**O que fica para depois:** o perfil foi afinado para 10 t. Com 5 ou 15 t, o 2º estágio corrige uns 15° na ignição, sempre devagar. Na tela de pré-voo (7c), o jogador vai poder ajustar o perfil à carga, e o jogo pode sugerir o melhor. *Feito no 7c: a sugestão ajusta o perfil a cada carga, e o 2º estágio volta a corrigir uns 2°.*
 
 #### 7b · O mapa orbital ✅
 
@@ -387,7 +387,62 @@ A perseguição do satélite também mudou: a câmera fica atrás dele na órbit
 
 **O que fica para depois:** marcar no mapa o apogeu e o perigeu, com a altura, e girar a câmera com o mouse. Os consoles já mostram esses números.
 
-**O M2 termina** quando o jogador lança o Kestrel 9 de Alcântara, assiste ao voo dentro do jogo e vê o Mirante-1 em órbita no mapa.
+#### 7c · A tela de pré-voo ✅
+
+**O que entrega:** antes da contagem, o jogo abre a tela de pré-voo, por cima da plataforma. À esquerda, o jogador escolhe a missão (a carga, de 1 a 25 t, a altitude da órbita, de 150 a 1000 km, e a inclinação) e o perfil de subida (onde o giro começa, a taxa do tombo e o ângulo até onde o foguete tomba). À direita, a tela mostra o voo previsto para essas escolhas: se chega à órbita, a órbita que sai, o Δv que sobra, o Max-Q contra o limite da estrutura, quanto o 2º estágio precisa girar ao acender e se o voo sobrevive à perda de um motor. Espaço ou o botão iniciam a contagem final.
+
+**Por que agora:** é a última peça do M2. Até aqui, o voo usava um perfil fixo, afinado à mão para 10 t. Com 15 t, o mesmo perfil ainda chega à órbita, mas entrega o voo ao 2º estágio 11° fora da direção que a guiagem quer. Com 25 t, ele não chega. O GDD pede que o jogador ajuste a subida sem pilotar, e o editor de foguetes (M3) vai precisar disso para cada projeto novo.
+
+**A ideia em palavras simples:**
+
+- **A previsão é o próprio voo.** Não há uma fórmula aproximada: a cada ajuste, o jogo simula o voo inteiro, com os mesmos passos que ele vai executar depois, do chão até a inserção. Um voo leva uns 10 ms no processador, menos que um quadro. Por isso, o que a tela promete é exatamente o que acontece. Se o voo chega à órbita, a previsão também simula o mesmo voo perdendo um motor um segundo depois da decolagem: é o requisito de confiabilidade do GDD.
+- **Tudo ao vivo, sem botão de calcular.** As contas rodam em segundo plano, nos núcleos livres, e a tela mostra o resultado assim que fica pronto. Arrastar um controle nunca trava a imagem.
+- **O jogo sugere o melhor perfil.** Para cada carga e órbita, uma busca simula uns 200 perfis: 150 numa grade de altura do giro, taxa do tombo e ângulo, e mais 36 em volta das seis melhores células. Divididos entre os núcleos, eles levam de 0,3 a 0,5 s. Vence o que deixa mais Δv sobrando, descontados 5 m/s por grau de giro do 2º estágio, entre os que sobrevivem à perda de um motor. Com o perfil sugerido, o 2º estágio acende na direção certa e quase não gira, e isso é melhor para o voo e para a imagem.
+- **O jogador decide quanto quer mexer.** Com a caixa "Seguir o perfil sugerido" marcada, o perfil acompanha a sugestão a cada mudança de carga ou órbita. Mexer num controle do perfil passa o controle para o jogador. Ao lado de cada controle, o valor sugerido fica à vista, e fica âmbar quando o escolhido se afasta dele.
+- **As cores são as dos consoles.** Verde é nominal. Âmbar é atenção: sobram menos de 150 m/s de Δv, o 2º estágio gira mais de 10° ou o voo não aguenta perder um motor. Vermelho é falha, com o motivo em palavras.
+
+![A tela de pré-voo com 15 t e o perfil de 10 t: os controles da missão e do perfil à esquerda, o foguete na plataforma ao centro e a previsão à direita, com o giro do 2º estágio em âmbar](img/m2-passo7c-prevoo.jpg)
+
+*A tela de pré-voo com 15 t e o giro começando a 200 m, o perfil de 10 t. O voo chega à órbita, mas o 2º estágio gira 10,9° ao acender, e o resumo no alto fica âmbar. Ao lado do controle "Início do giro", o valor sugerido para 15 t, 250 m, aparece em âmbar porque o escolhido é outro.*
+
+![Três previsões lado a lado: 10 t com o perfil sugerido, tudo verde; 15 t com o perfil de 10 t, o giro do 2º estágio em âmbar; 25 t, sem propelente para a órbita, em vermelho](img/m2-passo7c-previsoes.jpg)
+
+*A previsão em três casos. **10 t**, perfil sugerido: tudo verde. **15 t com o perfil de 10 t**: chega à órbita com 1393 m/s, até 6 m/s a mais que o sugerido, mas o 2º estágio gira 10,9° em vez de 2,3°, e a busca prefere girar pouco. **25 t**: com esse perfil, o propelente acaba antes da órbita. Com o perfil sugerido, chega com 13 m/s, mas não sobrevive à perda de um motor.*
+
+O que a busca escolhe, para a órbita de 200 km a leste de Alcântara:
+
+| Carga | Início do giro | Taxa do tombo | Ângulo do tombo | Δv que sobra | Giro do 2º estágio |
+|---|---|---|---|---|---|
+| 5 t | 150 m | 0,75°/s | 36,5° | 3862 m/s | 2,1° |
+| 10 t | 200 m | 0,75°/s | 26,0° | 2393 m/s | 2,1° |
+| 15 t | 250 m | 0,75°/s | 40,0° | 1387 m/s | 2,3° |
+| 20 t | 300 m | 0,75°/s | 36,5° | 627 m/s | 1,4° |
+
+Quanto mais pesado o foguete, mais devagar ele sobe, e mais alto o tombo precisa começar. Para órbitas mais altas, a busca escolhe tombos mais lentos e mais tardios: para 500 km com 10 t, a 500 m e 0,5°/s.
+
+**Como sabemos que funciona:**
+
+- Para 10 t, a busca chega sozinha ao perfil que tinha sido afinado à mão no `LaunchSim`: 200 m, 0,75°/s e agressividade 0,6.
+- Os testes novos conferem:
+  - que a previsão é o voo: o instante da inserção, o Δv e o Max-Q saem iguais aos de um voo simulado à parte;
+  - a falha: a previsão de um tombo que quebra a estrutura diz quando e com que pressão;
+  - que a sugestão muda com a carga, sobrevive à perda de um motor e gira pouco o 2º estágio;
+  - que ela mantém a órbita pedida e admite quando nenhum perfil chega lá, como com 30 t;
+  - que o resultado é o mesmo em paralelo ou em série;
+  - os limites e os passos dos controles e as cores da leitura.
+- O `LaunchSim` ganhou `--suggest`, que voa com o perfil sugerido: dá para conferir qualquer caso no terminal.
+- As capturas acima saíram de uma única execução: a tela como chega, depois 15 t, o giro a 200 m, 25 t, de novo 15 t e a sugestão de volta. Em seguida, a contagem e o voo com 15 t. Os eventos desse voo saíram idênticos aos de `LaunchSim --payload 15 --suggest`, e o voo padrão (`-AutoLaunch`, que pula o pré-voo) continua idêntico ao do `LaunchSim`.
+- Os 75 testes passam.
+
+**Um defeito achado no caminho.** Na primeira comparação do voo de 15 t, os eventos bateram, mas o instante da linha final (`RESULT`) saiu 0,05 s depois no jogo. A 10× com imagem, um quadro executa vários passos da simulação, e o voo termina num deles. Os passos seguintes, já em órbita, rodavam no mesmo quadro, e o resumo saía com o estado de depois. A comparação sem janela só batia porque, ali, os quadros são curtos. Agora a simulação para no passo em que o voo termina e guarda o resto do tempo para o quadro seguinte. Um teste confere isso com blocos de 7 s.
+
+**O que fica para depois:**
+
+- **Órbitas elípticas:** a guiagem só sabe inserir em órbita circular. Perigeu e apogeu separados, como o GDD pede, precisam de uma guiagem que corte no perigeu com a velocidade da elipse.
+- **Perfis salvos por foguete:** uma pergunta em aberto no GDD, que volta no M3, com o editor.
+- **A carga ajustável é só para testes:** o modelo continua o do Mirante-1, de 10 t. Com os contratos (M4), a carga vem da missão.
+
+**O M2 termina** quando o jogador lança o Kestrel 9 de Alcântara, assiste ao voo dentro do jogo e vê o Mirante-1 em órbita no mapa. Com o 7c, isso está pronto: o jogador escolhe a missão e o perfil, lança, acompanha a subida e vê o satélite em órbita no mapa.
 
 ## M2.5 · Prova técnica: desempenho e a vista da base
 
@@ -459,6 +514,9 @@ Esferas de influência e pouso, empresas concorrentes controladas por IA, estaç
 |---|---|
 | **Apogeu / perigeu** | O ponto mais alto e o mais baixo da órbita. |
 | **Max-Q** | O momento de maior pressão dinâmica, quando o ar mais força a estrutura do foguete. |
+| **Δv (delta-v)** | Quanto o foguete ainda consegue mudar a própria velocidade com o propelente que tem. O Δv que sobra na órbita é a folga do voo. |
+| **Inclinação** | O ângulo entre o plano da órbita e o equador. De um sítio, o lançamento mais barato vai para leste, com inclinação igual à latitude. |
+| **Tombo (pitchover)** | A inclinação inicial que o controle dá ao foguete logo acima da torre, para a gravidade continuar a curva. |
 | **Giro gravitacional** | Inclinar o foguete aos poucos e deixar a gravidade curvar a trajetória, em vez de forçar a curva com os motores. |
 | **Guiagem em malha fechada** | O computador de bordo mede onde está e corrige o rumo continuamente até a órbita desejada. |
 | **Time warp** | Acelerar o tempo do jogo. Aqui, ele não muda o resultado do voo. |

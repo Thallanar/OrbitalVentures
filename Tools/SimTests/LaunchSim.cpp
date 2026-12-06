@@ -1,11 +1,16 @@
 // Transmissão de um lançamento em linha de comando: telemetria periódica e eventos, como a sala de controle veria.
 
+#include <algorithm>
 #include <cmath>
+#include <functional>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <thread>
+#include <vector>
 
 #include "Orbital/MathUtil.h"
+#include "Vehicle/AscentPlanner.h"
 #include "Vehicle/ReferenceVehicles.h"
 #include "Vehicle/LaunchSimulation.h"
 
@@ -59,6 +64,27 @@ namespace
 			Orbital::RadToDeg(T.PitchAngle), T.DeltaVRemaining, T.ApoapsisAltitude / 1000.0, T.PeriapsisAltitude / 1000.0);
 	}
 
+	/** Divide os voos entre os núcleos da máquina, como o ParallelFor da Unreal faz no jogo. */
+	void ParallelFor(int Count, const std::function<void(int)>& Body)
+	{
+		const int Threads = std::max(1, std::min<int>(Count, static_cast<int>(std::thread::hardware_concurrency())));
+		std::vector<std::thread> Workers;
+		for (int Worker = 0; Worker < Threads; ++Worker)
+		{
+			Workers.emplace_back([&, Worker]
+			{
+				for (int Index = Worker; Index < Count; Index += Threads)
+				{
+					Body(Index);
+				}
+			});
+		}
+		for (std::thread& Thread : Workers)
+		{
+			Thread.join();
+		}
+	}
+
 	void PrintUsage()
 	{
 		std::printf(
@@ -73,6 +99,8 @@ namespace
 			"  --max-rate <graus/s>   giro maximo do veiculo (padrao: o dos dados; 0 = sem limite)\n"
 			"  --engine-out <T>:<estagio>:<motores>  falha agendada, estagio a partir de 1\n"
 			"  --interval <s>         intervalo da telemetria (padrao 10)\n"
+			"  --suggest              voa com o perfil sugerido pela tela de pre-voo (ignora --pitchover,\n"
+			"                         --aggressiveness e --pitch-rate) e mostra a previsao dele\n"
 			"  --event-log            so a lista final de eventos, para comparar com a Unreal\n");
 	}
 }
@@ -85,6 +113,7 @@ int main(int Argc, char** Argv)
 	Vehicle::FAscentProfile Ascent;
 	bool bInclinationGiven = false;
 	bool bEventLog = false;
+	bool bSuggest = false;
 	double MaxRateDegrees = -1.0;
 	std::vector<Vehicle::FEngineFailure> Failures;
 
@@ -94,6 +123,11 @@ int main(int Argc, char** Argv)
 		if (std::strcmp(Arg, "--event-log") == 0)
 		{
 			bEventLog = true;
+			continue;
+		}
+		if (std::strcmp(Arg, "--suggest") == 0)
+		{
+			bSuggest = true;
 			continue;
 		}
 		const bool bHasValue = Index + 1 < Argc;
@@ -149,6 +183,17 @@ int main(int Argc, char** Argv)
 	if (MaxRateDegrees >= 0.0)
 	{
 		Vehicle.MaxAttitudeRate = Orbital::DegToRad(MaxRateDegrees);
+	}
+	if (bSuggest)
+	{
+		// A mesma busca da tela de pré-voo, com uma linha de execução por voo simulado.
+		const Vehicle::FAscentSuggestion Suggestion = Vehicle::SuggestAscentProfile(Vehicle, LaunchSite, Ascent, ParallelFor);
+		Ascent = Suggestion.Profile;
+		const Vehicle::FAscentPrediction& P = Suggestion.Prediction;
+		std::printf("SUGGEST %s pitchover=%.0f rate=%.2f aggressiveness=%.1f dv=%.0f maxq=%.1f turn=%.1f engine-out=%s flights=%d\n",
+			Suggestion.bReachesOrbit ? "ok" : "sem-orbita", Ascent.PitchoverAltitude, Orbital::RadToDeg(Ascent.PitchoverRate),
+			Ascent.Aggressiveness, P.DeltaVMargin, P.PeakDynamicPressure / 1000.0, Orbital::RadToDeg(P.UpperStageTurn),
+			P.bEngineOutChecked ? Vehicle::FlightOutcomeName(P.EngineOutOutcome) : "-", Suggestion.SimulatedFlights);
 	}
 	Vehicle::FLaunchSimulation Sim(Vehicle, LaunchSite, Ascent);
 	for (const Vehicle::FEngineFailure& Failure : Failures)

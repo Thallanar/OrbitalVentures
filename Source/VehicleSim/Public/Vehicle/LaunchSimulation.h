@@ -105,7 +105,10 @@ namespace Vehicle
 
 		void ScheduleEngineFailure(const FEngineFailure& Failure);
 
-		/** Avança um intervalo de tempo real (já multiplicado pelo time warp). Retorna os passos executados. */
+		/**
+		 * Avança um intervalo de tempo real (já multiplicado pelo time warp). Retorna os passos executados. Para no
+		 * passo em que o voo termina, guardando o resto do intervalo para a próxima chamada.
+		 */
 		int Advance(double DeltaSeconds);
 		void Step();
 		/** Avança até o fim do voo (IsFlightOver) ou até MaxDuration. */
@@ -127,6 +130,8 @@ namespace Vehicle
 		const Orbital::FStateVector& GetState() const { return State; }
 		const FLaunchPlane& GetLaunchPlane() const { return Plane; }
 		const std::vector<FFlightEvent>& GetEvents() const { return Events; }
+		/** Para onde o nariz aponta, no referencial inercial: a mesma ThrustDirection da telemetria, sem calcular o resto. */
+		const Orbital::FVec3& GetAttitude() const { return LastDirection; }
 		FTelemetry GetTelemetry() const;
 
 	private:

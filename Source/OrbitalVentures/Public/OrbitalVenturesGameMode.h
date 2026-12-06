@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "Vehicle/Guidance.h"
+#include "Vehicle/PreflightReadout.h"
 
 #include "OrbitalVenturesGameMode.generated.h"
 
@@ -10,7 +11,9 @@ class ACameraActor;
 class AFlightVehicleActor;
 class ALaunchPadActor;
 class AOrbitMapActor;
+class FPreflightPlanner;
 class SFlightConsoles;
+class SPreflightScreen;
 class UFlightSimulationSubsystem;
 struct IConsoleCommand;
 
@@ -19,8 +22,14 @@ struct IConsoleCommand;
  * Cesium (ou um chão plano, sem o token), o foguete de referência em Alcântara e uma câmera provisória. Os consoles de telemetria
  * aparecem por cima da imagem.
  *
- * Linha de comando: -AutoLaunch lança ao começar, -FlightWarp=<fator> acelera o tempo e -QuitWhenFlightEnds
- * fecha o jogo quando o voo termina (usado na verificação sem janela).
+ * Pré-voo: o jogo começa na tela de pré-voo, onde o jogador escolhe a carga, a órbita e o perfil de subida, com a
+ * previsão do voo ao vivo. Espaço ou o botão da tela confirmam e iniciam a contagem final. O comando
+ * ov.Preflight <carga|altitude|inclinacao|giro|taxa|tombo|sugestao> <valor> muda um ajuste, e ov.Preflight confirmar
+ * confirma. -PreflightShots=<cmd>,<cmd> captura a tela como chega e depois de cada comando, como
+ * Saved/Screenshots/<nome>_Prevoo_1.png, e então confirma sozinho.
+ *
+ * Linha de comando: -AutoLaunch pula o pré-voo e lança ao começar, com o perfil padrão, -FlightWarp=<fator> acelera o
+ * tempo e -QuitWhenFlightEnds fecha o jogo quando o voo termina (usado na verificação sem janela).
  *
  * Câmeras: no automático, o diretor mostra o solo nos primeiros 20 s, a câmera de bordo por 12 s depois de cada
  * separação de estágio e a perseguição no resto. A tecla C alterna as câmeras (auto, solo, perseguição, bordo),
@@ -98,6 +107,17 @@ private:
 	void StepWarp(int32 Direction);
 	void ShowConsoles();
 	void UpdateScreenshot(const UFlightSimulationSubsystem& Flight);
+
+	/** O veículo com a carga escolhida no pré-voo. */
+	Vehicle::FVehicleDef MakeDefinition() const;
+	void ShowPreflight();
+	/** Recolhe as contas prontas, pede as novas e faz o perfil seguir a sugestão quando o jogador quer. */
+	void UpdatePreflight();
+	/** Prepara o voo com as escolhas do pré-voo, fecha a tela e inicia a contagem final. */
+	void ConfirmPreflight();
+	void HandlePreflightCommand(const TArray<FString>& Args);
+	/** As capturas do -PreflightShots: uma com a tela como chega e uma depois de cada comando, com as contas prontas. */
+	void UpdatePreflightShots();
 	void RequestFlightScreenshot(double RequestedTime, double MissionTime);
 
 	UPROPERTY()
@@ -115,6 +135,17 @@ private:
 	double MapZoom = 1.0; // multiplica a distância da câmera do mapa; a roda do mouse muda
 
 	TSharedPtr<SFlightConsoles> Consoles;
+
+	Vehicle::FLaunchSite LaunchSite;
+	bool bPreflight = false;
+	Vehicle::FPreflightSettings PreflightSettings;
+	TSharedPtr<FPreflightPlanner> Planner;
+	TSharedPtr<SPreflightScreen> PreflightScreen;
+	IConsoleCommand* PreflightCommand = nullptr;
+	TArray<FString> PreflightShots; // comandos do -PreflightShots, em ordem
+	int32 PreflightShotIndex = 0;     // a próxima captura: 0 é a tela como chega, N é depois do comando N
+	bool bPreflightShotPending = false;
+	double PreflightShotNotBefore = 0.0; // tempo real: a tela precisa de alguns quadros para mostrar a mudança
 
 	EFlightCameraMode CameraMode = EFlightCameraMode::Auto;
 	EFlightCameraMode ShownCamera = EFlightCameraMode::Ground;

@@ -125,7 +125,15 @@ namespace Vehicle
 		Accumulator = std::max(0.0, Accumulator - Steps * FixedTimeStep);
 		for (int Index = 0; Index < Steps; ++Index)
 		{
+			const bool bWasOver = IsFlightOver();
 			Step();
+			if (!bWasOver && IsFlightOver())
+			{
+				// Para no passo em que o voo termina: quem chama vê o estado desse instante, como no LaunchSim, por
+				// mais passos que o quadro tivesse. O tempo que sobrou fica para a próxima chamada, e o voo não muda.
+				Accumulator += (Steps - Index - 1) * FixedTimeStep;
+				return Index + 1;
+			}
 		}
 		return Steps;
 	}
