@@ -16,6 +16,7 @@
 #include "Engine/World.h"
 #include "Flight/FlightSimulationSubsystem.h"
 #include "FlightConsoles.h"
+#include "FlightPerfLog.h"
 #include "FlightVehicleActor.h"
 #include "LaunchPadActor.h"
 #include "OrbitMapActor.h"
@@ -211,6 +212,26 @@ void AOrbitalVenturesGameMode::StartPlay()
 		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandleCameraCommand));
 
 	FParse::Value(FCommandLine::Get(), TEXT("FreeCameraSpin="), FreeSpin);
+	FString CommandList;
+	if (FParse::Value(FCommandLine::Get(), TEXT("ConsoleAt="), CommandList, false))
+	{
+		TArray<FString> Entries;
+		CommandList.ParseIntoArray(Entries, TEXT(";"));
+		for (const FString& Entry : Entries)
+		{
+			FString TimeText, Command;
+			if (Entry.Split(TEXT(":"), &TimeText, &Command))
+			{
+				TimedCommands.Add({FCString::Atod(*TimeText), Command.TrimStartAndEnd()});
+			}
+		}
+		TimedCommands.Sort([](const FTimedCommand& A, const FTimedCommand& B) { return A.Time < B.Time; });
+	}
+	FString PerfName;
+	if (FParse::Value(FCommandLine::Get(), TEXT("PerfLog="), PerfName))
+	{
+		PerfLog = MakeShared<FFlightPerfLog>(PerfName);
+	}
 	if (FParse::Value(FCommandLine::Get(), TEXT("FreeCameraPitch="), FreePitch))
 	{
 		FreePitch = FMath::Clamp(FreePitch, -FreeMaxPitch, FreeMaxPitch);
@@ -310,6 +331,7 @@ void AOrbitalVenturesGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	PreflightScreen.Reset();
 	// Espera as contas em andamento: elas só usam cópias, mas não devem passar do fim do jogo.
 	Planner.Reset();
+	PerfLog.Reset();
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -387,6 +409,21 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 		LaunchPad->SetSecondsToLaunch(Flight->GetSecondsToLaunch());
 	}
 	UpdateCamera(*Flight);
+	const double MissionTime = Flight->IsLaunched() ? Flight->GetSimulation()->GetTime() : -Flight->GetSecondsToLaunch();
+	for (; NextTimedCommand < TimedCommands.Num() && MissionTime >= TimedCommands[NextTimedCommand].Time; ++NextTimedCommand)
+	{
+		const FString& Command = TimedCommands[NextTimedCommand].Command;
+		UE_LOG(LogFlight, Display, TEXT("Comando em T%+.1f s: %s"), MissionTime, *Command);
+		if (APlayerController* Controller = GetWorld()->GetFirstPlayerController())
+		{
+			Controller->ConsoleCommand(Command);
+		}
+	}
+	if (PerfLog)
+	{
+		PerfLog->Record(Flight->IsLaunched() ? Flight->GetSimulation()->GetTime() : -Flight->GetSecondsToLaunch(),
+			PerfPhase(*Flight), CameraName(ShownCamera), Flight->GetTimeWarp());
+	}
 	UpdateScreenshot(*Flight);
 	UpdateClip(*GetWorld()->GetSubsystem<UFlightSimulationSubsystem>());
 
@@ -1137,4 +1174,49 @@ void AOrbitalVenturesGameMode::UpdateFreeCamera(const UFlightSimulationSubsystem
 	UCameraComponent* Camera = FlightCamera->GetCameraComponent();
 	Camera->SetFieldOfView(50.0f);
 	FlightCamera->SetActorLocationAndRotation(Eye, FRotationMatrix::MakeFromXZ(Target - Eye, Up).Rotator());
+}
+
+const TCHAR* AOrbitalVenturesGameMode::PerfPhase(const UFlightSimulationSubsystem& Flight)
+{
+	if (!Flight.IsLaunched())
+	{
+		return TEXT("plataforma");
+	}
+	// Pelos eventos da simulação: a separação vai do corte do 1º estágio até 20 s depois da ignição do 2º, o trecho
+	// com a câmera de bordo e as peças soltas.
+	constexpr double LiftoffPhase = 20.0;
+	constexpr double SeparationTail = 20.0;
+	const Vehicle::FLaunchSimulation* Simulation = Flight.GetSimulation();
+	const double Time = Simulation->GetTime();
+	double Cutoff = -1.0;
+	double Ignition = -1.0;
+	bool bInOrbit = false;
+	for (const Vehicle::FFlightEvent& Event : Simulation->GetEvents())
+	{
+		if (Event.Type == Vehicle::EFlightEventType::StageCutoff && Event.StageIndex == 0)
+		{
+			Cutoff = Event.Time;
+		}
+		else if (Event.Type == Vehicle::EFlightEventType::StageIgnition && Event.StageIndex == 1)
+		{
+			Ignition = Event.Time;
+		}
+		else if (Event.Type == Vehicle::EFlightEventType::OrbitInsertion)
+		{
+			bInOrbit = true;
+		}
+	}
+	if (bInOrbit)
+	{
+		return TEXT("orbita");
+	}
+	if (Ignition >= 0.0 && Time >= Ignition + SeparationTail)
+	{
+		return TEXT("estagio2");
+	}
+	if (Cutoff >= 0.0)
+	{
+		return TEXT("separacao");
+	}
+	return Time < LiftoffPhase ? TEXT("decolagem") : TEXT("subida");
 }
