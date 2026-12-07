@@ -11,8 +11,10 @@ class ACameraActor;
 class AFlightVehicleActor;
 class ALaunchPadActor;
 class AOrbitMapActor;
+class FBaseCamera;
 class FFlightPerfLog;
 class FPreflightPlanner;
+class SCameraToast;
 class SFlightConsoles;
 class SPreflightScreen;
 class UFlightSimulationSubsystem;
@@ -35,6 +37,12 @@ struct IConsoleCommand;
  * Desempenho: -PerfLog=<nome> grava cada quadro em Saved/Perf/<nome>.csv, com a fase do voo e a câmera (veja
  * Tools/Perf/measure.sh). -ConsoleAt="-10:ProfileGPU;61:stat dumpframe -ms=0.2" roda comandos do console nesses
  * instantes do voo (negativos na contagem final), como os perfis da GPU e do processador no log.
+ *
+ * Câmera da base (C ou ov.Camera base): a câmera de RTS. W, A, S e D, as setas ← e → e o cursor nas bordas da tela
+ * movem, Q e E giram, a roda aproxima e afasta, e
+ * arrastar com o botão do meio gira (para os lados) e inclina (para cima, mais aérea; para baixo, mais plana).
+ * -BaseSurvey[=20000,5000,500,30] desce por essas alturas medindo cada uma e fecha o jogo no fim; -BaseFocus=x,y (m)
+ * muda o ponto olhado, que por padrão é a plataforma.
  *
  * Câmera livre (C, ov.Camera livre ou -FlightCamera=livre): arrastar com o botão esquerdo ou direito gira em volta
  * do foguete, e a roda do mouse aproxima e afasta. -FreeCameraSpin=<graus/s> a faz girar sozinha, para as capturas, e
@@ -66,6 +74,7 @@ enum class EFlightCameraMode : uint8
 	Map,       // o mapa orbital: a Terra de longe, com as órbitas
 	Satellite, // no telescópio do satélite, olhando para onde ele aponta
 	Free,      // gira em volta do foguete (ou do satélite) com o mouse, em qualquer ângulo
+	Base,      // a câmera de RTS sobre a base, de 30 m a 20 km de altura
 };
 
 UCLASS()
@@ -111,6 +120,9 @@ private:
 	/** Câmera livre: o mouse gira enquanto um botão está pressionado. */
 	void FreeDragPressed();
 	void FreeDragReleased();
+	/** Câmera da base: o botão do meio (a roda pressionada) gira e inclina enquanto está pressionado. */
+	void BaseDragPressed();
+	void BaseDragReleased();
 	void FreeLookX(float Value);
 	void FreeLookY(float Value);
 	/**
@@ -162,13 +174,23 @@ private:
 	double FreePitch = 10.0; // graus acima do horizonte local
 	double FreeZoom = 1.0;   // multiplica a distância da câmera livre; a roda do mouse muda
 	double FreeSpin = 0.0;   // graus por segundo real de giro automático (-FreeCameraSpin)
-	int32 FreeDragButtons = 0; // botões do mouse pressionados
+	int32 FreeDragButtons = 0; // botões esquerdo e direito pressionados (câmera livre)
+	bool bBaseDragging = false; // botão do meio pressionado (câmera da base)
 	int32 FreeTargetKind = INDEX_NONE;   // o alvo de agora (veja FreeCameraTargetKind)
 	int32 FreePreviousKind = INDEX_NONE; // o alvo de antes da última troca, de onde a câmera desliza
 	double FreeBlend = 1.0;              // 0..1 do deslize entre os dois alvos
 
 	TSharedPtr<SFlightConsoles> Consoles;
+	/** O aviso da câmera, no alto da tela, a cada troca. */
+	TSharedPtr<SCameraToast> CameraToast;
+	bool bCameraToastPending = false; // o jogador escolheu uma câmera: avisa mesmo que a imagem não mude
+	void ShowCameraToast(EFlightCameraMode Shown);
 	TSharedPtr<FFlightPerfLog> PerfLog;
+	TSharedPtr<FBaseCamera> BaseCamera;
+	/** Os consoles do voo somem no pré-voo e na câmera da base. */
+	void UpdateConsolesVisibility();
+	/** O cursor do mouse aparece no pré-voo e na câmera da base; no resto, ele some e o mouse vai para o jogo. */
+	void UpdateCursorMode();
 
 	/** Um comando do -ConsoleAt: roda quando o voo chega no instante. */
 	struct FTimedCommand

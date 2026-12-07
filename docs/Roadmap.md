@@ -484,7 +484,7 @@ Quanto mais pesado o foguete, mais devagar ele sobe, e mais alto o tombo precisa
 **Os passos:**
 
 1. ✅ **Medir o voo de verdade:** a 1080p e a 1440p, com o perfil de cada quadro e da GPU, separando plataforma, decolagem, subida, separação, 2º estágio e órbita. Feito sem janela e confirmado em tela cheia. Veja [Passo 1 · Medir o voo](#passo-1--medir-o-voo-).
-2. **Câmera de RTS sobre Alcântara:** girar, inclinar e aproximar de 20 km até 30 m do chão, medindo quadros por segundo, memória de vídeo e o carregamento do terreno. Com capturas de cada altura, para julgar a qualidade do chão.
+2. ✅ **Câmera de RTS sobre Alcântara:** girar, inclinar e aproximar de 20 km até 30 m do chão, medindo quadros por segundo, memória de vídeo e o carregamento do terreno. Com capturas de cada altura, para julgar a qualidade do chão.
 3. **Teste de carga de prédios:** centenas de cópias de estruturas provisórias espalhadas pela base, com sombras e luzes, até achar onde a máquina começa a sofrer.
 4. **O chão da base:** comparar o terreno do Cesium com uma área local detalhada (relevo próprio, materiais e vegetação) recortada do Cesium, como já fizemos com o pátio da plataforma. O GDD já previa "uma área detalhada no sítio de lançamento" como saída para esse risco.
 5. **Orçamento e níveis de qualidade:** fixar uma meta, por exemplo 60 quadros por segundo no nível alto numa RTX 3060 Ti, a 1080p (os monitores desta máquina) com folga para 1440p, e criar os níveis baixo, médio, alto e ultra, para outras máquinas.
@@ -562,6 +562,55 @@ Tudo sai de geradores em Python no Blender, a partir de medidas de normas e de l
 **A confirmação em tela cheia:** o mesmo voo a 1×, em tela cheia no monitor de 1080p, com o usuário olhando, quase todo pela câmera livre. Em voo, deu de 118 a 123 quadros por segundo, com a GPU em 7,2 a 7,8 ms por quadro e no máximo 5,99 GB de memória de vídeo, sem erros de GPU. São os mesmos números da medida sem janela: desenhar na tela não muda o custo.
 
 **O que fica para depois:** a linha diagonal que aparece às vezes no céu, perto do horizonte, que entra na lista de qualidade.
+
+### Passo 2 · A câmera de RTS sobre Alcântara ✅
+
+**O que entrega:** a primeira câmera da base e a resposta para duas perguntas: o jogo roda bem olhando a base de cima, em qualquer altura? E o chão do Cesium serve de perto?
+
+**A câmera da base:** é uma câmera nova, `base`, no ciclo da tecla C e em `ov.Camera base`. Ela olha um ponto no chão:
+- **o cursor nas bordas da tela**, como em todo RTS, **W, A, S e D** e as setas **← e →** movem o ponto, mais rápido quanto mais alto (as setas ↑ e ↓ continuam acelerando o tempo). Na câmera da base, o cursor fica visível, para a rolagem pelas bordas e, mais tarde, para selecionar prédios;
+- **Q e E** giram;
+- **a roda** aproxima e afasta, de 30 m a 25 km do ponto olhado;
+- **arrastar com o botão do meio** (a roda pressionada) gira para os lados e inclina: para cima, a visão fica mais aérea; para baixo, mais plana, até 5° acima do horizonte. Na primeira versão, quem girava eram os botões esquerdo e direito, e o usuário, testando, preferiu o botão do meio, que deixa os outros dois livres para selecionar coisas na base. A sensibilidade começou em 1,2° por unidade do mouse e ficou dura; o padrão passou a 3°, ajustável no console com `ov.BaseLookSensitivity`. Inclinar também afastava a câmera: ela guardava a altura, e para manter a altura olhando mais de lado, o olho ia para longe. Agora ela guarda a distância até o ponto olhado: inclinar gira em volta do ponto, e só a roda muda o zoom.
+
+A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, e a câmera nunca entra num morro. Sem o jogador mexer, ela inclina sozinha conforme a altura: 35° abaixo do horizonte a 30 m e 65° a 20 km.
+
+**Que câmera é esta?** A cada troca de câmera, pela tecla C, pelo `ov.Camera` ou pelo diretor automático, um aviso aparece por 2 s no alto da tela. Ele mostra o nome da câmera, se foi o diretor que a escolheu e os controles dela, como "botão do meio arrasta: gira e inclina" na câmera da base. O usuário pediu o aviso quando as câmeras passaram de seis.
+
+**Como medimos:** `-BaseSurvey` faz um percurso automático, a 1080p, sem janela. A câmera desce por 10 alturas, de 20 km a 30 m. Em cada uma, ela espera o terreno do Cesium carregar e registra quanto demorou, fica parada 2 s, faz uma captura e mede 10 s girando devagar. Com `-BaseFocus=x,y`, o ponto olhado sai da plataforma para o mato em volta.
+
+![A câmera da base a 20 km, 2 km e 500 m de altura sobre Alcântara: o litoral, o centro de lançamento e a plataforma](img/m25-passo2-alturas.jpg)
+
+*A 20 km, 2 km e 500 m. De cima, as imagens de satélite do Cesium mostram bem o litoral, as estradas e o centro de lançamento.*
+
+| Altura | Quadros por segundo | GPU por quadro | Terreno carregado em |
+|---|---|---|---|
+| 20 km | 115 | 7,8 ms | 1,4 s (a primeira vez) |
+| 10 km a 500 m | 121 | 7,7 ms | 0,2 a 0,4 s |
+| 200 m | 111 | 8,5 ms | 0,4 s |
+| 100 m | 106 | 8,9 ms | 0,2 s |
+| 50 m e 30 m | 101 | 9,3 ms | 0,1 s |
+
+- **O desempenho não é problema.** Em todas as alturas, o jogo passa de 100 quadros por segundo, e a memória de vídeo fica em 5,1 GB, menos que no voo.
+- **O carregamento também não.** Descendo, o terreno fica completo em menos de meio segundo.
+- **Não há engasgos.** O único quadro acima de 50 ms em cada altura é o da gravação da captura no disco, sempre o 2º quadro da medida.
+- **A lentidão da plataforma no passo 1 era outra coisa.** Esperávamos que olhar de perto do chão fosse lento, como a plataforma no passo 1 (88 quadros por segundo). Não é. Aqui, sem os consoles e sem a câmera de solo com zoom, o `r.OneFrameThreadLag` também não muda nada: com e sem ele, os números são iguais. A lentidão do passo 1 vem então da cena da contagem: a câmera de solo com teleobjetiva, que obriga o Cesium a carregar detalhe longe, e os consoles. Essa conta fica para o passo 5, nos níveis de qualidade.
+
+**O chão de perto, o risco que se confirmou:**
+
+![O chão do Cesium a 1000 m, 200 m e 30 m de altura, olhando o mato perto da plataforma: nítido de longe, borrado de perto](img/m25-passo2-chao.jpg)
+
+*O mesmo ponto no mato, a 570 m da plataforma, a 1000 m, 200 m e 30 m de altura. A imagem de satélite tem perto de 1 m por pixel. Ela serve muito bem de longe, começa a amolecer a 200 m e, abaixo de 100 m, vira um borrão verde, sem relevo fino nem plantas.*
+
+É o risco que o Roadmap já previa: as imagens de satélite são fotos tiradas de cima, e de perto não há detalhe para mostrar. Uma câmera de RTS passa boa parte do tempo entre 50 m e 300 m, então o chão do Cesium sozinho não serve para a base. Isso torna o **passo 4** obrigatório: uma área local detalhada em volta da base, com relevo próprio, materiais de chão e a vegetação do cenário de Alcântara, que já está pronta. O Cesium continua servindo para tudo acima de uns 300 m e para o voo.
+
+**Dois defeitos achados no caminho:**
+- **As capturas saíam borradas** nas primeiras rodadas: no quadro em que a câmera salta de uma altura para outra, o motor vê um movimento enorme, e o borrão de movimento e o TSR borram a imagem por alguns quadros. A medida passou a esperar 2 s parada antes da captura.
+- **A lista de alturas era lida só até a primeira vírgula.** Faltava o `false` no `FParse::Value`, como já acontecia no `-ScreenshotAt`.
+
+**O que fica para depois:**
+- **O borrão de movimento:** numa câmera de base, ele costuma ficar desligado. A decisão entra nos níveis de qualidade.
+- **O chão detalhado (passo 4)** e a carga de prédios (passo 3), agora sobre uma base que já sabemos que roda.
 
 ## M2.6 · Falhas visíveis
 

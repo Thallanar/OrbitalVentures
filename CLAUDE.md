@@ -69,6 +69,9 @@ Tools/Effects/build.sh
 # Desempenho: registro quadro a quadro, nvidia-smi junto e resumo por fase e câmera em Saved/Perf/<nome>_resumo.md
 Tools/Perf/measure.sh Voo1080 -RenderOffScreen -windowed -ResX=1920 -ResY=1080 -ForceRes -AutoLaunch \
   -ScreenshotAt=660 -ScreenshotWarmup=60 -QuitAfterScreenshot
+# Câmera da base: percurso de 20 km a 30 m medindo cada altura (-BaseSurvey=1000,200,30 escolhe as alturas,
+# -BaseFocus=-400,400 olha o mato em vez da plataforma); fecha sozinho no fim
+Tools/Perf/measure.sh Base1080 -RenderOffScreen -windowed -ResX=1920 -ResY=1080 -ForceRes -BaseSurvey -ScreenshotName=Base
 # Perfis da GPU e do processador em instantes do voo: -ConsoleAt="-10:ProfileGPU;61:stat dumpframe -ms=0.3"
 Tools/Perf/gpu_profile.py Saved/Perf/Voo1080.log
 
@@ -82,7 +85,7 @@ Tools/Art/import.sh --review
 - `-PreflightShots="carga 15,giro 200"` captura a tela de pré-voo como chega (`<nome>_Prevoo_0.png`) e depois de cada comando, com as contas prontas, e então confirma sozinho. Use sem `-AutoLaunch`. O voo que segue pode ser comparado com `LaunchSim --payload 15 --suggest --event-log` (sem a linha `SUGGEST`).
 - `-ScreenshotAt` aceita instantes negativos, durante a contagem final de 15 s: `-ScreenshotAt=-14,-8,1` gera `Voo_T-0014.png` etc. A espera (`-ScreenshotWarmup`) precisa ser maior que a contagem para pegar o começo dela. No jogo, Espaço ou `ov.Launch` inicia a contagem, e `ov.Launch 0` lança na hora. As setas ↑ e ↓ mudam a aceleração do tempo, e o console abre com F10.
 - Os vídeos não pesam mais na GPU que as capturas: durante o trecho, o tempo avança 1/30 s por quadro, por mais que o quadro demore. O custo é tempo e disco (~1 GB de PNG temporário por 25 s). Os melhores trechos vão para `docs/video/`.
-- `-FlightCamera=solo|perseguicao|bordo|mapa|satelite|livre` fixa uma câmera; sem ele, o diretor automático escolhe. No jogo, a tecla C e `ov.Camera` fazem o mesmo, e M abre e fecha o mapa orbital (a roda do mouse aproxima e afasta). Na câmera livre, arrastar com o botão esquerdo ou direito gira em volta do foguete, e a roda aproxima; `-FreeCameraSpin=30` a faz girar sozinha nas capturas, e `-FreeCameraPitch=-20` olha de baixo.
+- `-FlightCamera=solo|perseguicao|bordo|mapa|satelite|livre|base` fixa uma câmera; sem ele, o diretor automático escolhe. No jogo, a tecla C e `ov.Camera` fazem o mesmo, e M abre e fecha o mapa orbital (a roda do mouse aproxima e afasta). Na câmera livre, arrastar com o botão esquerdo ou direito gira em volta do foguete, e a roda aproxima; `-FreeCameraSpin=30` a faz girar sozinha nas capturas, e `-FreeCameraPitch=-20` olha de baixo. A câmera `base` é a de RTS, com o cursor visível: o cursor nas bordas da tela, W/A/S/D e ←/→ movem, Q/E giram, a roda aproxima e afasta, e arrastar com o botão do meio gira (lados) e inclina (cima, mais aérea; baixo, mais plana), com a sensibilidade em `ov.BaseLookSensitivity` (padrão 3); ela esconde os consoles do voo. A cada troca de câmera, um aviso no alto da tela diz qual é.
 - `Content/Effects/` é do código, e `Content/Vehicles/` é da arte.
 
 ## A máquina
