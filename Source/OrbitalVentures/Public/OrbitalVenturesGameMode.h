@@ -13,6 +13,7 @@ class ALaunchPadActor;
 class AOrbitMapActor;
 class FBaseCamera;
 class FFlightPerfLog;
+class FTerrainSampler;
 class FPreflightPlanner;
 class SCameraToast;
 class SFlightConsoles;
@@ -43,6 +44,9 @@ struct IConsoleCommand;
  * arrastar com o botão do meio gira (para os lados) e inclina (para cima, mais aérea; para baixo, mais plana).
  * -BaseSurvey[=20000,5000,500,30] desce por essas alturas medindo cada uma e fecha o jogo no fim; -BaseFocus=x,y (m)
  * muda o ponto olhado, que por padrão é a plataforma.
+ *
+ * Relevo (M2.5, passo 4a): -SampleTerrain=Data/Sites/Alcantara/relevo.ovhf amostra o terreno do Cesium numa grade em
+ * volta da plataforma (-SampleHalfSize=2500 e -SampleSpacing=5, em metros), grava o arquivo e fecha o jogo.
  *
  * Câmera livre (C, ov.Camera livre ou -FlightCamera=livre): arrastar com o botão esquerdo ou direito gira em volta
  * do foguete, e a roda do mouse aproxima e afasta. -FreeCameraSpin=<graus/s> a faz girar sozinha, para as capturas, e
@@ -187,6 +191,7 @@ private:
 	void ShowCameraToast(EFlightCameraMode Shown);
 	TSharedPtr<FFlightPerfLog> PerfLog;
 	TSharedPtr<FBaseCamera> BaseCamera;
+	TSharedPtr<FTerrainSampler> TerrainSampler;
 	/** Os consoles do voo somem no pré-voo e na câmera da base. */
 	void UpdateConsolesVisibility();
 	/** O cursor do mouse aparece no pré-voo e na câmera da base; no resto, ele some e o mouse vai para o jogo. */

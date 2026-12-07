@@ -19,6 +19,7 @@
 #include "CameraToast.h"
 #include "FlightConsoles.h"
 #include "FlightPerfLog.h"
+#include "TerrainSampler.h"
 #include "FlightVehicleActor.h"
 #include "LaunchPadActor.h"
 #include "OrbitMapActor.h"
@@ -262,6 +263,16 @@ void AOrbitalVenturesGameMode::StartPlay()
 		}
 		TimedCommands.Sort([](const FTimedCommand& A, const FTimedCommand& B) { return A.Time < B.Time; });
 	}
+	FString TerrainPath;
+	const bool bSampleTerrain = FParse::Value(FCommandLine::Get(), TEXT("SampleTerrain="), TerrainPath);
+	if (bSampleTerrain)
+	{
+		double HalfSize = 2500.0;
+		double Spacing = 5.0;
+		FParse::Value(FCommandLine::Get(), TEXT("SampleHalfSize="), HalfSize);
+		FParse::Value(FCommandLine::Get(), TEXT("SampleSpacing="), Spacing);
+		TerrainSampler = MakeShared<FTerrainSampler>(FPaths::IsRelative(TerrainPath) ? FPaths::ProjectDir() / TerrainPath : TerrainPath, HalfSize, Spacing);
+	}
 	BaseCamera = MakeShared<FBaseCamera>();
 	// O percurso da base nomeia as capturas: o nome precisa estar lido antes dele.
 	FParse::Value(FCommandLine::Get(), TEXT("ScreenshotName="), ScreenshotName);
@@ -358,9 +369,9 @@ void AOrbitalVenturesGameMode::StartPlay()
 	{
 		ShotList.ParseIntoArray(PreflightShots, TEXT(","));
 	}
-	if (bBaseSurvey)
+	if (bBaseSurvey || bSampleTerrain)
 	{
-		// O percurso mede a base com o foguete parado na plataforma: sem pré-voo e sem lançamento.
+		// O percurso e a amostragem do relevo trabalham com o foguete parado na plataforma: sem pré-voo e sem lançamento.
 	}
 	else if (!FParse::Param(FCommandLine::Get(), TEXT("AutoLaunch")))
 	{
@@ -506,6 +517,15 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 			*Phase, CameraName(ShownCamera), Flight->GetTimeWarp());
 	}
 	UpdateScreenshot(*Flight);
+	if (TerrainSampler)
+	{
+		TerrainSampler->Tick(*GetWorld());
+		if (TerrainSampler->IsDone() && !bQuitRequested)
+		{
+			bQuitRequested = true;
+			FPlatformMisc::RequestExitWithStatus(false, TerrainSampler->Succeeded() ? 0 : 1, TEXT("SampleTerrain"));
+		}
+	}
 	if (BaseCamera && BaseCamera->IsSurveyDone() && !bQuitRequested && !FScreenshotRequest::IsScreenshotRequested())
 	{
 		bQuitRequested = true;

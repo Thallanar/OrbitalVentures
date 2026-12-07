@@ -72,6 +72,10 @@ Tools/Perf/measure.sh Voo1080 -RenderOffScreen -windowed -ResX=1920 -ResY=1080 -
 # Câmera da base: percurso de 20 km a 30 m medindo cada altura (-BaseSurvey=1000,200,30 escolhe as alturas,
 # -BaseFocus=-400,400 olha o mato em vez da plataforma); fecha sozinho no fim
 Tools/Perf/measure.sh Base1080 -RenderOffScreen -windowed -ResX=1920 -ResY=1080 -ForceRes -BaseSurvey -ScreenshotName=Base
+# Relevo da base: amostra o Cesium em 5 x 5 km a cada 5 m e grava o .ovhf (precisa de imagem: com -nullrhi as alturas
+# saem erradas); Tools/Terrain/relevo.py desenha o arquivo
+Tools/ue.sh editor -game -RenderOffScreen -windowed -ResX=1280 -ResY=720 -ForceRes -SampleTerrain=Data/Sites/Alcantara/relevo.ovhf
+Tools/Terrain/relevo.py Data/Sites/Alcantara/relevo.ovhf /tmp/relevo.jpg
 # Perfis da GPU e do processador em instantes do voo: -ConsoleAt="-10:ProfileGPU;61:stat dumpframe -ms=0.3"
 Tools/Perf/gpu_profile.py Saved/Perf/Voo1080.log
 
