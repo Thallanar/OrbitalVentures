@@ -14,6 +14,7 @@ class ALaunchPadActor;
 class AOrbitMapActor;
 class FBaseCamera;
 class FFlightPerfLog;
+class FGroundPhoto;
 class FTerrainSampler;
 class FPreflightPlanner;
 class SCameraToast;
@@ -196,6 +197,10 @@ private:
 	TSharedPtr<FFlightPerfLog> PerfLog;
 	TSharedPtr<FBaseCamera> BaseCamera;
 	TSharedPtr<FTerrainSampler> TerrainSampler;
+	/** A foto de satélite do chão da base, enquanto não sai; depois, o terreno aparece e o Cesium é recortado. */
+	TSharedPtr<FGroundPhoto> GroundPhoto;
+	double NextPhotoNotice = 0.0; // tempo real em que o aviso "Preparando o chão da base" é renovado
+	void UpdateGroundPhoto(float DeltaSeconds);
 	/** Os consoles do voo somem no pré-voo e na câmera da base. */
 	void UpdateConsolesVisibility();
 	/** O cursor do mouse aparece no pré-voo e na câmera da base; no resto, ele some e o mouse vai para o jogo. */

@@ -19,6 +19,7 @@ namespace
 	constexpr uint32 TerrainMicroSeed = 1u;
 	constexpr double TerrainFlatFalloff = 40.0;       // m de rampa em volta do pátio
 	constexpr double TerrainSeaMargin = 1.0;          // m acima do mar em que o relevo fino ainda não entra
+	constexpr double TerrainSeaSurface = 1.5;         // m acima do ponto mais baixo que o material trata como mar (a água fica ~0,9 m acima dele)
 	// Cor provisória, até o material do passo 4c: um verde-oliva fosco, perto do mato seco do platô.
 	const FLinearColor TerrainPlaceholderColor(0.16f, 0.18f, 0.10f);
 }
@@ -73,6 +74,10 @@ bool ABaseTerrainActor::Build(const FString& HeightfieldPath, const FBox2D& Flat
 		TArray<FVector> Positions;
 		TArray<FVector> Normals;
 		TArray<FVector2D> UVs;
+		// As texturas de perto do material são projetadas pela posição no mundo: o U delas anda com o X, e a tangente
+		// aponta para +X. As normais delas precisam dessa tangente.
+		TArray<FProcMeshTangent> Tangents;
+		Tangents.Init(FProcMeshTangent(1.0f, 0.0f, 0.0f), Mesh.Vertices.size());
 		Positions.Reserve(Mesh.Vertices.size());
 		Normals.Reserve(Mesh.Vertices.size());
 		UVs.Reserve(Mesh.Vertices.size());
@@ -94,7 +99,7 @@ bool ABaseTerrainActor::Build(const FString& HeightfieldPath, const FBox2D& Flat
 		UProceduralMeshComponent* Component = NewObject<UProceduralMeshComponent>(this);
 		Component->bUseAsyncCooking = true;
 		Component->SetupAttachment(RootComponent);
-		Component->CreateMeshSection(0, Positions, Indices, Normals, UVs, TArray<FColor>(), TArray<FProcMeshTangent>(), true);
+		Component->CreateMeshSection(0, Positions, Indices, Normals, UVs, TArray<FColor>(), Tangents, true);
 		if (Material)
 		{
 			Component->SetMaterial(0, Material);
@@ -107,4 +112,25 @@ bool ABaseTerrainActor::Build(const FString& HeightfieldPath, const FBox2D& Flat
 		FMath::RoundToInt32(Field.GetWidth()), FMath::RoundToInt32(Field.GetDepth()), Chunks.Num(), Triangles,
 		Field.MinHeight(), Field.MaxHeight(), ShapeTime - StartTime, FPlatformTime::Seconds() - ShapeTime);
 	return true;
+}
+
+void ABaseTerrainActor::ApplyPhoto(UTexture* Photo, const FBox2D& Area)
+{
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Effects/M_BaseGround.M_BaseGround"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Base || !Photo)
+	{
+		UE_LOG(LogFlight, Warning, TEXT("Chao da base: sem o M_BaseGround ou sem a foto; fica a cor provisoria (rode Tools/Effects/build.sh)"));
+		return;
+	}
+	PhotoTexture = Photo;
+	GroundMaterial = UMaterialInstanceDynamic::Create(Base, this);
+	GroundMaterial->SetTextureParameterValue(TEXT("Photo"), Photo);
+	GroundMaterial->SetVectorParameterValue(TEXT("AreaMin"), FLinearColor(Area.Min.X * TerrainMetersToCentimeters, Area.Min.Y * TerrainMetersToCentimeters, 0.0f, 0.0f));
+	GroundMaterial->SetScalarParameterValue(TEXT("AreaSize"), FMath::Max(Area.GetSize().X, Area.GetSize().Y) * TerrainMetersToCentimeters);
+	// O mar é a parte mais baixa e plana do relevo: até 1,5 m acima do ponto mais baixo, o material o trata como água.
+	GroundMaterial->SetScalarParameterValue(TEXT("SeaLevel"), (Field.MinHeight() + TerrainSeaSurface) * TerrainMetersToCentimeters);
+	for (UProceduralMeshComponent* Chunk : Chunks)
+	{
+		Chunk->SetMaterial(0, GroundMaterial);
+	}
 }

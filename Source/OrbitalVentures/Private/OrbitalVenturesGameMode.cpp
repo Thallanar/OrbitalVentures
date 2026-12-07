@@ -20,6 +20,8 @@
 #include "CameraToast.h"
 #include "FlightConsoles.h"
 #include "FlightPerfLog.h"
+#include "GroundPhoto.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "TerrainSampler.h"
 #include "FlightVehicleActor.h"
 #include "LaunchPadActor.h"
@@ -82,6 +84,7 @@ namespace
 	constexpr double FreeMaxFrameStep = 1.0 / 30.0; // s: o deslize e o giro automático andam no máximo isso por quadro
 	constexpr double FreeMinHeight = 200.0;         // cm acima do nível da plataforma: perto do chão, a câmera não entra na terra
 	constexpr double FreeGroundRange = 1000000.0;   // cm: até 10 km da plataforma, o nível dela vale como o chão
+	constexpr int32 GroundPhotoResolution = 4096;    // pixels por lado: 1,2 m por pixel em 5 km, perto da imagem do Cesium
 	constexpr double PreflightShotSettle = 0.5;                 // s reais depois de cada mudança, antes da captura do pré-voo
 	constexpr int32 PreflightScreenZOrder = 10;                 // por cima dos consoles
 
@@ -456,21 +459,36 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 	OrbitMap = World->SpawnActor<AOrbitMapActor>();
 	LaunchPad = World->SpawnActor<ALaunchPadActor>(FVector::ZeroVector, ALaunchPadActor::GetPlacementRotation());
 	const bool bHasPad = LaunchPad && LaunchPad->Build();
-	FBox2D ClearArea = bHasPad ? ALaunchPadActor::GetDeckRectangle() : FBox2D(ForceInit);
+	const FBox2D ClearArea = bHasPad ? ALaunchPadActor::GetDeckRectangle() : FBox2D(ForceInit);
 
-	// O chão próprio da base (M2.5, passo 4): onde ele existe, o Cesium é recortado na área inteira, e não só no pátio.
-	// -NoBaseTerrain volta ao Cesium sozinho, para comparar.
+	// O chão próprio da base (M2.5, passo 4). -NoBaseTerrain volta ao Cesium sozinho, para comparar.
 	const FString TerrainPath = FPaths::ProjectDir() / TEXT("Data/Sites/Alcantara/relevo.ovhf");
 	if (!FParse::Param(FCommandLine::Get(), TEXT("NoBaseTerrain")) && FPaths::FileExists(TerrainPath))
 	{
 		BaseTerrain = World->SpawnActor<ABaseTerrainActor>();
-		if (BaseTerrain && BaseTerrain->Build(TerrainPath, ClearArea))
+		if (BaseTerrain && !BaseTerrain->Build(TerrainPath, ClearArea))
 		{
-			ClearArea = BaseTerrain->GetArea();
+			BaseTerrain->Destroy();
+			BaseTerrain = nullptr;
 		}
 	}
-	if (CesiumEarth::SpawnCesiumEarth(*World, Site, ClearArea))
+	// A foto de satélite do chão vem do cache local quando existe: então o Cesium já nasce recortado na área e o chão
+	// aparece pronto. Sem ela, o jogo a tira agora (só na primeira vez nesta máquina).
+	const FString PhotoCache = BaseTerrain ? FGroundPhoto::CachePathFor(UTF8_TO_TCHAR(Site.Name.c_str()), BaseTerrain->GetArea(), GroundPhotoResolution) : FString();
+	UTexture* CachedPhoto = BaseTerrain ? FGroundPhoto::LoadCached(PhotoCache) : nullptr;
+	if (CachedPhoto)
 	{
+		BaseTerrain->ApplyPhoto(CachedPhoto, BaseTerrain->GetArea());
+	}
+	if (CesiumEarth::SpawnCesiumEarth(*World, Site, CachedPhoto ? BaseTerrain->GetArea() : ClearArea))
+	{
+		if (BaseTerrain && !CachedPhoto)
+		{
+			// Primeiro, a foto, com o Cesium inteiro: até ela sair, o chão da base fica escondido, e o Cesium continua
+			// visível ali. Depois, o Cesium é recortado na área e o chão aparece com a foto.
+			BaseTerrain->SetActorHiddenInGame(true);
+			GroundPhoto = MakeShared<FGroundPhoto>(*World, BaseTerrain->GetArea(), GroundPhotoResolution, PhotoCache);
+		}
 		return;
 	}
 	if (AStaticMeshActor* Ground = World->SpawnActor<AStaticMeshActor>())
@@ -493,6 +511,7 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 		return;
 	}
 
+	UpdateGroundPhoto(DeltaSeconds);
 	if (bPreflight)
 	{
 		UpdatePreflight();
@@ -599,6 +618,26 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 {
 	if (!FlightCamera || !FlightVehicle)
 	{
+		return;
+	}
+
+	// Enquanto a foto do chão da base não sai (só na primeira abertura nesta máquina), a câmera do jogo fica no ponto da
+	// câmera da foto: o Cesium carrega só essa vista, e a foto sai em segundos, e não em um minuto e borrada.
+	if (GroundPhoto && !GroundPhoto->IsDone())
+	{
+		FVector PhotoLocation;
+		FRotator PhotoRotation;
+		float PhotoFieldOfView = 5.0f;
+		GroundPhoto->GetViewPose(PhotoLocation, PhotoRotation, PhotoFieldOfView);
+		FlightCamera->GetCameraComponent()->SetFieldOfView(PhotoFieldOfView);
+		FlightCamera->SetActorLocationAndRotation(PhotoLocation, PhotoRotation);
+		if (CameraToast && GetWorld()->GetRealTimeSeconds() >= NextPhotoNotice)
+		{
+			CameraToast->Show(FText::FromString(TEXT("Preparando o chão da base")),
+				FText::FromString(TEXT("fotografando a área de 5 × 5 km · só na primeira vez nesta máquina")));
+			NextPhotoNotice = GetWorld()->GetRealTimeSeconds() + 1.5;
+		}
+		bCameraToastPending = true; // ao terminar, o aviso volta a dizer a câmera
 		return;
 	}
 
@@ -1429,4 +1468,19 @@ void AOrbitalVenturesGameMode::UpdateCursorMode()
 		Controller->SetShowMouseCursor(false);
 		Controller->SetInputMode(FInputModeGameOnly());
 	}
+}
+
+void AOrbitalVenturesGameMode::UpdateGroundPhoto(float DeltaSeconds)
+{
+	if (!GroundPhoto || !GroundPhoto->Tick(*GetWorld(), DeltaSeconds))
+	{
+		return;
+	}
+	if (BaseTerrain)
+	{
+		BaseTerrain->ApplyPhoto(GroundPhoto->GetTexture(), GroundPhoto->GetArea());
+		CesiumEarth::ClipArea(*GetWorld(), BaseTerrain->GetArea());
+		BaseTerrain->SetActorHiddenInGame(false);
+	}
+	GroundPhoto.Reset();
 }

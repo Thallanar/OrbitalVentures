@@ -1,0 +1,73 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "UObject/StrongObjectPtr.h"
+
+class ASceneCapture2D;
+class UTexture;
+class UTexture2D;
+class UTextureRenderTarget2D;
+struct FImage;
+class UWorld;
+
+/**
+ * A foto de satélite do chão da base, tirada ao abrir o jogo (M2.5, passo 4c). Uma câmera ortográfica olha a área de
+ * cima e grava só a cor de base do terreno do Cesium, sem luz nem sombra, numa textura na memória de vídeo. O material
+ * do chão da base usa essa textura como cor de fundo, e por isso a cor emenda com o Cesium em volta.
+ *
+ * A imagem do Cesium vem do Bing Maps, pelo Cesium ion, e não pode ser distribuída: a foto nunca vai para o
+ * repositório. Ela fica no cache local da máquina (Saved/Cache/ChaoBase/), como o próprio Cesium guarda em disco os
+ * pedaços de terreno e de imagem que baixa. Na primeira vez, o jogo a tira ao abrir e a grava no cache; das outras, ela
+ * vem do cache no primeiro quadro. Apagar o arquivo faz o jogo tirar outra.
+ */
+class ORBITALVENTURES_API FGroundPhoto
+{
+public:
+	/** Area em metros nos eixos do mundo; Resolution em pixels, por lado. CachePath recebe a foto quando ela sair. */
+	FGroundPhoto(UWorld& World, const FBox2D& Area, int32 Resolution, const FString& CachePath);
+
+	/** O arquivo do cache de uma área: o tamanho e a resolução entram no nome, e mudá-los faz tirar outra foto. */
+	static FString CachePathFor(const FString& SiteName, const FBox2D& Area, int32 Resolution);
+
+	/** A foto do cache, ou nulo se ela não existe. */
+	static UTexture* LoadCached(const FString& CachePath);
+	~FGroundPhoto();
+
+	/** Espera o Cesium carregar a área para a câmera da foto e então fotografa. Verdadeiro quando a foto está pronta. */
+	bool Tick(UWorld& World, float DeltaSeconds);
+
+	bool IsDone() const { return bDone; }
+
+	/**
+	 * Onde a câmera do jogo fica enquanto a foto não sai: no mesmo ponto da câmera que diz ao Cesium o que carregar.
+	 * Com a câmera do jogo em outro lugar (a de solo, com zoom), o Cesium dividia o carregamento entre as duas, nunca
+	 * chegava a 100%, e a foto saía borrada depois de um minuto.
+	 */
+	void GetViewPose(FVector& OutLocation, FRotator& OutRotation, float& OutFieldOfView) const;
+	/** A foto pronta, com mipmaps para ser vista de longe sem tremer; nulo até ela sair. */
+	UTexture* GetTexture() const;
+	const FBox2D& GetArea() const { return Area; }
+
+private:
+	void Release(UWorld& World);
+
+	/**
+	 * Uma textura com a cadeia inteira de mipmaps, calculada aqui: vista a quilômetros, a foto de 4096 pixels sem mipmaps
+	 * serrilharia e tremeria. A média de cada 2 × 2 pixels é feita nos valores sRGB, uma aproximação que basta aqui.
+	 */
+	static UTexture2D* MakeMippedTexture(const FImage& Image);
+
+	FBox2D Area;
+	int32 Resolution = 0;
+	TStrongObjectPtr<UTextureRenderTarget2D> Texture;
+	TStrongObjectPtr<UTexture2D> Result;
+	TWeakObjectPtr<ASceneCapture2D> Capture;
+	int32 CesiumCameraId = INDEX_NONE;
+	double Clock = 0.0;
+	FVector ViewLocation = FVector::ZeroVector;
+	float ViewFieldOfView = 5.0f;
+	bool bComplete = false; // o Cesium chegou a 100% antes da foto: só então ela vai para o cache
+	bool bCaptured = false; // pediu a foto; ela sai no fim do quadro
+	bool bDone = false;
+	FString CachePath;
+};

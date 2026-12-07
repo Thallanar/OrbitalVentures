@@ -6,7 +6,9 @@
 
 #include "BaseTerrainActor.generated.h"
 
+class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
+class UTexture;
 
 /**
  * O chão próprio da base (M2.5, passo 4b): o relevo amostrado do Cesium (4a), preparado e desenhado em blocos de
@@ -31,9 +33,21 @@ public:
 
 	const Terrain::FHeightfield& GetHeightfield() const { return Field; }
 
+	/**
+	 * Passa o chão para o material M_BaseGround, com a foto de satélite da área (Area em metros, eixos do mundo). Sem o
+	 * material, o chão fica com a cor provisória.
+	 */
+	void ApplyPhoto(UTexture* Photo, const FBox2D& Area);
+
 private:
 	UPROPERTY()
 	TArray<TObjectPtr<UProceduralMeshComponent>> Chunks;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> GroundMaterial;
+
+	UPROPERTY()
+	TObjectPtr<UTexture> PhotoTexture;
 
 	Terrain::FHeightfield Field;
 };
