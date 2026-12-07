@@ -626,7 +626,7 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 **As partes**, cada uma com o próprio PR:
 
 1. ✅ **4a · Relevo:** amostrar o Cesium na área e guardar um mapa de alturas nos dados do sítio.
-2. **4b · Terreno:** a malha em blocos, com níveis de detalhe, o recorte do Cesium e a emenda na borda.
+2. ✅ **4b · Terreno:** a malha em blocos, o recorte do Cesium e a emenda na borda.
 3. **4c · Material:** a foto de satélite da área como base, para a cor emendar com o Cesium, e as texturas CC0 de perto.
 4. **4d · Vegetação:** o cenário de Alcântara espalhado por bioma, com instâncias.
 5. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
@@ -657,6 +657,46 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
   - a recusa de um arquivo que não é um relevo.
 - **Os 80 testes passam.**
 - `Tools/Terrain/relevo.py` desenha qualquer `.ovhf`: é a imagem acima.
+
+#### 4b · O terreno ✅
+
+**O que entrega:** o chão próprio da base no jogo, com 5 × 5 km de relevo de verdade em volta da plataforma, no lugar do Cesium. O Cesium continua em volta, recortado na área.
+
+**A ideia em palavras simples:**
+
+- **O relevo é preparado antes de virar malha,** em C++ puro e com testes (`Terrain::`, no `BaseBuilding`):
+  - **suavizado:** um filtro de 20 m apaga os triângulos do relevo de 30 m do Cesium;
+  - **com relevo fino:** ondulações de até 0,6 m que o Cesium não tem, sempre as mesmas, fora do mar, que continua liso;
+  - **plano sob o pátio da plataforma,** com uma rampa de 40 m até o relevo em volta. Antes, o pátio era um recorte no Cesium.
+
+  Nenhuma dessas mudanças chega à borda: numa faixa de 150 m, o relevo continua o do Cesium, e o terreno encosta nele sem degrau.
+- **A malha vem em 400 blocos de 250 m,** um componente cada, para a Unreal descartar sozinha os que saem da vista. São 2 milhões de triângulos, montados em 1,5 s ao abrir o jogo. Os blocos vizinhos compartilham a linha da emenda, então não há frestas entre eles.
+- **Saias na borda:** na borda externa, cada bloco tem uma "saia" que desce 30 m na vertical. De longe, o Cesium desenha o terreno dele com menos detalhe, e a saia esconde qualquer fresta que isso abriria.
+- **O chão tem colisão:** a câmera da base mede a altura nele, e os prédios vão se apoiar nele.
+- **`-NoBaseTerrain`** volta ao Cesium sozinho, para comparar.
+
+![O terreno próprio da base a 5 km de altura, a borda oeste com o Cesium a 300 m e o pátio da plataforma assentado no chão a 100 m, ainda com a cor provisória](img/m25-passo4b-terreno.jpg)
+
+*A 5 km, o quadrado de 5 × 5 km do terreno, com a sombra da falésia; a 300 m, a borda oeste, onde a estrada de terra do Cesium termina exatamente na emenda, sem fresta nem degrau; a 100 m, o pátio assentado no chão plano. A cor é provisória: o material, com a foto de satélite da área e as texturas de perto, é o 4c.*
+
+**Como sabemos que funciona:**
+
+- **Os 5 testes novos conferem:**
+  - a suavização, que apaga dentes de 4 m sem mexer na borda;
+  - o relevo fino, limitado, repetível e fora do mar;
+  - o pátio plano com rampa;
+  - os blocos, que cobrem a grade sem sobrar nem repetir;
+  - a malha, que segue o relevo e vira para fora.
+- **Os 85 testes passam.**
+- **As capturas das duas bordas, oeste em terra e leste no mar, de 1000 m a 100 m,** mostram a emenda limpa.
+- **O desempenho continua bom:** de 94 a 131 quadros por segundo de 20 km a 30 m, a 1080p, com a mesma memória de vídeo de antes (5,1 GB). A medida completa, contra o Cesium sozinho, é o 4e.
+
+**Um defeito achado no caminho:** na primeira versão, o terreno ficou invisível. No lugar dele, aparecia o céu, visto através do recorte do Cesium. Os triângulos estavam de costas: eu escolhi a frente pela regra da mão direita, e o mundo da Unreal é de mão esquerda (X para leste, Y para sul, Z para cima). Os testes agora conferem a frente pela regra da Unreal.
+
+**O que fica para depois:**
+
+- **Níveis de detalhe:** todos os blocos usam a grade inteira, de 5 m. Se o 4e mostrar que pesa, os blocos longe da câmera passam a usar uma grade mais rala, e as saias que já existem escondem as emendas entre níveis.
+- **Aplainar durante o jogo,** sob cada prédio: a função já existe (`FlattenRect`), falta refazer só os blocos afetados.
 
 ## M2.6 · Falhas visíveis
 

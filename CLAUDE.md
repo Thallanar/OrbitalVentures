@@ -113,4 +113,6 @@ Tools/Art/import.sh --review
 - **`LogClass: Error: ... FCesiumMetadataPropertyStatisticValue::Semantic`:** vem do próprio Cesium 2.31.0. Ignore.
 - **`free(): invalid size` ao fechar o editor sem janela:** acontece depois de salvar. O `import.sh` decide o resultado pela linha `VERIFICACAO: OK`.
 - **Eixos:** o mundo tem origem na plataforma de Alcântara, com X para leste, Y para sul e Z para cima, em centímetros, como no Cesium. Os modelos têm +Z no eixo do foguete.
+- **Mão esquerda:** o mundo da Unreal é de mão esquerda. Numa malha gerada por código, a frente de um triângulo fica para onde aponta (v2 − v0) × (v1 − v0); com a regra da mão direita, ela fica de costas e invisível (aconteceu no terreno da base).
+- **Chão da base:** com `Data/Sites/Alcantara/relevo.ovhf`, o jogo monta 5 × 5 km de terreno próprio e recorta o Cesium na área; `-NoBaseTerrain` volta ao Cesium sozinho.
 - **Sockets:** chegam com escala 1 e rotação zero, e a verificação confere isso. O código ainda usa só a posição dos sockets dos motores.

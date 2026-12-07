@@ -60,7 +60,7 @@ namespace CesiumEarth
 			Clip->Polygons.Add(Clearing);
 			Clip->RegisterComponent();
 			Terrain->AddInstanceComponent(Clip);
-			UE_LOG(LogFlight, Display, TEXT("Terreno recortado sob a plataforma: x de %.0f a %.0f m, y de %.0f a %.0f m"),
+			UE_LOG(LogFlight, Display, TEXT("Terreno do Cesium recortado: x de %.0f a %.0f m, y de %.0f a %.0f m"),
 				ClearArea.Min.X, ClearArea.Max.X, ClearArea.Min.Y, ClearArea.Max.Y);
 		}
 
