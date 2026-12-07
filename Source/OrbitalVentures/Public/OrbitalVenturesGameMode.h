@@ -7,6 +7,7 @@
 
 #include "OrbitalVenturesGameMode.generated.h"
 
+class ABaseTerrainActor;
 class ACameraActor;
 class AFlightVehicleActor;
 class ALaunchPadActor;
@@ -171,6 +172,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<AOrbitMapActor> OrbitMap;
+
+	UPROPERTY()
+	TObjectPtr<ABaseTerrainActor> BaseTerrain;
 
 	double MapZoom = 1.0; // multiplica a distância da câmera do mapa; a roda do mouse muda
 

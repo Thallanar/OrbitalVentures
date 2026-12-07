@@ -3,6 +3,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "BaseCamera.h"
+#include "BaseTerrainActor.h"
 #include "CesiumEarth.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -455,7 +456,20 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 	OrbitMap = World->SpawnActor<AOrbitMapActor>();
 	LaunchPad = World->SpawnActor<ALaunchPadActor>(FVector::ZeroVector, ALaunchPadActor::GetPlacementRotation());
 	const bool bHasPad = LaunchPad && LaunchPad->Build();
-	if (CesiumEarth::SpawnCesiumEarth(*World, Site, bHasPad ? ALaunchPadActor::GetDeckRectangle() : FBox2D(ForceInit)))
+	FBox2D ClearArea = bHasPad ? ALaunchPadActor::GetDeckRectangle() : FBox2D(ForceInit);
+
+	// O chão próprio da base (M2.5, passo 4): onde ele existe, o Cesium é recortado na área inteira, e não só no pátio.
+	// -NoBaseTerrain volta ao Cesium sozinho, para comparar.
+	const FString TerrainPath = FPaths::ProjectDir() / TEXT("Data/Sites/Alcantara/relevo.ovhf");
+	if (!FParse::Param(FCommandLine::Get(), TEXT("NoBaseTerrain")) && FPaths::FileExists(TerrainPath))
+	{
+		BaseTerrain = World->SpawnActor<ABaseTerrainActor>();
+		if (BaseTerrain && BaseTerrain->Build(TerrainPath, ClearArea))
+		{
+			ClearArea = BaseTerrain->GetArea();
+		}
+	}
+	if (CesiumEarth::SpawnCesiumEarth(*World, Site, ClearArea))
 	{
 		return;
 	}
