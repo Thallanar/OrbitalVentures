@@ -2,6 +2,7 @@
 
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "BaseCamera.h"
 #include "CesiumEarth.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -15,6 +16,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "Flight/FlightSimulationSubsystem.h"
+#include "CameraToast.h"
 #include "FlightConsoles.h"
 #include "FlightPerfLog.h"
 #include "FlightVehicleActor.h"
@@ -109,6 +111,7 @@ namespace
 		{EFlightCameraMode::Map, TEXT("mapa")},
 		{EFlightCameraMode::Satellite, TEXT("satelite")},
 		{EFlightCameraMode::Free, TEXT("livre")},
+		{EFlightCameraMode::Base, TEXT("base")},
 	};
 
 	bool ParseCameraName(const FString& Name, EFlightCameraMode& OutMode)
@@ -122,6 +125,36 @@ namespace
 			}
 		}
 		return false;
+	}
+
+	/** O nome da câmera para o jogador, com acento, e a dica dos controles dela. */
+	struct FCameraLabel
+	{
+		EFlightCameraMode Mode;
+		const TCHAR* Title;
+		const TCHAR* Controls;
+	};
+	constexpr FCameraLabel CameraLabels[] = {
+		{EFlightCameraMode::Auto, TEXT("Automática"), TEXT("")},
+		{EFlightCameraMode::Ground, TEXT("Solo"), TEXT("")},
+		{EFlightCameraMode::Chase, TEXT("Perseguição"), TEXT("")},
+		{EFlightCameraMode::Onboard, TEXT("Bordo"), TEXT("")},
+		{EFlightCameraMode::Map, TEXT("Mapa orbital"), TEXT("roda do mouse aproxima e afasta")},
+		{EFlightCameraMode::Satellite, TEXT("Satélite"), TEXT("")},
+		{EFlightCameraMode::Free, TEXT("Livre"), TEXT("arraste para girar · roda aproxima e afasta")},
+		{EFlightCameraMode::Base, TEXT("Base"), TEXT("bordas da tela, W A S D ou ← → movem · botão do meio arrasta: gira e inclina · roda: zoom · Q E giram")},
+	};
+
+	const FCameraLabel& CameraLabel(EFlightCameraMode Mode)
+	{
+		for (const FCameraLabel& Label : CameraLabels)
+		{
+			if (Label.Mode == Mode)
+			{
+				return Label;
+			}
+		}
+		return CameraLabels[0];
 	}
 
 	const TCHAR* CameraName(EFlightCameraMode Mode)
@@ -194,6 +227,8 @@ void AOrbitalVenturesGameMode::StartPlay()
 					InputComponent->BindKey(Button, IE_Pressed, this, &AOrbitalVenturesGameMode::FreeDragPressed);
 					InputComponent->BindKey(Button, IE_Released, this, &AOrbitalVenturesGameMode::FreeDragReleased);
 				}
+				InputComponent->BindKey(EKeys::MiddleMouseButton, IE_Pressed, this, &AOrbitalVenturesGameMode::BaseDragPressed);
+				InputComponent->BindKey(EKeys::MiddleMouseButton, IE_Released, this, &AOrbitalVenturesGameMode::BaseDragReleased);
 				InputComponent->BindAxisKey(EKeys::MouseX, this, &AOrbitalVenturesGameMode::FreeLookX);
 				InputComponent->BindAxisKey(EKeys::MouseY, this, &AOrbitalVenturesGameMode::FreeLookY);
 				InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &AOrbitalVenturesGameMode::StartCountdown);
@@ -208,7 +243,7 @@ void AOrbitalVenturesGameMode::StartPlay()
 		UE_LOG(LogFlight, Warning, TEXT("Camera desconhecida: %s"), *CameraArgument);
 	}
 	CameraCommand = IConsoleManager::Get().RegisterConsoleCommand(TEXT("ov.Camera"),
-		TEXT("Escolhe a camera do voo: auto, solo, perseguicao, bordo, mapa ou satelite."),
+		TEXT("Escolhe a camera: auto, solo, perseguicao, bordo, mapa, satelite, livre ou base."),
 		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandleCameraCommand));
 
 	FParse::Value(FCommandLine::Get(), TEXT("FreeCameraSpin="), FreeSpin);
@@ -226,6 +261,42 @@ void AOrbitalVenturesGameMode::StartPlay()
 			}
 		}
 		TimedCommands.Sort([](const FTimedCommand& A, const FTimedCommand& B) { return A.Time < B.Time; });
+	}
+	BaseCamera = MakeShared<FBaseCamera>();
+	// O percurso da base nomeia as capturas: o nome precisa estar lido antes dele.
+	FParse::Value(FCommandLine::Get(), TEXT("ScreenshotName="), ScreenshotName);
+	FString SurveyList;
+	const bool bBaseSurvey = FParse::Param(FCommandLine::Get(), TEXT("BaseSurvey")) || FParse::Value(FCommandLine::Get(), TEXT("BaseSurvey="), SurveyList, false);
+	if (bBaseSurvey)
+	{
+		// Da órbita baixa de um RTS até o chão: as alturas em que o jogador vai passar a maior parte do tempo.
+		TArray<double> Heights = {20000.0, 10000.0, 5000.0, 2000.0, 1000.0, 500.0, 200.0, 100.0, 50.0, 30.0};
+		if (!SurveyList.IsEmpty())
+		{
+			TArray<FString> Entries;
+			SurveyList.ParseIntoArray(Entries, TEXT(","));
+			Heights.Reset();
+			for (const FString& Entry : Entries)
+			{
+				Heights.Add(FCString::Atod(*Entry));
+			}
+		}
+		double Settle = 30.0;
+		double Measure = 10.0;
+		FParse::Value(FCommandLine::Get(), TEXT("BaseSettle="), Settle);
+		FParse::Value(FCommandLine::Get(), TEXT("BaseMeasure="), Measure);
+		FString FocusText;
+		if (FParse::Value(FCommandLine::Get(), TEXT("BaseFocus="), FocusText, false))
+		{
+			FString XText, YText;
+			if (FocusText.Split(TEXT(","), &XText, &YText))
+			{
+				BaseCamera->SetFocus(FVector2D(FCString::Atod(*XText), FCString::Atod(*YText)));
+			}
+		}
+		BaseCamera->StartSurvey(Heights, Settle, Measure, ScreenshotName);
+		CameraMode = EFlightCameraMode::Base;
+		UE_LOG(LogFlight, Display, TEXT("Percurso da base: %d alturas, ate %.0f s de carregamento e %.0f s de medida em cada"), Heights.Num(), Settle, Measure);
 	}
 	FString PerfName;
 	if (FParse::Value(FCommandLine::Get(), TEXT("PerfLog="), PerfName))
@@ -287,7 +358,11 @@ void AOrbitalVenturesGameMode::StartPlay()
 	{
 		ShotList.ParseIntoArray(PreflightShots, TEXT(","));
 	}
-	if (!FParse::Param(FCommandLine::Get(), TEXT("AutoLaunch")))
+	if (bBaseSurvey)
+	{
+		// O percurso mede a base com o foguete parado na plataforma: sem pré-voo e sem lançamento.
+	}
+	else if (!FParse::Param(FCommandLine::Get(), TEXT("AutoLaunch")))
 	{
 		ShowPreflight();
 	}
@@ -324,6 +399,11 @@ void AOrbitalVenturesGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		GEngine->GameViewport->RemoveViewportWidgetContent(Consoles.ToSharedRef());
 	}
 	Consoles.Reset();
+	if (CameraToast && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(CameraToast.ToSharedRef());
+	}
+	CameraToast.Reset();
 	if (PreflightScreen && GEngine && GEngine->GameViewport)
 	{
 		GEngine->GameViewport->RemoveViewportWidgetContent(PreflightScreen.ToSharedRef());
@@ -421,10 +501,17 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 	}
 	if (PerfLog)
 	{
+		const FString Phase = ShownCamera == EFlightCameraMode::Base ? BaseCamera->SurveyPhase() : FString(PerfPhase(*Flight));
 		PerfLog->Record(Flight->IsLaunched() ? Flight->GetSimulation()->GetTime() : -Flight->GetSecondsToLaunch(),
-			PerfPhase(*Flight), CameraName(ShownCamera), Flight->GetTimeWarp());
+			*Phase, CameraName(ShownCamera), Flight->GetTimeWarp());
 	}
 	UpdateScreenshot(*Flight);
+	if (BaseCamera && BaseCamera->IsSurveyDone() && !bQuitRequested && !FScreenshotRequest::IsScreenshotRequested())
+	{
+		bQuitRequested = true;
+		UE_LOG(LogFlight, Display, TEXT("Percurso da base concluido"));
+		FPlatformMisc::RequestExitWithStatus(false, 0, TEXT("BaseSurvey"));
+	}
 	UpdateClip(*GetWorld()->GetSubsystem<UFlightSimulationSubsystem>());
 
 	if (bQuitWhenFlightEnds && !bQuitRequested && Flight->GetSimulation()->IsFlightOver())
@@ -501,6 +588,14 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 	{
 		UE_LOG(LogFlight, Display, TEXT("Camera: %s em T+%.1f s"), CameraName(Mode), Flight.GetSimulation()->GetTime());
 		ShownCamera = Mode;
+		UpdateConsolesVisibility();
+		UpdateCursorMode();
+		bCameraToastPending = true;
+	}
+	if (bCameraToastPending)
+	{
+		bCameraToastPending = false;
+		ShowCameraToast(Mode);
 	}
 
 	UCameraComponent* Camera = FlightCamera->GetCameraComponent();
@@ -551,6 +646,15 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 	case EFlightCameraMode::Free:
 		UpdateFreeCamera(Flight);
 		break;
+	case EFlightCameraMode::Base:
+	{
+		FVector Eye;
+		FRotator Rotation;
+		BaseCamera->Update(*GetWorld(), GetWorld()->GetFirstPlayerController(), FApp::GetDeltaTime(), Eye, Rotation);
+		Camera->SetFieldOfView(50.0f);
+		FlightCamera->SetActorLocationAndRotation(Eye, Rotation);
+		break;
+	}
 	case EFlightCameraMode::Satellite:
 		Camera->SetFieldOfView(40.0f);
 		FlightCamera->SetActorLocationAndRotation(SatelliteView.GetLocation(), SatelliteView.GetRotation());
@@ -642,6 +746,11 @@ void AOrbitalVenturesGameMode::ToggleMap()
 
 void AOrbitalVenturesGameMode::ZoomMapIn()
 {
+	if (ShownCamera == EFlightCameraMode::Base)
+	{
+		BaseCamera->Zoom(1);
+		return;
+	}
 	if (ShownCamera == EFlightCameraMode::Free)
 	{
 		FreeZoom = FMath::Clamp(FreeZoom * FreeZoomStep, FreeMinZoom, FreeMaxZoom);
@@ -652,6 +761,11 @@ void AOrbitalVenturesGameMode::ZoomMapIn()
 
 void AOrbitalVenturesGameMode::ZoomMapOut()
 {
+	if (ShownCamera == EFlightCameraMode::Base)
+	{
+		BaseCamera->Zoom(-1);
+		return;
+	}
 	if (ShownCamera == EFlightCameraMode::Free)
 	{
 		FreeZoom = FMath::Clamp(FreeZoom / FreeZoomStep, FreeMinZoom, FreeMaxZoom);
@@ -664,10 +778,11 @@ void AOrbitalVenturesGameMode::HandleCameraCommand(const TArray<FString>& Args)
 {
 	if (Args.Num() == 0 || !ParseCameraName(Args[0], CameraMode))
 	{
-		UE_LOG(LogFlight, Display, TEXT("Uso: ov.Camera auto|solo|perseguicao|bordo|mapa|satelite (agora: %s)"), CameraName(CameraMode));
+		UE_LOG(LogFlight, Display, TEXT("Uso: ov.Camera auto|solo|perseguicao|bordo|mapa|satelite|livre|base (agora: %s)"), CameraName(CameraMode));
 		return;
 	}
 	UE_LOG(LogFlight, Display, TEXT("Camera escolhida: %s"), CameraName(CameraMode));
+	bCameraToastPending = true;
 }
 
 void AOrbitalVenturesGameMode::StartCountdown()
@@ -720,6 +835,7 @@ void AOrbitalVenturesGameMode::CycleCamera()
 {
 	CameraMode = static_cast<EFlightCameraMode>((static_cast<uint8>(CameraMode) + 1) % UE_ARRAY_COUNT(CameraNames));
 	UE_LOG(LogFlight, Display, TEXT("Camera escolhida: %s"), CameraName(CameraMode));
+	bCameraToastPending = true;
 }
 
 void AOrbitalVenturesGameMode::ShowConsoles()
@@ -741,6 +857,8 @@ void AOrbitalVenturesGameMode::ShowConsoles()
 		return Vehicle::BuildFlightReadout(*Flight->GetSimulation(), Flight->IsLaunched(), Flight->GetTimeWarp(), Flight->GetSecondsToLaunch());
 	});
 	GEngine->GameViewport->AddViewportWidgetContent(Consoles.ToSharedRef());
+	CameraToast = SNew(SCameraToast);
+	GEngine->GameViewport->AddViewportWidgetContent(CameraToast.ToSharedRef(), PreflightScreenZOrder + 1);
 }
 
 void AOrbitalVenturesGameMode::UpdateScreenshot(const UFlightSimulationSubsystem& Flight)
@@ -870,11 +988,8 @@ void AOrbitalVenturesGameMode::ShowPreflight()
 {
 	bPreflight = true;
 	Planner = MakeShared<FPreflightPlanner>();
-	if (Consoles)
-	{
-		// Os consoles do voo voltam com a contagem final; até lá, a tela de pré-voo ocupa o lugar deles.
-		Consoles->SetVisibility(EVisibility::Collapsed);
-	}
+	// Os consoles do voo voltam com a contagem final; até lá, a tela de pré-voo ocupa o lugar deles.
+	UpdateConsolesVisibility();
 	if (GEngine && GEngine->GameViewport)
 	{
 		TWeakObjectPtr<AOrbitalVenturesGameMode> WeakThis = this;
@@ -908,15 +1023,7 @@ void AOrbitalVenturesGameMode::ShowPreflight()
 			});
 		GEngine->GameViewport->AddViewportWidgetContent(PreflightScreen.ToSharedRef(), PreflightScreenZOrder);
 	}
-	if (APlayerController* Controller = GetWorld()->GetFirstPlayerController())
-	{
-		// O mouse aparece para os controles; o teclado continua indo para o jogo (Espaço, C, M e as setas).
-		Controller->SetShowMouseCursor(true);
-		FInputModeGameAndUI InputMode;
-		InputMode.SetHideCursorDuringCapture(false);
-		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-		Controller->SetInputMode(InputMode);
-	}
+	UpdateCursorMode();
 	UE_LOG(LogFlight, Display, TEXT("Pre-voo aberto: Espaco ou o botao iniciam a contagem final"));
 }
 
@@ -966,15 +1073,8 @@ void AOrbitalVenturesGameMode::ConfirmPreflight()
 	}
 	PreflightScreen.Reset();
 	Planner.Reset();
-	if (Consoles)
-	{
-		Consoles->SetVisibility(EVisibility::HitTestInvisible);
-	}
-	if (APlayerController* Controller = GetWorld()->GetFirstPlayerController())
-	{
-		Controller->SetShowMouseCursor(false);
-		Controller->SetInputMode(FInputModeGameOnly());
-	}
+	UpdateConsolesVisibility();
+	UpdateCursorMode();
 	Flight->RequestLaunch(UFlightSimulationSubsystem::DefaultCountdown);
 }
 
@@ -1064,6 +1164,14 @@ void AOrbitalVenturesGameMode::FreeDragReleased()
 
 void AOrbitalVenturesGameMode::FreeLookX(float Value)
 {
+	if (ShownCamera == EFlightCameraMode::Base)
+	{
+		if (bBaseDragging)
+		{
+			BaseCamera->Look(Value, 0.0f);
+		}
+		return;
+	}
 	if (FreeDragButtons > 0 && ShownCamera == EFlightCameraMode::Free)
 	{
 		// Arrastar para a direita leva a câmera para a esquerda: o foguete gira para a direita na tela, como quem o
@@ -1074,6 +1182,14 @@ void AOrbitalVenturesGameMode::FreeLookX(float Value)
 
 void AOrbitalVenturesGameMode::FreeLookY(float Value)
 {
+	if (ShownCamera == EFlightCameraMode::Base)
+	{
+		if (bBaseDragging)
+		{
+			BaseCamera->Look(0.0f, Value);
+		}
+		return;
+	}
 	if (FreeDragButtons > 0 && ShownCamera == EFlightCameraMode::Free)
 	{
 		FreePitch = FMath::Clamp(FreePitch - Value * FreeLookDegreesPerUnit, -FreeMaxPitch, FreeMaxPitch);
@@ -1219,4 +1335,64 @@ const TCHAR* AOrbitalVenturesGameMode::PerfPhase(const UFlightSimulationSubsyste
 		return TEXT("separacao");
 	}
 	return Time < LiftoffPhase ? TEXT("decolagem") : TEXT("subida");
+}
+
+void AOrbitalVenturesGameMode::UpdateConsolesVisibility()
+{
+	if (Consoles)
+	{
+		const bool bHidden = bPreflight || ShownCamera == EFlightCameraMode::Base;
+		Consoles->SetVisibility(bHidden ? EVisibility::Collapsed : EVisibility::HitTestInvisible);
+	}
+}
+
+void AOrbitalVenturesGameMode::ShowCameraToast(EFlightCameraMode Shown)
+{
+	if (!CameraToast)
+	{
+		return;
+	}
+	// No automático, o título é a câmera que o diretor escolheu, e o detalhe diz que foi ele.
+	const FCameraLabel& Label = CameraLabel(Shown);
+	FString Detail = CameraMode == EFlightCameraMode::Auto ? TEXT("escolhida pelo diretor automático") : FString();
+	if (*Label.Controls)
+	{
+		Detail = Detail.IsEmpty() ? FString(Label.Controls) : Detail + TEXT(" · ") + Label.Controls;
+	}
+	Detail = Detail.IsEmpty() ? FString(TEXT("C troca a câmera")) : Detail + TEXT(" · C troca a câmera");
+	CameraToast->Show(FText::FromString(FString::Printf(TEXT("Câmera: %s"), Label.Title)), FText::FromString(Detail));
+}
+
+void AOrbitalVenturesGameMode::BaseDragPressed()
+{
+	bBaseDragging = true;
+}
+
+void AOrbitalVenturesGameMode::BaseDragReleased()
+{
+	bBaseDragging = false;
+}
+
+void AOrbitalVenturesGameMode::UpdateCursorMode()
+{
+	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	if (!Controller)
+	{
+		return;
+	}
+	// O cursor aparece no pré-voo, para os controles da tela, e na câmera da base, para a rolagem pelas bordas (e, mais
+	// tarde, para selecionar prédios). O teclado continua indo para o jogo: Espaço, C, M, as setas, W A S D.
+	if (bPreflight || ShownCamera == EFlightCameraMode::Base)
+	{
+		Controller->SetShowMouseCursor(true);
+		FInputModeGameAndUI InputMode;
+		InputMode.SetHideCursorDuringCapture(false);
+		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		Controller->SetInputMode(InputMode);
+	}
+	else
+	{
+		Controller->SetShowMouseCursor(false);
+		Controller->SetInputMode(FInputModeGameOnly());
+	}
 }

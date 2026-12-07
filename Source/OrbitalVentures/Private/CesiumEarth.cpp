@@ -11,6 +11,8 @@
 #include "Flight/FlightSimulationSubsystem.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Orbital/MathUtil.h"
 
 namespace CesiumEarth
@@ -81,7 +83,12 @@ namespace CesiumEarth
 		// anterior. Com o tempo acelerado, o Cesium troca tiles em massa nessa sobreposição, e a GPU trava no
 		// culling do Nanite (VK_ERROR_DEVICE_LOST, Xid 109 e 31 no kernel). Sem a sobreposição, o voo a 10× e
 		// a 50× chega à órbita, ao custo de uns 8% dos quadros por segundo. Veja docs/Roadmap.md, passo 6.
-		if (IConsoleVariable* ThreadLag = IConsoleManager::Get().FindConsoleVariable(TEXT("r.OneFrameThreadLag")))
+		// -KeepThreadLag deixa a sobreposição ligada, só para medir quanto ela custa (M2.5): não é para jogar acelerado.
+		if (FParse::Param(FCommandLine::Get(), TEXT("KeepThreadLag")))
+		{
+			UE_LOG(LogFlight, Warning, TEXT("-KeepThreadLag: r.OneFrameThreadLag fica ligado (so para medidas; o voo acelerado pode travar a GPU)"));
+		}
+		else if (IConsoleVariable* ThreadLag = IConsoleManager::Get().FindConsoleVariable(TEXT("r.OneFrameThreadLag")))
 		{
 			ThreadLag->Set(0, ECVF_SetByCode);
 		}
