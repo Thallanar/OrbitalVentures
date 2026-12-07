@@ -485,7 +485,7 @@ Quanto mais pesado o foguete, mais devagar ele sobe, e mais alto o tombo precisa
 
 1. ✅ **Medir o voo de verdade:** a 1080p e a 1440p, com o perfil de cada quadro e da GPU, separando plataforma, decolagem, subida, separação, 2º estágio e órbita. Feito sem janela e confirmado em tela cheia. Veja [Passo 1 · Medir o voo](#passo-1--medir-o-voo-).
 2. ✅ **Câmera de RTS sobre Alcântara:** girar, inclinar e aproximar de 20 km até 30 m do chão, medindo quadros por segundo, memória de vídeo e o carregamento do terreno. Com capturas de cada altura, para julgar a qualidade do chão.
-3. **Teste de carga de prédios:** centenas de cópias de estruturas provisórias espalhadas pela base, com sombras e luzes, até achar onde a máquina começa a sofrer.
+3. ⏭️ **Teste de carga de prédios** (pulado: a base vai ter prédios modelados por nós): centenas de cópias de estruturas provisórias espalhadas pela base, com sombras e luzes, até achar onde a máquina começa a sofrer.
 4. **O chão da base:** comparar o terreno do Cesium com uma área local detalhada (relevo próprio, materiais e vegetação) recortada do Cesium, como já fizemos com o pátio da plataforma. O GDD já previa "uma área detalhada no sítio de lançamento" como saída para esse risco.
 5. **Orçamento e níveis de qualidade:** fixar uma meta, por exemplo 60 quadros por segundo no nível alto numa RTX 3060 Ti, a 1080p (os monitores desta máquina) com folga para 1440p, e criar os níveis baixo, médio, alto e ultra, para outras máquinas.
 
@@ -611,6 +611,52 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 **O que fica para depois:**
 - **O borrão de movimento:** numa câmera de base, ele costuma ficar desligado. A decisão entra nos níveis de qualidade.
 - **O chão detalhado (passo 4)** e a carga de prédios (passo 3), agora sobre uma base que já sabemos que roda.
+
+### Passo 4 · O chão da base
+
+**O que entrega:** um chão próprio para a base, numa área de 5 × 5 km em volta da plataforma, que fica bonito de perto, onde o Cesium vira um borrão (veja o passo 2). O passo 3, a carga de prédios provisórios, foi pulado: a base vai ter prédios modelados por nós, e medir caixas provisórias agora diria pouco sobre eles.
+
+**As decisões, tomadas com o usuário:**
+
+- **Terreno próprio, e não detalhe sobre o Cesium:** a área é recortada do Cesium e trocada por um terreno nosso. Ele pode ser editado durante o jogo, por exemplo para aplainar o chão sob um prédio.
+- **Uma malha nossa, e não o Landscape da Unreal:** o Landscape só se edita no editor e pede um nível montado à mão. O nosso terreno é uma malha de alturas em blocos, gerada por código, com a lógica em C++ puro e testada fora do motor, como a física.
+- **Texturas CC0 por enquanto:** texturas de domínio público para grama, areia, terra e concreto. Mais tarde, a arte faz as nossas, e o material por camadas permite trocá-las sem mexer no código.
+- **5 × 5 km:** cabem a plataforma, a base e muito espaço para crescer.
+
+**As partes**, cada uma com o próprio PR:
+
+1. ✅ **4a · Relevo:** amostrar o Cesium na área e guardar um mapa de alturas nos dados do sítio.
+2. **4b · Terreno:** a malha em blocos, com níveis de detalhe, o recorte do Cesium e a emenda na borda.
+3. **4c · Material:** a foto de satélite da área como base, para a cor emendar com o Cesium, e as texturas CC0 de perto.
+4. **4d · Vegetação:** o cenário de Alcântara espalhado por bioma, com instâncias.
+5. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
+
+#### 4a · O relevo ✅
+
+**O que entrega:** o relevo de 5 × 5 km em volta da plataforma, num arquivo de dados do sítio: `Data/Sites/Alcantara/relevo.ovhf`, com 1001 × 1001 alturas, uma a cada 5 m (4 MB, no Git LFS).
+
+**A ideia em palavras simples:**
+
+- **O relevo vem do próprio Cesium.** O jogo pede ao Cesium a altura de cada ponto da grade, em lotes de 4096 (`-SampleTerrain`). O milhão de pontos sai em 25 s.
+- **As alturas já estão no mundo do jogo.** O Cesium dá a altura acima do elipsoide, a forma matemática da Terra. O jogo converte cada uma para o Z do mundo, que tem o zero na plataforma e já desconta a curvatura da Terra: a 2,5 km da plataforma, o chão "desce" uns 0,5 m. Assim, o nosso terreno vai encostar no do Cesium na borda, sem degrau.
+- **O mapa de alturas é C++ puro** (`Terrain::FHeightfield`, no módulo `BaseBuilding`). Ele lê a altura em qualquer ponto, interpolando entre os quatro vizinhos, calcula a normal e grava e lê o arquivo. É a base do terreno do 4b, e vai servir também para aplainar o chão sob os prédios.
+
+![O relevo de 5 × 5 km em volta da plataforma: o platô, as falésias na costa leste, os vales a oeste e ao sul, e o mar](img/m25-passo4a-relevo.jpg)
+
+*O relevo amostrado, com o norte em cima, sombreado pela luz do noroeste. A plataforma (o círculo vermelho) fica num platô, e o mar, a leste, está 41 m abaixo dela: a altura das falésias de Alcântara. Os triângulos no sombreado são da malha do relevo mundial do Cesium, de uns 30 m de resolução aqui; o terreno do 4b vai suavizá-los e ganhar relevo fino.*
+
+**Como sabemos que funciona:**
+
+- **A plataforma, no arquivo, fica a 0,04 m**, e o jogo põe a origem do mundo no chão dela.
+- **O mar, a leste, sai a −41,3 m e plano**, com só 0,16 m de variação: o nível do mar visto do platô.
+- **Os 5 testes novos conferem:**
+  - a grade;
+  - a interpolação, exata num plano inclinado;
+  - a normal;
+  - a gravação e a leitura do arquivo;
+  - a recusa de um arquivo que não é um relevo.
+- **Os 80 testes passam.**
+- `Tools/Terrain/relevo.py` desenha qualquer `.ovhf`: é a imagem acima.
 
 ## M2.6 · Falhas visíveis
 
