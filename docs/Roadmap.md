@@ -627,9 +627,10 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 
 1. ✅ **4a · Relevo:** amostrar o Cesium na área e guardar um mapa de alturas nos dados do sítio.
 2. ✅ **4b · Terreno:** a malha em blocos, o recorte do Cesium e a emenda na borda.
-3. **4c · Material:** a foto de satélite da área como base, para a cor emendar com o Cesium, e as texturas CC0 de perto.
-4. **4d · Vegetação:** o cenário de Alcântara espalhado por bioma, com instâncias.
-5. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
+3. ✅ **4c · Material:** texturas de mato, areia e terra com força total, nas cores de Alcântara, onde a foto de satélite indica.
+4. **4c2 · Horizonte:** a vista da base mostra só o mapa, com uma faixa de terreno fictício, o mar e a névoa em volta.
+5. **4d · Vegetação:** o cenário de Alcântara espalhado por bioma, com instâncias.
+6. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
 
 #### 4a · O relevo ✅
 
@@ -697,6 +698,54 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 
 - **Níveis de detalhe:** todos os blocos usam a grade inteira, de 5 m. Se o 4e mostrar que pesa, os blocos longe da câmera passam a usar uma grade mais rala, e as saias que já existem escondem as emendas entre níveis.
 - **Aplainar durante o jogo,** sob cada prédio: a função já existe (`FlattenRect`), falta refazer só os blocos afetados.
+
+#### 4c · O material ✅
+
+**O que entrega:** o chão da base desenhado como num jogo. Ele tem texturas nítidas de mato, areia e terra, nas cores de Alcântara, no lugar certo de cada uma, e o mar tem cor própria.
+
+**Como chegamos aqui.** A primeira versão usava a própria foto de satélite como cor do chão, para emendar com o Cesium em volta, e só acrescentava um detalhe fraco de perto. Jogando, o usuário não viu diferença, e apontou uma questão de desenho: um RTS mostra só o mapa em que se joga, e não o mundo inteiro em volta. Com isso, o chão não precisa mais emendar com o Cesium, e as texturas passaram a ter força total. A vista da base sem o Cesium em volta é a parte seguinte, o 4c2.
+
+**A ideia em palavras simples:**
+
+- **A foto de satélite só guia.** O jogo fotografa os 5 × 5 km de cima uma vez, como o Cesium os desenha, a 1,22 m por pixel. O material lê essa foto desfocada, a uns 10 m por pixel, e decide em cada ponto que chão vai ali:
+  - **mato**, onde o verde domina, em relação ao brilho do ponto, para a mata escura também contar;
+  - **areia**, onde a foto é clara;
+  - **terra**, no resto;
+  - **mar**, pela altura, abaixo do nível da água.
+- **As texturas dão o desenho, e a paleta dá a cor.** São três texturas CC0 da Poly Haven: `grass_ground`, `coast_sand_01` e `red_dirt_mud_01`. Elas são de chão de clima temperado, e o "mato" delas é bege ou oliva. Por isso, delas ficam só o desenho (os pedriscos, o capim, os grãos) e o relevo das normais. A cor vem de uma paleta medida na própria foto de Alcântara: o verde da mata, o bege da praia, a terra avermelhada das estradas.
+- **Da foto, fica só uma variação leve de claro e escuro**, para a mata fechada sair mais escura que as clareiras e o mapa não ficar uniforme.
+- **Contra a repetição:** cada textura é lida em duas escalas, a segunda girada 90°, que não se alinham. De longe, a partir de uns 300 m, ela vira a cor média, para o ladrilho não aparecer como padrão.
+- **A foto fica no cache local, nunca no repositório.** A imagem do Cesium vem do Bing Maps, que não pode ser redistribuído, e este repositório é público. Na primeira vez, o jogo tira a foto ao abrir e a grava em `Saved/Cache/ChaoBase/`, fora do git, como o próprio Cesium guarda em disco os pedaços que baixa. Durante os 2 s da foto, a câmera do jogo sobe até o ponto de onde ela é tirada, com o aviso "Preparando o chão da base". Das outras vezes, ela vem do cache no primeiro quadro.
+- **O material é gerado por script** (`Tools/Effects/make_effects.py`, `M_BaseGround`), como a pluma, e as texturas são baixadas por `Tools/Effects/baixar_texturas.sh`.
+
+![O mapa da base a 500 m, com a mata, as estradas e o pátio; o mato a 100 m; a praia a 100 m e a 30 m, com a areia, a terra avermelhada e a borda da mata](img/m25-passo4c-material.jpg)
+
+*A 500 m, o mapa se lê de cara: a mata em verde, com clareiras mais claras, e as estradas e o pátio em areia batida. A 100 m, o mato. Na praia, a 100 m e a 30 m, a areia com pedriscos, a faixa de terra avermelhada e a borda da mata.*
+
+**Como sabemos que funciona:**
+
+- **A foto:** sai em 1,8 s na primeira abertura, nítida na área inteira, e a cópia do cache confere a orientação, com o mar a leste.
+- **A abertura com o cache** mostra o chão pronto desde o primeiro quadro.
+- **O desempenho fica igual ao do 4b:** de 93 a 117 quadros por segundo, de 20 km a 30 m, com 0,1 GB a mais de memória de vídeo.
+- **Uma ressalva honesta:** o usuário, jogando, ainda notou pouca diferença. Nas alturas mais usadas no RTS, o chão é sobretudo cor, e a mudança grande, a mata em 3D, só vem no 4d.
+
+**Defeitos achados no caminho:**
+
+- **No jogo de verdade, a primeira foto saía borrada.** Com a câmera de solo ativa, o Cesium dividia o carregamento entre ela, com zoom, e a câmera da foto, e nunca chegava a 100%. A foto saiu depois do limite de um minuto, nítida só num quarto da área, e foi para o cache. As medidas sem janela usavam a câmera da base, já do alto, e não pegaram isso. Agora a câmera do jogo fica no ponto da câmera da foto enquanto ela não sai. E só uma foto completa vai para o cache.
+- **A foto, tirada logo ao abrir, deixava um buraco:** por mais de 12 s, o chão em volta da plataforma ficava azul. E recortar o Cesium depois o fazia recarregar tudo, com buracos. O cache resolveu os dois: das outras vezes, o Cesium já nasce recortado.
+- **As texturas prontas tinham as cores erradas para Alcântara:** o mato saía bege, e a areia, cinza. A solução foi a paleta medida na foto.
+- **A mata escura virava terra:** com o verde medido em valor absoluto, a copa escura não passava do limite. Agora o verde é medido em relação ao brilho do ponto.
+- **A repetição em listras e a beira do mar em blocos.** As listras foram resolvidas pela segunda escala girada. Os blocos vinham da foto-guia, que de lado era lida mais borrada; agora ela é lida num nível fixo de desfoque.
+
+**O que fica para depois:**
+
+- **A mata em 3D (4d):** de perto, o mato ainda parece um gramado.
+- **As texturas próprias da arte** entram no lugar das CC0 trocando seis arquivos, sem mexer no material.
+- **A foto tem a data da imagem do Bing:** para atualizar, basta apagar o arquivo do cache.
+
+#### 4c2 · O horizonte da base (a fazer)
+
+Na vista da base, o Cesium some, e só o mapa aparece. Em volta, entra uma faixa de terreno fictício, simples e sem muita textura, que continua o relevo da borda e se perde numa névoa, e o mar segue até o horizonte, como nas arcas do ARK. A câmera fica presa ao mapa. No voo e em órbita, o Cesium continua.
 
 ## M2.6 · Falhas visíveis
 

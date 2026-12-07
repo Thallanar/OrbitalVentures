@@ -8,6 +8,7 @@
 #include "CesiumPolygonRasterOverlay.h"
 #include "CesiumSampleHeightResult.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Flight/FlightSimulationSubsystem.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
@@ -17,6 +18,35 @@
 
 namespace CesiumEarth
 {
+	bool ClipArea(UWorld& World, const FBox2D& Area)
+	{
+		TActorIterator<ACesium3DTileset> TilesetIt(&World);
+		ACesium3DTileset* Terrain = TilesetIt ? *TilesetIt : nullptr;
+		ACesiumGeoreference* Georeference = Terrain ? Terrain->ResolveGeoreference() : nullptr;
+		if (!Terrain || !Georeference || !Area.bIsValid)
+		{
+			return false;
+		}
+		// O relevo real sobe e desce. Onde ele passa acima do que o jogo põe ali (o pátio, o chão da base), cobriria
+		// tudo: um polígono recorta o terreno do Cesium na área.
+		ACesiumCartographicPolygon* Clearing = World.SpawnActor<ACesiumCartographicPolygon>();
+		Clearing->GlobeAnchor->SetGeoreference(Georeference);
+		TArray<FVector> Corners;
+		for (const FVector2D& Corner : {Area.Min, FVector2D(Area.Max.X, Area.Min.Y), Area.Max, FVector2D(Area.Min.X, Area.Max.Y)})
+		{
+			Corners.Add(Georeference->TransformUnrealPositionToLongitudeLatitudeHeight(FVector(Corner * 100.0, 0.0)));
+		}
+		Clearing->SetPolygonPoints(ECesiumCoordinateReferenceSystem::LongitudeLatitudeHeight, Corners);
+
+		UCesiumPolygonRasterOverlay* Clip = NewObject<UCesiumPolygonRasterOverlay>(Terrain);
+		Clip->Polygons.Add(Clearing);
+		Clip->RegisterComponent();
+		Terrain->AddInstanceComponent(Clip);
+		UE_LOG(LogFlight, Display, TEXT("Terreno do Cesium recortado: x de %.0f a %.0f m, y de %.0f a %.0f m"),
+			Area.Min.X, Area.Max.X, Area.Min.Y, Area.Max.Y);
+		return true;
+	}
+
 	bool SpawnCesiumEarth(UWorld& World, const Vehicle::FLaunchSite& Site, const FBox2D& ClearArea)
 	{
 		const FString Token = FPlatformMisc::GetEnvironmentVariable(TEXT("CESIUM_ION_TOKEN"));
@@ -45,23 +75,7 @@ namespace CesiumEarth
 
 		if (ClearArea.bIsValid)
 		{
-			// O relevo real em volta da plataforma sobe e desce. Onde ele passa acima do pátio, cobriria a
-			// plataforma: um polígono recorta o terreno ali, e a malha da plataforma, com o talude, ocupa o lugar.
-			ACesiumCartographicPolygon* Clearing = World.SpawnActor<ACesiumCartographicPolygon>();
-			Clearing->GlobeAnchor->SetGeoreference(Georeference);
-			TArray<FVector> Corners;
-			for (const FVector2D& Corner : {ClearArea.Min, FVector2D(ClearArea.Max.X, ClearArea.Min.Y), ClearArea.Max, FVector2D(ClearArea.Min.X, ClearArea.Max.Y)})
-			{
-				Corners.Add(Georeference->TransformUnrealPositionToLongitudeLatitudeHeight(FVector(Corner * 100.0, 0.0)));
-			}
-			Clearing->SetPolygonPoints(ECesiumCoordinateReferenceSystem::LongitudeLatitudeHeight, Corners);
-
-			UCesiumPolygonRasterOverlay* Clip = NewObject<UCesiumPolygonRasterOverlay>(Terrain, TEXT("Clearing"));
-			Clip->Polygons.Add(Clearing);
-			Clip->RegisterComponent();
-			Terrain->AddInstanceComponent(Clip);
-			UE_LOG(LogFlight, Display, TEXT("Terreno do Cesium recortado: x de %.0f a %.0f m, y de %.0f a %.0f m"),
-				ClearArea.Min.X, ClearArea.Max.X, ClearArea.Min.Y, ClearArea.Max.Y);
+			ClipArea(World, ClearArea);
 		}
 
 		// A altura do terreno na plataforma, para conferir contra a altura do sítio nos dados do simulador.

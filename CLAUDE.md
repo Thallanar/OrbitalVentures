@@ -63,8 +63,9 @@ Tools/ue.sh editor -game -RenderOffScreen -windowed -ResX=1600 -ResY=900 -ForceR
 # Trechos em vídeo: Saved/Videos/Voo_T+0150-0175.mp4 (os quadros passam por Intermediate/Clips/ e são apagados)
 Tools/record_clip.sh 0-20,150-175
 
-# Materiais de efeito do código (Content/Effects/, como o M_Plume), gerados por Tools/Effects/make_effects.py
-Tools/Effects/build.sh
+# Materiais do código (Content/Effects/: M_Plume e o chão da base, M_BaseGround), gerados por Tools/Effects/make_effects.py;
+# as texturas CC0 do chão são baixadas uma vez por Tools/Effects/baixar_texturas.sh
+Tools/Effects/baixar_texturas.sh && Tools/Effects/build.sh
 
 # Desempenho: registro quadro a quadro, nvidia-smi junto e resumo por fase e câmera em Saved/Perf/<nome>_resumo.md
 Tools/Perf/measure.sh Voo1080 -RenderOffScreen -windowed -ResX=1920 -ResY=1080 -ForceRes -AutoLaunch \
@@ -114,5 +115,5 @@ Tools/Art/import.sh --review
 - **`free(): invalid size` ao fechar o editor sem janela:** acontece depois de salvar. O `import.sh` decide o resultado pela linha `VERIFICACAO: OK`.
 - **Eixos:** o mundo tem origem na plataforma de Alcântara, com X para leste, Y para sul e Z para cima, em centímetros, como no Cesium. Os modelos têm +Z no eixo do foguete.
 - **Mão esquerda:** o mundo da Unreal é de mão esquerda. Numa malha gerada por código, a frente de um triângulo fica para onde aponta (v2 − v0) × (v1 − v0); com a regra da mão direita, ela fica de costas e invisível (aconteceu no terreno da base).
-- **Chão da base:** com `Data/Sites/Alcantara/relevo.ovhf`, o jogo monta 5 × 5 km de terreno próprio e recorta o Cesium na área; `-NoBaseTerrain` volta ao Cesium sozinho.
+- **Chão da base:** com `Data/Sites/Alcantara/relevo.ovhf`, o jogo monta 5 × 5 km de terreno próprio e recorta o Cesium na área; `-NoBaseTerrain` volta ao Cesium sozinho. A cor do chão é uma foto de satélite da área que o jogo tira na primeira vez e guarda em `Saved/Cache/ChaoBase/`: ela não pode ir para o git (Bing, repositório público). Apagar o arquivo faz tirar outra. Na primeira abertura sem o cache, a câmera sobe por uns 2 s ("Preparando o chão da base") para a foto; uma foto incompleta (o Cesium sem chegar a 100%) não vai para o cache.
 - **Sockets:** chegam com escala 1 e rotação zero, e a verificação confere isso. O código ainda usa só a posição dos sockets dos motores.

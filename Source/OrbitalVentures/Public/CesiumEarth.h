@@ -24,4 +24,10 @@ namespace CesiumEarth
 	 * não cobrir o que está ali (o pátio da plataforma); vazio, nada é recortado.
 	 */
 	bool SpawnCesiumEarth(UWorld& World, const Vehicle::FLaunchSite& Site, const FBox2D& ClearArea = FBox2D(ForceInit));
+
+	/**
+	 * Recorta o terreno do Cesium num retângulo (m, eixos do mundo), além dos que já estão recortados. O chão da base
+	 * usa isso depois de fotografar a área: até a foto, o Cesium inteiro continua visível. Falso sem a Terra do Cesium.
+	 */
+	bool ClipArea(UWorld& World, const FBox2D& Area);
 }
