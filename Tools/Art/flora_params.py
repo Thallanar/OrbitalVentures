@@ -18,7 +18,7 @@ BIOMES = {
     "Babacual": "Mata secundária com babaçu, a formação mais comum no interior de Alcântara",
     "Manguezal": "Faixa litorânea e margens da baía: mangue-vermelho, siriúba e mangue-branco",
     "Restinga": "Praias e dunas baixas: arbustos, gramíneas e trepadeiras sobre areia clara",
-    "Comum": "Pedras (arenito e dolomito) e objetos que servem a qualquer sítio: cerca, postes, placas",
+    "Comum": "Pedras (arenito e dolomito), grama genérica e objetos que servem a qualquer sítio: cerca, postes, placas",
 }
 
 SITES = {
@@ -818,9 +818,64 @@ CONTEINER = Species(
 )
 
 # Todas as espécies, na ordem em que o gerador e a importação as percorrem.
+# --- Grama genérica ---------------------------------------------------------------------------------
+# O "matinho" de qualquer sítio: gramínea de campo sem espécie definida, para cobrir o chão em massa.
+# Por ser genérica, as medidas são faixas NOSSAS, de gramíneas de campo e pasto comuns no Brasil, e não
+# de uma fonte: folha linear de 3 a 8 mm de largura, touceiras de 20 a 50 cm, hastes floridas de 50 a
+# 90 cm e gramado baixo de 8 a 25 cm. Ficam no contrato como estimativa.
+
+class Grass:
+    """Uma variação de grama. kind: "tufo" (uma touceira saindo de um ponto), "mancha" (um pedaço de
+    gramado de `size` metros, feito de várias touceiras pequenas, mais ralo nas bordas para não mostrar
+    a emenda quando espalhado) ou "espiga" (touceira com hastes floridas). `dry` é a fração de folhas
+    secas. `sink`: a base desce pouco, porque um tufo é pequeno e não flutua num terreno inclinado."""
+
+    def __init__(self, name, seed, height, blades, kind="tufo", spread=0.12, size=0.0, dry=0.08, culms=0,
+                 sink=0.05, width=(0.004, 0.008)):
+        self.name = name
+        self.seed = seed
+        self.height = height          # m, a folha mais alta antes de curvar (a medida final sai menor)
+        self.blades = blades          # folhas (na mancha: no total)
+        self.kind = kind
+        self.spread = spread          # m, raio da base da touceira
+        self.size = size              # m, lado da mancha
+        self.dry = dry
+        self.culms = culms            # hastes floridas
+        self.sink = sink
+        self.width = width            # m, largura da folha: (mín, máx)
+        self.young = False
+        if kind == "espiga":
+            self.height_range = (0.45, 1.0)
+        elif kind == "mancha":
+            self.height_range = (0.06, 0.35)
+        else:
+            self.height_range = (0.15, 0.6)
+        if kind == "mancha":
+            self.crown_max = size * 1.6
+
+
+GRAMA = Species(
+    "Grama", "Comum", "grama", "Poaceae (genérica)",
+    adult_height=(0.15, 0.6), young_height=(0.15, 0.6), crown_max=1.4,
+    colors={"Leaf": ((0.085, 0.16, 0.035), (0.46, 0.38, 0.17), 0.60),
+            "Fruit": ((0.30, 0.25, 0.14), (0.40, 0.33, 0.20), 0.75)},
+    builder="grass",
+    variants=(
+        Grass("SM_Grama_Tufo_01", seed=901, height=0.36, blades=170),
+        Grass("SM_Grama_Tufo_02", seed=907, height=0.26, blades=110, spread=0.10, dry=0.12),
+        Grass("SM_Grama_Tufo_03", seed=911, height=0.46, blades=240, spread=0.16),
+        Grass("SM_Grama_Seca_01", seed=919, height=0.36, blades=150, dry=0.75),
+        Grass("SM_Grama_Espiga_01", seed=929, height=0.45, blades=150, kind="espiga", culms=7),
+        Grass("SM_Grama_Mancha_01", seed=937, height=0.18, blades=1100, kind="mancha", size=1.0, sink=0.08),
+        Grass("SM_Grama_Mancha_02", seed=941, height=0.26, blades=1700, kind="mancha", size=1.5, sink=0.10,
+              dry=0.15),
+    ),
+)
+
+
 SPECIES = (BABACU_SPECIES, MANGUE_VERMELHO, SIRIUBA, MANGUE_BRANCO, SALSA_DA_PRAIA, CYPERUS, MURICI, CAJUEIRO,
            MANDACARU, CARNAUBA, ARENITO, DOLOMITO, CERCA, POSTE_REDE, POSTE_LUZ, PLACA,
-           BIRUTA, LUZ_OBSTACULO, CONTEINER)
+           BIRUTA, LUZ_OBSTACULO, CONTEINER, GRAMA)
 
 
 def sink(v):

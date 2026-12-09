@@ -240,14 +240,14 @@ A vegetação, as pedras e os objetos pequenos que dão cara a um sítio são or
 
 ### Os biomas de Alcântara
 
-Alcântara é um mosaico de quatro ambientes ([fontes](#fontes-do-cenário)): manguezal na faixa do litoral, restinga nas praias e babaçu no interior. As formações secundárias, com ou sem babaçu, são hoje o tipo de vegetação mais comum no município, e a base fica no meio delas. O quarto bioma, `Comum`, junta as pedras e os objetos que servem a qualquer sítio.
+Alcântara é um mosaico de quatro ambientes ([fontes](#fontes-do-cenário)): manguezal na faixa do litoral, restinga nas praias e babaçu no interior. As formações secundárias, com ou sem babaçu, são hoje o tipo de vegetação mais comum no município, e a base fica no meio delas. O quarto bioma, `Comum`, junta as pedras, a grama genérica e os objetos que servem a qualquer sítio.
 
 | Bioma (pasta) | Onde fica em Alcântara | Espécies e itens | Situação |
 |---|---|---|---|
 | `Babacual` | Interior: mata secundária aberta, a formação mais comum | Babaçu (*Attalea speciosa*); depois, arbustos e capim da mata secundária | Babaçu pronto |
 | `Manguezal` | Faixa litorânea e margens da baía; o mangue cobre boa parte das bordas da ilha | Mangue-vermelho, siriúba e mangue-branco, as três dominantes | Pronto: as três espécies e um tufo de pneumatóforos |
 | `Restinga` | Praias, como a de Itatinga, e dunas baixas | Salsa-da-praia e ciperáceas junto à praia; murici, cajueiro e mandacaru nos fruticetos; carnaúba | Pronto: seis espécies, com a carnaúba |
-| `Comum` | Qualquer sítio | Pedras (arenito e dolomito), cerca de arame farpado, postes, placas da base, biruta, luz de obstáculo, contêineres | Prontos |
+| `Comum` | Qualquer sítio | Pedras (arenito e dolomito), grama genérica, cerca de arame farpado, postes, placas da base, biruta, luz de obstáculo, contêineres | Prontos |
 
 Os biomas e os sítios estão em `Tools/Art/flora_params.py` (`BIOMES` e `SITES`), a mesma fonte do gerador e da verificação.
 
@@ -564,14 +564,46 @@ Numa base, o contêiner é depósito de equipamento e escritório da campanha de
 | `SM_Conteiner_40_01` | 40 pés, fechado, verde | 12,192 m | 35.866 |
 | `SM_Conteiner_Escritorio_01` | 20 pés, escritório de campanha, branco | 6,058 m | 25.644 |
 
+### Grama
+
+O "matinho" de todo jogo: uma gramínea de campo **genérica**, sem espécie e sem bioma próprio, para cobrir o chão em massa em qualquer sítio. As gramíneas próprias de cada bioma (o capim da mata secundária, por exemplo) podem vir depois, sem substituir esta.
+
+| Medida | Valor | Origem |
+|---|---|---|
+| Largura da folha | 4 a 8 mm | Estimativa nossa, de gramíneas de campo e pasto comuns no Brasil |
+| Touceira | 20 a 50 cm de altura, com 110 a 240 folhas | Estimativa |
+| Haste florida | 50 a 90 cm, com a panícula no último quarto | Estimativa |
+| Gramado baixo | 8 a 30 cm | Estimativa |
+
+Como a grama não é de uma espécie, não há fonte a citar: as faixas acima são nossas e ficam em `flora_params.py` (`GRAMA`), onde a verificação as confere.
+
+- **A folha:** uma lâmina de geometria de verdade, dobrada em V na nervura (pega luz dos dois lados e não some quando vista de lado), mais larga no primeiro terço, afinando até a ponta, que cede ao próprio peso, e um pouco torcida. São 9 segmentos: com 6, as curvas mostravam quinas.
+- **Cor de vértice:** o R põe a ponta um pouco mais seca que a base (e as folhas secas inteiras), e o G escurece a base de cada folha, como a sombra dentro da touceira, sem textura e sem oclusão calculada.
+- **Base enterrada:** a grama desce só 5 cm (as manchas, 8 e 10 cm), e não os 50 cm das plantas: a peça é pequena e não flutua num terreno inclinado.
+- **Manchas:** pedaços de gramado feitos de várias touceiras pequenas num contorno irregular, mais ralas e mais baixas na borda. Assim, espalhadas umas sobre as outras, não mostram a emenda.
+- **Espigas:** colmo quase reto, panícula com ramos curtos e espiguetas no slot `Fruit`.
+- **Material:** o slot `Leaf` com as cores da grama (`MI_Grama_Leaf`) e o `Fruit` das espiguetas (`MI_Grama_Fruit`), com *preserve area* no Nanite, como toda folhagem.
+
+| Asset | Peça | Altura | Triângulos |
+|---|---|---|---|
+| `SM_Grama_Tufo_01` | Touceira média | 0,36 m | 6.460 |
+| `SM_Grama_Tufo_02` | Touceira baixa, um pouco seca | 0,23 m | 4.180 |
+| `SM_Grama_Tufo_03` | Touceira alta e cheia | 0,45 m | 9.120 |
+| `SM_Grama_Seca_01` | Touceira quase toda seca | 0,29 m | 5.700 |
+| `SM_Grama_Espiga_01` | Touceira com sete hastes floridas | 0,78 m | 12.204 |
+| `SM_Grama_Mancha_01` | Gramado baixo de 1 m | 0,17 m | 41.800 |
+| `SM_Grama_Mancha_02` | Gramado de 1,5 m, mais alto e com mais folhas secas | 0,28 m | 64.600 |
+
+- **Peso:** espalhar a grama em massa é o caso mais pesado do cenário: centenas de milhares de instâncias de folhas finas no Nanite. O passo 4d mede. Se pesar, as saídas são menos folhas por mancha, a grama só perto da câmera (com o chão texturizado fazendo o papel dela de longe) ou a técnica `Voxelize`, nessa ordem, e não folhas mais largas.
+
 ### O que fica para depois
 
-O relevo, a grama e o **espalhamento** da vegetação pelo terreno esperam o passo 4 da etapa M2.5 do [roadmap](../Roadmap.md), que decide entre o terreno do Cesium como está e uma área local detalhada na base. Os modelos soltos, como o babaçu, servem aos dois caminhos.
+O **espalhamento** da vegetação, da grama e das pedras pelo terreno próprio da base é o passo 4d da etapa M2.5 do [roadmap](../Roadmap.md). O relevo (4a) e o chão (4b e 4c) já estão no jogo.
 
 ### Verificação
 
 - **No gerador do Blender:** a base enterrada exatamente 0,5 m, a altura na faixa do estágio de vida (adulta: 12 a 22 m; pindoba: 2,5 a 7 m) e a copa até 12 m. Com erro, o gerador para antes de exportar.
-- **Na importação:** as regras comuns (Nanite, colisão, UV0, só os slots da lista), *preserve area* ligado nas malhas com folhas, o z mínimo (−50 cm, ou o `sink` da pedra), a altura na faixa da espécie, o pivô dentro da planta, a copa pelos limites e a instância de material de cada slot. O `M_Vegetation` precisa estar com dois lados, o `M_EnvSurface` com um só, e os dois com as duas usage flags.
+- **Na importação:** as regras comuns (Nanite, colisão, UV0, só os slots da lista), *preserve area* ligado nas malhas com folhas, o z mínimo (−50 cm, ou o `sink` da pedra e da grama), a altura na faixa da espécie, o pivô dentro da planta, a copa pelos limites e a instância de material de cada slot. O `M_Vegetation` precisa estar com dois lados, o `M_EnvSurface` com um só, e os dois com as duas usage flags.
 - **Imagens de revisão:** `Intermediate/Art/review_flora_*.png`, com uma pessoa de 1,75 m para a escala:
   - babaçu: as quatro variações lado a lado, a copa de perto, a vista de cima (como a câmera de RTS) e a vista de quem está a pé;
   - manguezal: cada espécie lado a lado, as raízes-escora do mangue-vermelho, os pneumatóforos da siriúba e um trecho de mangue visto de cima;
@@ -581,7 +613,8 @@ O relevo, a grama e o **espalhamento** da vegetação pelo terreno esperam o pas
   - poste da rede: os três postes lado a lado, a cruzeta da N1 de perto, o transformador, o concreto (gavetas, furos e marcas pintadas), a identificação gravada, e uma linha trifásica e uma monofásica com vãos de 80 m, vistas da estrada e de cima;
   - poste de iluminação: os quatro lado a lado, a luminária por baixo e de lado, o pé com o flange e a janela, os projetores, a coroa da torre e o pé da torre;
   - placas: todas em fila, a área restrita, os alertas, a zona de exclusão e a placa amarrada na cerca; a biruta, com as três mangas; e a luz de obstáculo de perto;
-  - contêineres: os quatro juntos, as portas de perto, o aberto por dentro, o canto com o código e o escritório.
+  - contêineres: os quatro juntos, as portas de perto, o aberto por dentro, o canto com o código e o escritório;
+  - grama: as sete variações em fila, duas touceiras de perto, as espigas de perto e um campo de 30 × 30 m espalhado (de pé, a 9 m e de cima, como a câmera de RTS).
 - **Resolução:** desde 2026-12-05, as imagens de revisão saem em 3200 × 2000 (6,4 MP), renderizadas na GPU (`artlib.review_render`, OptiX, com a CPU de reserva), com o redutor de ruído também na GPU e a cena mantida entre uma imagem e outra (`use_persistent_data`). Medido nas 9 imagens das pedras: de 27,3 s para 7,1 s por imagem, com a CPU de 9,3 para 2,0 núcleos ocupados e a GPU de 16% para 67% de uso.
 
 ### Fontes do cenário
@@ -751,3 +784,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
 - 2026-12-07 (código): M2.5, passo 4a, o relevo da base. A área de 5 × 5 km em volta da plataforma tem agora um mapa de alturas nos dados do sítio (`Data/Sites/Alcantara/relevo.ovhf`, uma altura a cada 5 m, no Z do mundo do jogo). É sobre esse chão que o terreno próprio (4b) vai ser montado e o cenário (4d) espalhado. Para a arte, uma medida útil: o platô da plataforma fica uns 41 m acima do mar, com falésias na costa leste. Ainda não há pedidos novos; os materiais de chão entram no 4c.
 - 2026-12-07 (código): M2.5, passo 4b, o terreno próprio da base no jogo. O pátio da plataforma deixou de ser um recorte no Cesium e passou a ser um trecho plano do nosso chão, na altura zero, com uma rampa de 40 m em volta. Nada muda na `SM_LaunchPad`. A tabela [O que o código usa hoje](#o-que-o-código-usa-hoje) ganhou a linha do chão da base.
 - 2026-12-07 (código): M2.5, passo 4c, o material do chão da base. Uma foto de satélite da área, tirada pelo jogo e guardada só no cache local (a imagem do Bing não pode ir para o repositório), guia o tipo de chão. A foto só guia onde vai cada tipo de chão; as texturas, três CC0 da Poly Haven provisórias, `grass_ground`, `coast_sand_01` e `red_dirt_mud_01` (polyhaven.com, licença CC0, sem atribuição obrigatória), entram com força total, coloridas por uma paleta medida na foto, importadas em `Content/Effects/Chao/` pelo `Tools/Effects/make_effects.py`. **Pedido novo para a arte**, sem pressa: as nossas texturas de chão para substituí-las, com o mesmo nome de arquivo, 2K, cor e normal (DirectX), cobrindo 3 m cada, de preferência já nas cores de Alcântara: o mato rasteiro do platô, a areia da praia de Alcântara e a terra avermelhada da Formação Barreiras. Basta trocar os arquivos: o material não muda.
+- 2026-12-09: a grama genérica, no bioma `Comum`: três touceiras, uma seca, uma com espigas e duas manchas de gramado para cobrir o chão. Veja [Grama](#grama). Escolhas:
+  - Grama genérica, sem espécie: o "matinho" que cobre o chão de qualquer sítio. Por isso as medidas são estimativas nossas, sem fonte.
+  - A base desce 5 a 10 cm (`sink` da variação), e não os 50 cm das plantas.
+  - Na primeira versão, as touceiras pareciam capim ornamental (poucas folhas, longas, finas e abertas demais), as curvas das folhas mostravam quinas e as espiguetas flutuavam soltas no ar, sem os ramos da panícula. As touceiras ganharam o dobro de folhas, mais curtas, mais largas e mais em pé; a folha passou de 6 para 9 segmentos; e os ramos da panícula foram desenhados, com as espiguetas presas a eles.
+  - Nada no código muda: o espalhamento é o passo 4d.

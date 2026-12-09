@@ -504,6 +504,7 @@ Quanto mais pesado o foguete, mais devagar ele sobe, e mais alto o tombo precisa
   - as placas de área restrita e de risco;
   - a biruta e a luz de obstáculo;
   - quatro contêineres, entre eles o escritório da campanha de lançamento.
+  - a grama genérica, o "matinho" de todo jogo: touceiras, uma com espigas, e manchas de gramado feitas para cobrir o chão sem mostrar a emenda.
 
 Tudo sai de geradores em Python no Blender, a partir de medidas de normas e de levantamentos botânicos e geológicos. As fontes estão no [contrato de modelagem](Arte/ContratoDeModelagem.md#cenário). Ainda nada aparece no jogo: o espalhamento é trabalho do passo 4.
 
@@ -514,6 +515,10 @@ Tudo sai de geradores em Python no Blender, a partir de medidas de normas e de l
 ![Os quatro contêineres: 20 pés azul fechado, 20 pés vermelho com as portas abertas, 40 pés verde e o escritório branco ao fundo](img/m2-cenario-conteineres.jpg)
 
 *Os contêineres, nas medidas da ISO 668, com as corrugações, as ferragens das portas e as marcações pintadas. O branco, ao fundo, é o escritório da campanha de lançamento.*
+
+![Um campo de grama de 30 × 30 m visto à altura de uma pessoa: manchas de gramado cobrindo o chão, com touceiras e hastes floridas na frente](img/m2-cenario-grama.jpg)
+
+*A grama genérica espalhada num campo de teste: manchas de gramado ao fundo e touceiras na frente, algumas com espigas. Cada folha é geometria de verdade, dobrada na nervura, com a ponta mais seca. A caixa cinza é a pessoa de 1,75 m, para a escala.*
 
 ### Passo 1 · Medir o voo ✅
 
