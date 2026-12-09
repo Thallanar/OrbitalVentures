@@ -108,16 +108,20 @@ def plume_material():
 # Da textura ficam o desenho (o brilho em volta da média) e o relevo; a cor vem de uma paleta tirada da própria foto de
 # Alcântara, porque as texturas prontas são de chão de clima temperado (o mato delas é bege ou oliva).
 GROUND_TEXTURES = {
-    # nome: (arquivo da Poly Haven, cor média da textura em sRGB, cor do chão em sRGB, ladrilho em cm)
-    "Mato": ("grass_ground", (0.431, 0.376, 0.243), (0.205, 0.297, 0.177), 300.0),
+    # nome: (arquivo da Poly Haven, cor média da textura em sRGB, cor do chão em sRGB, ladrilho em cm). O mato desceu de
+    # (0,205; 0,297; 0,177) para um verde mais escuro e mais amarelo, o tom médio da grama 3D (passo 4d) vista de cima: com o
+    # verde antigo, a borda do alcance da grama aparecia como um anel em volta da câmera.
+    "Mato": ("grass_ground", (0.431, 0.376, 0.243), (0.190, 0.272, 0.150), 300.0),
     "Areia": ("coast_sand_01", (0.510, 0.447, 0.357), (0.737, 0.622, 0.507), 300.0),
     "Terra": ("red_dirt_mud_01", (0.494, 0.325, 0.208), (0.620, 0.470, 0.350), 300.0),
 }
 GROUND_SOURCE = unreal.Paths.project_intermediate_dir() + "Effects/Chao/"
-DETAIL_CONTRAST = 1.25  # expoente do desenho da textura: acima de 1, mais contraste (1,5 deixava a repetição à vista)
-# Contra a repetição do ladrilho: cada cor é lida também numa segunda escala, que não se encaixa na primeira, e as
-# duas são somadas pela metade. A primeira versão, com uma escala só, mostrava um xadrez a cada 3 m.
-SECOND_SCALE = 2.37
+DETAIL_CONTRAST = 1.1   # expoente do desenho da textura: acima de 1, mais contraste (com 1,25, os ladrilhos saltavam à vista)
+# Contra a repetição do ladrilho: o ladrilhamento aleatório em hexágonos (veja HEX_TILING_HLSL). A versão anterior lia
+# cada textura em duas escalas e somava as duas, o que só suavizava o xadrez a cada 3 m: de 50 a 300 m de altura, o chão
+# continuava uma grade, como num jogo antigo.
+HEX_CELLS_PER_TILE = 1.2  # hexágonos por ladrilho de textura, ao longo de cada eixo: cada um mostra um pedaço de 2,5 m
+HEX_BLEND_SHARPNESS = 6.0  # expoente dos pesos dos três hexágonos: mais alto, emendas mais curtas (e menos lavadas)
 FINE_SCALE = 3.3       # a leitura mais fina, de perto: o ladrilho de 3 m vira uns 0,9 m
 GUIDE_MIP_BIAS = 3.0   # a foto que guia o tipo de chão é lida no mipmap 3 (uns 10 m por pixel): transições suaves
 MACRO_MEAN = 0.067     # brilho médio da foto em terra (linear, medido): a variação leve de claro e escuro é em volta dele
@@ -126,6 +130,48 @@ OUTSIDE_FADE = 40000.0   # cm além da borda do mapa em que a faixa do horizonte
 WATER_SRGB = (0.16, 0.24, 0.22)
 DIM_TINT = (0.10, 0.13, 0.22)  # fora do mapa, no modo mapa: escuro e azulado, como no Surviving Mars  # o mar: verde-acinzentado, como a água turva da costa do Maranhão
 GROUND_FOLDER = f"{EFFECTS}/Chao"
+
+# O ladrilhamento aleatório em hexágonos (Mikkelsen, "Practical Real-Time Hex-Tiling", JCGT 2022). O chão é coberto por
+# uma grade de hexágonos; em cada um, a textura é lida girada e deslocada por um sorteio próprio, e cada ponto mistura as
+# leituras dos três hexágonos em volta, pela proximidade. Assim nenhum pedaço da textura se repete na mesma posição, e a
+# grade dos ladrilhos some. As derivadas da leitura são giradas junto, para o mipmap não saltar nas emendas. Com Normal
+# = 1, a entrada é um mapa de normais (só X e Y guardados): o X e o Y giram com a leitura, para o relevo apontar certo,
+# e a saída é a normal desempacotada, de −1 a 1, com o Z reconstruído, como a leitura comum de normal entrega.
+HEX_TILING_HLSL = r"""
+float2 st = UV * Cells * 3.46410162;
+float2 sk = float2(st.x - 0.57735027 * st.y, 1.15470054 * st.y);
+float2 baseId = floor(sk);
+float3 t = float3(frac(sk), 0.0);
+t.z = 1.0 - t.x - t.y;
+float s = step(0.0, -t.z);
+float s2 = 2.0 * s - 1.0;
+float3 w = float3(-t.z * s2, s - t.y * s2, s - t.x * s2);
+float2 v[3] = { baseId + float2(s, s), baseId + float2(s, 1.0 - s), baseId + float2(1.0 - s, s) };
+float2 dx = ddx(UV);
+float2 dy = ddy(UV);
+float4 sum = 0.0;
+float total = 0.0;
+for (int i = 0; i < 3; ++i)
+{
+    float2 h = frac(sin(float2(dot(v[i], float2(127.1, 311.7)), dot(v[i], float2(269.5, 183.3)))) * 43758.5453);
+    float a = h.x * 6.28318530;
+    float c = cos(a);
+    float sn = sin(a);
+    float2x2 R = float2x2(c, -sn, sn, c);
+    float2 uv = mul(R, UV) + h * 8.0;
+    float4 texel = Tex.SampleGrad(TexSampler, uv, mul(R, dx), mul(R, dy));
+    if (Normal > 0.5)
+    {
+        float2 n = texel.xy * 2.0 - 1.0;
+        n = float2(c * n.x + sn * n.y, -sn * n.x + c * n.y);
+        texel = float4(n, sqrt(saturate(1.0 - dot(n, n))), 1.0);
+    }
+    float wi = pow(max(w[i], 0.0), Sharpness);
+    sum += texel * wi;
+    total += wi;
+}
+return sum / max(total, 1e-5);
+"""
 
 
 def srgb_to_linear(c):
@@ -207,6 +253,30 @@ def ground_material():
         mel.connect_material_expressions(b, b_out, e, "B")
         mel.connect_material_expressions(alpha, alpha_out, e, "Alpha")
         return e
+
+    def hex_sample(texture, uv, is_normal, x, y):
+        """Uma leitura da textura com o ladrilhamento aleatório (HEX_TILING_HLSL): RGBA, linear como a textura."""
+        tex = expr(unreal.MaterialExpressionTextureObject, x - 250, y)
+        tex.set_editor_property("texture", texture)
+        if is_normal:
+            # O nó lê o mapa cru (X e Y de 0 a 1) e o desempacota à mão, depois de girar.
+            tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        node = expr(unreal.MaterialExpressionCustom, x, y)
+        node.set_editor_property("code", HEX_TILING_HLSL)
+        node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+        node.set_editor_property("description", "HexTiling")
+        inputs = []
+        for name in ("Tex", "UV", "Cells", "Sharpness", "Normal"):
+            item = unreal.CustomInput()
+            item.set_editor_property("input_name", name)
+            inputs.append(item)
+        node.set_editor_property("inputs", inputs)
+        mel.connect_material_expressions(tex, "", node, "Tex")
+        mel.connect_material_expressions(uv, "", node, "UV")
+        mel.connect_material_expressions(constant(HEX_CELLS_PER_TILE, x - 250, y + 60), "", node, "Cells")
+        mel.connect_material_expressions(constant(HEX_BLEND_SHARPNESS, x - 250, y + 120), "", node, "Sharpness")
+        mel.connect_material_expressions(constant(1.0 if is_normal else 0.0, x - 250, y + 180), "", node, "Normal")
+        return node
 
     def luminance(color, x, y, color_out=""):
         return binary(unreal.MaterialExpressionDotProduct, color, constant3((0.2126, 0.7152, 0.0722), x - 200, y + 80), x, y, a_out=color_out)
@@ -310,25 +380,13 @@ def ground_material():
         mean_lum = 0.2126 * mean_linear[0] + 0.7152 * mean_linear[1] + 0.0722 * mean_linear[2]
         ground_linear = [srgb_to_linear(c) for c in ground_srgb]
         tile_uv = binary(unreal.MaterialExpressionDivide, mask(world, "rg", -1600, row), constant(tile, -1600, row + 100), -1450, row)
-        d_near = expr(unreal.MaterialExpressionTextureSample, -1250, row - 120)
-        d_near.set_editor_property("texture", diffuse)
-        mel.connect_material_expressions(tile_uv, "", d_near, "UVs")
-        # A segunda escala vai também girada 90° (os eixos trocados): as duas leituras não se alinham em direção nenhuma.
-        swapped_uv = binary(unreal.MaterialExpressionAppendVector, mask(tile_uv, "g", -1450, row + 160), mask(tile_uv, "r", -1450, row + 220), -1380, row + 180)
-        far_uv = binary(unreal.MaterialExpressionDivide, swapped_uv, constant(SECOND_SCALE, -1450, row + 280), -1350, row + 120)
-        d_far = expr(unreal.MaterialExpressionTextureSample, -1250, row + 60)
-        d_far.set_editor_property("texture", diffuse)
-        mel.connect_material_expressions(far_uv, "", d_far, "UVs")
-        d_mid = binary(unreal.MaterialExpressionMultiply,
-                       binary(unreal.MaterialExpressionAdd, d_near, d_far, -1100, row - 60, a_out="RGB", b_out="RGB"),
-                       constant(0.5, -1100, row + 60), -1050, row - 60)
-        # De perto, uma terceira leitura, mais fina (FINE_SCALE do ladrilho): quanto mais perto, mais detalhe.
+        # A leitura de sempre, com o ladrilhamento aleatório: um pedaço de textura girado e deslocado em cada hexágono.
+        d_mid = mask(hex_sample(diffuse, tile_uv, False, -1250, row - 120), "rgb", -1100, row - 60)
+        # De perto, uma segunda leitura, mais fina (FINE_SCALE do ladrilho): quanto mais perto, mais detalhe.
         fine_uv = binary(unreal.MaterialExpressionMultiply, tile_uv, constant(FINE_SCALE, -1450, row + 340), -1350, row + 300)
-        d_fine = expr(unreal.MaterialExpressionTextureSample, -1250, row + 360)
-        d_fine.set_editor_property("texture", diffuse)
-        mel.connect_material_expressions(fine_uv, "", d_fine, "UVs")
+        d_fine = mask(hex_sample(diffuse, fine_uv, False, -1250, row + 360), "rgb", -1100, row + 360)
         d_close = binary(unreal.MaterialExpressionMultiply,
-                         binary(unreal.MaterialExpressionAdd, d_near, d_fine, -1100, row + 300, a_out="RGB", b_out="RGB"),
+                         binary(unreal.MaterialExpressionAdd, d_mid, d_fine, -1100, row + 300),
                          constant(0.5, -1100, row + 380), -1050, row + 300)
         d = lerp(d_mid, d_close, close, -1000, row - 60)
         # O desenho: o brilho da textura em volta do médio, com o contraste reforçado, limitado; vezes a cor do chão.
@@ -343,12 +401,10 @@ def ground_material():
         ground = constant3(ground_linear, -800, row + 150)
         textured = binary(unreal.MaterialExpressionMultiply, ground, pattern_clamped, -700, row)
         color = lerp(textured, ground, far, -600, row)
-        n = expr(unreal.MaterialExpressionTextureSample, -1250, row + 250)
-        n.set_editor_property("texture", normal)
-        n.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
-        mel.connect_material_expressions(tile_uv, "", n, "UVs")
+        # A normal com o mesmo ladrilhamento: o relevo da textura também não pode mostrar a grade.
+        n = mask(hex_sample(normal, tile_uv, True, -1250, row + 250), "rgb", -1100, row + 250)
         weighted = binary(unreal.MaterialExpressionMultiply, color, weights[name], -500, row)
-        weighted_n = binary(unreal.MaterialExpressionMultiply, n, weights[name], -650, row + 250, a_out="RGB")
+        weighted_n = binary(unreal.MaterialExpressionMultiply, n, weights[name], -650, row + 250)
         land_color = weighted if land_color is None else binary(unreal.MaterialExpressionAdd, land_color, weighted, -500, row)
         land_normal = weighted_n if land_normal is None else binary(unreal.MaterialExpressionAdd, land_normal, weighted_n, -500, row + 250)
         row += 600

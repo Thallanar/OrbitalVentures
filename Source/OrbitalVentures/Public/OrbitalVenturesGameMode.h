@@ -4,10 +4,13 @@
 #include "GameFramework/GameModeBase.h"
 #include "Vehicle/Guidance.h"
 #include "Vehicle/PreflightReadout.h"
+#include <cstdint>
+#include <vector>
 
 #include "OrbitalVenturesGameMode.generated.h"
 
 class ABaseTerrainActor;
+class ABaseVegetationActor;
 class ACameraActor;
 class AFlightVehicleActor;
 class ALaunchPadActor;
@@ -178,6 +181,13 @@ private:
 	UPROPERTY()
 	TObjectPtr<ABaseTerrainActor> BaseTerrain;
 
+	/** A vegetação do chão da base (passo 4d); nula sem o chão próprio, sem a foto ou com -NoVegetation. */
+	UPROPERTY()
+	TObjectPtr<ABaseVegetationActor> BaseVegetation;
+
+	/** O pátio da plataforma, em metros: o chão ali é plano e fica sem planta. */
+	FBox2D PadClearArea = FBox2D(ForceInit);
+
 	UPROPERTY()
 	TObjectPtr<USkyAtmosphereComponent> Atmosphere;
 
@@ -210,6 +220,9 @@ private:
 	bool bSurroundingsPhotoPending = false;
 	bool bCapturingSurroundings = false; // tempo real em que o aviso "Preparando o chão da base" é renovado
 	void UpdateGroundPhoto(float DeltaSeconds);
+
+	/** Espalha a vegetação pelo chão da base, guiada pelo mapa de tipos de chão da foto (bytes RGBA, veja FGroundPhoto). */
+	void SpawnVegetation(const std::vector<uint8_t>& ClassMap);
 	/** Os consoles do voo somem no pré-voo e na câmera da base. */
 	void UpdateConsolesVisibility();
 	/** O cursor do mouse aparece no pré-voo e na câmera da base; no resto, ele some e o mouse vai para o jogo. */

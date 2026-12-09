@@ -6,6 +6,7 @@
 #include "Cesium3DTileset.h"
 #include "EngineUtils.h"
 #include "BaseTerrainActor.h"
+#include "BaseVegetationActor.h"
 #include "CesiumEarth.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -492,6 +493,7 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 	LaunchPad = World->SpawnActor<ALaunchPadActor>(FVector::ZeroVector, ALaunchPadActor::GetPlacementRotation());
 	const bool bHasPad = LaunchPad && LaunchPad->Build();
 	const FBox2D ClearArea = bHasPad ? ALaunchPadActor::GetDeckRectangle() : FBox2D(ForceInit);
+	PadClearArea = ClearArea;
 
 	// O chão próprio da base (M2.5, passo 4). -NoBaseTerrain volta ao Cesium sozinho, para comparar.
 	const FString TerrainPath = FPaths::ProjectDir() / TEXT("Data/Sites/Alcantara/relevo.ovhf");
@@ -512,10 +514,12 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 	// aparece pronto. Sem ela, o jogo a tira agora (só na primeira vez nesta máquina).
 	const FString PhotoCache = BaseTerrain ? FGroundPhoto::CachePathFor(UTF8_TO_TCHAR(Site.Name.c_str()), BaseTerrain->GetArea(), GroundPhotoResolution) : FString();
 	UTexture* CachedClasses = nullptr;
-	UTexture* CachedPhoto = BaseTerrain ? FGroundPhoto::LoadCached(PhotoCache, CachedClasses) : nullptr;
+	std::vector<uint8_t> CachedClassMap;
+	UTexture* CachedPhoto = BaseTerrain ? FGroundPhoto::LoadCached(PhotoCache, CachedClasses, &CachedClassMap) : nullptr;
 	if (CachedPhoto)
 	{
 		BaseTerrain->ApplyPhoto(CachedPhoto, CachedClasses, BaseTerrain->GetArea());
+		SpawnVegetation(CachedClassMap);
 	}
 	// A foto do entorno, a área maior em volta, também do cache quando existe.
 	const FBox2D SurroundingsArea = BaseTerrain ? BaseTerrain->GetSurroundingsArea() : FBox2D(ForceInit);
@@ -1552,10 +1556,36 @@ void AOrbitalVenturesGameMode::UpdateGroundPhoto(float DeltaSeconds)
 		BaseTerrain->ApplyPhoto(GroundPhoto->GetTexture(), GroundPhoto->GetClassTexture(), GroundPhoto->GetArea());
 		CesiumEarth::ClipArea(*GetWorld(), BaseTerrain->GetArea());
 		BaseTerrain->SetActorHiddenInGame(false);
+		SpawnVegetation(GroundPhoto->GetClassMap());
 	}
 	GroundPhoto.Reset();
 	bCapturingSurroundings = false;
 	StartSurroundingsPhoto();
+}
+
+void AOrbitalVenturesGameMode::SpawnVegetation(const std::vector<uint8_t>& ClassMap)
+{
+	// -NoVegetation tira a vegetação, para comparar o desempenho.
+	if (!BaseTerrain || BaseVegetation || ClassMap.empty() || FParse::Param(FCommandLine::Get(), TEXT("NoVegetation")))
+	{
+		return;
+	}
+	// O mapa cobre a mesma área quadrada da foto, centrada no chão (veja FGroundPhoto).
+	const FBox2D Area = BaseTerrain->GetArea();
+	const double Extent = FMath::Max(Area.GetSize().X, Area.GetSize().Y);
+	const FVector2D Min = Area.GetCenter() - FVector2D(Extent / 2.0);
+	const FBox2D MapArea(Min, Min + FVector2D(Extent));
+	TArray<FBox2D> Exclusions;
+	if (PadClearArea.bIsValid)
+	{
+		Exclusions.Add(PadClearArea);
+	}
+	BaseVegetation = GetWorld()->SpawnActor<ABaseVegetationActor>();
+	if (BaseVegetation && !BaseVegetation->Setup(BaseTerrain->GetHeightfield(), BaseTerrain->GetSeaLevel(), ClassMap, FGroundPhoto::GetClassMapSize(), MapArea, Exclusions))
+	{
+		BaseVegetation->Destroy();
+		BaseVegetation = nullptr;
+	}
 }
 
 void AOrbitalVenturesGameMode::StartSurroundingsPhoto()

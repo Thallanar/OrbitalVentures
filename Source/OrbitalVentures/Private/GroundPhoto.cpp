@@ -33,7 +33,7 @@ FString FGroundPhoto::CachePathFor(const FString& SiteName, const FBox2D& Area, 
 		*SiteName, FMath::Max(Area.GetSize().X, Area.GetSize().Y), Resolution);
 }
 
-UTexture* FGroundPhoto::LoadCached(const FString& Path, UTexture*& OutClasses)
+UTexture* FGroundPhoto::LoadCached(const FString& Path, UTexture*& OutClasses, std::vector<uint8_t>* OutClassMap)
 {
 	OutClasses = nullptr;
 	if (!FPaths::FileExists(Path))
@@ -44,7 +44,7 @@ UTexture* FGroundPhoto::LoadCached(const FString& Path, UTexture*& OutClasses)
 	UTexture2D* Photo = FImageUtils::LoadImage(*Path, Image) ? MakeMippedTexture(Image) : nullptr;
 	if (Photo)
 	{
-		OutClasses = MakeClassTexture(Image);
+		OutClasses = MakeClassTexture(Image, OutClassMap);
 	}
 	if (Photo)
 	{
@@ -120,7 +120,7 @@ bool FGroundPhoto::Tick(UWorld& World, float DeltaSeconds)
 		if (FImageUtils::GetRenderTargetImage(Texture.Get(), Image))
 		{
 			Result.Reset(MakeMippedTexture(Image));
-			ClassResult.Reset(MakeClassTexture(Image));
+			ClassResult.Reset(MakeClassTexture(Image, &ClassMap));
 			// Uma foto tirada antes de o Cesium terminar sai borrada em parte: ela serve para esta sessão, mas não vai
 			// para o cache, e a próxima abertura tenta de novo.
 			if (!bComplete)
@@ -173,12 +173,17 @@ UTexture* FGroundPhoto::GetTexture() const
 	return Result.Get();
 }
 
+int32 FGroundPhoto::GetClassMapSize()
+{
+	return ClassMapSize;
+}
+
 UTexture* FGroundPhoto::GetClassTexture() const
 {
 	return ClassResult.Get();
 }
 
-UTexture2D* FGroundPhoto::MakeClassTexture(const FImage& Photo)
+UTexture2D* FGroundPhoto::MakeClassTexture(const FImage& Photo, std::vector<uint8_t>* OutClassMap)
 {
 	// A foto em sRGB de 8 bits, RGB, linha a linha, como Terrain::BuildGroundClassMap espera.
 	FImage Bgra;
@@ -194,6 +199,10 @@ UTexture2D* FGroundPhoto::MakeClassTexture(const FImage& Photo)
 	if (Classes.empty())
 	{
 		return nullptr;
+	}
+	if (OutClassMap)
+	{
+		*OutClassMap = Classes;
 	}
 	FImage Map(ClassMapSize, ClassMapSize, ERawImageFormat::BGRA8, EGammaSpace::Linear);
 	for (int64 Pixel = 0; Pixel < static_cast<int64>(ClassMapSize) * ClassMapSize; ++Pixel)
