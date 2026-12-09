@@ -3,6 +3,8 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "BaseCamera.h"
+#include "Cesium3DTileset.h"
+#include "EngineUtils.h"
 #include "BaseTerrainActor.h"
 #include "CesiumEarth.h"
 #include "Components/DirectionalLightComponent.h"
@@ -71,6 +73,8 @@ namespace
 	constexpr double SatelliteCameraAfterSeparation = 40.0;     // s depois da soltura: as asas já abriram, e o diretor mostra a vista do satélite
 	constexpr double MapAfterSeparationTime = 100.0;            // s depois da soltura: o satélite já aponta para a Terra, e o diretor mostra o mapa
 	constexpr double WarpSteps[] = {1.0, 2.0, 5.0, 10.0, 50.0, 100.0}; // aceleração do tempo pelas setas
+	constexpr float BaseMapAerialScale = 0.3f;                  // o véu do ar no modo mapa da base, em relação ao normal
+	constexpr float BaseMapExposureBias = -1.5f;                // EV no modo mapa: o fora escuro não clareia o mapa
 	// Câmera livre: a distância é proporcional ao tamanho do que ela acompanha, e o mouse gira em graus por unidade.
 	constexpr double FreeDistanceFactor = 2.6;      // tamanhos do alvo até a câmera, sem zoom: o alvo inteiro cabe na altura da imagem, com folga
 	constexpr double FreeLookDegreesPerUnit = 1.2;  // graus por unidade do eixo do mouse
@@ -84,6 +88,7 @@ namespace
 	constexpr double FreeMaxFrameStep = 1.0 / 30.0; // s: o deslize e o giro automático andam no máximo isso por quadro
 	constexpr double FreeMinHeight = 200.0;         // cm acima do nível da plataforma: perto do chão, a câmera não entra na terra
 	constexpr double FreeGroundRange = 1000000.0;   // cm: até 10 km da plataforma, o nível dela vale como o chão
+	constexpr double BaseMaxDistance = 6000.0;       // m: o mapa inteiro cabe na vista, e a névoa esconde o fim do horizonte
 	constexpr int32 GroundPhotoResolution = 4096;    // pixels por lado: 1,2 m por pixel em 5 km, perto da imagem do Cesium
 	constexpr double PreflightShotSettle = 0.5;                 // s reais depois de cada mudança, antes da captura do pré-voo
 	constexpr int32 PreflightScreenZOrder = 10;                 // por cima dos consoles
@@ -247,6 +252,13 @@ void AOrbitalVenturesGameMode::StartPlay()
 	{
 		UE_LOG(LogFlight, Warning, TEXT("Camera desconhecida: %s"), *CameraArgument);
 	}
+	// Jogando, o jogo abre na câmera da base, a de RTS; na contagem, o diretor automático assume o lançamento (veja
+	// HandOverToLaunchCameras). As execuções de teste e captura (-AutoLaunch, -FlightCamera) continuam com o diretor.
+	if (CameraArgument.IsEmpty() && !FParse::Param(FCommandLine::Get(), TEXT("AutoLaunch")))
+	{
+		CameraMode = EFlightCameraMode::Base;
+		bBaseCameraAtStart = true;
+	}
 	CameraCommand = IConsoleManager::Get().RegisterConsoleCommand(TEXT("ov.Camera"),
 		TEXT("Escolhe a camera: auto, solo, perseguicao, bordo, mapa, satelite, livre ou base."),
 		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandleCameraCommand));
@@ -278,6 +290,11 @@ void AOrbitalVenturesGameMode::StartPlay()
 		TerrainSampler = MakeShared<FTerrainSampler>(FPaths::IsRelative(TerrainPath) ? FPaths::ProjectDir() / TerrainPath : TerrainPath, HalfSize, Spacing);
 	}
 	BaseCamera = MakeShared<FBaseCamera>();
+	if (BaseTerrain)
+	{
+		// A câmera da base fica presa ao mapa: o ponto olhado não sai dele, e o zoom não mostra o fim do horizonte.
+		BaseCamera->SetBounds(BaseTerrain->GetArea(), BaseMaxDistance);
+	}
 	// O percurso da base nomeia as capturas: o nome precisa estar lido antes dele.
 	FParse::Value(FCommandLine::Get(), TEXT("ScreenshotName="), ScreenshotName);
 	FString SurveyList;
@@ -308,6 +325,20 @@ void AOrbitalVenturesGameMode::StartPlay()
 			{
 				BaseCamera->SetFocus(FVector2D(FCString::Atod(*XText), FCString::Atod(*YText)));
 			}
+		}
+		if (FParse::Param(FCommandLine::Get(), TEXT("BaseMapMode")))
+		{
+			BaseCamera->SetMapMode(true);
+		}
+		double SurveyYaw = 0.0;
+		if (FParse::Value(FCommandLine::Get(), TEXT("BaseYaw="), SurveyYaw))
+		{
+			BaseCamera->SetYaw(SurveyYaw);
+		}
+		double SurveyPitch = 0.0;
+		if (FParse::Value(FCommandLine::Get(), TEXT("BasePitch="), SurveyPitch))
+		{
+			BaseCamera->SetSurveyPitch(SurveyPitch);
 		}
 		BaseCamera->StartSurvey(Heights, Settle, Measure, ScreenshotName);
 		CameraMode = EFlightCameraMode::Base;
@@ -443,10 +474,11 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 		SunLight->SetIntensity(10.0f);
 	}
 
-	if (ASkyAtmosphere* Atmosphere = World->SpawnActor<ASkyAtmosphere>())
+	if (ASkyAtmosphere* AtmosphereActor = World->SpawnActor<ASkyAtmosphere>())
 	{
 		// Planeta em escala 1:1. O modo padrão põe o topo do planeta na origem do mundo, que é a plataforma.
-		Atmosphere->GetComponent()->SetBottomRadius(static_cast<float>(Orbital::Constants::Earth::EquatorialRadius / 1000.0));
+		Atmosphere = AtmosphereActor->GetComponent();
+		Atmosphere->SetBottomRadius(static_cast<float>(Orbital::Constants::Earth::EquatorialRadius / 1000.0));
 	}
 
 	if (ASkyLight* Sky = World->SpawnActor<ASkyLight>())
@@ -471,23 +503,42 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 			BaseTerrain->Destroy();
 			BaseTerrain = nullptr;
 		}
+		if (BaseTerrain)
+		{
+			BaseTerrain->BuildSurroundings(FPaths::ProjectDir() / TEXT("Data/Sites/Alcantara/relevo_entorno.ovhf"));
+		}
 	}
 	// A foto de satélite do chão vem do cache local quando existe: então o Cesium já nasce recortado na área e o chão
 	// aparece pronto. Sem ela, o jogo a tira agora (só na primeira vez nesta máquina).
 	const FString PhotoCache = BaseTerrain ? FGroundPhoto::CachePathFor(UTF8_TO_TCHAR(Site.Name.c_str()), BaseTerrain->GetArea(), GroundPhotoResolution) : FString();
-	UTexture* CachedPhoto = BaseTerrain ? FGroundPhoto::LoadCached(PhotoCache) : nullptr;
+	UTexture* CachedClasses = nullptr;
+	UTexture* CachedPhoto = BaseTerrain ? FGroundPhoto::LoadCached(PhotoCache, CachedClasses) : nullptr;
 	if (CachedPhoto)
 	{
-		BaseTerrain->ApplyPhoto(CachedPhoto, BaseTerrain->GetArea());
+		BaseTerrain->ApplyPhoto(CachedPhoto, CachedClasses, BaseTerrain->GetArea());
 	}
+	// A foto do entorno, a área maior em volta, também do cache quando existe.
+	const FBox2D SurroundingsArea = BaseTerrain ? BaseTerrain->GetSurroundingsArea() : FBox2D(ForceInit);
+	SurroundingsPhotoCache = SurroundingsArea.bIsValid ? FGroundPhoto::CachePathFor(UTF8_TO_TCHAR(Site.Name.c_str()), SurroundingsArea, GroundPhotoResolution) : FString();
+	UTexture* CachedSurroundingsClasses = nullptr;
+	UTexture* CachedSurroundings = SurroundingsArea.bIsValid ? FGroundPhoto::LoadCached(SurroundingsPhotoCache, CachedSurroundingsClasses) : nullptr;
+	if (CachedSurroundings)
+	{
+		BaseTerrain->ApplySurroundingsPhoto(CachedSurroundings, CachedSurroundingsClasses, SurroundingsArea);
+	}
+	bSurroundingsPhotoPending = SurroundingsArea.bIsValid && !CachedSurroundings;
 	if (CesiumEarth::SpawnCesiumEarth(*World, Site, CachedPhoto ? BaseTerrain->GetArea() : ClearArea))
 	{
 		if (BaseTerrain && !CachedPhoto)
 		{
-			// Primeiro, a foto, com o Cesium inteiro: até ela sair, o chão da base fica escondido, e o Cesium continua
-			// visível ali. Depois, o Cesium é recortado na área e o chão aparece com a foto.
+			// Primeiro, a foto do mapa, com o Cesium inteiro: até ela sair, o chão da base fica escondido, e o Cesium
+			// continua visível ali. Depois, o Cesium é recortado na área e o chão aparece com a foto.
 			BaseTerrain->SetActorHiddenInGame(true);
 			GroundPhoto = MakeShared<FGroundPhoto>(*World, BaseTerrain->GetArea(), GroundPhotoResolution, PhotoCache);
+		}
+		else
+		{
+			StartSurroundingsPhoto();
 		}
 		return;
 	}
@@ -633,8 +684,9 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 		FlightCamera->SetActorLocationAndRotation(PhotoLocation, PhotoRotation);
 		if (CameraToast && GetWorld()->GetRealTimeSeconds() >= NextPhotoNotice)
 		{
+			const FVector2D PhotoSize = GroundPhoto->GetArea().GetSize() / 1000.0;
 			CameraToast->Show(FText::FromString(TEXT("Preparando o chão da base")),
-				FText::FromString(TEXT("fotografando a área de 5 × 5 km · só na primeira vez nesta máquina")));
+				FText::FromString(FString::Printf(TEXT("fotografando a área de %.0f × %.0f km · só na primeira vez nesta máquina"), PhotoSize.X, PhotoSize.Y)));
 			NextPhotoNotice = GetWorld()->GetRealTimeSeconds() + 1.5;
 		}
 		bCameraToastPending = true; // ao terminar, o aviso volta a dizer a câmera
@@ -663,6 +715,7 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 		ShownCamera = Mode;
 		UpdateConsolesVisibility();
 		UpdateCursorMode();
+		UpdateBaseView();
 		bCameraToastPending = true;
 	}
 	if (bCameraToastPending)
@@ -724,6 +777,18 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 		FVector Eye;
 		FRotator Rotation;
 		BaseCamera->Update(*GetWorld(), GetWorld()->GetFirstPlayerController(), FApp::GetDeltaTime(), Eye, Rotation);
+		if (BaseTerrain)
+		{
+			BaseTerrain->SetOutsideDim(BaseCamera->GetMapBlend());
+		}
+		// No modo mapa, menos véu azul do ar: de 10 km de altura, ele lavava as cores do mapa inteiro. E a exposição
+		// automática, que mede a tela toda, clarearia o mapa ao ver o resto escuro: ela desce junto.
+		if (Atmosphere)
+		{
+			Atmosphere->SetAerialPespectiveViewDistanceScale(FMath::Lerp(1.0f, BaseMapAerialScale, BaseCamera->GetMapBlend()));
+		}
+		Camera->PostProcessSettings.bOverride_AutoExposureBias = true;
+		Camera->PostProcessSettings.AutoExposureBias = BaseMapExposureBias * BaseCamera->GetMapBlend();
 		Camera->SetFieldOfView(50.0f);
 		FlightCamera->SetActorLocationAndRotation(Eye, Rotation);
 		break;
@@ -869,6 +934,7 @@ void AOrbitalVenturesGameMode::StartCountdown()
 	UFlightSimulationSubsystem* Flight = GetWorld()->GetSubsystem<UFlightSimulationSubsystem>();
 	if (Flight && Flight->HasFlight() && !Flight->IsLaunched() && !Flight->IsCountingDown())
 	{
+		HandOverToLaunchCameras();
 		Flight->RequestLaunch(UFlightSimulationSubsystem::DefaultCountdown);
 	}
 }
@@ -1148,6 +1214,7 @@ void AOrbitalVenturesGameMode::ConfirmPreflight()
 	Planner.Reset();
 	UpdateConsolesVisibility();
 	UpdateCursorMode();
+	HandOverToLaunchCameras();
 	Flight->RequestLaunch(UFlightSimulationSubsystem::DefaultCountdown);
 }
 
@@ -1476,11 +1543,75 @@ void AOrbitalVenturesGameMode::UpdateGroundPhoto(float DeltaSeconds)
 	{
 		return;
 	}
-	if (BaseTerrain)
+	if (BaseTerrain && bCapturingSurroundings)
 	{
-		BaseTerrain->ApplyPhoto(GroundPhoto->GetTexture(), GroundPhoto->GetArea());
+		BaseTerrain->ApplySurroundingsPhoto(GroundPhoto->GetTexture(), GroundPhoto->GetClassTexture(), GroundPhoto->GetArea());
+	}
+	else if (BaseTerrain)
+	{
+		BaseTerrain->ApplyPhoto(GroundPhoto->GetTexture(), GroundPhoto->GetClassTexture(), GroundPhoto->GetArea());
 		CesiumEarth::ClipArea(*GetWorld(), BaseTerrain->GetArea());
 		BaseTerrain->SetActorHiddenInGame(false);
 	}
 	GroundPhoto.Reset();
+	bCapturingSurroundings = false;
+	StartSurroundingsPhoto();
+}
+
+void AOrbitalVenturesGameMode::StartSurroundingsPhoto()
+{
+	// A foto do entorno vem depois da do mapa, na mesma câmera estacionada, só na primeira vez nesta máquina.
+	if (!bSurroundingsPhotoPending || !BaseTerrain || GroundPhoto)
+	{
+		return;
+	}
+	bSurroundingsPhotoPending = false;
+	bCapturingSurroundings = true;
+	GroundPhoto = MakeShared<FGroundPhoto>(*GetWorld(), BaseTerrain->GetSurroundingsArea(), GroundPhotoResolution, SurroundingsPhotoCache);
+}
+
+void AOrbitalVenturesGameMode::UpdateBaseView()
+{
+	// Na vista da base, só o mapa: o Cesium some, e o horizonte fictício (a faixa em volta, o mar e a névoa) aparece.
+	// Nas outras câmeras, o voo precisa da Terra inteira.
+	const bool bBaseView = ShownCamera == EFlightCameraMode::Base && BaseTerrain;
+	if (BaseTerrain)
+	{
+		BaseTerrain->SetHorizonVisible(bBaseView);
+	}
+	if (Atmosphere && !bBaseView)
+	{
+		Atmosphere->SetAerialPespectiveViewDistanceScale(1.0f);
+	}
+	if (FlightCamera && !bBaseView)
+	{
+		FlightCamera->GetCameraComponent()->PostProcessSettings.bOverride_AutoExposureBias = false;
+	}
+	// Pela lista de atores escondidos do jogador: a Unreal a aplica a cada quadro a todas as peças do ator, inclusive aos
+	// pedaços de terreno que o Cesium cria depois. Esconder o ator em si não pegava esses pedaços novos.
+	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	for (TActorIterator<ACesium3DTileset> It(GetWorld()); It && Controller; ++It)
+	{
+		if (bBaseView)
+		{
+			Controller->HiddenActors.AddUnique(*It);
+		}
+		else
+		{
+			Controller->HiddenActors.Remove(*It);
+		}
+	}
+}
+
+void AOrbitalVenturesGameMode::HandOverToLaunchCameras()
+{
+	// Uma vez só: se o jogo abriu na câmera da base e o jogador não trocou de câmera, a contagem passa o lançamento ao
+	// diretor automático, como uma transmissão. A tecla C volta à base quando o jogador quiser.
+	if (bBaseCameraAtStart && CameraMode == EFlightCameraMode::Base)
+	{
+		CameraMode = EFlightCameraMode::Auto;
+		bCameraToastPending = true;
+		UE_LOG(LogFlight, Display, TEXT("Camera escolhida: auto (a contagem passa o lancamento ao diretor)"));
+	}
+	bBaseCameraAtStart = false;
 }

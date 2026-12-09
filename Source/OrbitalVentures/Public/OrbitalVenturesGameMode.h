@@ -20,6 +20,7 @@ class FPreflightPlanner;
 class SCameraToast;
 class SFlightConsoles;
 class SPreflightScreen;
+class USkyAtmosphereComponent;
 class UFlightSimulationSubsystem;
 struct IConsoleCommand;
 
@@ -41,7 +42,7 @@ struct IConsoleCommand;
  * Tools/Perf/measure.sh). -ConsoleAt="-10:ProfileGPU;61:stat dumpframe -ms=0.2" roda comandos do console nesses
  * instantes do voo (negativos na contagem final), como os perfis da GPU e do processador no log.
  *
- * Câmera da base (C ou ov.Camera base): a câmera de RTS. W, A, S e D, as setas ← e → e o cursor nas bordas da tela
+ * Câmera da base (C ou ov.Camera base): a câmera de RTS, com que o jogo abre (menos com -AutoLaunch ou -FlightCamera). W, A, S e D, as setas ← e → e o cursor nas bordas da tela
  * movem, Q e E giram, a roda aproxima e afasta, e
  * arrastar com o botão do meio gira (para os lados) e inclina (para cima, mais aérea; para baixo, mais plana).
  * -BaseSurvey[=20000,5000,500,30] desce por essas alturas medindo cada uma e fecha o jogo no fim; -BaseFocus=x,y (m)
@@ -177,6 +178,9 @@ private:
 	UPROPERTY()
 	TObjectPtr<ABaseTerrainActor> BaseTerrain;
 
+	UPROPERTY()
+	TObjectPtr<USkyAtmosphereComponent> Atmosphere;
+
 	double MapZoom = 1.0; // multiplica a distância da câmera do mapa; a roda do mouse muda
 
 	double FreeYaw = 225.0;  // graus, a partir do leste local, para o norte: começa a sudoeste, como a câmera do solo
@@ -199,12 +203,22 @@ private:
 	TSharedPtr<FTerrainSampler> TerrainSampler;
 	/** A foto de satélite do chão da base, enquanto não sai; depois, o terreno aparece e o Cesium é recortado. */
 	TSharedPtr<FGroundPhoto> GroundPhoto;
-	double NextPhotoNotice = 0.0; // tempo real em que o aviso "Preparando o chão da base" é renovado
+	double NextPhotoNotice = 0.0;
+	/** A foto do entorno (a área maior em volta do mapa), tirada depois da do mapa quando não está no cache. */
+	void StartSurroundingsPhoto();
+	FString SurroundingsPhotoCache;
+	bool bSurroundingsPhotoPending = false;
+	bool bCapturingSurroundings = false; // tempo real em que o aviso "Preparando o chão da base" é renovado
 	void UpdateGroundPhoto(float DeltaSeconds);
 	/** Os consoles do voo somem no pré-voo e na câmera da base. */
 	void UpdateConsolesVisibility();
 	/** O cursor do mouse aparece no pré-voo e na câmera da base; no resto, ele some e o mouse vai para o jogo. */
 	void UpdateCursorMode();
+	/** A vista da base mostra só o mapa e o horizonte fictício; as outras, a Terra do Cesium. */
+	void UpdateBaseView();
+	/** Na primeira contagem, se o jogo abriu na câmera da base, o diretor automático assume o lançamento. */
+	void HandOverToLaunchCameras();
+	bool bBaseCameraAtStart = false;
 
 	/** Um comando do -ConsoleAt: roda quando o voo chega no instante. */
 	struct FTimedCommand

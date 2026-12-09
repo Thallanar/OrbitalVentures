@@ -40,4 +40,25 @@ namespace Terrain
 	 * suave de Falloff metros em volta até o relevo de antes.
 	 */
 	BASEBUILDING_API void FlattenRect(FHeightfield& Field, const FTerrainRect& Rect, double Height, double Falloff);
+
+	/**
+	 * Afunda o mar: todo ponto abaixo de Threshold vai para FloorHeight. No mundo do jogo, plano e tangente à Terra na
+	 * plataforma, o nível do mar "desce" com a distância (a curvatura: 0,5 m a 2,5 km), e um plano de água reto deixava o
+	 * mar perto da costa de fora, num tom diferente. Com o fundo bem abaixo do plano, ele cobre o mar inteiro.
+	 */
+	BASEBUILDING_API void SinkSea(FHeightfield& Field, double Threshold, double FloorHeight);
+
+	/**
+	 * Desentorta o relevo: soma a cada ponto a queda da curvatura da Terra, d² / 2R, com d a distância à plataforma (a
+	 * origem). O mundo do jogo é plano e tangente à Terra na plataforma, e longe dela o chão "desce": o mar fica 15,7 m
+	 * mais baixo a 14 km. A vista da base é um mapa de jogo, com um mar plano: sem a correção, um plano de água reto
+	 * cobriria o litoral distante.
+	 */
+	BASEBUILDING_API void Uncurve(FHeightfield& Field, double EarthRadius);
+
+	/**
+	 * Afunda a borda da grade: numa faixa de Band metros, o chão desce suavemente até FloorHeight. O entorno da base
+	 * termina assim, abaixo do mar e longe, em vez de acabar num corte.
+	 */
+	BASEBUILDING_API void SinkBorder(FHeightfield& Field, double Band, double FloorHeight);
 }

@@ -633,7 +633,7 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 1. ✅ **4a · Relevo:** amostrar o Cesium na área e guardar um mapa de alturas nos dados do sítio.
 2. ✅ **4b · Terreno:** a malha em blocos, o recorte do Cesium e a emenda na borda.
 3. ✅ **4c · Material:** texturas de mato, areia e terra com força total, nas cores de Alcântara, onde a foto de satélite indica.
-4. **4c2 · Horizonte:** a vista da base mostra só o mapa, com uma faixa de terreno fictício, o mar e a névoa em volta.
+4. ✅ **4c2 · Horizonte e modo mapa:** a vista da base troca o Cesium pela região real em volta do mapa, até o mar, e o zoom máximo mostra só o mapa, com o resto escurecido.
 5. **4d · Vegetação:** o cenário de Alcântara espalhado por bioma, com instâncias.
 6. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
 
@@ -748,9 +748,67 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 - **As texturas próprias da arte** entram no lugar das CC0 trocando seis arquivos, sem mexer no material.
 - **A foto tem a data da imagem do Bing:** para atualizar, basta apagar o arquivo do cache.
 
-#### 4c2 · O horizonte da base (a fazer)
+#### 4c2 · O horizonte da base e o modo mapa ✅
 
-Na vista da base, o Cesium some, e só o mapa aparece. Em volta, entra uma faixa de terreno fictício, simples e sem muita textura, que continua o relevo da borda e se perde numa névoa, e o mar segue até o horizonte, como nas arcas do ARK. A câmera fica presa ao mapa. No voo e em órbita, o Cesium continua.
+**O que entrega:** na vista da base, o mapa de 5 × 5 km e, em volta dele, a região real de Alcântara continuando até 10 km da plataforma, com relevo, mata, estradas e a costa. Ao tirar todo o zoom, a câmera entra no **modo mapa**: uma vista fixa do mapa inteiro, com o norte para cima e o que está fora dele escurecido. No voo e em órbita, o Cesium volta, porque o foguete precisa da Terra inteira.
+
+**Por que agora:** jogando, o usuário apontou que um RTS mostra só o mapa em que se joga, e que o mundo do Cesium em volta, com outra cor e outro detalhe, competia com ele. A referência que ele trouxe foi o Surviving Mars: o terreno continua um pouco além do mapa, para dar a ideia de que o mundo segue, e no zoom máximo o jogo mostra só a região jogável, com as laterais escuras.
+
+**Como chegamos aqui.** A primeira versão cercava o mapa com uma faixa de terreno fictício, gerada por código, que se perdia numa névoa densa. Jogando, o usuário achou ruim:
+
+- a névoa tomava a vista;
+- na borda, a textura de tipos de chão esticada virava riscos;
+- de muito perto, o chão ficava borrado.
+
+O que está aqui é a segunda versão, que troca o terreno inventado pelo real.
+
+**A ideia em palavras simples:**
+
+- **Um interruptor por câmera.** Na câmera da base, o Cesium entra na lista de atores escondidos do jogador. A Unreal aplica essa lista a cada quadro a todas as peças do ator, inclusive aos pedaços de terreno que o Cesium cria depois; esconder o ator em si deixava esses pedaços à vista. Nas outras câmeras, ele volta.
+- **O entorno é Alcântara de verdade.** Um segundo relevo, `Data/Sites/Alcantara/relevo_entorno.ovhf`, com 20 × 20 km a cada 25 m, é amostrado do Cesium como o do mapa (4a). Ele vira uma malha mais grossa, sem colisão, com um buraco onde está o mapa, e usa o mesmo material do chão, guiado por uma segunda foto de satélite de 20 km.
+- **A curvatura da Terra é desfeita.** O mundo do jogo é plano e tangente à Terra na plataforma, e o chão real "cai" com a distância (a distância ao quadrado sobre duas vezes o raio): 16 m nos cantos do entorno. Sem a correção, o mar formava uma rampa e saía em dois tons. Agora o relevo é endireitado (`Terrain::Uncurve`), e o mar fica numa altura só.
+- **O fim é no mar.** Nos últimos 2,5 km, o entorno desce até ficar abaixo da água (`Terrain::SinkBorder`): de longe, a terra termina numa costa, e não num degrau. O mar é um plano de água de 300 km.
+- **A névoa é leve:** começa a 4 km da câmera e só suaviza o horizonte.
+- **O modo mapa**, como no Surviving Mars:
+  - já no zoom máximo, mais um giro da roda para fora leva a câmera, em 0,6 s, a uma vista fixa: 10 km do centro do mapa, 65° de inclinação, o norte para cima;
+  - o mapa ocupa quase toda a altura da tela, e não há rolagem;
+  - fora dele, o entorno e o mar escurecem num tom azulado;
+  - um giro da roda para dentro volta à vista em que o jogador estava.
+
+  Duas correções foram necessárias. O véu azul do ar diminui no modo mapa, porque de 10 km de altura ele lavava as cores. E a exposição desce 1,5 EV: a exposição automática mede a tela toda e, vendo o resto escuro, clareava o mapa até estourar.
+- **O chão de perto ficou nítido.** Abaixo de 100 m entra uma terceira leitura, mais fina, das texturas. Abaixo de 250 m, a variação de claro e escuro tirada da foto vai sumindo, porque de perto ela é só uma mancha borrada.
+- **A câmera fica presa ao mapa:** o ponto olhado não sai dos 5 × 5 km, e o zoom vai até 6 km antes do modo mapa.
+- **O jogo abre na câmera da base**, a pedido do usuário, olhando a plataforma de cima, com o pré-voo por cima. Na contagem, o diretor automático assume o lançamento, como numa transmissão, e a tecla C volta à base quando o jogador quiser. As execuções de teste e captura (`-AutoLaunch`, `-FlightCamera`) continuam com o diretor. A rolagem pelas bordas só começa depois que o mouse se mexe: com o cursor parado num canto ao abrir, a câmera rolava sozinha até a borda do mapa.
+
+![Quatro vistas da base: a 4,5 km, a costa de Alcântara com o mapa e o entorno juntos; o modo mapa, com o mapa de 5 × 5 km em cores e o resto escuro e azulado; e duas vistas baixas a 300 m, para oeste e para o norte, com a terra continuando até o horizonte](img/m25-passo4c2-horizonte.jpg)
+
+*Em cima, à esquerda, a 4,5 km: não se vê onde o mapa termina e o entorno começa. À direita, o modo mapa: o mapa inteiro, com o norte para cima e o que está fora escurecido. Embaixo, a 300 m da borda oeste e da borda norte, olhando para fora: a terra real continua com as estradas, a praia e o mar até o horizonte, sem parede de névoa.*
+
+**Como sabemos que funciona:**
+
+- **Os testes novos conferem:**
+  - o relevo endireitado deixa o mar plano;
+  - o mar afundado não toca a praia;
+  - a borda do entorno termina abaixo do mar;
+  - a malha deixa o buraco sob o mapa;
+  - a classificação do chão preenche o que falta na foto.
+- **Os 92 testes passam.**
+- **No voo,** depois de passar pela câmera da base, a contagem, a perseguição e a câmera de bordo mostram o Cesium de volta.
+- **O desempenho fica no mesmo patamar:** de 95 a 102 quadros por segundo de 5 km a 30 m, em 1920 × 1080, com até 5,6 GB de memória de vídeo. A versão com a faixa fictícia dava de 92 a 116; o entorno real é uma malha maior e custa cerca de 1 ms de GPU. Os engasgos acima de 50 ms são só o momento de gravar cada captura.
+
+**Defeitos achados no caminho:**
+
+- **Os pedaços novos do Cesium escapavam do esconderijo.** Resolvido pela lista de atores escondidos.
+- **A costa saía em blocos de uns 100 m.** Eu atribuí os blocos ao Cesium em volta, e estava errado: eram da classificação feita no shader, com limites duros sobre a foto desfocada. Agora a classificação é feita uma vez, em C++ puro, com teste (`Terrain::BuildGroundClassMap`), e suavizada de verdade, e o material só a lê.
+- **Uma faixa bege contornava o mapa.** A foto do entorno é tirada com o Cesium recortado na área do mapa, e o recorte sai preto. Agora o preto conta como falta de dado, e a classificação o preenche com o que está em volta.
+- **A névoa encobria o próprio mapa** na primeira versão. Agora é leve, e quem dá a ideia de continuidade é o terreno real.
+- **A borda do plano do mar** aparecia no horizonte nas vistas baixas. E a água muito lisa deixava claras as bordas da imagem, pelo reflexo da tela (SSR).
+- **O modo mapa estourava** quando o resto escureceu. A exposição automática clareava a tela toda; agora ela desce junto com o modo mapa.
+
+**O que fica para depois:**
+
+- **Nuvens da foto do Bing:** no entorno, algumas manchas claras são nuvens que a classificação toma por areia. No modo mapa, ficam escuras como o resto.
+- **A vegetação 3D (4d)**, que vai mudar mais a cara do mapa que qualquer textura.
 
 ## M2.6 · Falhas visíveis
 

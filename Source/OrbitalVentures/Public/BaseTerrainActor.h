@@ -6,6 +6,8 @@
 
 #include "BaseTerrainActor.generated.h"
 
+class AExponentialHeightFog;
+class AStaticMeshActor;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class UTexture;
@@ -37,7 +39,31 @@ public:
 	 * Passa o chão para o material M_BaseGround, com a foto de satélite da área (Area em metros, eixos do mundo). Sem o
 	 * material, o chão fica com a cor provisória.
 	 */
-	void ApplyPhoto(UTexture* Photo, const FBox2D& Area);
+	void ApplyPhoto(UTexture* Photo, UTexture* Classes, const FBox2D& Area);
+
+	/**
+	 * O entorno da vista da base (M2.5, passo 4c2): o relevo real em volta do mapa (HeightfieldPath, 20 × 20 km), o mar
+	 * até o horizonte e uma névoa leve de distância. Montado escondido; SetHorizonVisible o mostra.
+	 */
+	void BuildSurroundings(const FString& HeightfieldPath);
+
+	/** O material do entorno, com a foto de satélite da área maior (Area, em metros). */
+	void ApplySurroundingsPhoto(UTexture* Photo, UTexture* Classes, const FBox2D& Area);
+
+	/** A área do entorno, em metros; inválida sem o entorno. */
+	FBox2D GetSurroundingsArea() const;
+
+	/** Mostra o horizonte (na vista da base, sem o Cesium) ou o esconde (no voo, com o Cesium). */
+	void SetHorizonVisible(bool bVisible);
+
+	/**
+	 * Escurece tudo fora do mapa (o entorno e o mar), de 0 (normal) a 1 (o modo mapa da câmera da base), e tira a névoa
+	 * de distância, que encobriria o mapa visto de longe.
+	 */
+	void SetOutsideDim(float Amount);
+
+	/** A altura do mar, em metros: a parte mais baixa e plana do relevo amostrado. */
+	double GetSeaLevel() const { return SeaLevel; }
 
 private:
 	UPROPERTY()
@@ -47,7 +73,37 @@ private:
 	TObjectPtr<UMaterialInstanceDynamic> GroundMaterial;
 
 	UPROPERTY()
+	TArray<TObjectPtr<UProceduralMeshComponent>> HorizonChunks;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> SurroundingsMaterial;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> SeaMaterial;
+
+	float OutsideDim = 0.0f;
+
+	UPROPERTY()
+	TObjectPtr<UTexture> SurroundingsPhoto;
+
+	UPROPERTY()
+	TObjectPtr<UTexture> SurroundingsClasses;
+
+	Terrain::FHeightfield Surroundings;
+
+	UPROPERTY()
+	TObjectPtr<AStaticMeshActor> Sea;
+
+	UPROPERTY()
+	TObjectPtr<AExponentialHeightFog> Fog;
+
+	double SeaLevel = 0.0;
+
+	UPROPERTY()
 	TObjectPtr<UTexture> PhotoTexture;
+
+	UPROPERTY()
+	TObjectPtr<UTexture> ClassTexture;
 
 	Terrain::FHeightfield Field;
 };

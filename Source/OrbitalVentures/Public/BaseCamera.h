@@ -29,11 +29,25 @@ public:
 	/** A altura do olho acima do chão no ponto olhado (m), que muda com a distância e a inclinação. */
 	double GetHeight() const;
 
+	/** Prende o ponto olhado ao retângulo Area (m) e o zoom a MaxDistanceMeters. Não vale para o percurso de medida. */
+	void SetBounds(const FBox2D& Area, double MaxDistanceMeters);
+
 	/** O ponto no chão que a câmera olha, em metros nos eixos do mundo (X leste, Y sul), a partir da plataforma. */
 	void SetFocus(const FVector2D& Meters) { Focus = Meters * 100.0; }
 
 	/** Começa o percurso de medida. Cada altura (m) é uma fase do registro de desempenho. */
 	void StartSurvey(const TArray<double>& Heights, double SettleLimit, double MeasureTime, const FString& ScreenshotPrefix);
+	/** 0 na vista normal, 1 no modo mapa (a vista fixa do mapa inteiro, no zoom máximo), entre os dois na transição. */
+	float GetMapBlend() const { return MapBlend; }
+
+	/** Liga ou desliga o modo mapa sem a roda do mouse (para as capturas, com -BaseMapMode). */
+	void SetMapMode(bool bEnabled) { bMapMode = bEnabled; }
+
+	/** A direção de onde a câmera olha (graus a partir do leste, para o norte): 0 olha para oeste. */
+	void SetYaw(double Degrees) { Yaw = Degrees; }
+
+	/** Fixa a inclinação do percurso (graus abaixo do horizonte); zero volta à típica de cada altura. */
+	void SetSurveyPitch(double Degrees) { SurveyPitch = Degrees; }
 	bool IsSurveying() const { return SurveyIndex >= 0 && SurveyIndex < SurveyHeights.Num(); }
 	bool IsSurveyDone() const { return SurveyIndex >= SurveyHeights.Num() && SurveyHeights.Num() > 0; }
 
@@ -55,6 +69,13 @@ private:
 	// O zoom é a distância do olho ao ponto olhado: inclinar gira em volta do ponto sem mudar a distância, e só a roda
 	// aproxima e afasta. A primeira versão guardava a altura, e inclinar para a visão plana afastava a câmera.
 	double Distance = 420.0;                 // m do olho ao ponto olhado
+	FBox2D Bounds = FBox2D(ForceInit);       // m; inválido = sem limite
+	FVector2D LastMouse = FVector2D::ZeroVector;
+	bool bMouseSeen = false;
+	bool bMouseMoved = false; // a rolagem pelas bordas só vale depois que o mouse se mexe
+	bool bMapMode = false;
+	float MapBlend = 0.0f;
+	double MaxDistance = 0.0;                // m; zero = o máximo da câmera
 	double Yaw = 225.0;                      // graus, a direção de onde a câmera olha, a partir do leste
 	double Pitch = 45.0;                     // graus abaixo do horizonte
 	bool bPitchSetByPlayer = false;
@@ -68,4 +89,5 @@ private:
 	double SurveyMeasureTime = 10.0;
 	bool bSurveyShotTaken = false;
 	FString SurveyShotPrefix;
+	double SurveyPitch = 0.0;
 };

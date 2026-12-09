@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <set>
 
@@ -157,4 +158,64 @@ OV_TEST(ChunkMeshFollowsTheReliefAndFacesOutward)
 	// Um bloco do meio da grade não tem saia.
 	const FTerrainMeshData Inner = BuildChunkMesh(FHeightfield(31, 31, 5.0, 0.0, 0.0), {10, 10, 11, 11}, 20.0);
 	OV_CHECK(Inner.Vertices.size() == TopVertices && Inner.Triangles.size() == 3 * TopTriangles);
+}
+
+OV_TEST(UncurveFlattensTheSea)
+{
+	// Um mar "curvo", como o mundo plano do jogo o vê: −41 m na plataforma, descendo com d² / 2R.
+	constexpr double EarthRadius = 6371000.0;
+	FHeightfield Field(41, 41, 500.0, -10000.0, -10000.0);
+	for (int Row = 0; Row < 41; ++Row)
+	{
+		for (int Column = 0; Column < 41; ++Column)
+		{
+			const double X = -10000.0 + Column * 500.0;
+			const double Y = -10000.0 + Row * 500.0;
+			Field.Set(Column, Row, static_cast<float>(-41.0 - (X * X + Y * Y) / (2.0 * EarthRadius)));
+		}
+	}
+	OV_CHECK(Field.At(0, 0) < -56.0f); // a 14 km, quase 16 m mais baixo
+	Uncurve(Field, EarthRadius);
+	OV_CHECK_NEAR(Field.MinHeight(), -41.0, 1e-3);
+	OV_CHECK_NEAR(Field.MaxHeight(), -41.0, 1e-3);
+}
+
+OV_TEST(ChunkMeshSkipsTheHole)
+{
+	const FHeightfield Field(21, 21, 10.0, -100.0, -100.0);
+	const FTerrainChunk All{0, 0, 21, 21};
+	const FTerrainMeshData Full = BuildChunkMesh(Field, All, 0.0);
+	// Um buraco de 100 × 100 m no meio: 10 × 10 quadrados a menos, 2 triângulos cada.
+	const FTerrainMeshData Holed = BuildChunkMesh(Field, All, 0.0, -50.0, -50.0, 50.0, 50.0);
+	OV_CHECK(Full.Triangles.size() == 3u * 20 * 20 * 2);
+	OV_CHECK(Holed.Triangles.size() == Full.Triangles.size() - 3u * 10 * 10 * 2);
+	OV_CHECK(Holed.Vertices.size() == Full.Vertices.size());
+}
+
+OV_TEST(SinkSeaLowersOnlyTheWater)
+{
+	// Um mar que "desce" com a distância, como no mundo plano do jogo, e uma praia acima dele.
+	FHeightfield Field(11, 1 + 1, 100.0, 0.0, 0.0);
+	for (int Column = 0; Column < 11; ++Column)
+	{
+		const float Height = Column < 3 ? 2.0f - Column : -40.8f - 0.08f * Column;
+		Field.Set(Column, 0, Height);
+		Field.Set(Column, 1, Height);
+	}
+	SinkSea(Field, -40.6, -42.0);
+	OV_CHECK(Field.At(0, 0) == 2.0f && Field.At(2, 0) == 0.0f); // a praia fica
+	for (int Column = 3; Column < 11; ++Column)
+	{
+		OV_CHECK(Field.At(Column, 0) == -42.0f); // o mar inteiro vai para o fundo, perto e longe
+	}
+}
+
+OV_TEST(SinkBorderEndsTheSurroundingsUnderTheSea)
+{
+	FHeightfield Field(81, 81, 100.0, -4000.0, -4000.0, 5.0f);
+	SinkBorder(Field, 1500.0, -60.0);
+	OV_CHECK(Field.Sample(0.0, 0.0) == 5.0);           // o meio não muda
+	OV_CHECK(Field.Sample(-4000.0, 0.0) == -60.0);     // a borda vai ao fundo
+	const double Middle = Field.Sample(-3250.0, 0.0);   // no meio da faixa, entre os dois
+	OV_CHECK(Middle < 0.0 && Middle > -55.0);
 }

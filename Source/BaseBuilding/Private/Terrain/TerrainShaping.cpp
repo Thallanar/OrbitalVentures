@@ -165,4 +165,50 @@ namespace Terrain
 			}
 		}
 	}
+
+	void SinkSea(FHeightfield& Field, double Threshold, double FloorHeight)
+	{
+		for (int Row = 0; Row < Field.GetRows(); ++Row)
+		{
+			for (int Column = 0; Column < Field.GetColumns(); ++Column)
+			{
+				if (Field.At(Column, Row) < Threshold)
+				{
+					Field.Set(Column, Row, static_cast<float>(FloorHeight));
+				}
+			}
+		}
+	}
+
+	void SinkBorder(FHeightfield& Field, double Band, double FloorHeight)
+	{
+		for (int Row = 0; Row < Field.GetRows(); ++Row)
+		{
+			for (int Column = 0; Column < Field.GetColumns(); ++Column)
+			{
+				const double Weight = InteriorWeight(Field, PointX(Field, Column), PointY(Field, Row), Band);
+				const double Height = Field.At(Column, Row);
+				Field.Set(Column, Row, static_cast<float>(FloorHeight + (Height - FloorHeight) * Weight));
+			}
+		}
+	}
+
+	void Uncurve(FHeightfield& Field, double EarthRadius)
+	{
+		if (EarthRadius <= 0.0)
+		{
+			return;
+		}
+		for (int Row = 0; Row < Field.GetRows(); ++Row)
+		{
+			for (int Column = 0; Column < Field.GetColumns(); ++Column)
+			{
+				const double X = PointX(Field, Column);
+				const double Y = PointY(Field, Row);
+				const double Drop = (X * X + Y * Y) / (2.0 * EarthRadius);
+				Field.Set(Column, Row, static_cast<float>(Field.At(Column, Row) + Drop));
+			}
+		}
+	}
+
 }
