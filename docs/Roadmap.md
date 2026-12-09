@@ -634,7 +634,7 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 2. ✅ **4b · Terreno:** a malha em blocos, o recorte do Cesium e a emenda na borda.
 3. ✅ **4c · Material:** texturas de mato, areia e terra com força total, nas cores de Alcântara, onde a foto de satélite indica.
 4. ✅ **4c2 · Horizonte e modo mapa:** a vista da base troca o Cesium pela região real em volta do mapa, até o mar, e o zoom máximo mostra só o mapa, com o resto escurecido.
-5. **4d · Vegetação:** o cenário de Alcântara espalhado por bioma, com instâncias.
+5. ✅ **4d · Vegetação:** a grama perto da câmera e as árvores no mapa inteiro, por bioma, e o chão sem a grade dos ladrilhos.
 6. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
 
 #### 4a · O relevo ✅
@@ -809,6 +809,64 @@ O que está aqui é a segunda versão, que troca o terreno inventado pelo real.
 
 - **Nuvens da foto do Bing:** no entorno, algumas manchas claras são nuvens que a classificação toma por areia. No modo mapa, ficam escuras como o resto.
 - **A vegetação 3D (4d)**, que vai mudar mais a cara do mapa que qualquer textura.
+
+#### 4d · A vegetação ✅
+
+**O que entrega:** o mapa coberto pelo cenário de Alcântara, que já estava modelado. Onde a foto de satélite mostra mato, há grama de verdade, em 3D, e babaçuais com clareiras entre eles. Rente à água do estuário, há mangue; na areia baixa da costa, a restinga. E o chão perdeu a grade de quadrados que os ladrilhos de textura desenhavam.
+
+**Por que agora:** nas alturas em que o RTS é jogado, o chão sozinho era sobretudo cor, e o próprio passo 4c já dizia que a mudança grande viria da mata em 3D. Jogando, o usuário confirmou: "a inclusão da vegetação fez minhas dúvidas serem sanadas e agora vejo que estamos no caminho certo". A grama e as árvores também são a prova de desempenho que faltava: centenas de milhares de plantas na tela.
+
+**A ideia em palavras simples:**
+
+- **Onde cada planta nasce é C++ puro, com teste** (`Terrain::ScatterCell`). O chão é coberto por uma grade fixa de candidatos, por exemplo um a cada 0,9 m para o gramado e um a cada 9 m para os babaçus. Cada candidato é sorteado dentro do seu quadrado, e o sorteio depende só da posição dele na grade. Por isso, um pedaço do chão gerado de novo sai igual, e dois pedaços vizinhos emendam sem buraco nem repetição.
+- **O que decide se o candidato nasce:**
+  - o mapa de tipos de chão tirado da foto (4c), lido exatamente como o material o lê: quanto mais verde, mais chance;
+  - a altura acima do mar e a inclinação do chão;
+  - o pátio da plataforma, que fica livre;
+  - para as árvores, um ruído de manchas de uns 150 m, que faz os bosques e as clareiras.
+- **O bioma sai do mapa e da altura.** A foto só sabe mato, areia e terra:
+
+  | Bioma | Onde | O quê |
+  |---|---|---|
+  | Comum | mato | gramado e touceiras |
+  | Babaçual | mato, acima de 4 m do mar | babaçus em manchas |
+  | Manguezal | mato, de 0,4 a 4 m acima do mar | mangue-vermelho, siriúba (com as raízes) e mangue-branco |
+  | Restinga | areia, até 15 m acima do mar | salsa-da-praia e tiririca rentes à água; cajueiro, murici, mandacaru e carnaúba em grupos |
+
+- **A grama só existe perto da câmera.** Cobrir 25 km² de grama daria dezenas de milhões de touceiras, e a 300 m uma touceira cabe em um ou dois pixels. O chão é dividido em blocos de 100 m, e só os blocos a menos de 300 m da câmera têm grama: são gerados em segundo plano quando entram no alcance e descartados quando saem. A primeira versão acabava de uma vez na borda, que aparecia como uma escada de blocos. Agora as plantas de cada bloco são divididas em quatro grupos sorteados, que somem a 150, 200, 250 e 300 m: a grama rareia aos poucos, planta a planta, medida pela placa de vídeo.
+- **As árvores ficam no mapa inteiro.** São 88 mil, sorteadas em uns 7 a 11 s em segundo plano ao abrir o jogo, e aparecem até no modo mapa. O Nanite descarta na placa de vídeo as que não estão na tela.
+- **O chão sem a grade:** as texturas de mato, areia e terra são fotos de 3 × 3 m repetidas como azulejos, e cada uma tem um lado um pouco mais claro que o outro. Repetidas lado a lado, desenhavam um xadrez que lembrava, nas palavras do usuário, "o RollerCoaster Tycoon". O material agora usa o **ladrilhamento aleatório em hexágonos** (Mikkelsen, 2022): o chão é coberto por hexágonos de uns 2,5 m, cada um com a textura girada e deslocada por um sorteio próprio, e as bordas misturam os vizinhos. O relevo da textura (o mapa de normais) gira junto, para a luz continuar coerente.
+
+![Quatro vistas da base com a vegetação: a 2 km, a mata de babaçus cobrindo o mapa até a costa; a 500 m, a plataforma no meio dos babaçuais, com clareiras; a 120 m, no estuário, os babaçus ao lado do mangue rente à água; e a 150 m, a plataforma com a areia em volta sem a grade dos ladrilhos](img/m25-passo4d-vegetacao.jpg)
+
+*Em cima, à esquerda, a 2 km: as árvores continuam no mapa de longe, e as clareiras mostram onde a foto tem campo e estrada. À direita, a 500 m: a plataforma no meio dos babaçuais. Embaixo, à esquerda, a 120 m: no estuário ao sul, o babaçual acima e o mangue rente à água. À direita, a 150 m: a areia em volta do pátio, sem o xadrez dos ladrilhos.*
+
+**Como sabemos que funciona:**
+
+- **Os testes novos conferem:**
+  - blocos vizinhos somam exatamente as plantas de um bloco maior, sem costura;
+  - a densidade segue o mapa, e os modelos saem na proporção dos pesos;
+  - o mapa é lido na mesma orientação do material do chão;
+  - nada nasce no mar, nas encostas íngremes nem no pátio;
+  - as manchas fazem bosques cheios e clareiras vazias;
+  - o mangue fica só na faixa baixa.
+- **Os 98 testes passam.**
+- **O desempenho fica entre 79 e 90 quadros por segundo** em 1920 × 1080, de 500 m a 40 m, com cerca de 770 mil touceiras em volta da câmera e as 88 mil árvores. Sem nenhuma vegetação, eram 108 a 30 m: a grama custa uns 2 ms de placa de vídeo, e o ladrilhamento aleatório, de 0,3 a 0,8 ms. A memória de vídeo fica em 4,8 GB.
+- **O usuário jogou** depois da grama, das árvores e do chão novo e aprovou os três.
+
+**Defeitos achados no caminho:**
+
+- **A grama saía preta.** A importação da arte para a Unreal descartava as cores de vértice, o padrão do importador de FBX. O material da vegetação escurece cada folha pela cor de vértice (a sombra dentro da touceira), e sem ela lia "tudo na sombra". Valia para todo o cenário e também para os foguetes, em que a cor de vértice varia o brilho dos painéis. A correção é da arte, num PR próprio: a importação passou a trazer as cores de vértice, e a verificação confere isso.
+- **A escada de blocos na borda da grama:** resolvida pelos grupos que somem a distâncias diferentes.
+- **O anel em volta da câmera:** o verde do chão era mais claro e mais saturado que a grama. Ele ficou um pouco mais escuro e mais amarelo, perto do tom médio da grama vista de cima.
+- **Milhares de avisos no log:** os blocos de grama são fixos (`Static`), e a Unreal não prende um componente fixo a uma raiz móvel. A raiz do ator agora também é fixa.
+
+**O que fica para depois:**
+
+- **O babaçual tem cara de plantação:** dentro de cada mancha, o espaçamento é muito igual. Dá para variar a densidade dentro das manchas e misturar mais babaçus jovens.
+- **Uma mancha escura no mar,** perto da costa e no estuário, que já vinha do 4c2.
+- **As pedras, as cercas, os postes, as placas e os contêineres** do bioma Comum ainda não estão no mapa: eles pertencem à base, e entram com os prédios.
+- **A grama some no zoom out** a partir de uns 300 m. O usuário considerou aceitável agora que o chão e as árvores melhoraram.
 
 ## M2.6 · Falhas visíveis
 

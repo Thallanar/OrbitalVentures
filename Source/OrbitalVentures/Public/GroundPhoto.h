@@ -3,6 +3,9 @@
 #include "CoreMinimal.h"
 #include "UObject/StrongObjectPtr.h"
 
+#include <cstdint>
+#include <vector>
+
 class ASceneCapture2D;
 class UTexture;
 class UTexture2D;
@@ -31,9 +34,13 @@ public:
 
 	/**
 	 * A foto do cache, ou nulo se ela não existe. OutClasses recebe o mapa de tipos de chão tirado dela (veja
-	 * Terrain::BuildGroundClassMap): é ele que guia o material.
+	 * Terrain::BuildGroundClassMap): é ele que guia o material. OutClassMap, se dado, recebe o mesmo mapa em bytes (RGBA,
+	 * GetClassMapSize() pixels por lado), para a vegetação.
 	 */
-	static UTexture* LoadCached(const FString& CachePath, UTexture*& OutClasses);
+	static UTexture* LoadCached(const FString& CachePath, UTexture*& OutClasses, std::vector<uint8_t>* OutClassMap = nullptr);
+
+	/** Os pixels por lado do mapa de tipos de chão. */
+	static int32 GetClassMapSize();
 	~FGroundPhoto();
 
 	/** Espera o Cesium carregar a área para a câmera da foto e então fotografa. Verdadeiro quando a foto está pronta. */
@@ -52,6 +59,9 @@ public:
 
 	/** O mapa de tipos de chão (R mato, G areia, B terra), tirado da foto; nulo até ela sair. */
 	UTexture* GetClassTexture() const;
+
+	/** O mesmo mapa em bytes (RGBA, linha a linha, como Terrain::BuildGroundClassMap o faz); vazio até a foto sair. */
+	const std::vector<uint8_t>& GetClassMap() const { return ClassMap; }
 	const FBox2D& GetArea() const { return Area; }
 
 private:
@@ -64,13 +74,14 @@ private:
 	static UTexture2D* MakeMippedTexture(const FImage& Image, bool bSRGB = true);
 
 	/** O mapa de tipos de chão de uma foto, como textura linear com mipmaps. */
-	static UTexture2D* MakeClassTexture(const FImage& Photo);
+	static UTexture2D* MakeClassTexture(const FImage& Photo, std::vector<uint8_t>* OutClassMap = nullptr);
 
 	FBox2D Area;
 	int32 Resolution = 0;
 	TStrongObjectPtr<UTextureRenderTarget2D> Texture;
 	TStrongObjectPtr<UTexture2D> Result;
 	TStrongObjectPtr<UTexture2D> ClassResult;
+	std::vector<uint8_t> ClassMap;
 	TWeakObjectPtr<ASceneCapture2D> Capture;
 	int32 CesiumCameraId = INDEX_NONE;
 	double Clock = 0.0;
