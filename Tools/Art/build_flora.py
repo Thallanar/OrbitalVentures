@@ -19,7 +19,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector, noise
+from mathutils import Matrix, Quaternion, Vector, noise
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import artlib  # noqa: E402
@@ -548,6 +548,136 @@ def sedge_tuft(part, rng, sp, v):
             m = Matrix.Translation(c) @ UP.rotation_difference((c - top + UP * 0.01).normalized()).to_matrix().to_4x4()
             part.transformed(m, lambda: part.lathe([(0.0, 0.0), (0.006, 0.006), (0.005, 0.016), (0.0, 0.022)],
                                                    "Fruit", 6, panel=rng.uniform(0.0, 0.4)))
+
+
+# --- Grama genérica -------------------------------------------------------------------------------
+
+def smoothstep(e0, e1, x):
+    t = min(max((x - e0) / (e1 - e0), 0.0), 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def grass_blade(part, rng, base, az, elev, bend, length, width, dry, sink, n=9):
+    """Folha de gramínea: lâmina linear dobrada em V na nervura (pega luz dos dois lados), mais larga no
+    primeiro terço e afinando até a ponta, que cede ao próprio peso; gira um pouco em torno de si. Começa
+    `sink` abaixo do chão. Cor de vértice: R mistura viva e seca (a ponta seca primeiro), G escurece a base,
+    como a sombra dentro da touceira."""
+    a = math.radians(az)
+    pts = [Vector((base.x, base.y, -sink)), Vector(base)]
+    for i in range(1, n + 1):
+        t = (i - 0.5) / n
+        e = math.radians(elev - bend * t * t)
+        d = Vector((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)))
+        q = pts[-1] + d * (length / n)
+        q.z = max(q.z, 0.01)
+        pts.append(q)
+    side0 = Vector((-math.sin(a), math.cos(a), 0.0))
+    twist = rng.uniform(-0.9, 0.9)
+    tone = rng.uniform(0.85, 1.0) if dry else rng.uniform(0.0, 0.18)
+    tip_dry = 0.0 if dry else rng.uniform(0.15, 0.55)
+    bm, mi = part.bm, part.slot("Leaf")
+    rows, s = [], 0.0
+    last = len(pts) - 1
+    for i, q in enumerate(pts):
+        if i:
+            s += (q - pts[i - 1]).length
+        t = max(i - 1, 0) / (last - 1)  # 0 no chão, 1 na ponta
+        d = (pts[min(i + 1, last)] - pts[max(i - 1, 0)]).normalized()
+        side = Quaternion(d, twist * t) @ side0
+        side = (side - d * side.dot(d)).normalized()
+        normal = side.cross(d).normalized()
+        r = min(tone + tip_dry * t ** 3, 1.0)
+        g = 0.6 * (1.0 - smoothstep(0.0, 0.45, t)) if i else 0.6
+        if i == last:
+            rows.append(([bm.verts.new(q)], [0.0], s, (r, g)))
+            continue
+        w = width * (0.55 + 0.45 * smoothstep(0.0, 0.3, t)) * (1.0 - t ** 2.5) / 2.0
+        fold = normal * (w * 0.45)
+        rows.append(([bm.verts.new(q - side * w), bm.verts.new(q + fold), bm.verts.new(q + side * w)],
+                     [0.0, w, 2.0 * w], s, (r, g)))
+    for (va, ua, sa, ca), (vb, ub, sb, cb) in zip(rows, rows[1:]):
+        if len(vb) == 3:
+            faces = [((va[0], ua[0], sa, ca), (va[1], ua[1], sa, ca), (vb[1], ub[1], sb, cb), (vb[0], ub[0], sb, cb)),
+                     ((va[1], ua[1], sa, ca), (va[2], ua[2], sa, ca), (vb[2], ub[2], sb, cb), (vb[1], ub[1], sb, cb))]
+        else:
+            faces = [((va[0], ua[0], sa, ca), (va[1], ua[1], sa, ca), (vb[0], ua[1], sb, cb)),
+                     ((va[1], ua[1], sa, ca), (va[2], ua[2], sa, ca), (vb[0], ua[1], sb, cb))]
+        for corners in faces:
+            f = bm.faces.new([c[0] for c in corners])
+            f.material_index = mi
+            f.smooth = True
+            for loop, (_, u, vv, (cr, cg)) in zip(f.loops, corners):
+                loop[part.uv].uv = (u, vv)
+                loop[part.color] = (cr, cg, 0.0, 1.0)
+
+
+def grass_tuft(part, rng, center, blades, height, spread, dry, sink, width):
+    """Touceira: folhas saindo de uma coroa de raio `spread`; as do meio mais em pé e mais longas, as da
+    borda mais abertas e caídas."""
+    cx, cy = center
+    for _ in range(blades):
+        rr = math.sqrt(rng.random())  # 0 no centro da coroa, 1 na borda
+        pa = rng.uniform(0, 2 * math.pi)
+        base = Vector((cx + spread * 0.45 * rr * math.cos(pa), cy + spread * 0.45 * rr * math.sin(pa), 0.0))
+        az = math.degrees(pa) + rng.uniform(-35, 35)
+        is_dry = rng.random() < dry
+        elev = lerp(87.0, 60.0, rr) + rng.uniform(-8, 3)
+        bend = rng.uniform(15, 50) + (40 if is_dry else 0) + 25 * rr
+        length = height * lerp(1.1, 0.7, rr) * rng.uniform(0.7, 1.05) * (0.8 if is_dry else 1.0)
+        grass_blade(part, rng, base, az, elev, bend, length, rng.uniform(*width), is_dry, sink)
+
+
+def grass_culm(part, rng, base, height):
+    """Haste florida: colmo quase reto e uma panícula de ramos curtos com espiguetas."""
+    az = rng.uniform(0, 360)
+    pts = centerline(base, az, rng.uniform(78, 88), rng.uniform(8, 25), height, n=8)
+    part.sweep(pts, [lerp(0.0016, 0.0008, i / (len(pts) - 1)) for i in range(len(pts))], "Leaf", sides=3,
+               panel=rng.uniform(0.3, 0.6))
+    for b in range(rng.randint(7, 11)):
+        t = lerp(0.72, 0.98, b / 10)
+        at, d = sample(pts, t)
+        baz = rng.uniform(0, 360)
+        side = Vector((math.cos(math.radians(baz)), math.sin(math.radians(baz)), 0.0))
+        branch_dir = (d * 0.75 + side * 0.55).normalized()
+        blen = rng.uniform(0.04, 0.09) * (1.2 - t)
+        tip = at + branch_dir * blen + d * blen * 0.25
+        part.sweep([at, at.lerp(tip, 0.5) + d * blen * 0.05, tip], [0.0006, 0.0005, 0.0004], "Leaf", sides=3,
+                   panel=rng.uniform(0.3, 0.6))
+        axis = (d * 0.7 + branch_dir * 0.5).normalized()
+        for k in range(rng.randint(4, 7)):  # espiguetas presas ao ramo, apontando para a ponta
+            c = at.lerp(tip, (k + 1.5) / 8)
+            m = Matrix.Translation(c) @ UP.rotation_difference(axis).to_matrix().to_4x4()
+            part.transformed(m, lambda: part.lathe([(0.0, 0.0), (0.0011, 0.0016), (0.0009, 0.0038), (0.0, 0.005)],
+                                                   "Fruit", 4, panel=rng.uniform(0.0, 0.7)))
+
+
+def grass(part, rng, sp, v):
+    if v.kind != "mancha":
+        grass_tuft(part, rng, (0.0, 0.0), v.blades, v.height, v.spread, v.dry, v.sink, v.width)
+        for _ in range(v.culms):
+            a = rng.uniform(0, 2 * math.pi)
+            base = Vector((0.02 * math.cos(a), 0.02 * math.sin(a), 0.0))
+            grass_culm(part, rng, base, v.height * rng.uniform(1.45, 1.85))
+        return
+    # mancha: touceiras pequenas num disco de contorno irregular, mais ralas e mais baixas na borda
+    half = v.size / 2
+    left = v.blades
+    lobes = [rng.uniform(0.75, 1.0) for _ in range(7)]
+    phase = rng.uniform(0, 2 * math.pi)
+    while left > 0:
+        x, y = rng.uniform(-half, half), rng.uniform(-half, half)
+        ang = math.atan2(y, x) + phase
+        edge = half * (lobes[int((ang % (2 * math.pi)) / (2 * math.pi) * 7) % 7] * 0.6 +
+                       0.4 * (0.85 + 0.15 * math.sin(3 * ang)))
+        r = math.hypot(x, y) / edge
+        density = 1.0 - smoothstep(0.55, 1.0, r)
+        if rng.random() > density:
+            continue
+        n = min(left, rng.randint(5, 13))
+        left -= n
+        h = v.height * rng.uniform(0.6, 1.15) * lerp(1.0, 0.6, smoothstep(0.4, 1.0, r))
+        local_dry = v.dry * rng.uniform(0.0, 2.5)
+        grass_tuft(part, rng, (x, y), n, h, rng.uniform(0.025, 0.06), local_dry, v.sink, v.width)
 
 
 # --- Mandacaru: cacto de costelas -----------------------------------------------------------------
@@ -2937,7 +3067,8 @@ def build_plant(sp, v):
     part = artlib.Part(v.name)
     sockets = {"vine": vine_patch, "tuft": sedge_tuft, "cactus": cactus, "fan_palm": fan_palm, "rock": rock,
                "fence": fence, "pole": pole, "lamp": lamp, "sign": sign, "windsock": windsock,
-               "obstacle": obstacle_light, "container": container}[builder](part, rng, sp, v)
+               "obstacle": obstacle_light, "container": container,
+               "grass": grass}[builder](part, rng, sp, v)
     obj = part.build()
     # luminárias, a luz de obstáculo e o pivô da biruta: o código põe a luz (ou a manga) aqui
     for name, at, yaw in (sockets if builder in ("lamp", "windsock", "obstacle") else []):
@@ -3269,6 +3400,9 @@ def review(built):
         show([(by_name["SM_Conteiner_Escritorio_01"], (0.0, 0.0), 0.0)], "Comum", (2.6, -2.2))
         shoot("conteiner_escritorio", (1.0, -8.5, 1.8), (0.0, 0.0, 1.3), 35)
 
+    if "grama" in REVIEW:
+        review_grama(by_name, objs, show, shoot)
+
     if "placas" in REVIEW:
         review_placas(built, by_name, objs, show, shoot)
 
@@ -3291,6 +3425,46 @@ def review(built):
         show([(by_name["SM_PosteLuz_Torre_01"], (0.0, 0.0), 0.0)], "Comum", (2.0, -1.5))
         shoot("posteluz_coroa", (4.5, -3.6, 18.2), (0.0, 0.0, 19.9), 35)
         shoot("posteluz_torre_base", (-2.6, -1.8, 1.4), (0.0, 0.0, 0.9), 35)
+
+
+def review_grama(by_name, objs, show, shoot):
+    """Grama: as variações lado a lado, de perto, e um campo espalhado, como o jogo vai fazer."""
+    used = set()
+
+    def dup(n):
+        o = by_name[n]
+        if o in used:
+            o = o.copy()  # a malha é compartilhada: o Cycles instancia
+            bpy.context.scene.collection.objects.link(o)
+            objs.append(o)
+        used.add(o)
+        return o
+
+    row = [("SM_Grama_Tufo_02", -2.4), ("SM_Grama_Tufo_01", -1.7), ("SM_Grama_Tufo_03", -0.9),
+           ("SM_Grama_Seca_01", -0.1), ("SM_Grama_Espiga_01", 0.7), ("SM_Grama_Mancha_01", 1.9),
+           ("SM_Grama_Mancha_02", 3.6)]
+    show([(dup(n), (x, 0.0), 0.0) for n, x in row], "Comum", (-3.6, 0.6))
+    shoot("grama_lineup", (0.4, -5.2, 1.3), (0.4, 0.0, 0.25), 35)
+    shoot("grama_close", (-1.2, -1.15, 0.35), (-1.2, 0.0, 0.18), 35)
+    shoot("grama_espiga", (0.95, -0.75, 0.75), (0.7, 0.0, 0.62), 40)
+    # um campo de 30 × 30 m: manchas cobrindo o chão, touceiras e espigas por cima
+    used = set()
+    grng = random.Random(5)
+    placed = []
+    patches = ["SM_Grama_Mancha_01", "SM_Grama_Mancha_02"]
+    tufts = ["SM_Grama_Tufo_01", "SM_Grama_Tufo_02", "SM_Grama_Tufo_03", "SM_Grama_Seca_01", "SM_Grama_Espiga_01"]
+    for k in range(1700):
+        x, y = grng.uniform(-15, 15), grng.uniform(-15, 15)
+        if noise.noise(Vector((x * 0.12, y * 0.12, 0.3))) < -0.25:  # clareiras de chão nu
+            continue
+        placed.append((dup(grng.choice(patches)), (x, y), grng.uniform(0, 360)))
+    for k in range(220):
+        x, y = grng.uniform(-15, 15), grng.uniform(-15, 15)
+        placed.append((dup(grng.choice(tufts)), (x, y), grng.uniform(0, 360)))
+    show(placed, "Comum", (1.5, -4.0))
+    shoot("grama_campo", (-2.0, -12.0, 1.6), (2.0, 4.0, 0.0), 28)
+    shoot("grama_campo_alto", (0.0, -22.0, 9.0), (0.0, 0.0, 0.0), 30)
+    shoot("grama_rts", (10.0, -45.0, 35.0), (0.0, 0.0, 0.0), 30)
 
 
 def review_placas(built, by_name, objs, show, shoot):
@@ -3339,7 +3513,8 @@ def review_placas(built, by_name, objs, show, shoot):
     shoot("luzobstaculo", (0.28, -0.32, 0.22), (0.0, 0.0, 0.09), 50)
 
 
-REVIEW = ("babacu", "manguezal", "restinga", "comum", "cerca", "posterede", "posteluz", "placas", "conteiner")
+REVIEW = ("babacu", "manguezal", "restinga", "comum", "cerca", "posterede", "posteluz", "placas", "conteiner",
+          "grama")
 
 
 def export_unreal(obj, mirror):
@@ -3393,7 +3568,7 @@ def main():
         global REVIEW
         if only:
             REVIEW = tuple(r for r in REVIEW if r == "babacu" and only == "Babacu" or r == only.lower()
-                           or r in ("cerca", "posterede", "posteluz", "placas", "conteiner") and only == "Comum")
+                           or r in ("cerca", "posterede", "posteluz", "placas", "conteiner", "grama") and only == "Comum")
         shots = next((x.split("=", 1)[1] for x in args if x.startswith("--shots=")), None)
         if shots:  # só estes grupos de imagens, por exemplo --shots=comum
             REVIEW = tuple(r for r in REVIEW if r in shots.split(","))
