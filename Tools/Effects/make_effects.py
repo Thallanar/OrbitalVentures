@@ -118,10 +118,13 @@ DETAIL_CONTRAST = 1.25  # expoente do desenho da textura: acima de 1, mais contr
 # Contra a repetição do ladrilho: cada cor é lida também numa segunda escala, que não se encaixa na primeira, e as
 # duas são somadas pela metade. A primeira versão, com uma escala só, mostrava um xadrez a cada 3 m.
 SECOND_SCALE = 2.37
+FINE_SCALE = 3.3       # a leitura mais fina, de perto: o ladrilho de 3 m vira uns 0,9 m
 GUIDE_MIP_BIAS = 3.0   # a foto que guia o tipo de chão é lida no mipmap 3 (uns 10 m por pixel): transições suaves
 MACRO_MEAN = 0.067     # brilho médio da foto em terra (linear, medido): a variação leve de claro e escuro é em volta dele
 MACRO_STRENGTH = 0.7   # quanto dessa variação entra na cor (0,35 deixava o platô um gramado uniforme)
-WATER_SRGB = (0.16, 0.24, 0.22)  # o mar: verde-acinzentado, como a água turva da costa do Maranhão
+OUTSIDE_FADE = 40000.0   # cm além da borda do mapa em que a faixa do horizonte vira só mata (com 1,5 km, as estradas da borda viravam listras)
+WATER_SRGB = (0.16, 0.24, 0.22)
+DIM_TINT = (0.10, 0.13, 0.22)  # fora do mapa, no modo mapa: escuro e azulado, como no Surviving Mars  # o mar: verde-acinzentado, como a água turva da costa do Maranhão
 GROUND_FOLDER = f"{EFFECTS}/Chao"
 
 
@@ -233,24 +236,40 @@ def ground_material():
     guide.set_editor_property("const_mip_value", GUIDE_MIP_BIAS)
     mel.connect_material_expressions(binary(unreal.MaterialExpressionAppendVector, u, v, -2250, -350), "", guide, "UVs")
 
-    # Que chão é cada ponto, pela cor da foto: mato onde o verde domina, areia onde é claro, terra no resto.
-    green = binary(unreal.MaterialExpressionSubtract, mask(guide, "g", -1900, -300, "RGB"),
-                   binary(unreal.MaterialExpressionMax, mask(guide, "r", -2050, -200, "RGB"), mask(guide, "b", -2050, -100, "RGB"), -1900, -200),
-                   -1750, -300)
-    # O verde é medido em relação ao brilho do ponto: a copa da mata, escura, também conta como mato. Na primeira versão,
-    # com o verde em valor absoluto, boa parte da mata do platô virou terra.
-    green_relative = binary(unreal.MaterialExpressionDivide, green,
-                            binary(unreal.MaterialExpressionMax, luminance(guide, -2050, -500, "RGB"), constant(0.01, -1900, -420), -1750, -450),
-                            -1650, -300)
-    veg = unary(unreal.MaterialExpressionSaturate, binary(unreal.MaterialExpressionMultiply, green_relative, constant(4.0, -1650, -150), -1550, -300), -1450, -300)
-    bright = unary(unreal.MaterialExpressionSaturate,
-                   binary(unreal.MaterialExpressionMultiply,
-                          binary(unreal.MaterialExpressionSubtract, luminance(guide, -1900, 300, "RGB"), constant(0.18, -1900, 450), -1750, 300),
-                          constant(8.0, -1750, 450), -1600, 300), -1450, 300)
-    sand = binary(unreal.MaterialExpressionMultiply, bright, unary(unreal.MaterialExpressionOneMinus, veg, -1450, 150), -1300, 300)
-    soil = unary(unreal.MaterialExpressionSaturate,
-                 binary(unreal.MaterialExpressionSubtract,
-                        binary(unreal.MaterialExpressionSubtract, constant(1.0, -1300, 500), veg, -1150, 500), sand, -1000, 500), -850, 500)
+    # Que chão é cada ponto: o mapa de tipos (R mato, G areia, B terra), que o jogo tira da foto ao abrir e suaviza
+    # (Terrain::BuildGroundClassMap, testado fora do motor). Na primeira versão, a classificação era feita aqui, com
+    # limites duros sobre a foto desfocada, e a costa saía em blocos.
+    classes = expr(unreal.MaterialExpressionTextureSampleParameter2D, -2100, -650)
+    classes.set_editor_property("parameter_name", "Classes")
+    classes.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/Black"))
+    # O tipo "cor" é conferido só contra a textura padrão (sRGB); em jogo, o mapa de tipos, linear, é lido conforme o
+    # formato dele. Com "cor linear", a Black padrão (sRGB) não deixava o material compilar.
+    classes.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    mel.connect_material_expressions(binary(unreal.MaterialExpressionAppendVector, u, v, -2250, -650), "", classes, "UVs")
+    # Fora do mapa (a faixa do horizonte usa este mesmo material), o chão vira mata aos poucos: a borda do mapa de
+    # tipos, estendida para fora, some em OUTSIDE_FADE cm. Dentro do mapa, a distância é zero e nada muda.
+    area_max_x = binary(unreal.MaterialExpressionAdd, mask(area_min, "r", -2600, -1100), area_size, -2450, -1100)
+    area_max_y = binary(unreal.MaterialExpressionAdd, mask(area_min, "g", -2600, -1000), area_size, -2450, -1000)
+    wx = mask(world, "r", -2600, -1250)
+    wy = mask(world, "g", -2600, -1180)
+    out_x = binary(unreal.MaterialExpressionMax,
+                   binary(unreal.MaterialExpressionSubtract, mask(area_min, "r", -2450, -1250), wx, -2300, -1250),
+                   binary(unreal.MaterialExpressionSubtract, wx, area_max_x, -2300, -1150), -2150, -1200)
+    out_y = binary(unreal.MaterialExpressionMax,
+                   binary(unreal.MaterialExpressionSubtract, mask(area_min, "g", -2450, -1050), wy, -2300, -1050),
+                   binary(unreal.MaterialExpressionSubtract, wy, area_max_y, -2300, -950), -2150, -1000)
+    # A distância até o mapa: a raiz do produto escalar do vetor de fora com ele mesmo (o nó Distance não aceita a
+    # posição de precisão dupla misturada com um vetor comum).
+    out_vec = binary(unreal.MaterialExpressionAppendVector,
+                     binary(unreal.MaterialExpressionMax, out_x, constant(0.0, -2150, -1300), -2050, -1250),
+                     binary(unreal.MaterialExpressionMax, out_y, constant(0.0, -2150, -900), -2050, -950), -1950, -1100)
+    out_dist = unary(unreal.MaterialExpressionSquareRoot,
+                     binary(unreal.MaterialExpressionDotProduct, out_vec, out_vec, -1900, -1100), -1800, -1100)
+    outside = unary(unreal.MaterialExpressionSaturate,
+                    binary(unreal.MaterialExpressionDivide, out_dist, constant(OUTSIDE_FADE, -1850, -1000), -1750, -1100), -1650, -1100)
+    veg = lerp(mask(classes, "r", -1700, -650), constant(1.0, -1700, -750), outside, -1550, -650)
+    sand = lerp(mask(classes, "g", -1700, -550), constant(0.0, -1700, -500), outside, -1550, -550)
+    soil = lerp(mask(classes, "b", -1700, -450), constant(0.0, -1700, -400), outside, -1550, -450)
 
     # O mar, pela altura: abaixo de SeaLevel (cm).
     sea_level = scalar_param("SeaLevel", -4000.0, -1600, 700)
@@ -260,13 +279,24 @@ def ground_material():
                          constant(0.02, -1450, 850), -1300, 700), -1150, 700)
     land = unary(unreal.MaterialExpressionOneMinus, water, -1000, 750)
 
-    # De longe, cada textura vira a cor média dela: o ladrilho repetido viraria um padrão. A troca vai de 300 m a 900 m.
+    # De longe, cada textura vira a cor média dela: o ladrilho repetido viraria um padrão. A troca vai de 600 m a 2 km
+    # (de 300 m a 900 m, a vista mais usada no RTS, entre 300 m e 1 km, ficava sem textura).
     depth = expr(unreal.MaterialExpressionPixelDepth, -1600, 1000)
     far = unary(unreal.MaterialExpressionSaturate,
                 binary(unreal.MaterialExpressionDivide,
-                       binary(unreal.MaterialExpressionSubtract, depth, constant(30000.0, -1600, 1100), -1450, 1000),
-                       constant(60000.0, -1450, 1150), -1300, 1000), -1150, 1000)
+                       binary(unreal.MaterialExpressionSubtract, depth, constant(60000.0, -1600, 1100), -1450, 1000),
+                       constant(140000.0, -1450, 1150), -1300, 1000), -1150, 1000)
     near = unary(unreal.MaterialExpressionOneMinus, far, -1000, 1000)
+    # Bem perto (abaixo de 100 m, inteiro abaixo de 20 m), entra a leitura mais fina das texturas.
+    close = unary(unreal.MaterialExpressionSaturate,
+                  binary(unreal.MaterialExpressionDivide,
+                         binary(unreal.MaterialExpressionSubtract, constant(10000.0, -1600, 1250), depth, -1450, 1250),
+                         constant(8000.0, -1450, 1350), -1300, 1250), -1150, 1250)
+    # A variação da foto some de perto, onde ela vira mancha borrada: nada abaixo de 50 m, inteira a partir de 250 m.
+    macro_near = unary(unreal.MaterialExpressionSaturate,
+                       binary(unreal.MaterialExpressionDivide,
+                              binary(unreal.MaterialExpressionSubtract, depth, constant(5000.0, -1600, 1450), -1450, 1450),
+                              constant(20000.0, -1450, 1550), -1300, 1450), -1150, 1450)
 
     # As três texturas com força total, cada uma lida em duas escalas contra a repetição; a cor é a da textura, e a
     # normal, a mistura das três pelos mesmos pesos.
@@ -289,9 +319,18 @@ def ground_material():
         d_far = expr(unreal.MaterialExpressionTextureSample, -1250, row + 60)
         d_far.set_editor_property("texture", diffuse)
         mel.connect_material_expressions(far_uv, "", d_far, "UVs")
-        d = binary(unreal.MaterialExpressionMultiply,
-                   binary(unreal.MaterialExpressionAdd, d_near, d_far, -1100, row - 60, a_out="RGB", b_out="RGB"),
-                   constant(0.5, -1100, row + 60), -1000, row - 60)
+        d_mid = binary(unreal.MaterialExpressionMultiply,
+                       binary(unreal.MaterialExpressionAdd, d_near, d_far, -1100, row - 60, a_out="RGB", b_out="RGB"),
+                       constant(0.5, -1100, row + 60), -1050, row - 60)
+        # De perto, uma terceira leitura, mais fina (FINE_SCALE do ladrilho): quanto mais perto, mais detalhe.
+        fine_uv = binary(unreal.MaterialExpressionMultiply, tile_uv, constant(FINE_SCALE, -1450, row + 340), -1350, row + 300)
+        d_fine = expr(unreal.MaterialExpressionTextureSample, -1250, row + 360)
+        d_fine.set_editor_property("texture", diffuse)
+        mel.connect_material_expressions(fine_uv, "", d_fine, "UVs")
+        d_close = binary(unreal.MaterialExpressionMultiply,
+                         binary(unreal.MaterialExpressionAdd, d_near, d_fine, -1100, row + 300, a_out="RGB", b_out="RGB"),
+                         constant(0.5, -1100, row + 380), -1050, row + 300)
+        d = lerp(d_mid, d_close, close, -1000, row - 60)
         # O desenho: o brilho da textura em volta do médio, com o contraste reforçado, limitado; vezes a cor do chão.
         pattern = expr(unreal.MaterialExpressionPower, -900, row)
         mel.connect_material_expressions(binary(unreal.MaterialExpressionDivide, luminance(d, -1000, row + 200),
@@ -320,13 +359,25 @@ def ground_material():
                                             constant(MACRO_MEAN, -900, -350), -750, -400), "", macro, "")
     macro.set_editor_property("min_default", 0.6)
     macro.set_editor_property("max_default", 1.5)
-    macro_mix = lerp(constant(1.0, -500, -450), macro, constant(MACRO_STRENGTH, -500, -350), -350, -400)
-    land_final = binary(unreal.MaterialExpressionMultiply, land_color, macro_mix, -200, -200)
+    macro_inside = lerp(constant(1.0, -500, -450), macro, constant(MACRO_STRENGTH, -500, -350), -350, -400)
+    # Fora do mapa, a foto não existe: no lugar dela, uma variação larga de ruído (uns 600 m), em volta de 1.
+    outside_noise = expr(unreal.MaterialExpressionNoise, -500, -600)
+    outside_noise.set_editor_property("scale", 0.0017)
+    outside_noise.set_editor_property("levels", 3)
+    outside_noise.set_editor_property("output_min", 0.75)
+    outside_noise.set_editor_property("output_max", 1.15)
+    mel.connect_material_expressions(world, "", outside_noise, "Position")
+    macro_mix = lerp(macro_inside, outside_noise, outside, -250, -500)
+    macro_final = lerp(constant(1.0, -350, -250), macro_mix, macro_near, -250, -300)
+    land_final = binary(unreal.MaterialExpressionMultiply, land_color, macro_final, -200, -200)
 
     # O mar: uma cor de água própria, mais lisa e reflexiva. Agora o mapa não precisa emendar com o Cesium.
     water_color = constant3([srgb_to_linear(c) for c in WATER_SRGB], -350, 150)
     base_color = lerp(land_final, water_color, water, -50, 0)
-    mel.connect_material_property(base_color, "", MP.MP_BASE_COLOR)
+    # O modo mapa da câmera da base escurece tudo fora do mapa (o entorno usa este material): Dim vai de 0 a 1.
+    dim = scalar_param("Dim", 0.0, -200, 120)
+    dimmed = binary(unreal.MaterialExpressionMultiply, base_color, constant3(DIM_TINT, -200, 200), -100, 150)
+    mel.connect_material_property(lerp(base_color, dimmed, dim, 50, 50), "", MP.MP_BASE_COLOR)
 
     flat = constant3((0.0, 0.0, 1.0), -350, 600)
     detail_fade = binary(unreal.MaterialExpressionMultiply, near, land, -350, 750)
@@ -341,9 +392,102 @@ def ground_material():
     log("M_BaseGround salvo em", path)
 
 
+def horizon_materials():
+    """M_BaseHorizon e M_BaseSea, o fundo da vista da base (M2.5, passo 4c2).
+
+    M_BaseHorizon pinta a faixa de terreno fictício em volta do mapa, de propósito sem textura: areia perto do mar e a
+    cor da mata acima, com uma variação larga de claro e escuro, para não ser um tapete liso. M_BaseSea é a água lisa,
+    da mesma cor do mar do mapa.
+    """
+    m, path = fresh_material("M_BaseHorizon")
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+
+    def expr(cls, x, y):
+        return mel.create_material_expression(m, cls, x, y)
+
+    def binary(cls, a, b, x, y, a_out="", b_out=""):
+        e = expr(cls, x, y)
+        mel.connect_material_expressions(a, a_out, e, "A")
+        mel.connect_material_expressions(b, b_out, e, "B")
+        return e
+
+    def constant(value, x, y):
+        e = expr(unreal.MaterialExpressionConstant, x, y)
+        e.set_editor_property("r", value)
+        return e
+
+    def constant3(rgb, x, y):
+        e = expr(unreal.MaterialExpressionConstant3Vector, x, y)
+        e.set_editor_property("constant", unreal.LinearColor(rgb[0], rgb[1], rgb[2], 1.0))
+        return e
+
+    world = expr(unreal.MaterialExpressionWorldPosition, -1400, 0)
+    z = expr(unreal.MaterialExpressionComponentMask, -1200, 0)
+    for name in ("r", "g", "b", "a"):
+        z.set_editor_property(name, name == "b")
+    mel.connect_material_expressions(world, "", z, "")
+    sea = expr(unreal.MaterialExpressionScalarParameter, -1200, 150)
+    sea.set_editor_property("parameter_name", "SeaLevel")
+    sea.set_editor_property("default_value", -4100.0)
+    # Areia até 3 m acima do mar, mata acima de 8 m, misturadas entre os dois.
+    above = binary(unreal.MaterialExpressionSubtract, z, sea, -1000, 50)
+    t = expr(unreal.MaterialExpressionSaturate, -700, 50)
+    mel.connect_material_expressions(binary(unreal.MaterialExpressionDivide,
+                                            binary(unreal.MaterialExpressionSubtract, above, constant(300.0, -1000, 200), -850, 50),
+                                            constant(500.0, -850, 200), -750, 50), "", t, "")
+    sand = constant3([srgb_to_linear(c) for c in GROUND_TEXTURES["Areia"][2]], -700, -200)
+    forest = constant3([srgb_to_linear(c) for c in GROUND_TEXTURES["Mato"][2]], -700, -100)
+    lerp_color = expr(unreal.MaterialExpressionLinearInterpolate, -500, -100)
+    mel.connect_material_expressions(sand, "", lerp_color, "A")
+    mel.connect_material_expressions(forest, "", lerp_color, "B")
+    mel.connect_material_expressions(t, "", lerp_color, "Alpha")
+    # A variação larga: um ruído de uns 600 m, entre 55% e 95% do brilho, a média do mapa (a textura e a foto o escurecem).
+    noise = expr(unreal.MaterialExpressionNoise, -700, 250)
+    noise.set_editor_property("scale", 0.0017)
+    noise.set_editor_property("levels", 3)
+    noise.set_editor_property("output_min", 0.55)
+    noise.set_editor_property("output_max", 0.95)
+    mel.connect_material_expressions(world, "", noise, "Position")
+    color = binary(unreal.MaterialExpressionMultiply, lerp_color, noise, -300, 0)
+    mel.connect_material_property(color, "", MP.MP_BASE_COLOR)
+    mel.connect_material_property(constant(0.95, -300, 200), "", MP.MP_ROUGHNESS)
+    mel.connect_material_property(constant(0.3, -300, 300), "", MP.MP_SPECULAR)
+    mel.recompile_material(m)
+    eal.save_asset(path, only_if_is_dirty=False)
+    log("M_BaseHorizon salvo em", path)
+
+    m, path = fresh_material("M_BaseSea")
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    water = mel.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -600, 0)
+    water.set_editor_property("constant", unreal.LinearColor(*[srgb_to_linear(c) for c in WATER_SRGB], 1.0))
+    sea_dim = mel.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -600, 150)
+    sea_dim.set_editor_property("parameter_name", "Dim")
+    sea_dim.set_editor_property("default_value", 0.0)
+    tint = mel.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -600, 250)
+    tint.set_editor_property("constant", unreal.LinearColor(*DIM_TINT, 1.0))
+    sea_dimmed = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -450, 150)
+    mel.connect_material_expressions(water, "", sea_dimmed, "A")
+    mel.connect_material_expressions(tint, "", sea_dimmed, "B")
+    sea_color = mel.create_material_expression(m, unreal.MaterialExpressionLinearInterpolate, -300, 0)
+    mel.connect_material_expressions(water, "", sea_color, "A")
+    mel.connect_material_expressions(sea_dimmed, "", sea_color, "B")
+    mel.connect_material_expressions(sea_dim, "", sea_color, "Alpha")
+    mel.connect_material_property(sea_color, "", MP.MP_BASE_COLOR)
+    rough = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 200)
+    rough.set_editor_property("r", 0.25)  # com 0,12, a reflexão calculada na tela deixava as bordas da imagem claras
+    mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
+    spec = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 300)
+    spec.set_editor_property("r", 0.5)
+    mel.connect_material_property(spec, "", MP.MP_SPECULAR)
+    mel.recompile_material(m)
+    eal.save_asset(path, only_if_is_dirty=False)
+    log("M_BaseSea salvo em", path)
+
+
 try:
     plume_material()
     ground_material()
+    horizon_materials()
     log("EFEITOS: OK")
 except Exception:
     log(traceback.format_exc())

@@ -52,4 +52,11 @@ namespace Terrain
 
 	/** A malha de um bloco, com saias de SkirtDepth metros onde o bloco encosta na borda externa da grade. */
 	BASEBUILDING_API FTerrainMeshData BuildChunkMesh(const FHeightfield& Field, const FTerrainChunk& Chunk, double SkirtDepth);
+
+	/**
+	 * A mesma malha, sem os quadrados da grade que caem inteiros dentro de Hole (m, eixos do mundo): a faixa do horizonte
+	 * não desenha nada sob o mapa. Os vértices sem triângulo ficam, sem custo de desenho.
+	 */
+	BASEBUILDING_API FTerrainMeshData BuildChunkMesh(const FHeightfield& Field, const FTerrainChunk& Chunk, double SkirtDepth,
+		double HoleMinX, double HoleMinY, double HoleMaxX, double HoleMaxY);
 }

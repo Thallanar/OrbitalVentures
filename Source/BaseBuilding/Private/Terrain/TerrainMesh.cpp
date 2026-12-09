@@ -29,6 +29,13 @@ namespace Terrain
 
 	FTerrainMeshData BuildChunkMesh(const FHeightfield& Field, const FTerrainChunk& Chunk, double SkirtDepth)
 	{
+		// Um buraco vazio: nenhum quadrado cai dentro dele.
+		return BuildChunkMesh(Field, Chunk, SkirtDepth, 1.0, 1.0, -1.0, -1.0);
+	}
+
+	FTerrainMeshData BuildChunkMesh(const FHeightfield& Field, const FTerrainChunk& Chunk, double SkirtDepth,
+		double HoleMinX, double HoleMinY, double HoleMaxX, double HoleMaxY)
+	{
 		FTerrainMeshData Mesh;
 		const int Columns = Chunk.Columns;
 		const int Rows = Chunk.Rows;
@@ -62,6 +69,15 @@ namespace Terrain
 		{
 			for (int Column = 0; Column + 1 < Columns; ++Column)
 			{
+				// O quadrado inteiro dentro do buraco não é desenhado.
+				const double CellMinX = Field.GetOriginX() + (Chunk.FirstColumn + Column) * Field.GetSpacing();
+				const double CellMinY = Field.GetOriginY() + (Chunk.FirstRow + Row) * Field.GetSpacing();
+				const double CellMaxX = CellMinX + Field.GetSpacing();
+				const double CellMaxY = CellMinY + Field.GetSpacing();
+				if (CellMinX >= HoleMinX && CellMaxX <= HoleMaxX && CellMinY >= HoleMinY && CellMaxY <= HoleMaxY)
+				{
+					continue;
+				}
 				const int32_t A = Index(Column, Row);
 				const int32_t B = Index(Column + 1, Row);
 				const int32_t C = Index(Column, Row + 1);

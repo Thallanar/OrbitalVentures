@@ -29,8 +29,11 @@ public:
 	/** O arquivo do cache de uma área: o tamanho e a resolução entram no nome, e mudá-los faz tirar outra foto. */
 	static FString CachePathFor(const FString& SiteName, const FBox2D& Area, int32 Resolution);
 
-	/** A foto do cache, ou nulo se ela não existe. */
-	static UTexture* LoadCached(const FString& CachePath);
+	/**
+	 * A foto do cache, ou nulo se ela não existe. OutClasses recebe o mapa de tipos de chão tirado dela (veja
+	 * Terrain::BuildGroundClassMap): é ele que guia o material.
+	 */
+	static UTexture* LoadCached(const FString& CachePath, UTexture*& OutClasses);
 	~FGroundPhoto();
 
 	/** Espera o Cesium carregar a área para a câmera da foto e então fotografa. Verdadeiro quando a foto está pronta. */
@@ -46,6 +49,9 @@ public:
 	void GetViewPose(FVector& OutLocation, FRotator& OutRotation, float& OutFieldOfView) const;
 	/** A foto pronta, com mipmaps para ser vista de longe sem tremer; nulo até ela sair. */
 	UTexture* GetTexture() const;
+
+	/** O mapa de tipos de chão (R mato, G areia, B terra), tirado da foto; nulo até ela sair. */
+	UTexture* GetClassTexture() const;
 	const FBox2D& GetArea() const { return Area; }
 
 private:
@@ -55,12 +61,16 @@ private:
 	 * Uma textura com a cadeia inteira de mipmaps, calculada aqui: vista a quilômetros, a foto de 4096 pixels sem mipmaps
 	 * serrilharia e tremeria. A média de cada 2 × 2 pixels é feita nos valores sRGB, uma aproximação que basta aqui.
 	 */
-	static UTexture2D* MakeMippedTexture(const FImage& Image);
+	static UTexture2D* MakeMippedTexture(const FImage& Image, bool bSRGB = true);
+
+	/** O mapa de tipos de chão de uma foto, como textura linear com mipmaps. */
+	static UTexture2D* MakeClassTexture(const FImage& Photo);
 
 	FBox2D Area;
 	int32 Resolution = 0;
 	TStrongObjectPtr<UTextureRenderTarget2D> Texture;
 	TStrongObjectPtr<UTexture2D> Result;
+	TStrongObjectPtr<UTexture2D> ClassResult;
 	TWeakObjectPtr<ASceneCapture2D> Capture;
 	int32 CesiumCameraId = INDEX_NONE;
 	double Clock = 0.0;

@@ -3,6 +3,7 @@
 #include "Cesium3DTileset.h"
 #include "CollisionQueryParams.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "EngineUtils.h"
 #include "Flight/FlightSimulationSubsystem.h"
 #include "GameFramework/PlayerController.h"
@@ -27,6 +28,14 @@ namespace
 	constexpr double BasePanSpeed = 0.8;        // alturas por segundo: no alto, a câmera anda mais rápido
 	constexpr double BaseTurnSpeed = 60.0;      // graus/s com Q e E
 	constexpr float BaseEdgeMargin = 10.0f;     // px: o cursor a essa distância da borda da tela move a câmera
+	// A vista fixa do modo mapa: de cima e um pouco inclinada, com o norte para cima. Com os 50° da câmera e a tela 16:9,
+	// 10 km enchem 86% da altura da tela com o mapa de 5 × 5 km; o ponto olhado fica 250 m para o lado do olho, porque a
+	// borda perto da câmera aparece maior que a de longe e, sem isso, o mapa ficaria mais baixo que o meio da tela.
+	constexpr double BaseMapPitch = 65.0;       // graus
+	constexpr double BaseMapDistance = 10000.0; // m
+	constexpr double BaseMapNearShift = 250.0;  // m
+	constexpr double BaseMapYaw = 270.0;        // graus: o olho ao sul, olhando para o norte
+	constexpr float BaseMapTransition = 0.6f;   // s para entrar e sair do modo mapa
 	constexpr double BaseMinPitch = 5.0;        // graus abaixo do horizonte: a visão mais plana
 	constexpr double BaseMaxPitch = 89.0;
 	constexpr double BaseEyeClearance = 500.0;  // cm acima do chão sob o olho
@@ -58,7 +67,7 @@ double FBaseCamera::GetHeight() const
 
 void FBaseCamera::SetSurveyHeight(double HeightMeters)
 {
-	Pitch = DefaultPitch(HeightMeters);
+	Pitch = SurveyPitch > 0.0 ? SurveyPitch : DefaultPitch(HeightMeters);
 	Distance = HeightMeters / FMath::Sin(FMath::DegreesToRadians(Pitch));
 }
 
@@ -90,7 +99,30 @@ void FBaseCamera::Look(float DeltaX, float DeltaY)
 
 void FBaseCamera::Zoom(int32 Steps)
 {
-	Distance = FMath::Clamp(Distance * FMath::Pow(BaseZoomStep, static_cast<double>(Steps)), BaseMinDistance, BaseMaxDistance);
+	const double Farthest = MaxDistance > 0.0 ? FMath::Min(MaxDistance, BaseMaxDistance) : BaseMaxDistance;
+	// O modo mapa, como no Surviving Mars: já no zoom máximo, afastar mais leva à vista fixa do mapa inteiro; aproximar
+	// volta de onde se estava.
+	if (Bounds.bIsValid && Steps < 0 && Distance >= Farthest - 1.0)
+	{
+		bMapMode = true;
+		return;
+	}
+	if (bMapMode)
+	{
+		if (Steps > 0)
+		{
+			bMapMode = false;
+		}
+		return;
+	}
+	Distance = FMath::Clamp(Distance * FMath::Pow(BaseZoomStep, static_cast<double>(Steps)), BaseMinDistance, Farthest);
+}
+
+void FBaseCamera::SetBounds(const FBox2D& Area, double MaxDistanceMeters)
+{
+	Bounds = Area;
+	MaxDistance = MaxDistanceMeters;
+	Zoom(0);
 }
 
 void FBaseCamera::Update(UWorld& World, const APlayerController* Controller, float DeltaSeconds, FVector& OutEye, FRotator& OutRotation)
@@ -99,7 +131,7 @@ void FBaseCamera::Update(UWorld& World, const APlayerController* Controller, flo
 	{
 		UpdateSurvey(World, DeltaSeconds);
 	}
-	else if (Controller)
+	else if (Controller && !bMapMode && MapBlend <= 0.0f)
 	{
 		// W/S para a frente e para trás na direção em que a câmera olha, A/D para os lados, Q/E giram.
 		const double YawRad = FMath::DegreesToRadians(Yaw);
@@ -113,13 +145,29 @@ void FBaseCamera::Update(UWorld& World, const APlayerController* Controller, flo
 		int32 ViewportX = 0, ViewportY = 0;
 		float MouseX = 0.0f, MouseY = 0.0f;
 		Controller->GetViewportSize(ViewportX, ViewportY);
-		if (Controller->ShouldShowMouseCursor() && Controller->GetMousePosition(MouseX, MouseY) && ViewportX > 0 && ViewportY > 0)
+		// A rolagem pelas bordas só vale com a janela em foco e depois que o mouse se mexe de verdade: com o cursor parado
+		// num canto ao abrir (ou sem janela, nas capturas), a câmera rolava sozinha até a borda do mapa.
+		const bool bWindowActive = FSlateApplication::IsInitialized() && FSlateApplication::Get().IsActive();
+		const bool bHasMouse = Controller->GetMousePosition(MouseX, MouseY);
+		if (bHasMouse)
+		{
+			const FVector2D Mouse(MouseX, MouseY);
+			bMouseMoved |= bMouseSeen && !Mouse.Equals(LastMouse, 0.5);
+			LastMouse = Mouse;
+			bMouseSeen = true;
+		}
+		if (bWindowActive && bMouseMoved && bHasMouse && Controller->ShouldShowMouseCursor() && ViewportX > 0 && ViewportY > 0)
 		{
 			Side += MouseX <= BaseEdgeMargin ? -1.0 : MouseX >= ViewportX - 1 - BaseEdgeMargin ? 1.0 : 0.0;
 			Ahead += MouseY <= BaseEdgeMargin ? 1.0 : MouseY >= ViewportY - 1 - BaseEdgeMargin ? -1.0 : 0.0;
 		}
 		const FVector2D Move = Forward * FMath::Clamp(Ahead, -1.0, 1.0) + Right * FMath::Clamp(Side, -1.0, 1.0);
 		Focus += Move.GetSafeNormal() * (BasePanSpeed * Distance * 100.0 * DeltaSeconds);
+		if (Bounds.bIsValid)
+		{
+			Focus.X = FMath::Clamp(Focus.X, Bounds.Min.X * 100.0, Bounds.Max.X * 100.0);
+			Focus.Y = FMath::Clamp(Focus.Y, Bounds.Min.Y * 100.0, Bounds.Max.Y * 100.0);
+		}
 		const double Turn = (Controller->IsInputKeyDown(EKeys::E) ? 1.0 : 0.0) - (Controller->IsInputKeyDown(EKeys::Q) ? 1.0 : 0.0);
 		Yaw = FMath::Fmod(Yaw + Turn * BaseTurnSpeed * DeltaSeconds + 360.0, 360.0);
 	}
@@ -129,11 +177,22 @@ void FBaseCamera::Update(UWorld& World, const APlayerController* Controller, flo
 	}
 
 	// O olho fica atrás do ponto, na direção Yaw, subindo Pitch graus: a altura conta a partir do chão no ponto.
-	const double Ground = GroundHeight(World, Focus);
-	const FVector Target(Focus, Ground);
-	const double PitchRad = FMath::DegreesToRadians(Pitch);
-	const double YawRad = FMath::DegreesToRadians(Yaw);
-	FVector Eye = Target + FVector(FMath::Cos(YawRad) * FMath::Cos(PitchRad), -FMath::Sin(YawRad) * FMath::Cos(PitchRad), FMath::Sin(PitchRad)) * (Distance * 100.0);
+	// O modo mapa entra e sai deslizando: o ponto, a inclinação e a distância vão da vista normal à do mapa inteiro.
+	const float MapTarget = bMapMode ? 1.0f : 0.0f;
+	MapBlend = FMath::FInterpConstantTo(MapBlend, MapTarget, DeltaSeconds, 1.0f / BaseMapTransition);
+	const double Smooth = FMath::SmoothStep(0.0, 1.0, static_cast<double>(MapBlend));
+	const double ViewYaw = Yaw + FMath::FindDeltaAngleDegrees(Yaw, BaseMapYaw) * Smooth; // pelo lado mais curto
+	const double MapYawRad = FMath::DegreesToRadians(BaseMapYaw);
+	const FVector2D MapFocus = Bounds.GetCenter() * 100.0 + FVector2D(FMath::Cos(MapYawRad), -FMath::Sin(MapYawRad)) * (BaseMapNearShift * 100.0);
+	const FVector2D ViewFocus = Bounds.bIsValid ? FMath::Lerp(Focus, MapFocus, Smooth) : Focus;
+	const double ViewPitch = FMath::Lerp(Pitch, BaseMapPitch, Smooth);
+	const double ViewDistance = FMath::Lerp(Distance, BaseMapDistance, Smooth);
+
+	const double Ground = GroundHeight(World, ViewFocus);
+	const FVector Target(ViewFocus, Ground);
+	const double PitchRad = FMath::DegreesToRadians(ViewPitch);
+	const double YawRad = FMath::DegreesToRadians(ViewYaw);
+	FVector Eye = Target + FVector(FMath::Cos(YawRad) * FMath::Cos(PitchRad), -FMath::Sin(YawRad) * FMath::Cos(PitchRad), FMath::Sin(PitchRad)) * (ViewDistance * 100.0);
 	// Um morro entre o ponto e o olho não engole a câmera: ela fica acima do chão sob ela.
 	const double GroundUnderEye = GroundHeight(World, FVector2D(Eye));
 	Eye.Z = FMath::Max(Eye.Z, GroundUnderEye + BaseEyeClearance);

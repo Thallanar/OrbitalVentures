@@ -11,6 +11,7 @@
 #include "Flight/FlightSimulationSubsystem.h"
 #include "Engine/Texture2D.h"
 #include "ImageUtils.h"
+#include "Terrain/GroundClasses.h"
 #include "TextureResource.h"
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
@@ -22,6 +23,8 @@ namespace
 	constexpr float PhotoLoaded = 99.9f;            // % do Cesium que vale como carregado
 	constexpr double PhotoMinWait = 1.0;            // s: o Cesium precisa de um quadro para ver a câmera nova
 	constexpr double PhotoMaxWait = 60.0;           // s: sem carregar até lá, a foto sai com o que houver
+	constexpr int32 ClassMapSize = 1024;            // pixels por lado do mapa de tipos de chão: uns 4,9 m por pixel em 5 km
+	constexpr double ClassMapBlur = 2.0;            // pixels do mapa (uns 10 m): as fronteiras entre os tipos ficam macias
 }
 
 FString FGroundPhoto::CachePathFor(const FString& SiteName, const FBox2D& Area, int32 Resolution)
@@ -30,14 +33,19 @@ FString FGroundPhoto::CachePathFor(const FString& SiteName, const FBox2D& Area, 
 		*SiteName, FMath::Max(Area.GetSize().X, Area.GetSize().Y), Resolution);
 }
 
-UTexture* FGroundPhoto::LoadCached(const FString& Path)
+UTexture* FGroundPhoto::LoadCached(const FString& Path, UTexture*& OutClasses)
 {
+	OutClasses = nullptr;
 	if (!FPaths::FileExists(Path))
 	{
 		return nullptr;
 	}
 	FImage Image;
 	UTexture2D* Photo = FImageUtils::LoadImage(*Path, Image) ? MakeMippedTexture(Image) : nullptr;
+	if (Photo)
+	{
+		OutClasses = MakeClassTexture(Image);
+	}
 	if (Photo)
 	{
 		UE_LOG(LogFlight, Display, TEXT("Foto do chao: do cache, %s"), *FPaths::ConvertRelativePathToFull(Path));
@@ -112,6 +120,7 @@ bool FGroundPhoto::Tick(UWorld& World, float DeltaSeconds)
 		if (FImageUtils::GetRenderTargetImage(Texture.Get(), Image))
 		{
 			Result.Reset(MakeMippedTexture(Image));
+			ClassResult.Reset(MakeClassTexture(Image));
 			// Uma foto tirada antes de o Cesium terminar sai borrada em parte: ela serve para esta sessão, mas não vai
 			// para o cache, e a próxima abertura tenta de novo.
 			if (!bComplete)
@@ -164,10 +173,43 @@ UTexture* FGroundPhoto::GetTexture() const
 	return Result.Get();
 }
 
-UTexture2D* FGroundPhoto::MakeMippedTexture(const FImage& Source)
+UTexture* FGroundPhoto::GetClassTexture() const
+{
+	return ClassResult.Get();
+}
+
+UTexture2D* FGroundPhoto::MakeClassTexture(const FImage& Photo)
+{
+	// A foto em sRGB de 8 bits, RGB, linha a linha, como Terrain::BuildGroundClassMap espera.
+	FImage Bgra;
+	Photo.CopyTo(Bgra, ERawImageFormat::BGRA8, EGammaSpace::sRGB);
+	std::vector<uint8_t> Rgb(static_cast<size_t>(Bgra.SizeX) * Bgra.SizeY * 3);
+	for (int64 Pixel = 0; Pixel < static_cast<int64>(Bgra.SizeX) * Bgra.SizeY; ++Pixel)
+	{
+		Rgb[Pixel * 3 + 0] = Bgra.RawData[Pixel * 4 + 2];
+		Rgb[Pixel * 3 + 1] = Bgra.RawData[Pixel * 4 + 1];
+		Rgb[Pixel * 3 + 2] = Bgra.RawData[Pixel * 4 + 0];
+	}
+	const std::vector<uint8_t> Classes = Terrain::BuildGroundClassMap(Rgb, Bgra.SizeX, Bgra.SizeY, ClassMapSize, ClassMapBlur);
+	if (Classes.empty())
+	{
+		return nullptr;
+	}
+	FImage Map(ClassMapSize, ClassMapSize, ERawImageFormat::BGRA8, EGammaSpace::Linear);
+	for (int64 Pixel = 0; Pixel < static_cast<int64>(ClassMapSize) * ClassMapSize; ++Pixel)
+	{
+		Map.RawData[Pixel * 4 + 0] = Classes[Pixel * 4 + 2];
+		Map.RawData[Pixel * 4 + 1] = Classes[Pixel * 4 + 1];
+		Map.RawData[Pixel * 4 + 2] = Classes[Pixel * 4 + 0];
+		Map.RawData[Pixel * 4 + 3] = Classes[Pixel * 4 + 3];
+	}
+	return MakeMippedTexture(Map, false);
+}
+
+UTexture2D* FGroundPhoto::MakeMippedTexture(const FImage& Source, bool bSRGB)
 {
 	FImage Image;
-	Source.CopyTo(Image, ERawImageFormat::BGRA8, EGammaSpace::sRGB);
+	Source.CopyTo(Image, ERawImageFormat::BGRA8, bSRGB ? EGammaSpace::sRGB : EGammaSpace::Linear);
 	const int32 Width = Image.SizeX;
 	const int32 Height = Image.SizeY;
 	UTexture2D* Photo = UTexture2D::CreateTransient(Width, Height, PF_B8G8R8A8);
@@ -175,7 +217,10 @@ UTexture2D* FGroundPhoto::MakeMippedTexture(const FImage& Source)
 	{
 		return nullptr;
 	}
-	Photo->SRGB = true;
+	Photo->SRGB = bSRGB;
+	// Fora da área, a leitura repete a borda: é o que a faixa do horizonte, com o mesmo material, continua.
+	Photo->AddressX = TA_Clamp;
+	Photo->AddressY = TA_Clamp;
 	Photo->Filter = TF_Trilinear;
 	FTexturePlatformData* Data = Photo->GetPlatformData();
 
