@@ -114,6 +114,7 @@ O script de importação termina com uma verificação que **falha com erro** se
 - A carenagem montada (A + B) tem os mesmos limites que um cilindro com cone de 3,66 m × 13,1 m.
 - Todos os sockets da tabela de peças existem, com os nomes exatos.
 - Nanite ligado, colisão ausente e só os slots de material da lista.
+- As cores de vértice importadas: os materiais leem nelas a variação dos painéis (foguetes) e a secura e a sombra (vegetação).
 - O bocal do Harrier-1 Vac, montado no `Engine_00` do estágio 2, não atravessa o interestágio do estágio 1 quando empilhado.
 
 Além disso, uma **imagem de revisão** do foguete montado na plataforma, com os estágios separados lado a lado, renderizada pelo Blender em `Intermediate/Art/review.png`, para o dono do projeto aprovar o visual.
@@ -789,3 +790,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - A base desce 5 a 10 cm (`sink` da variação), e não os 50 cm das plantas.
   - Na primeira versão, as touceiras pareciam capim ornamental (poucas folhas, longas, finas e abertas demais), as curvas das folhas mostravam quinas e as espiguetas flutuavam soltas no ar, sem os ramos da panícula. As touceiras ganharam o dobro de folhas, mais curtas, mais largas e mais em pé; a folha passou de 6 para 9 segmentos; e os ramos da panícula foram desenhados, com as espiguetas presas a eles.
   - Nada no código muda: o espalhamento é o passo 4d.
+- 2026-12-09 (arte, achado pelo código no passo 4d): **as cores de vértice não chegavam à Unreal.** A importação usava o padrão do importador de FBX, que as descarta, e então todo material lia branco. Na vegetação, o `M_Vegetation` faz cor × (1 − G), e a planta ficava preta no jogo: a grama espalhada no 4d apareceu como manchas pretas. Nos foguetes e na plataforma, a variação de rugosidade dos painéis (o R) virava um valor só. As imagens de revisão não mostravam nada, porque são do Blender, que lê as cores direto. Correções:
+  - a importação passou a trazer as cores de vértice (`VertexColorImportOption.REPLACE`);
+  - a malha antiga é apagada antes de importar, porque, ao substituir um asset, a Unreal reaproveita as opções guardadas nele e ignora as novas (a primeira tentativa, só com a opção, não mudou nada);
+  - a verificação confere a opção em toda malha.
+  As 99 malhas (cenário, foguetes, satélite e plataforma) foram importadas de novo, sem mudança de geometria; a verificação passou. No jogo, a grama e as árvores saem com as cores certas, e o foguete na plataforma e em voo continua igual de longe.

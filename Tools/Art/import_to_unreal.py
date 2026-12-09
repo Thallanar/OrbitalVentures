@@ -131,8 +131,16 @@ def import_mesh(name, dest):
     data.force_front_x_axis = False
     data.convert_scene_unit = False
     data.normal_import_method = unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS
+    # As cores de vértice levam dados para os materiais (a secura e a sombra das plantas, a variação dos painéis).
+    # O padrão da Unreal as ignora, e então o material lê branco: com cor × (1 − G), a vegetação ficava preta.
+    data.vertex_color_import_option = unreal.VertexColorImportOption.REPLACE
     task.options = ui
 
+    # Ao substituir um asset que já existe, a Unreal reaproveita as opções guardadas nele e ignora as da tarefa:
+    # foi assim que as cores de vértice continuaram de fora. Apagado antes, o asset nasce com as opções daqui.
+    # Ninguém referencia as malhas (o código as acha pelo caminho), então apagar não quebra nada.
+    if eal.does_asset_exist(f"{dest}/{name}"):
+        eal.delete_asset(f"{dest}/{name}")
     tools.import_asset_tasks([task])
     mesh = unreal.load_asset(f"{dest}/{name}")
     if not isinstance(mesh, unreal.StaticMesh):
@@ -389,6 +397,8 @@ def check_common(check, name, mesh, sockets, allowed=ROCKET_SLOTS, yaws=None):
     slots = [str(s.material_slot_name) for s in mesh.get_editor_property("static_materials")]
     check(set(slots) <= set(allowed), f"slots {slots} só da lista do contrato")
     check(mesh.get_editor_property("nanite_settings").enabled, "Nanite ligado")
+    opt = mesh.get_editor_property("asset_import_data").get_editor_property("vertex_color_import_option")
+    check(opt == unreal.VertexColorImportOption.REPLACE, f"cores de vértice importadas ({opt})")
     n = sme.get_simple_collision_count(mesh)
     check(n == 0, f"sem colisão simples ({n})")
     n = sme.get_num_uv_channels(mesh, 0)
