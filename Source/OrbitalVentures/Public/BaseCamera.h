@@ -32,6 +32,12 @@ public:
 	/** Prende o ponto olhado ao retângulo Area (m) e o zoom a MaxDistanceMeters. Não vale para o percurso de medida. */
 	void SetBounds(const FBox2D& Area, double MaxDistanceMeters);
 
+	/**
+	 * O pátio da plataforma (m, eixos do mundo): ali o terreno tem um furo, e o modelo da plataforma, que não tem
+	 * colisão, faz o chão. Dentro do retângulo, a câmera toma o chão na altura do pátio, em vez de cair pelo furo.
+	 */
+	void SetPadArea(const FBox2D& Area, double DeckHeightCentimeters);
+
 	/** O ponto no chão que a câmera olha, em metros nos eixos do mundo (X leste, Y sul), a partir da plataforma. */
 	void SetFocus(const FVector2D& Meters) { Focus = Meters * 100.0; }
 
@@ -69,6 +75,8 @@ private:
 	// O zoom é a distância do olho ao ponto olhado: inclinar gira em volta do ponto sem mudar a distância, e só a roda
 	// aproxima e afasta. A primeira versão guardava a altura, e inclinar para a visão plana afastava a câmera.
 	double Distance = 420.0;                 // m do olho ao ponto olhado
+	FBox2D PadArea = FBox2D(ForceInit);      // m; inválido = sem plataforma
+	double PadDeckHeight = 0.0;              // cm
 	FBox2D Bounds = FBox2D(ForceInit);       // m; inválido = sem limite
 	FVector2D LastMouse = FVector2D::ZeroVector;
 	bool bMouseSeen = false;

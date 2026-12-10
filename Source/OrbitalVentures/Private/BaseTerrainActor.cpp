@@ -91,7 +91,11 @@ bool ABaseTerrainActor::Build(const FString& HeightfieldPath, const FBox2D& Flat
 	int64 Triangles = 0;
 	for (const Terrain::FTerrainChunk& Chunk : Terrain::SplitIntoChunks(Field, TerrainChunkPoints))
 	{
-		const Terrain::FTerrainMeshData Mesh = Terrain::BuildChunkMesh(Field, Chunk, TerrainSkirtDepth);
+		// Sob o pátio, o terreno sai: o modelo da plataforma tem o piso, o fosso e a vala de chamas, que descem até
+		// 8,85 m abaixo do chão, e o chão plano em z = 0 tampava o buraco.
+		const Terrain::FTerrainMeshData Mesh = FlatArea.bIsValid
+			? Terrain::BuildChunkMesh(Field, Chunk, TerrainSkirtDepth, FlatArea.Min.X, FlatArea.Min.Y, FlatArea.Max.X, FlatArea.Max.Y)
+			: Terrain::BuildChunkMesh(Field, Chunk, TerrainSkirtDepth);
 		TArray<FVector> Positions;
 		TArray<FVector> Normals;
 		TArray<FVector2D> UVs;

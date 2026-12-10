@@ -4,11 +4,10 @@ Roda dentro do editor completo, sem janela, por -ExecutePythonScript (veja Tools
 é refeito a cada execução, então mudar o material é mudar este script e rodar de novo. A última linha é
 "EFEITOS: OK" ou "EFEITOS: FALHOU".
 
-M_Plume é aditivo e sem iluminação, para ser usado nas formas básicas da engine (/Engine/BasicShapes/Cone):
-    brilho = Color × Intensity × perfil ao longo do comprimento × borda suave
-- perfil: 1 na ponta do bocal e 0 na outra ponta, pela altura local da malha (o cone tem z de −50 a 50 cm).
-  NozzleSide = +1 quando a ponta do bocal fica em z = +50, −1 quando fica em z = −50; Falloff afina a queda.
-- borda suave: 1 − Fresnel, para a pluma não ter contorno duro.
+M_Plume é aditivo e sem iluminação, para ser usado nas formas básicas da engine (/Engine/BasicShapes/Cylinder): a chama
+é calculada como um volume (PLUME_HLSL), percorrendo o raio da câmera dentro da malha, com turbulência que escorre
+para trás, tremor, diamantes de choque e a cor pela temperatura. NozzleSide = +1 quando o bocal fica em z = +50
+(o envelope), −1 quando fica em z = −50 (o núcleo).
 
 M_BaseGround é o chão da base (M2.5, passo 4c): texturas com força total (GROUND_TEXTURES), e a foto de satélite que
 o jogo tira ao abrir (o parâmetro Photo, guardada no cache local) só guia onde vai cada uma, projetada de cima pela
@@ -43,7 +42,117 @@ def fresh_material(name):
     return m, path
 
 
+PLUME_HLSL = r"""
+// Chama de um motor, como um volume: percorre o raio da câmera dentro da caixa da malha (o cilindro das formas
+// básicas, de -50 a 50 cm em x, y e z) e soma a emissão de uma chama analítica. Sem absorção: é só luz.
+// s vai de 0 no bocal a 1 na cauda; rho é a distância ao eixo dividida pelo raio da chama naquele ponto.
+// NozzleSide < 0 é o núcleo (o jato que afina); > 0 é o envelope (sai com o raio do bocal e se abre).
+struct FPlumeFns
+{
+    float Hash(float3 p)
+    {
+        p = frac(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+    float Noise(float3 x)
+    {
+        float3 i = floor(x);
+        float3 f = frac(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(lerp(Hash(i), Hash(i + float3(1, 0, 0)), f.x),
+                         lerp(Hash(i + float3(0, 1, 0)), Hash(i + float3(1, 1, 0)), f.x), f.y),
+                    lerp(lerp(Hash(i + float3(0, 0, 1)), Hash(i + float3(1, 0, 1)), f.x),
+                         lerp(Hash(i + float3(0, 1, 1)), Hash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+    }
+    float Fbm(float3 p)
+    {
+        float a = 0.5, sum = 0.0;
+        for (int k = 0; k < 3; k++)
+        {
+            sum += a * Noise(p);
+            p = p * 2.03 + 17.1;
+            a *= 0.5;
+        }
+        return sum / 0.875;
+    }
+    // Cor pela temperatura: vermelho-alaranjado na borda fria, amarelo e quase branco no miolo quente.
+    float3 Heat(float h)
+    {
+        float3 c = lerp(float3(1.0, 0.3, 0.05), float3(1.0, 0.58, 0.16), saturate(h * 2.0));
+        return lerp(c, float3(1.0, 0.88, 0.6), saturate(h * 2.0 - 1.0));
+    }
+};
+FPlumeFns F;
+
+bool bCore = NozzleSide < 0.0;
+float3 Cam = CamLocal;
+float3 Dir = normalize(PixelLocal - Cam);
+// Entrada e saída do raio na caixa da malha.
+float3 Inv = 1.0 / (Dir + (abs(Dir) < 1e-6) * 1e-6);
+float3 T1 = (-50.0 - Cam) * Inv;
+float3 T2 = (50.0 - Cam) * Inv;
+float3 TNear = min(T1, T2);
+float3 TFar = max(T1, T2);
+float Enter = max(max(max(TNear.x, TNear.y), TNear.z), 0.0);
+float Exit = min(min(TFar.x, TFar.y), TFar.z);
+// Cada raio é somado uma vez só: pela face da frente, ou pela de trás quando a câmera está dentro da caixa.
+bool bInside = all(abs(Cam) < 50.0);
+if ((FaceSign > 0.0) == bInside || Exit <= Enter)
+{
+    return float3(0, 0, 0);
+}
+
+const int Steps = 28;
+float Dt = (Exit - Enter) / Steps;
+float Jitter = F.Hash(float3(PixelLocal.xy * 7.13, frac(Time * 7.0) * 91.0));
+float3 Sum = float3(0, 0, 0);
+for (int i = 0; i < Steps; i++)
+{
+    float3 P = Cam + Dir * (Enter + Dt * (i + Jitter));
+    float S = saturate(0.5 - NozzleSide * P.z / 100.0);
+    float R = length(P.xy) / 50.0;
+    // A chama some antes da parede da caixa: sem isso, o cilindro aparece como uma coluna de bordas retas.
+    float Wall = 1.0 - smoothstep(0.6, 0.98, R);
+    // Turbulência que escorre do bocal para a cauda, mais forte longe do bocal.
+    float3 Q = float3(P.xy / 30.0, S * LengthFreq * 0.6 - Time * FlowSpeed) + Seed * 13.7;
+    float N = F.Fbm(Q);
+    float Turb = Turbulence * (0.25 + 0.75 * S);
+    // A turbulência rasga a borda: o raio da chama varia com o ruído, mais longe do bocal.
+    R *= 1.0 + (N - 0.5) * 1.8 * Turb;
+    float Dens, Hot;
+    if (bCore)
+    {
+        // Núcleo: um jato que afina, com os diamantes de choque (discos claros e periódicos) perto do bocal.
+        float Rho = R / max(0.95 * (1.0 - S), 1e-3);
+        float Phase = S * DiamondCount;
+        float Diamond = pow(0.5 + 0.5 * cos(6.2832 * Phase), 10.0) * exp(-S * 2.5) * exp(-Rho * Rho * 6.0);
+        Dens = exp(-Rho * Rho * 3.0) * pow(1.0 - S, Falloff) * (0.3 + 4.0 * DiamondStrength * Diamond);
+        Hot = 0.7 * exp(-Rho * Rho * 3.5) * (1.0 - S) + DiamondStrength * Diamond;
+    }
+    else
+    {
+        // Envelope: a chama que se abre a partir do bocal, mais fria, com bordas rasgadas pela turbulência.
+        // Sai com o raio do bocal (NozzleFrac da largura) e se abre logo depois dele, até 3/4 da largura; quanto
+        // maior Expansion, mais cedo abre (no vácuo, quase de uma vez). Abrindo só no fim, onde já quase não
+        // brilha, a chama era um tubo fino, e a soma dos nove motores, uma faixa de borda dura.
+        float Rho = R / lerp(NozzleFrac, 0.75, 1.0 - pow(1.0 - S, Expansion));
+        Dens = exp(-Rho * Rho * 1.6) * pow(1.0 - S, Falloff) * smoothstep(0.0, 0.04, S);
+        Hot = 0.38 * (1.0 - S) * exp(-Rho * Rho * 2.0);
+    }
+    Dens *= saturate(lerp(1.0, N * 2.0, 0.5 * Turb)) * Wall;
+    Sum += F.Heat(Hot) * Dens * Dt / 100.0;
+}
+// Tremor do brilho: rápido e pequeno, diferente em cada motor.
+float Flicker = 0.88 + 0.24 * F.Noise(float3(Time * 23.0, Seed * 5.1, 0.0));
+return Sum * Flicker;
+"""
+
+
 def plume_material():
+    """M_Plume: a chama de um motor como um volume (PLUME_HLSL), aditiva e sem iluminação, nas formas básicas da
+    engine. O código põe NozzleSide (−1 núcleo, +1 envelope), Intensity, Seed (um por motor), DiamondCount e
+    DiamondStrength (os diamantes de choque somem com a altitude) e LengthFreq (comprimento ÷ largura)."""
     m, path = fresh_material("M_Plume")
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
@@ -58,10 +167,154 @@ def plume_material():
         e.set_editor_property("default_value", value)
         return e
 
-    def constant(value, x, y):
-        e = expr(unreal.MaterialExpressionConstant, x, y)
-        e.set_editor_property("r", value)
+    def binary(cls, a, b, x, y, a_out="", b_out=""):
+        e = expr(cls, x, y)
+        mel.connect_material_expressions(a, a_out, e, "A")
+        mel.connect_material_expressions(b, b_out, e, "B")
         return e
+
+    node = expr(unreal.MaterialExpressionCustom, -700, 0)
+    node.set_editor_property("code", PLUME_HLSL)
+    node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    node.set_editor_property("description", "Plume")
+    names = ("PixelLocal", "CamLocal", "FaceSign", "Time", "NozzleSide", "Falloff", "DiamondCount", "DiamondStrength",
+             "Turbulence", "LengthFreq", "FlowSpeed", "Seed", "NozzleFrac", "Expansion")
+    inputs = []
+    for name in names:
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        inputs.append(item)
+    node.set_editor_property("inputs", inputs)
+
+    local = expr(unreal.MaterialExpressionLocalPosition, -1200, -300)
+    mel.connect_material_expressions(local, "", node, "PixelLocal")
+    cam = expr(unreal.MaterialExpressionCameraPositionWS, -1400, -200)
+    cam_local = expr(unreal.MaterialExpressionTransformPosition, -1200, -200)
+    cam_local.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    cam_local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)
+    mel.connect_material_expressions(cam, "", cam_local, "")
+    mel.connect_material_expressions(cam_local, "", node, "CamLocal")
+    mel.connect_material_expressions(expr(unreal.MaterialExpressionTwoSidedSign, -1200, -100), "", node, "FaceSign")
+    mel.connect_material_expressions(expr(unreal.MaterialExpressionTime, -1200, 0), "", node, "Time")
+    y = 100
+    for name, value in (("NozzleSide", 1.0), ("Falloff", 1.2), ("DiamondCount", 6.0), ("DiamondStrength", 1.0),
+                        ("Turbulence", 0.6), ("LengthFreq", 6.0), ("FlowSpeed", 3.5), ("Seed", 0.0),
+                        ("NozzleFrac", 0.4), ("Expansion", 1.0)):
+        mel.connect_material_expressions(scalar(name, value, -1200, y), "", node, name)
+        y += 100
+
+    color = expr(unreal.MaterialExpressionVectorParameter, -700, -300)
+    color.set_editor_property("parameter_name", "Color")
+    color.set_editor_property("default_value", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    intensity = scalar("Intensity", 20.0, -700, -150)
+    glow = binary(unreal.MaterialExpressionMultiply, color, intensity, -500, -200)
+    emissive = binary(unreal.MaterialExpressionMultiply, glow, node, -300, 0)
+    mel.connect_material_property(emissive, "", MP.MP_EMISSIVE_COLOR)
+
+    mel.recompile_material(m)
+    eal.save_asset(path, only_if_is_dirty=False)
+    log("M_Plume salvo em", path)
+
+
+SMOKE_HLSL = r"""
+// Uma baforada de fumaça: a esfera das formas básicas (raio de 50 cm no espaço da instância) vista como um volume
+// macio. A espessura atravessada pelo raio da câmera dá a densidade, o ruído rói a borda (a baforada vira um tufo, e
+// não uma bola), e o relevo do ruído inclina a normal, para o sol desenhar os rolos da nuvem.
+// Saídas extras: Normal (no mundo: as instâncias não giram) e Shade (a sombra própria, mais escura embaixo).
+struct FSmokeFns
+{
+    float Hash(float3 p)
+    {
+        p = frac(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+    float Noise(float3 x)
+    {
+        float3 i = floor(x);
+        float3 f = frac(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(lerp(Hash(i), Hash(i + float3(1, 0, 0)), f.x),
+                         lerp(Hash(i + float3(0, 1, 0)), Hash(i + float3(1, 1, 0)), f.x), f.y),
+                    lerp(lerp(Hash(i + float3(0, 0, 1)), Hash(i + float3(1, 0, 1)), f.x),
+                         lerp(Hash(i + float3(0, 1, 1)), Hash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+    }
+    float Fbm(float3 p)
+    {
+        float a = 0.5, sum = 0.0;
+        for (int k = 0; k < 3; k++)
+        {
+            sum += a * Noise(p);
+            p = p * 2.07 + 11.3;
+            a *= 0.5;
+        }
+        return sum / 0.875;
+    }
+};
+FSmokeFns F;
+
+Normal = float3(0, 0, 1);
+Shade = 1.0;
+float3 Cam = CamLocal;
+float3 Dir = normalize(PixelLocal - Cam);
+// Cada raio é somado uma vez só: pela face da frente, ou pela de trás quando a câmera está dentro da baforada.
+bool bInside = dot(Cam, Cam) < 2500.0;
+if ((FaceSign > 0.0) == bInside)
+{
+    return 0.0;
+}
+float B = dot(Cam, Dir);
+float Disc = B * B - (dot(Cam, Cam) - 2500.0);
+if (Disc <= 0.0)
+{
+    return 0.0;
+}
+float Sq = sqrt(Disc);
+float T0 = max(-B - Sq, 0.0);
+float T1 = -B + Sq;
+float3 Front = Cam + Dir * T0;
+// O ponto do raio mais perto do centro: 0 na silhueta, 1 no meio.
+float Core = 1.0 - length(Cam + Dir * (0.5 * (T0 + T1))) / 50.0;
+// O ruído preso à baforada (a semente muda o desenho) e que revolve devagar.
+float3 Q = Front / 50.0 * 1.4 + Seed * 3.7 + float3(0.0, 0.0, -Time * 0.05);
+float N = F.Fbm(Q);
+// O relevo da normal vem só da camada mais grossa do ruído: três leituras do ruído inteiro custavam caro com
+// dezenas de baforadas umas sobre as outras.
+const float E = 0.15;
+float N0 = F.Noise(Q);
+float3 Grad = float3(F.Noise(Q + float3(E, 0, 0)), F.Noise(Q + float3(0, E, 0)), F.Noise(Q + float3(0, 0, E))) - N0;
+// Borda larga e macia: as baforadas vizinhas se fundem numa nuvem só, em vez de bolas de algodão separadas.
+// Com a idade (0 a 1 da vida), o ruído come a baforada por dentro: ela se rasga em fiapos antes de sumir.
+float Erode = Age * Age * 1.2;
+float D = saturate(Core * 1.5 - 0.15 - (N - 0.5) * (1.4 + Age) - Erode);
+Normal = normalize(Front / 50.0 - Grad / E * 0.4);
+Shade = lerp(0.35, 1.0, saturate(0.5 + 0.5 * Normal.z)) * lerp(0.75, 1.1, N);
+return 1.0 - exp(-Density * D * 2.5);
+"""
+
+
+SMOKE_LIGHT_HLSL = r"""
+// A luz da baforada: o Sol (iluminância em lux, já filtrada pela atmosfera) num difuso que contorna um pouco a borda,
+// como numa nuvem, em que a luz atravessa a parte fina, mais o céu amostrado na direção da normal.
+float Wrap = saturate((dot(Normal, SunDirection) + 0.2) / 1.2);
+return Albedo * Shade * (SunIlluminance * Wrap / 3.14159265 + 0.8 * Sky);
+"""
+
+
+def smoke_material():
+    """M_Smoke: a fumaça do lançamento (ALaunchSmokeActor), translúcida e iluminada pixel a pixel, para esferas
+    instanciadas. Cada instância leva cinco números (PerInstanceCustomData): densidade, semente, o brilho da chama,
+    o raio em cm, que também mede a suavização onde a baforada encosta no chão, e a idade (0 a 1 da vida)."""
+    m, path = fresh_material("M_Smoke")
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    # Sem a iluminação da Unreal: com dezenas de baforadas sobrepostas, a luz pixel a pixel (Surface ForwardShading)
+    # custava 2,6 ms a mais na decolagem. A luz é calculada aqui (SMOKE_LIGHT_HLSL), com o Sol e o céu da atmosfera.
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("used_with_instanced_static_meshes", True)
+
+    def expr(cls, x, y):
+        return mel.create_material_expression(m, cls, x, y)
 
     def binary(cls, a, b, x, y, a_out="", b_out=""):
         e = expr(cls, x, y)
@@ -69,38 +322,103 @@ def plume_material():
         mel.connect_material_expressions(b, b_out, e, "B")
         return e
 
-    color = expr(unreal.MaterialExpressionVectorParameter, -900, -200)
-    color.set_editor_property("parameter_name", "Color")
-    color.set_editor_property("default_value", unreal.LinearColor(1.0, 0.55, 0.2, 1.0))
-    intensity = scalar("Intensity", 20.0, -900, 0)
+    def custom_data(index, y):
+        e = expr(unreal.MaterialExpressionPerInstanceCustomData, -1200, y)
+        e.set_editor_property("data_index", index)
+        return e
 
-    # Perfil ao longo do comprimento: t = saturate(0,5 + NozzleSide × z / 100), elevado a Falloff.
-    local = expr(unreal.MaterialExpressionLocalPosition, -1500, 300)
-    side = scalar("NozzleSide", 1.0, -1500, 450)
-    z_side = binary(unreal.MaterialExpressionMultiply, local, side, -1300, 350, a_out="Z")
-    z_norm = binary(unreal.MaterialExpressionMultiply, z_side, constant(0.01, -1300, 500), -1150, 350)
-    t = binary(unreal.MaterialExpressionAdd, z_norm, constant(0.5, -1150, 500), -1000, 350)
-    t_sat = expr(unreal.MaterialExpressionSaturate, -850, 350)
-    mel.connect_material_expressions(t, "", t_sat, "")
-    falloff = scalar("Falloff", 1.5, -850, 500)
-    profile = expr(unreal.MaterialExpressionPower, -700, 350)
-    mel.connect_material_expressions(t_sat, "", profile, "Base")
-    mel.connect_material_expressions(falloff, "", profile, "Exponent")
+    def vector(name, rgb, x, y):
+        e = expr(unreal.MaterialExpressionVectorParameter, x, y)
+        e.set_editor_property("parameter_name", name)
+        e.set_editor_property("default_value", unreal.LinearColor(rgb[0], rgb[1], rgb[2], 1.0))
+        return e
 
-    # Borda suave.
-    fresnel = expr(unreal.MaterialExpressionFresnel, -850, 650)
-    fresnel.set_editor_property("exponent", 1.5)
-    edge = expr(unreal.MaterialExpressionOneMinus, -700, 650)
-    mel.connect_material_expressions(fresnel, "", edge, "")
+    node = expr(unreal.MaterialExpressionCustom, -700, 0)
+    node.set_editor_property("code", SMOKE_HLSL)
+    node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    node.set_editor_property("description", "Smoke")
+    inputs = []
+    for name in ("PixelLocal", "CamLocal", "FaceSign", "Time", "Seed", "Density", "Age"):
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        inputs.append(item)
+    node.set_editor_property("inputs", inputs)
+    outputs = []
+    for name, kind in (("Normal", unreal.CustomMaterialOutputType.CMOT_FLOAT3),
+                       ("Shade", unreal.CustomMaterialOutputType.CMOT_FLOAT1)):
+        item = unreal.CustomOutput()
+        item.set_editor_property("output_name", name)
+        item.set_editor_property("output_type", kind)
+        outputs.append(item)
+    node.set_editor_property("additional_outputs", outputs)
 
-    shape = binary(unreal.MaterialExpressionMultiply, profile, edge, -550, 450)
-    glow = binary(unreal.MaterialExpressionMultiply, color, intensity, -550, -100)
-    emissive = binary(unreal.MaterialExpressionMultiply, glow, shape, -350, 150)
-    mel.connect_material_property(emissive, "", MP.MP_EMISSIVE_COLOR)
+    mel.connect_material_expressions(expr(unreal.MaterialExpressionLocalPosition, -1200, -300), "", node, "PixelLocal")
+    cam = expr(unreal.MaterialExpressionCameraPositionWS, -1400, -200)
+    cam_local = expr(unreal.MaterialExpressionTransformPosition, -1200, -200)
+    cam_local.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    cam_local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
+    mel.connect_material_expressions(cam, "", cam_local, "")
+    mel.connect_material_expressions(cam_local, "", node, "CamLocal")
+    mel.connect_material_expressions(expr(unreal.MaterialExpressionTwoSidedSign, -1200, -100), "", node, "FaceSign")
+    mel.connect_material_expressions(expr(unreal.MaterialExpressionTime, -1200, 0), "", node, "Time")
+    density = custom_data(0, 100)
+    seed = custom_data(1, 200)
+    glow = custom_data(2, 300)
+    radius = custom_data(3, 400)
+    mel.connect_material_expressions(custom_data(4, 500), "", node, "Age")
+    mel.connect_material_expressions(seed, "", node, "Seed")
+    mel.connect_material_expressions(density, "", node, "Density")
+
+    # Onde a baforada encosta no chão, a opacidade cai aos poucos (em meio raio), sem a linha dura do corte.
+    fade = expr(unreal.MaterialExpressionDepthFade, -400, 200)
+    mel.connect_material_expressions(node, "", fade, "Opacity")
+    half_radius = expr(unreal.MaterialExpressionMultiply, -600, 400)
+    mel.connect_material_expressions(radius, "", half_radius, "A")
+    half_radius.set_editor_property("const_b", 0.5)
+    mel.connect_material_expressions(half_radius, "", fade, "FadeDistance")
+    mel.connect_material_property(fade, "", MP.MP_OPACITY)
+
+    # Vapor d'água e fumaça clara: quase branco, com a sombra própria por cima, iluminado pelo Sol que passou pela
+    # atmosfera (a mesma luz do chão) e pelo céu na direção da normal.
+    albedo = vector("Albedo", (0.75, 0.74, 0.72), -700, -350)
+    light = expr(unreal.MaterialExpressionCustom, -400, -300)
+    light.set_editor_property("code", SMOKE_LIGHT_HLSL)
+    light.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    light.set_editor_property("description", "SmokeLight")
+    light_inputs = []
+    for name in ("Normal", "Shade", "Albedo", "SunIlluminance", "SunDirection", "Sky"):
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        light_inputs.append(item)
+    light.set_editor_property("inputs", light_inputs)
+    mel.connect_material_expressions(node, "Normal", light, "Normal")
+    mel.connect_material_expressions(node, "Shade", light, "Shade")
+    mel.connect_material_expressions(albedo, "", light, "Albedo")
+    sun = expr(unreal.MaterialExpressionSkyAtmosphereLightIlluminance, -700, -200)
+    sun.set_editor_property("light_index", 0)
+    mel.connect_material_expressions(sun, "", light, "SunIlluminance")
+    sun_direction = expr(unreal.MaterialExpressionSkyAtmosphereLightDirection, -700, -100)
+    sun_direction.set_editor_property("light_index", 0)
+    mel.connect_material_expressions(sun_direction, "", light, "SunDirection")
+    sky = expr(unreal.MaterialExpressionSkyLightEnvMapSample, -550, -150)
+    mel.connect_material_expressions(node, "Normal", sky, "Direction")
+    sky_roughness = expr(unreal.MaterialExpressionConstant, -700, -50)
+    sky_roughness.set_editor_property("r", 1.0)
+    mel.connect_material_expressions(sky_roughness, "", sky, "Roughness")
+    mel.connect_material_expressions(sky, "", light, "Sky")
+
+    # A luz da chama na nuvem, laranja, mais forte nas partes mais densas.
+    glow_color = vector("GlowColor", (1.0, 0.42, 0.12), -700, 700)
+    glow_strength = expr(unreal.MaterialExpressionScalarParameter, -700, 850)
+    glow_strength.set_editor_property("parameter_name", "GlowIntensity")
+    glow_strength.set_editor_property("default_value", 4.0)
+    lit = binary(unreal.MaterialExpressionMultiply, glow_color, glow_strength, -500, 750)
+    lit = binary(unreal.MaterialExpressionMultiply, lit, glow, -350, 750)
+    mel.connect_material_property(binary(unreal.MaterialExpressionAdd, light, lit, -200, 0), "", MP.MP_EMISSIVE_COLOR)
 
     mel.recompile_material(m)
     eal.save_asset(path, only_if_is_dirty=False)
-    log("M_Plume salvo em", path)
+    log("M_Smoke salvo em", path)
 
 
 # As texturas de perto do chão da base: CC0 da Poly Haven (polyhaven.com), baixadas em 2K para
@@ -542,6 +860,7 @@ def horizon_materials():
 
 try:
     plume_material()
+    smoke_material()
     ground_material()
     horizon_materials()
     log("EFEITOS: OK")

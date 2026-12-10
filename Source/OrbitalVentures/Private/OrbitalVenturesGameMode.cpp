@@ -28,6 +28,7 @@
 #include "TerrainSampler.h"
 #include "FlightVehicleActor.h"
 #include "LaunchPadActor.h"
+#include "LaunchSmokeActor.h"
 #include "OrbitMapActor.h"
 #include "PreflightPlanner.h"
 #include "PreflightScreen.h"
@@ -217,6 +218,12 @@ void AOrbitalVenturesGameMode::StartPlay()
 		FlightVehicle->AddPayload(TEXT("Satellites/Mirante1"), TEXT("Mirante1"));
 		// As câmeras se posicionam depois que o foguete se moveu neste quadro.
 		AddTickPrerequisiteActor(FlightVehicle);
+		// A nuvem da plataforma e o rastro no céu. -NoSmoke tira a fumaça, para comparar o desempenho.
+		LaunchSmoke = World->SpawnActor<ALaunchSmokeActor>();
+		if (LaunchSmoke)
+		{
+			LaunchSmoke->Setup(FlightVehicle, LaunchPad);
+		}
 	}
 
 	FlightCamera = World->SpawnActor<ACameraActor>();
@@ -296,6 +303,11 @@ void AOrbitalVenturesGameMode::StartPlay()
 		// A câmera da base fica presa ao mapa: o ponto olhado não sai dele, e o zoom não mostra o fim do horizonte.
 		BaseCamera->SetBounds(BaseTerrain->GetArea(), BaseMaxDistance);
 	}
+	if (PadClearArea.bIsValid)
+	{
+		// O pátio fica 15 cm acima do chão do sítio.
+		BaseCamera->SetPadArea(PadClearArea, 15.0);
+	}
 	// O percurso da base nomeia as capturas: o nome precisa estar lido antes dele.
 	FParse::Value(FCommandLine::Get(), TEXT("ScreenshotName="), ScreenshotName);
 	FString SurveyList;
@@ -354,6 +366,13 @@ void AOrbitalVenturesGameMode::StartPlay()
 	{
 		FreePitch = FMath::Clamp(FreePitch, -FreeMaxPitch, FreeMaxPitch);
 	}
+	// Para capturas de perto: -FreeCameraZoom=0.3 aproxima, -FreeCameraAim=-0.6 desce o alvo para os motores (em
+	// frações da altura do que voa, ao longo do eixo do foguete).
+	if (FParse::Value(FCommandLine::Get(), TEXT("FreeCameraZoom="), FreeZoom))
+	{
+		FreeZoom = FMath::Clamp(FreeZoom, FreeMinZoom, FreeMaxZoom);
+	}
+	FParse::Value(FCommandLine::Get(), TEXT("FreeCameraAim="), FreeAim);
 	double Warp = 1.0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("FlightWarp="), Warp))
 	{
@@ -1398,6 +1417,7 @@ void AOrbitalVenturesGameMode::UpdateFreeCamera(const UFlightSimulationSubsystem
 	FVector Target;
 	double Size = 0.0;
 	FreeCameraTarget(Flight, FreeTargetKind, Target, Size);
+	Target += Flight.GetVehicleWorldDirection() * (FreeAim * Size);
 	if (FreeBlend < 1.0 && FreePreviousKind != INDEX_NONE)
 	{
 		FVector PreviousTarget;

@@ -36,6 +36,9 @@ public:
 	/** O pátio, em metros nos eixos do mundo: o retângulo que o terreno não pode cobrir. */
 	static FBox2D GetDeckRectangle();
 
+	/** Onde fica um socket da plataforma no mundo (cm). Falso sem a malha ou sem o socket. */
+	bool GetSocketLocation(FName Socket, FVector& OutLocation) const;
+
 private:
 	struct FArm
 	{

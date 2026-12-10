@@ -71,8 +71,18 @@ void FBaseCamera::SetSurveyHeight(double HeightMeters)
 	Distance = HeightMeters / FMath::Sin(FMath::DegreesToRadians(Pitch));
 }
 
+void FBaseCamera::SetPadArea(const FBox2D& Area, double DeckHeightCentimeters)
+{
+	PadArea = Area;
+	PadDeckHeight = DeckHeightCentimeters;
+}
+
 double FBaseCamera::GroundHeight(UWorld& World, const FVector2D& Point) const
 {
+	if (PadArea.bIsValid && PadArea.IsInside(Point / 100.0))
+	{
+		return PadDeckHeight;
+	}
 	FHitResult Hit;
 	const FVector Start(Point, 0.5 * BaseTraceSpan);
 	const FVector End(Point, -0.5 * BaseTraceSpan);

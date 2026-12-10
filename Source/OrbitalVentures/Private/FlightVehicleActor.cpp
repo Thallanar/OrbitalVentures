@@ -175,10 +175,10 @@ void AFlightVehicleActor::AddStage(const FString& VehicleAsset, int32 StageIndex
 void AFlightVehicleActor::AddPlume(UStaticMeshComponent* EnginePart, UStaticMesh* EngineMesh, int32 StageIndex, int32 EngineIndex)
 {
 	const UStaticMeshSocket* Exhaust = EngineMesh->FindSocket(TEXT("Exhaust"));
-	UStaticMesh* Cone = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cone.Cone"));
-	if (!Exhaust || !Cone || !PlumeMaterial)
+	UStaticMesh* Volume = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	if (!Exhaust || !Volume || !PlumeMaterial)
 	{
-		UE_LOG(LogFlight, Warning, TEXT("Motor sem pluma: falta o socket Exhaust, o cone da engine ou o M_Plume."));
+		UE_LOG(LogFlight, Warning, TEXT("Motor sem pluma: falta o socket Exhaust, o cilindro da engine ou o M_Plume."));
 		return;
 	}
 
@@ -188,18 +188,22 @@ void AFlightVehicleActor::AddPlume(UStaticMeshComponent* EnginePart, UStaticMesh
 	// O ponto mais largo do motor é a saída do bocal.
 	Plume.ExitDiameter = 2.0 * EngineMesh->GetBounds().BoxExtent.X / VehicleMetersToCentimeters;
 	Plume.Exhaust = Exhaust->RelativeLocation;
+	Plume.Engine = EnginePart;
 
-	// O núcleo tem a base no bocal e afina para trás (escala Z negativa vira o cone); o envelope tem a ponta no
-	// bocal e se abre. NozzleSide diz ao material qual ponta da malha está no bocal.
+	// O cilindro é só a caixa onde o material desenha a chama como um volume: o núcleo afina para trás (a escala Z
+	// negativa põe o z = -50 da malha no bocal), e o envelope sai do bocal e se abre. NozzleSide diz ao material
+	// qual ponta da malha está no bocal.
 	auto MakeLayer = [&](double NozzleSide, TObjectPtr<UStaticMeshComponent>& Component, TObjectPtr<UMaterialInstanceDynamic>& Material)
 	{
-		Component = AddPart(Cone, EnginePart);
+		Component = AddPart(Volume, EnginePart);
 		Component->SetCastShadow(false);
 		// Sempre visível, com brilho zero quando o motor está apagado: a Unreal só desenha uma malha depois de
 		// preparar o shader dela, e uma pluma escondida até a ignição só seria preparada no meio do voo.
 		Material = UMaterialInstanceDynamic::Create(PlumeMaterial, this);
 		Material->SetScalarParameterValue(TEXT("NozzleSide"), NozzleSide);
 		Material->SetScalarParameterValue(TEXT("Intensity"), 0.0f);
+		// Uma semente por motor: cada chama tremula e se rasga do seu jeito.
+		Material->SetScalarParameterValue(TEXT("Seed"), static_cast<float>(StageIndex * 16 + EngineIndex) * 0.618f);
 		Component->SetMaterial(0, Material);
 	};
 	MakeLayer(-1.0, Plume.Core, Plume.CoreMaterial);
@@ -351,6 +355,42 @@ void AFlightVehicleActor::UpdateSolarWings(const UFlightSimulationSubsystem& Fli
 	}
 }
 
+bool AFlightVehicleActor::GetExhaust(FExhaustState& OutState) const
+{
+	FVector Sum = FVector::ZeroVector;
+	TArray<FVector, TInlineAllocator<16>> Nozzles;
+	double Level = 0.0, Diameter = 0.0, Length = 0.0;
+	for (const FEnginePlume& Plume : Plumes)
+	{
+		if (Plume.Level <= 0.0 || !Plume.Engine)
+		{
+			continue;
+		}
+		const FVector Nozzle = Plume.Engine->GetComponentTransform().TransformPosition(Plume.Exhaust);
+		Nozzles.Add(Nozzle);
+		Sum += Nozzle;
+		Level = FMath::Max(Level, Plume.Level);
+		Diameter = FMath::Max(Diameter, Plume.ExitDiameter);
+		Length = FMath::Max(Length, Plume.EnvelopeLength);
+	}
+	if (Nozzles.IsEmpty())
+	{
+		return false;
+	}
+	OutState.Location = Sum / Nozzles.Num();
+	double Spread = 0.0;
+	for (const FVector& Nozzle : Nozzles)
+	{
+		Spread = FMath::Max(Spread, FVector::Dist(Nozzle, OutState.Location) / VehicleMetersToCentimeters);
+	}
+	OutState.Axis = -GetActorUpVector();
+	OutState.Level = Level;
+	OutState.Radius = Spread + 0.5 * Diameter;
+	OutState.FlameLength = Length;
+	OutState.Vacuum = PlumeVacuum;
+	return true;
+}
+
 FVector AFlightVehicleActor::GetSunDirection()
 {
 	if (!Sun.IsValid())
@@ -474,6 +514,7 @@ void AFlightVehicleActor::UpdatePlumes(const UFlightSimulationSubsystem& Flight)
 	const double Now = Flight.GetSimulation()->GetTime();
 	const double Step = FMath::Max(0.0, Now - LastPlumeTime) / PlumeRampTime;
 	LastPlumeTime = Now;
+	PlumeVacuum = Vacuum;
 
 	for (FEnginePlume& Plume : Plumes)
 	{
@@ -489,15 +530,30 @@ void AFlightVehicleActor::UpdatePlumes(const UFlightSimulationSubsystem& Flight)
 		const double D = Plume.ExitDiameter;
 		const double Reach = 0.3 + 0.7 * Plume.Level; // a pluma encolhe junto com o empuxo
 		const double CoreLength = D * (8.0 - 5.0 * Vacuum) * Reach;
-		const double EnvelopeLength = D * (12.0 + 14.0 * Vacuum) * Reach;
-		const double EnvelopeWidth = D * (1.2 + 5.0 * Vacuum);
+		// Ao nível do mar, os envelopes dos motores vizinhos se encostam e as chamas se juntam numa só.
+		const double EnvelopeLength = D * (22.0 + 10.0 * Vacuum) * Reach;
+		const double EnvelopeWidth = D * (5.0 + 1.5 * Vacuum);
+		Plume.EnvelopeLength = EnvelopeLength;
 		// As formas básicas medem 1 m com o pivô no centro: escala em metros, e meio comprimento para trás do bocal.
 		Plume.Core->SetRelativeScale3D(FVector(0.95 * D, 0.95 * D, -CoreLength));
 		Plume.Core->SetRelativeLocation(Plume.Exhaust - FVector(0.0, 0.0, 0.5 * CoreLength * VehicleMetersToCentimeters));
 		Plume.Envelope->SetRelativeScale3D(FVector(EnvelopeWidth, EnvelopeWidth, EnvelopeLength));
 		Plume.Envelope->SetRelativeLocation(Plume.Exhaust - FVector(0.0, 0.0, 0.5 * EnvelopeLength * VehicleMetersToCentimeters));
 
-		Plume.CoreMaterial->SetScalarParameterValue(TEXT("Intensity"), 30.0 * Plume.Level);
-		Plume.EnvelopeMaterial->SetScalarParameterValue(TEXT("Intensity"), (6.0 - 4.5 * Vacuum) * Plume.Level);
+		// Os diamantes de choque: um a cada ~1,2 diâmetro do bocal no núcleo, visíveis só com ar em volta. Com a
+		// pressão de fora caindo, o jato se abre e eles se esticam e somem (a 40% de vácuo, uns 4 km, já foram).
+		Plume.CoreMaterial->SetScalarParameterValue(TEXT("DiamondCount"), CoreLength / (1.2 * D));
+		Plume.CoreMaterial->SetScalarParameterValue(TEXT("DiamondStrength"), FMath::Clamp(1.0 - Vacuum / 0.4, 0.0, 1.0));
+		// A turbulência é medida na largura: o comprimento em larguras diz quantas manchas cabem ao longo da chama.
+		Plume.CoreMaterial->SetScalarParameterValue(TEXT("LengthFreq"), 2.0 * CoreLength / (0.95 * D));
+		Plume.EnvelopeMaterial->SetScalarParameterValue(TEXT("LengthFreq"), 2.0 * EnvelopeLength / EnvelopeWidth);
+		Plume.EnvelopeMaterial->SetScalarParameterValue(TEXT("NozzleFrac"), D / EnvelopeWidth);
+		// Ao nível do mar, a chama se abre aos poucos depois do bocal; sem ar em volta, se abre de uma vez.
+		Plume.EnvelopeMaterial->SetScalarParameterValue(TEXT("Expansion"), FMath::Lerp(3.0, 6.0, Vacuum));
+		Plume.EnvelopeMaterial->SetScalarParameterValue(TEXT("Falloff"), 0.8);
+		Plume.EnvelopeMaterial->SetScalarParameterValue(TEXT("Turbulence"), 1.0);
+		Plume.CoreMaterial->SetScalarParameterValue(TEXT("Intensity"), 22.0 * Plume.Level);
+		// Ao nível do mar, as chamas dos nove motores se somam: o envelope de cada um é fraco, ou a soma estoura.
+		Plume.EnvelopeMaterial->SetScalarParameterValue(TEXT("Intensity"), FMath::Lerp(2.5, 1.0, Vacuum) * Plume.Level);
 	}
 }
