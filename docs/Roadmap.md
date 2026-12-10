@@ -469,6 +469,71 @@ Quanto mais pesado o foguete, mais devagar ele sobe, e mais alto o tombo precisa
 
 **O M2 termina** quando o jogador lança o Kestrel 9 de Alcântara, assiste ao voo dentro do jogo e vê o Mirante-1 em órbita no mapa. Com o 7c, isso está pronto: o jogador escolhe a missão e o perfil, lança, acompanha a subida e vê o satélite em órbita no mapa.
 
+### Efeitos · A chama e a fumaça do lançamento ✅
+
+**O que entrega:** o fogo dos motores e a fumaça da decolagem com cara de lançamento de verdade.
+
+- **A chama dos nove motores** passou de dois cones lisos a um volume que tremula e se rasga. Ao nível do mar, cada motor tem os discos claros dos diamantes de choque, e as nove chamas se juntam numa coluna laranja.
+- **Na decolagem,** a nuvem de vapor e exaustão sai rolando pela vala de chamas, transborda em volta da mesa, sobe em coluna e é levada pelo vento.
+- **No céu,** o foguete deixa um rastro de fumaça que se alarga com a altitude.
+- **O fosso e a vala de chamas aparecem.** Antes, o chão da base os cobria de areia.
+
+**Por que agora:** depois do chão e da vegetação do M2.5, o lançamento era a parte mais pobre da imagem. O fogo dos motores, desenhado no passo 6, eram dois cones com brilho, e a decolagem não levantava fumaça nenhuma. É o momento que o jogador mais vai assistir, e as próximas coisas animadas, como o mar, seguem o mesmo caminho.
+
+**A ideia em palavras simples:**
+
+- **A chama é um volume calculado.** O material da pluma (`M_Plume`, gerado por `Tools/Effects/make_effects.py`) não pinta a superfície de um cone. Para cada pixel, ele percorre a linha de visão da câmera dentro de um cilindro invisível e soma a luz de uma chama descrita por fórmulas: o raio e o brilho em cada ponto, uma turbulência que escorre do bocal para trás e a cor pela temperatura, do quase branco no miolo ao vermelho na borda. Por isso a chama tem a mesma forma vista de qualquer ângulo. Os **diamantes de choque** são discos claros a cada 1,2 diâmetro do bocal. Eles só existem com ar em volta e somem por volta de 4 km de altitude, quando a chama se abre num leque largo e tênue. Cada motor tem uma semente própria, então nenhum tremula igual ao vizinho.
+- **A fumaça é feita de baforadas.** São esferas instanciadas (`ALaunchSmokeActor`), e o material `M_Smoke` desenha cada uma como um volume macio, de borda roída por ruído. Cada baforada nasce num ponto com uma velocidade, cresce com a raiz da idade, como uma nuvem que se mistura ao ar, perde a velocidade própria e passa a ser levada pelo vento. Por ser quente, sobe um pouco. Há quatro fontes:
+  - a **saída da vala** (o socket `Trench_Exit` do modelo da plataforma), rápida e rente ao chão;
+  - a **mesa**, o vapor que transborda em volta dela;
+  - o **pátio**, quando o foguete já subiu uns metros e o jato bate direto no chão;
+  - o **rastro**, uma baforada a cada poucos metros atrás da chama, maiores e mais ralas quanto menos ar houver. Ele some perto de 45 km.
+
+  As três primeiras dependem de quanto do jato ainda bate na plataforma, de tudo na mesa a nada a 120 m de altura.
+- **Como a nuvem se desfaz:**
+  - **turbulência:** cada baforada leva um empurrão aleatório que muda devagar e cresce com ela, e a nuvem se espalha e perde a forma de bolas;
+  - **rasgo com a idade:** o material come a baforada por dentro conforme ela envelhece, e ela vira fiapos antes de sumir;
+  - **vento em camadas:** uns 4 m/s de leste no chão, os alísios de Alcântara, mais forte no alto e mudando de força e direção a cada um ou dois quilômetros. Com isso, o rastro, que dura de 3 a 5 minutos, vai sendo torcido.
+- **A luz da chama** deixa alaranjada a parte da fumaça mais perto dela: a base da nuvem na decolagem e o começo do rastro.
+- **Tudo corre no tempo do voo.** Acelerar o tempo só desfaz a nuvem mais depressa. A fumaça é só imagem: não entra na simulação, e o voo não muda.
+
+![Seis quadros: a chama dos nove motores ao sair da torre e a 29 km, aberta num leque; a nuvem de vapor na decolagem vista do solo e de cima, cobrindo o pátio; o começo do rastro, alaranjado pela chama; e o rastro inteiro a 14 km](img/m2-efeitos-chama-fumaca.jpg)
+
+*Em cima: a chama em T+4 s, saindo da torre, e em T+96 s, a 29 km, já aberta. No meio: a decolagem vista do solo em T+3 s, com a nuvem saindo pela vala, e de cima em T+20 s, cobrindo o pátio e subindo em coluna. Embaixo: em T+40 s, o começo do rastro, alaranjado pela chama, e em T+70 s, o rastro inteiro, de Alcântara a 14 km.*
+
+![O pátio da plataforma de cima, antes e depois: à esquerda, a vala de chamas cheia de areia do terreno; à direita, a vala aberta, com a rampa de concreto e a sombra](img/m2-efeitos-fosso.jpg)
+
+*O fosso antes (à esquerda), coberto pelo chão da base, e depois (à direita), aberto.*
+
+**Como sabemos que funciona:**
+
+- **Os 98 testes passam,** e os eventos do voo dentro do jogo são iguais aos do `LaunchSim`.
+- **As capturas** de vários instantes de uma mesma execução, de cima, do solo e de longe, mostram a nuvem nascendo, crescendo, sendo levada pelo vento e sumindo, e o rastro do chão até a alta atmosfera.
+- **Quadros seguidos de um vídeo** da decolagem quase não mudam entre si: nenhuma baforada pisca ao trocar de lugar na ordem de desenho.
+- **O desempenho,** em 1920 × 1080 na câmera da base, durante os primeiros 45 s:
+
+  | Momento | Quadros por segundo | Custo da fumaça na GPU |
+  |---|---|---|
+  | T+0 a T+10 | 98 | 0,9 ms |
+  | T+30 a T+40 | 87 | 2,5 ms |
+  | Sem fumaça (`-NoSmoke`) | 108 a 111 | — |
+- **O usuário jogou** e aprovou a chama, a fumaça e a dissipação.
+
+**Defeitos achados no caminho:**
+
+- **A chama era um tubo fino.** Na primeira versão, a chama de cada motor só se abria perto do fim, onde já quase não brilhava. A soma dos nove motores virava uma coluna reta e granulada. Uma réplica do shader em Python mostrou o motivo, e agora a chama se abre logo depois do bocal.
+- **A fumaça custava 4 a 5,7 ms.** O perfil da GPU mostrou que o gargalo não era o ruído, e sim a iluminação: com dezenas de baforadas umas sobre as outras, a Unreal calculava o Sol e as sombras em cada camada. Agora o material calcula a própria luz, com o Sol que já passou pela atmosfera e a luz do céu, e a translucência caiu de 4,0 para 1,8 ms com a mesma aparência.
+- **Bolas de algodão.** As primeiras baforadas eram poucas, rápidas e de borda dura, e a nuvem saía como bolas separadas. Ficaram mais numerosas, mais lentas, de borda mais larga e mais ralas ao crescer.
+- **"Preparing Shaders" na decolagem.** A Unreal só desenha um material depois de preparar o shader dele, e a fumaça só existia depois da ignição. Uma baforada invisível desde a abertura do jogo prepara o shader antes da hora, como já era feito com a pluma.
+- **O chão tampava a vala de chamas.** O terreno da base (passo 4b do M2.5) era um plano em z = 0 sob o pátio, e o fosso desce até 8,85 m abaixo dele. Agora o terreno tem um furo do tamanho do pátio.
+- **A câmera da base caía sobre a plataforma.** Ela mede a altura do chão com um raio para baixo, e o modelo da plataforma não tem colisão: com o furo, o raio passava direto até o mar, a 41 m abaixo do pátio. O usuário achou o defeito jogando. Agora, dentro do pátio, a câmera toma a altura dele.
+
+**O que fica para depois:**
+
+- **Sobre o pátio, a nuvem fica rala** e desenha o contorno dele. A suavização onde a fumaça encosta no chão (meio raio da baforada) é maior que a distância ao pátio.
+- **De muito perto,** dentro da nuvem, a fumaça vira uma névoa lisa, sem detalhe.
+- **O mar animado,** o próximo efeito.
+
 ## M2.5 · Prova técnica: desempenho e a vista da base
 
 **O que entrega:** uma resposta com números para a pergunta "uma base de RTS bonita, sobre a Terra em escala real, roda bem nesta máquina?". A resposta vem antes de investir no editor de foguetes (M3) e na base (M4). Se a resposta for "não do jeito atual", ainda dá tempo de mudar o desenho sem jogar trabalho fora.
@@ -921,5 +986,6 @@ Esferas de influência e pouso, empresas concorrentes controladas por IA, estaç
 | **Tile** | Um pedaço do terreno ou da imagem de satélite, carregado só quando a câmera precisa dele. |
 | **Socket** | Um ponto de encaixe nomeado num modelo 3D, onde outra peça ou um efeito se prende. |
 | **Pluma** | O jato de gás quente que sai do bocal de um motor. Ela se abre conforme o ar em volta rarefaz. |
+| **Diamantes de choque** | Os discos claros e periódicos dentro do jato de um motor ao nível do mar: ondas de choque que se formam quando a pressão do jato e a do ar em volta não batem. Somem quando o ar rarefaz. |
 | **Carenagem** | A capa que protege o satélite durante a subida e é ejetada quando o ar já não oferece risco. |
 | **Nanite** | O sistema da Unreal que desenha modelos muito detalhados sem precisar de versões simplificadas (LODs). |

@@ -43,6 +43,16 @@ ALaunchPadActor::ALaunchPadActor()
 	RootComponent = Pad;
 }
 
+bool ALaunchPadActor::GetSocketLocation(FName Socket, FVector& OutLocation) const
+{
+	if (!Pad || !Pad->GetStaticMesh() || !Pad->DoesSocketExist(Socket))
+	{
+		return false;
+	}
+	OutLocation = Pad->GetSocketLocation(Socket);
+	return true;
+}
+
 bool ALaunchPadActor::Build()
 {
 	UStaticMesh* PadMesh = LoadObject<UStaticMesh>(nullptr, LaunchPadMeshPath);

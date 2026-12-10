@@ -14,6 +14,7 @@ class ABaseVegetationActor;
 class ACameraActor;
 class AFlightVehicleActor;
 class ALaunchPadActor;
+class ALaunchSmokeActor;
 class AOrbitMapActor;
 class FBaseCamera;
 class FFlightPerfLog;
@@ -176,6 +177,9 @@ private:
 	TObjectPtr<ALaunchPadActor> LaunchPad;
 
 	UPROPERTY()
+	TObjectPtr<ALaunchSmokeActor> LaunchSmoke;
+
+	UPROPERTY()
 	TObjectPtr<AOrbitMapActor> OrbitMap;
 
 	UPROPERTY()
@@ -197,6 +201,7 @@ private:
 	double FreePitch = 10.0; // graus acima do horizonte local
 	double FreeZoom = 1.0;   // multiplica a distância da câmera livre; a roda do mouse muda
 	double FreeSpin = 0.0;   // graus por segundo real de giro automático (-FreeCameraSpin)
+	double FreeAim = 0.0;    // fração da altura do foguete que o alvo desce ou sobe pelo eixo (-FreeCameraAim)
 	int32 FreeDragButtons = 0; // botões esquerdo e direito pressionados (câmera livre)
 	bool bBaseDragging = false; // botão do meio pressionado (câmera da base)
 	int32 FreeTargetKind = INDEX_NONE;   // o alvo de agora (veja FreeCameraTargetKind)

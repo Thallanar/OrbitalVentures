@@ -30,11 +30,26 @@ struct FEnginePlume
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> EnvelopeMaterial;
 
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Engine;
+
 	int32 StageIndex = 0;
 	int32 EngineIndex = 0;
+	double EnvelopeLength = 0.0; // m, o comprimento da chama no último quadro
 	double ExitDiameter = 1.0; // m
 	double Level = 0.0;        // 0..1, o empuxo que a pluma mostra, atrasado em relação ao da simulação
 	FVector Exhaust = FVector::ZeroVector; // socket Exhaust no espaço do motor, cm
+};
+
+/** O jato dos motores acesos, para a fumaça (ALaunchSmokeActor). */
+struct FExhaustState
+{
+	FVector Location = FVector::ZeroVector; // cm: o centro dos bocais acesos, no plano de saída
+	FVector Axis = FVector::ZeroVector;     // para onde o jato vai (unitário)
+	double Level = 0.0;                     // 0..1, o empuxo que a pluma mostra
+	double Radius = 0.0;                    // m: o raio do conjunto de bocais acesos
+	double FlameLength = 0.0;               // m: o comprimento da chama
+	double Vacuum = 0.0;                    // 0 no nível do mar, 1 sem ar
 };
 
 /** Uma peça que se soltou: segue uma peça solta da simulação e gira devagar em torno de um ponto dela. */
@@ -97,6 +112,9 @@ public:
 	 */
 	bool GetPayloadView(FVector& OutCenter, FVector& OutAxis) const;
 
+	/** O jato dos motores acesos agora. Falso se nenhum motor está aceso. */
+	bool GetExhaust(FExhaustState& OutState) const;
+
 	/** Câmera do satélite: no telescópio (socket Aperture), olhando para onde ele aponta. Falso antes da soltura. */
 	bool GetSatelliteCameraTransform(FTransform& OutTransform) const;
 
@@ -156,4 +174,5 @@ private:
 	double LastWingTime = 0.0;             // s de voo
 	TWeakObjectPtr<AActor> Sun;
 	double LastPlumeTime = 0.0;      // s de voo na última atualização das plumas
+	double PlumeVacuum = 0.0;        // o vácuo da última atualização das plumas
 };
