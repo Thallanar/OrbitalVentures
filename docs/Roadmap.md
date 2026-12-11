@@ -8,6 +8,8 @@ O design completo do jogo (pilares, economia, campanha, arte) está no [document
 
 Você dirige uma empresa espacial: constrói a base, projeta foguetes e disputa contratos e marcos históricos com concorrentes. Os voos seguem uma simulação orbital fiel, com a Terra em escala real (1:1). O jogo é feito na Unreal Engine 5, com a lógica em C++.
 
+A base pode ficar em qualquer lugar da Terra, escolhido no começo da partida, como em Surviving Mars: a latitude, o mar na direção dos lançamentos, o clima e o terreno definem a dificuldade. Há também sítios prontos, nos centros de lançamento reais. **Alcântara, que aparece em quase tudo abaixo, é o sítio de referência:** é onde cada peça do jogo (o voo, o terreno, o mar, a vegetação) está sendo construída e testada, de um jeito que sirva para outros sítios depois.
+
 ## Visão geral
 
 | Marco | O que entrega | Situação |
