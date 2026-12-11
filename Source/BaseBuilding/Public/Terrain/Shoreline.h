@@ -24,6 +24,8 @@ namespace Terrain
 		double OriginY = 0.0;
 		double Spacing = 1.0;
 		std::vector<float> Meters;
+		/** Opcional, do mesmo tamanho: a distância até a beira dos rios (m, positiva em terra; veja ResampleShore). */
+		std::vector<float> River;
 
 		bool IsEmpty() const { return Meters.empty(); }
 		double GetExtent() const { return Size * Spacing; }
@@ -49,12 +51,18 @@ namespace Terrain
 	 */
 	BASEBUILDING_API std::vector<std::vector<float>> BuildShoreMips(const FShoreDistance& Shore);
 
+	/** Os mipmaps de uma grade quadrada qualquer de Size × Size valores, do mesmo jeito. */
+	BASEBUILDING_API std::vector<std::vector<float>> BuildGridMips(const std::vector<float>& Values, int Size);
+
 	/**
 	 * A distância à costa da textura, a partir das distâncias que Terrain::ShapeCoast deixou na grade do mapa (Inner,
 	 * fina) e na do entorno (Outer, larga): um quadrado de Extent metros a partir de (OriginX, OriginY), em Size × Size
 	 * células. Dentro do mapa vale Inner; nos BlendBand metros da borda dele, Inner se mistura com Outer, para a costa
-	 * não dar um salto na emenda; fora das duas, FarValue (o mar aberto).
+	 * não dar um salto na emenda; fora das duas, FarValue (o mar aberto). Com InnerRiver e OuterRiver (a distância até a
+	 * beira dos rios nas grades do mapa e do entorno, Terrain::CarveRivers), a grade ganha o canal River, limitado a
+	 * ±FarValue: a do mapa dentro dele, a do entorno fora, e FarValue fora das duas.
 	 */
 	BASEBUILDING_API FShoreDistance ResampleShore(const FHeightfield& Inner, const FHeightfield& Outer, double BlendBand,
-		double OriginX, double OriginY, double Extent, int Size, double FarValue);
+		double OriginX, double OriginY, double Extent, int Size, double FarValue, const FHeightfield* InnerRiver = nullptr,
+		const FHeightfield* OuterRiver = nullptr);
 }

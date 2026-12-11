@@ -41,6 +41,12 @@ public:
 
 	/** Os pixels por lado do mapa de tipos de chão. */
 	static int32 GetClassMapSize();
+
+	/**
+	 * Uma textura com mipmaps a partir de bytes RGBA (Size × Size, linha a linha), como as do chão por regras
+	 * (Terrain::BuildRuleGroundMaps): em sRGB para a guia, que faz o papel da foto, e linear para o mapa de tipos.
+	 */
+	static UTexture2D* MakeTextureFromRgba(const std::vector<uint8_t>& Rgba, int32 Size, bool bSRGB);
 	~FGroundPhoto();
 
 	/** Espera o Cesium carregar a área para a câmera da foto e então fotografa. Verdadeiro quando a foto está pronta. */

@@ -183,6 +183,23 @@ UTexture* FGroundPhoto::GetClassTexture() const
 	return ClassResult.Get();
 }
 
+UTexture2D* FGroundPhoto::MakeTextureFromRgba(const std::vector<uint8_t>& Rgba, int32 Size, bool bSRGB)
+{
+	if (Size <= 0 || Rgba.size() != static_cast<size_t>(Size) * Size * 4)
+	{
+		return nullptr;
+	}
+	FImage Image(Size, Size, ERawImageFormat::BGRA8, bSRGB ? EGammaSpace::sRGB : EGammaSpace::Linear);
+	for (int64 Pixel = 0; Pixel < static_cast<int64>(Size) * Size; ++Pixel)
+	{
+		Image.RawData[Pixel * 4 + 0] = Rgba[Pixel * 4 + 2];
+		Image.RawData[Pixel * 4 + 1] = Rgba[Pixel * 4 + 1];
+		Image.RawData[Pixel * 4 + 2] = Rgba[Pixel * 4 + 0];
+		Image.RawData[Pixel * 4 + 3] = Rgba[Pixel * 4 + 3];
+	}
+	return MakeMippedTexture(Image, bSRGB);
+}
+
 UTexture2D* FGroundPhoto::MakeClassTexture(const FImage& Photo, std::vector<uint8_t>* OutClassMap)
 {
 	// A foto em sRGB de 8 bits, RGB, linha a linha, como Terrain::BuildGroundClassMap espera.

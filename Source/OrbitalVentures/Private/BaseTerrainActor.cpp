@@ -11,6 +11,10 @@
 #include "Engine/World.h"
 #include "Orbital/Constants.h"
 #include "ProceduralMeshComponent.h"
+#include "Async/ParallelFor.h"
+#include "GroundPhoto.h"
+#include "Terrain/GroundRules.h"
+#include "Terrain/Rivers.h"
 #include "Terrain/Shoreline.h"
 #include "Terrain/TerrainMesh.h"
 #include "Terrain/TerrainShaping.h"
@@ -32,6 +36,9 @@ namespace
 	constexpr double SurroundingsSmoothRadius = 60.0; // m: o relevo do entorno, a cada 25 m, também mostrava os triângulos do Cesium
 	constexpr double SurroundingsBorderBand = 2500.0; // m na borda do entorno em que o chão desce até sumir sob o mar
 	constexpr double TerrainCoastSmooth = 40.0;       // m: arredonda as quinas da costa do relevo mundial (uns 30 m)
+	constexpr double SurroundingsRiverMargin = 15.0;  // m de margem sob a água nos rios do entorno (veja BuildSurroundings)
+	constexpr double RiverMapReach = 5.0;             // m além da beira que a superfície da água do mapa cobre
+	constexpr double RiverFlowSmoothing = 12.0;       // m de desfoque da direção da correnteza (veja BuildRiverWater)
 	constexpr double SurroundingsCoastSmooth = 80.0;  // m: a costa do entorno, numa grade de 25 m, precisa de um desfoque maior
 	constexpr double SurroundingsDrop = 0.5;          // m que o entorno fica abaixo do mapa, escondido sob a saia dele
 	constexpr double SeaInnerHalfSize = 12000.0;    // m: a grade fina do mar cobre o entorno inteiro (20 km)
@@ -45,6 +52,12 @@ namespace
 	constexpr int32 ShoreTextureSize = 2048;
 	constexpr double ShoreMaxDistance = 3000.0;
 	constexpr double ShoreBlendBand = 150.0;
+	// O chão por regras: o mapa em 2048 pixels (2,4 m, mais fino que os 4,9 m do mapa tirado da foto) e o entorno em 1024
+	// (19,5 m, visto só de longe). A guia gira em volta do brilho médio da foto em terra (MACRO_MEAN no
+	// Tools/Effects/make_effects.py), que o material divide de volta.
+	constexpr int32 RuleMapSize = 2048;
+	constexpr int32 RuleSurroundingsSize = 1024;
+	constexpr double RuleGuideMean = 0.067;
 	// Um quadro longo demais (o jogo travou, ou o tempo muito acelerado) não vira um salto das ondas.
 	constexpr double SeaMaxStep = 1.0;
 	constexpr float FogStartDistance = 4000.0f;     // m: só a distância fica enevoada; a névoa densa da primeira versão tomava o horizonte
@@ -56,8 +69,10 @@ namespace
 
 ABaseTerrainActor::ABaseTerrainActor()
 {
-	// Só o relógio das ondas anda no Tick.
+	// Só o relógio das ondas anda no Tick. -SeaTimeStart=<s> o começa adiantado, para conferir a água numa partida longa
+	// sem esperar (o fluxo dos rios já se perdeu depois de minutos de jogo, por um erro que só crescia com o tempo).
 	PrimaryActorTick.bCanEverTick = true;
+	FParse::Value(FCommandLine::Get(), TEXT("SeaTimeStart="), SeaTime);
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 }
 
@@ -71,7 +86,7 @@ FBox2D ABaseTerrainActor::GetArea() const
 		FVector2D(Field.GetOriginX() + Field.GetWidth(), Field.GetOriginY() + Field.GetDepth()));
 }
 
-bool ABaseTerrainActor::Build(const FString& HeightfieldPath, const FBox2D& FlatArea)
+bool ABaseTerrainActor::Build(const FString& HeightfieldPath, const FBox2D& FlatArea, const FString& RiversPath)
 {
 	const double StartTime = FPlatformTime::Seconds();
 	std::string Error;
@@ -95,6 +110,21 @@ bool ABaseTerrainActor::Build(const FString& HeightfieldPath, const FBox2D& Flat
 	Coast.FloorHeight = Field.MinHeight() - TerrainSeaSink;
 	Coast.SmoothRadius = TerrainCoastSmooth;
 	Terrain::ShapeCoast(Field, Coast, &MapShore);
+	// Os rios, depois da costa: o leito é escavado até o mar, e a água deles nunca fica abaixo da do mar.
+	std::string RiverError;
+	if (!RiversPath.IsEmpty() && Terrain::LoadRivers(TCHAR_TO_UTF8(*RiversPath), SiteRivers, &RiverError))
+	{
+		Terrain::FRiverCarve Carve;
+		Carve.SeaWater = SeaLevel + SeaAboveSurface;
+		RiverPaths = Terrain::CarveRivers(Field, SiteRivers, Carve, &RiverFields);
+		// O mar sobe pelos estuários: onde o rio já está no nível dele, o canal é mar (veja Terrain::MergeEstuaries).
+		Terrain::MergeEstuaries(MapShore, RiverFields, Carve.SeaWater);
+		UE_LOG(LogFlight, Display, TEXT("Rios do sitio: %d cursos d'agua escavados"), static_cast<int32>(RiverPaths.size()));
+	}
+	else if (!RiversPath.IsEmpty())
+	{
+		UE_LOG(LogFlight, Warning, TEXT("Rios do sitio: %s"), UTF8_TO_TCHAR(RiverError.c_str()));
+	}
 	if (FlatArea.bIsValid)
 	{
 		Terrain::FlattenRect(Field, {FlatArea.Min.X, FlatArea.Min.Y, FlatArea.Max.X, FlatArea.Max.Y}, 0.0, TerrainFlatFalloff);
@@ -153,10 +183,109 @@ bool ABaseTerrainActor::Build(const FString& HeightfieldPath, const FBox2D& Flat
 		Chunks.Add(Component);
 	}
 
+	if (!RiverFields.IsEmpty())
+	{
+		// A água cobre o leito um pouco além da beira (FRiverCarve::Margin): o material recorta a beira.
+		MapRiver = BuildRiverWater(RiverFields, RiverMapReach, nullptr, 0.0, true);
+	}
+
 	UE_LOG(LogFlight, Display, TEXT("Chao da base: %d x %d m em %d blocos, %lld triangulos; alturas de %.1f a %.1f m; preparo %.2f s, malha %.2f s"),
 		FMath::RoundToInt32(Field.GetWidth()), FMath::RoundToInt32(Field.GetDepth()), Chunks.Num(), Triangles,
 		Field.MinHeight(), Field.MaxHeight(), ShapeTime - StartTime, FPlatformTime::Seconds() - ShapeTime);
 	return true;
+}
+
+ABaseTerrainActor::FRiverWater ABaseTerrainActor::BuildRiverWater(const Terrain::FRiverFields& Fields, double Reach,
+	const Terrain::FRiverBounds* Exclude, double ZOffset, bool bVisible)
+{
+	FRiverWater Water;
+	const Terrain::FTerrainMeshData Mesh = Terrain::BuildRiverSurface(Fields, Reach, Exclude, ZOffset);
+	if (Mesh.Triangles.empty())
+	{
+		return Water;
+	}
+
+	// Os campos numa textura do tamanho da grade, um texel por ponto: R a distância até a beira (limitada), G e B a
+	// correnteza, A a meia largura. Meia precisão; o material lê os texels à mão (Load), sem mipmaps.
+	const Terrain::FHeightfield& Banks = Fields.Banks;
+	const int32 Columns = Banks.GetColumns();
+	const int32 Rows = Banks.GetRows();
+	// A correnteza desfocada: num encontro, a direção mudava de uma vez entre os dois rios, e o desenho levado por ela
+	// saltava ao cruzar essa linha. Desfocada, ela vira aos poucos, como numa confluência de verdade.
+	Terrain::FHeightfield FlowX = Fields.DirX;
+	Terrain::FHeightfield FlowY = Fields.DirY;
+	Terrain::SmoothHeightfield(FlowX, RiverFlowSmoothing, 0.0);
+	Terrain::SmoothHeightfield(FlowY, RiverFlowSmoothing, 0.0);
+	Water.Fields = UTexture2D::CreateTransient(Columns, Rows, PF_FloatRGBA);
+	if (Water.Fields)
+	{
+		Water.Fields->SRGB = false;
+		Water.Fields->Filter = TF_Nearest;
+		FTexture2DMipMap& Mip = Water.Fields->GetPlatformData()->Mips[0];
+		Mip.BulkData.Lock(LOCK_READ_WRITE);
+		FFloat16* Texels = reinterpret_cast<FFloat16*>(Mip.BulkData.Realloc(static_cast<int64>(Columns) * Rows * 4 * sizeof(FFloat16)));
+		for (int32 Row = 0; Row < Rows; ++Row)
+		{
+			for (int32 Column = 0; Column < Columns; ++Column)
+			{
+				FFloat16* Texel = Texels + (static_cast<int64>(Row) * Columns + Column) * 4;
+				Texel[0] = FFloat16(FMath::Clamp(Banks.At(Column, Row), -1000.0f, 1000.0f));
+				Texel[1] = FFloat16(FlowX.At(Column, Row));
+				Texel[2] = FFloat16(FlowY.At(Column, Row));
+				Texel[3] = FFloat16(Fields.HalfWidth.At(Column, Row));
+			}
+		}
+		Mip.BulkData.Unlock();
+		Water.Fields->UpdateResource();
+		RiverObjects.Add(Water.Fields);
+	}
+	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Effects/M_River.M_River"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		Water.Material = UMaterialInstanceDynamic::Create(Base, this);
+		// O centro do texel (i, j) é o ponto (i, j) da grade.
+		const double Spacing = Banks.GetSpacing();
+		Water.Material->SetTextureParameterValue(TEXT("RiverFields"), Water.Fields);
+		Water.Material->SetVectorParameterValue(TEXT("RiverMin"), FLinearColor((Banks.GetOriginX() - 0.5 * Spacing) * TerrainMetersToCentimeters,
+			(Banks.GetOriginY() - 0.5 * Spacing) * TerrainMetersToCentimeters, 0.0f, 0.0f));
+		Water.Material->SetVectorParameterValue(TEXT("RiverSize"), FLinearColor(Columns * Spacing * TerrainMetersToCentimeters,
+			Rows * Spacing * TerrainMetersToCentimeters, 0.0f, 0.0f));
+		SetShoreParameters(Water.Material);
+		RiverObjects.Add(Water.Material);
+	}
+
+	TArray<FVector> Positions;
+	TArray<FVector> Normals;
+	TArray<FVector2D> UVs;
+	for (const Terrain::FTerrainVertex& Vertex : Mesh.Vertices)
+	{
+		Positions.Add(FVector(Vertex.X, Vertex.Y, Vertex.Z) * TerrainMetersToCentimeters);
+		Normals.Add(FVector::UpVector);
+		UVs.Add(FVector2D(Vertex.U, Vertex.V));
+	}
+	TArray<int32> Indices;
+	for (const int32_t Index : Mesh.Triangles)
+	{
+		Indices.Add(Index);
+	}
+	TArray<FProcMeshTangent> Tangents;
+	Tangents.Init(FProcMeshTangent(1.0f, 0.0f, 0.0f), Positions.Num());
+	Water.Surface = NewObject<UProceduralMeshComponent>(this);
+	Water.Surface->SetupAttachment(RootComponent);
+	Water.Surface->CreateMeshSection(0, Positions, Indices, Normals, UVs, TArray<FColor>(), Tangents, false);
+	Water.Surface->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Water.Surface->SetCastShadow(false);
+	Water.Surface->SetAffectDynamicIndirectLighting(false);
+	Water.Surface->SetAffectDistanceFieldLighting(false);
+	if (Water.Material)
+	{
+		Water.Surface->SetMaterial(0, Water.Material);
+	}
+	Water.Surface->SetVisibility(bVisible);
+	Water.Surface->RegisterComponent();
+	RiverObjects.Add(Water.Surface);
+	UE_LOG(LogFlight, Display, TEXT("Rios do sitio: agua %s em %d triangulos"), bVisible ? TEXT("do mapa") : TEXT("do entorno"),
+		static_cast<int32>(Mesh.Triangles.size() / 3));
+	return Water;
 }
 
 void ABaseTerrainActor::ApplyPhoto(UTexture* Photo, UTexture* Classes, const FBox2D& Area)
@@ -211,6 +340,18 @@ void ABaseTerrainActor::BuildSurroundings(const FString& HeightfieldPath)
 	Coast.FloorHeight = SeaFloor;
 	Coast.SmoothRadius = SurroundingsCoastSmooth;
 	Terrain::ShapeCoast(Surroundings, Coast, &SurroundingsShore);
+	if (!SiteRivers.empty())
+	{
+		// Os mesmos rios no entorno, na grade de 25 m: a margem sob a água fica mais larga, para a grade grossa não
+		// deixar o chão acima da água junto de um córrego estreito.
+		Terrain::FRiverCarve RiverCarve;
+		RiverCarve.SeaWater = Coast.WaterLevel;
+		RiverCarve.Spacing = 5.0;
+		RiverCarve.Margin = SurroundingsRiverMargin;
+		RiverCarve.BankSlope = 0.15;
+		SurroundingsRiverPaths = Terrain::CarveRivers(Surroundings, SiteRivers, RiverCarve, &SurroundingsRiverFields);
+		Terrain::MergeEstuaries(SurroundingsShore, SurroundingsRiverFields, RiverCarve.SeaWater);
+	}
 	Terrain::SinkBorder(Surroundings, SurroundingsBorderBand, SeaFloor - 20.0);
 	const FBox2D Area = GetArea();
 
@@ -249,6 +390,14 @@ void ABaseTerrainActor::BuildSurroundings(const FString& HeightfieldPath)
 		Component->SetVisibility(false);
 		Component->RegisterComponent();
 		HorizonChunks.Add(Component);
+	}
+
+	if (!SurroundingsRiverFields.IsEmpty())
+	{
+		// O entorno é desenhado SurroundingsDrop abaixo do mapa; a água dele também. A grade é de 25 m: a superfície
+		// cobre os quadrados que tocam a água.
+		const Terrain::FRiverBounds Inner{Area.Min.X, Area.Min.Y, Area.Max.X, Area.Max.Y};
+		HorizonRiver = BuildRiverWater(SurroundingsRiverFields, Surroundings.GetSpacing(), &Inner, -SurroundingsDrop, false);
 	}
 
 	// O mar até o horizonte: uma grade na superfície do mar, que cobre o mar inteiro (afundado no relevo), fina perto do
@@ -296,7 +445,8 @@ void ABaseTerrainActor::BuildSurroundings(const FString& HeightfieldPath)
 	{
 		const double ShoreStart = FPlatformTime::Seconds();
 		ApplyShore(Terrain::ResampleShore(MapShore, SurroundingsShore, ShoreBlendBand, OuterArea.Min.X, OuterArea.Min.Y,
-			FMath::Max(OuterArea.GetSize().X, OuterArea.GetSize().Y), ShoreTextureSize, ShoreMaxDistance));
+			FMath::Max(OuterArea.GetSize().X, OuterArea.GetSize().Y), ShoreTextureSize, ShoreMaxDistance,
+			RiverFields.IsEmpty() ? nullptr : &RiverFields.Banks, SurroundingsRiverFields.IsEmpty() ? nullptr : &SurroundingsRiverFields.Banks));
 		UE_LOG(LogFlight, Display, TEXT("Mar da base: textura da costa em %.2f s"), FPlatformTime::Seconds() - ShoreStart);
 	}
 
@@ -325,20 +475,22 @@ void ABaseTerrainActor::Tick(float DeltaSeconds)
 	const double Warp = Flight ? Flight->GetTimeWarp() : 1.0;
 	const double FixedStep = Flight ? Flight->GetFixedFrameStep() : 0.0;
 	SeaTime += FixedStep > 0.0 ? FixedStep : FMath::Min(static_cast<double>(DeltaSeconds) * Warp, SeaMaxStep);
-	if (SeaMaterial && Sea && Sea->IsVisible())
+	// O brilho do Sol na água precisa da direção dele, para onde a luz vem.
+	if (!SunLight.IsValid())
 	{
-		SeaMaterial->SetScalarParameterValue(TEXT("SeaTime"), static_cast<float>(SeaTime));
-		// O brilho do Sol na água precisa da direção dele, para onde a luz vem.
-		if (!SunLight.IsValid())
+		TActorIterator<ADirectionalLight> It(GetWorld());
+		SunLight = It ? *It : nullptr;
+	}
+	const FVector ToSun = SunLight.IsValid() ? -SunLight->GetActorForwardVector() : FVector::UpVector;
+	// O mar só na vista da base; os rios, sempre, porque são parte do mapa.
+	for (UMaterialInstanceDynamic* Water : {SeaMaterial.Get(), MapRiver.Material.Get(), HorizonRiver.Material.Get()})
+	{
+		if (!Water || (Water == SeaMaterial && !(Sea && Sea->IsVisible())))
 		{
-			TActorIterator<ADirectionalLight> It(GetWorld());
-			SunLight = It ? *It : nullptr;
+			continue;
 		}
-		if (SunLight.IsValid())
-		{
-			const FVector ToSun = -SunLight->GetActorForwardVector();
-			SeaMaterial->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(ToSun.X, ToSun.Y, ToSun.Z, 0.0f));
-		}
+		Water->SetScalarParameterValue(TEXT("SeaTime"), static_cast<float>(SeaTime));
+		Water->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(ToSun.X, ToSun.Y, ToSun.Z, 0.0f));
 	}
 }
 
@@ -348,9 +500,12 @@ void ABaseTerrainActor::ApplyShore(const Terrain::FShoreDistance& Shore)
 	{
 		return;
 	}
-	// Meia precisão basta: perto da costa, onde a espuma mora, o passo é de milímetros; a 3 km, de 2 m.
+	// Meia precisão basta: perto da costa, onde a espuma mora, o passo é de milímetros; a 3 km, de 2 m. Dois canais: R
+	// a distância à costa, G a distância à beira dos rios (sem rios, o limite: longe de tudo).
 	const std::vector<std::vector<float>> Mips = Terrain::BuildShoreMips(Shore);
-	ShoreTexture = UTexture2D::CreateTransient(Shore.Size, Shore.Size, PF_R16F);
+	const std::vector<std::vector<float>> RiverMips = Terrain::BuildGridMips(
+		Shore.River.empty() ? std::vector<float>(Shore.Meters.size(), static_cast<float>(ShoreMaxDistance)) : Shore.River, Shore.Size);
+	ShoreTexture = UTexture2D::CreateTransient(Shore.Size, Shore.Size, PF_G16R16F);
 	if (!ShoreTexture)
 	{
 		return;
@@ -371,10 +526,11 @@ void ABaseTerrainActor::ApplyShore(const Terrain::FShoreDistance& Shore)
 		MipMap->SizeX = Side;
 		MipMap->SizeY = Side;
 		MipMap->BulkData.Lock(LOCK_READ_WRITE);
-		FFloat16* Texels = reinterpret_cast<FFloat16*>(MipMap->BulkData.Realloc(static_cast<int64>(Side) * Side * sizeof(FFloat16)));
+		FFloat16* Texels = reinterpret_cast<FFloat16*>(MipMap->BulkData.Realloc(static_cast<int64>(Side) * Side * 2 * sizeof(FFloat16)));
 		for (int64 Index = 0; Index < static_cast<int64>(Side) * Side; ++Index)
 		{
-			Texels[Index] = FFloat16(Mips[Mip][Index]);
+			Texels[Index * 2] = FFloat16(Mips[Mip][Index]);
+			Texels[Index * 2 + 1] = FFloat16(RiverMips[Mip][Index]);
 		}
 		MipMap->BulkData.Unlock();
 		Side = FMath::Max(1, Side / 2);
@@ -387,6 +543,8 @@ void ABaseTerrainActor::ApplyShore(const Terrain::FShoreDistance& Shore)
 	SetShoreParameters(SeaMaterial);
 	SetShoreParameters(GroundMaterial);
 	SetShoreParameters(SurroundingsMaterial);
+	SetShoreParameters(MapRiver.Material);
+	SetShoreParameters(HorizonRiver.Material);
 	UE_LOG(LogFlight, Display, TEXT("Mar da base: distancia a costa em %d x %d celulas de %.1f m"), Shore.Size, Shore.Size, Shore.Spacing);
 }
 
@@ -426,6 +584,51 @@ void ABaseTerrainActor::ApplySurroundingsPhoto(UTexture* Photo, UTexture* Classe
 	}
 }
 
+std::vector<uint8_t> ABaseTerrainActor::BuildRuleGround(const TArray<FBox2D>& Clearings, int32& OutMapSize)
+{
+	OutMapSize = 0;
+	if (Field.IsEmpty())
+	{
+		return {};
+	}
+	const double StartTime = FPlatformTime::Seconds();
+	std::vector<Terrain::FTerrainRect> Rects;
+	for (const FBox2D& Box : Clearings)
+	{
+		Rects.push_back({Box.Min.X, Box.Min.Y, Box.Max.X, Box.Max.Y});
+	}
+	// As linhas da imagem são independentes: o ParallelFor da Unreal as divide entre os núcleos.
+	const Terrain::FRowRunner Parallel = [](int Count, const std::function<void(int)>& Body)
+	{
+		ParallelFor(Count, [&Body](int32 Index) { Body(Index); });
+	};
+	const Terrain::FGroundRuleSet Rules;
+
+	const FBox2D Area = GetArea();
+	const double Extent = FMath::Max(Area.GetSize().X, Area.GetSize().Y);
+	const Terrain::FGroundMaps Map = Terrain::BuildRuleGroundMaps(Field, MapShore, SeaLevel + SeaAboveSurface,
+		Area.Min.X, Area.Min.Y, Extent, RuleMapSize, Rects, Rules, RuleGuideMean, Parallel, RiverFields.IsEmpty() ? nullptr : &RiverFields.Banks);
+	ApplyPhoto(FGroundPhoto::MakeTextureFromRgba(Map.Guide, Map.Size, true), FGroundPhoto::MakeTextureFromRgba(Map.Classes, Map.Size, false),
+		FBox2D(Area.Min, Area.Min + FVector2D(Extent)));
+	const double MapTime = FPlatformTime::Seconds();
+
+	const FBox2D Outer = GetSurroundingsArea();
+	if (Outer.bIsValid)
+	{
+		const double OuterExtent = FMath::Max(Outer.GetSize().X, Outer.GetSize().Y);
+		// O entorno é desenhado SurroundingsDrop abaixo do mapa: a água dele fica essa altura acima, nas contas do relevo.
+		const Terrain::FGroundMaps Around = Terrain::BuildRuleGroundMaps(Surroundings, SurroundingsShore,
+			SeaLevel + SeaAboveSurface + SurroundingsDrop, Outer.Min.X, Outer.Min.Y, OuterExtent, RuleSurroundingsSize, Rects,
+			Rules, RuleGuideMean, Parallel, SurroundingsRiverFields.IsEmpty() ? nullptr : &SurroundingsRiverFields.Banks);
+		ApplySurroundingsPhoto(FGroundPhoto::MakeTextureFromRgba(Around.Guide, Around.Size, true),
+			FGroundPhoto::MakeTextureFromRgba(Around.Classes, Around.Size, false), FBox2D(Outer.Min, Outer.Min + FVector2D(OuterExtent)));
+	}
+	UE_LOG(LogFlight, Display, TEXT("Chao por regras: mapa em %d px (%.2f s), entorno em %d px (%.2f s)"),
+		Map.Size, MapTime - StartTime, RuleSurroundingsSize, FPlatformTime::Seconds() - MapTime);
+	OutMapSize = Map.Size;
+	return Map.Classes;
+}
+
 FBox2D ABaseTerrainActor::GetSurroundingsArea() const
 {
 	if (Surroundings.IsEmpty())
@@ -438,6 +641,10 @@ FBox2D ABaseTerrainActor::GetSurroundingsArea() const
 
 void ABaseTerrainActor::SetHorizonVisible(bool bVisible)
 {
+	if (HorizonRiver.Surface)
+	{
+		HorizonRiver.Surface->SetVisibility(bVisible);
+	}
 	for (UProceduralMeshComponent* Chunk : HorizonChunks)
 	{
 		Chunk->SetVisibility(bVisible);

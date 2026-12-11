@@ -87,3 +87,26 @@ OV_TEST(ResampleShoreJoinsMapAndSurroundings)
 	OV_CHECK(Border > 10.5 && Border < 49.5);
 	OV_CHECK_NEAR(Shore.Sample(-580.0, -580.0), 3000.0, 1e-4);
 }
+
+OV_TEST(ResampleShoreCarriesTheRivers)
+{
+	// A distância até a beira dos rios entra no canal River, dentro do mapa; fora dele, vale o limite.
+	const FHeightfield Inner(41, 41, 5.0, -100.0, -100.0, 10.0f);
+	const FHeightfield Outer(41, 41, 25.0, -500.0, -500.0, 50.0f);
+	FHeightfield Banks(41, 41, 5.0, -100.0, -100.0);
+	for (int Row = 0; Row < 41; ++Row)
+	{
+		for (int Column = 0; Column < 41; ++Column)
+		{
+			Banks.Set(Column, Row, static_cast<float>(std::abs(-100.0 + Row * 5.0) - 8.0));
+		}
+	}
+	const FShoreDistance Shore = ResampleShore(Inner, Outer, 40.0, -600.0, -600.0, 1200.0, 240, 3000.0, &Banks);
+	OV_CHECK(Shore.River.size() == Shore.Meters.size());
+	const auto RiverAt = [&Shore](int Column, int Row) { return Shore.River[static_cast<size_t>(Row) * Shore.Size + Column]; };
+	// A célula com o centro em (x, y) = (2,5; 2,5), dentro do rio.
+	OV_CHECK_NEAR(RiverAt(120, 120), 2.5 - 8.0, 0.5);
+	OV_CHECK_NEAR(RiverAt(10, 10), 3000.0, 1e-3);
+	const auto Mips = BuildGridMips(Shore.River, Shore.Size);
+	OV_CHECK(Mips.size() > 3 && Mips[1].size() == 120u * 120u);
+}
