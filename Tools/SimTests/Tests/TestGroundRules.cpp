@@ -134,3 +134,43 @@ OV_TEST(GroundRulesFollowTheRiverBanks)
 	OV_CHECK(Terra.Sample(-1300.0, 0.0) > 0.9);
 	OV_CHECK(Mato.Sample(-1300.0, 25.0) > 0.9);
 }
+
+OV_TEST(GroundRulesKeepGrassGreenInValleysAndNearRivers)
+{
+	// O verdor (canal A): um platô de 30 m com um vale de 20 m de fundo ao longo de y = 0 e um rio no fundo dele.
+	FHeightfield Field(401, 401, 5.0, -1000.0, -1000.0);
+	FHeightfield Shore(401, 401, 5.0, -1000.0, -1000.0, -5000.0f);
+	FHeightfield Banks(401, 401, 5.0, -1000.0, -1000.0);
+	for (int Row = 0; Row < 401; ++Row)
+	{
+		const double Y = -1000.0 + Row * 5.0;
+		for (int Column = 0; Column < 401; ++Column)
+		{
+			Field.Set(Column, Row, static_cast<float>(30.0 - 20.0 * std::exp(-Y * Y / (2.0 * 80.0 * 80.0))));
+			Banks.Set(Column, Row, static_cast<float>(std::abs(Y) - 5.0));
+		}
+	}
+	const auto MeanLush = [](const FGroundMaps& Maps, double MinY, double MaxY)
+	{
+		const FDensityMap Lush = FDensityMap::FromRgba(Maps.Classes, Maps.Size, 3, -1000.0, -1000.0, 2000.0);
+		double Sum = 0.0;
+		int Count = 0;
+		for (double X = -900.0; X <= 900.0; X += 20.0)
+		{
+			for (double Y = MinY; Y <= MaxY; Y += 10.0)
+			{
+				Sum += Lush.Sample(X, Y);
+				++Count;
+			}
+		}
+		return Sum / Count;
+	};
+	// Com o rio, a beira dele é toda verde, e o platô longe dele, mais seco.
+	const FGroundMaps WithRiver = BuildRuleGroundMaps(Field, Shore, 0.0, -1000.0, -1000.0, 2000.0, 400, {}, FGroundRuleSet(),
+		0.067, nullptr, &Banks);
+	OV_CHECK(MeanLush(WithRiver, 10.0, 40.0) > 0.95);
+	OV_CHECK(MeanLush(WithRiver, 400.0, 900.0) < 0.75);
+	// Sem o rio, só pelo relevo: a encosta baixa do vale é mais verde que o platô.
+	const FGroundMaps Dry = BuildRuleGroundMaps(Field, Shore, 0.0, -1000.0, -1000.0, 2000.0, 400, {}, FGroundRuleSet(), 0.067);
+	OV_CHECK(MeanLush(Dry, 0.0, 60.0) > MeanLush(Dry, 400.0, 900.0) + 0.15);
+}

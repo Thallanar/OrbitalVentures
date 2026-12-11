@@ -102,6 +102,7 @@ namespace Terrain
 				const double ToSea = ShoreAt(X, Y);
 				const double Inland = -ToSea;
 				FWeights W;
+				double Lush = 1.0;
 
 				if (ToSea > 0.0)
 				{
@@ -149,7 +150,7 @@ namespace Terrain
 					const double Region = SmoothStep(0.5, 0.6, Fbm(X, Y, Rules.ClearingRegion, Seed + 33));
 					const double Open = (1.0 - Restinga) * (1.0 - Mangue) * Region;
 					W.Toward(0.55, 0.05, 0.4, SmoothStep(ClearingAt - 0.03, ClearingAt, ClearingNoise) * Open);
-					W.Toward(0.0, 0.3, 0.7, SmoothStep(ClearingAt, ClearingAt + 0.04, ClearingNoise) * Open);
+					W.Toward(0.0, 0.12, 0.88, SmoothStep(ClearingAt, ClearingAt + 0.04, ClearingNoise) * Open);
 
 					// Os rios: a mata ciliar fecha as margens (mesmo onde haveria restinga ou clareira), a beira é lama
 					// molhada, e o leito, sob a água, é terra, onde nenhuma planta nasce.
@@ -169,6 +170,25 @@ namespace Terrain
 					const double Slope = std::sqrt(Normal.X * Normal.X + Normal.Y * Normal.Y) / std::max(Normal.Z, 1e-3);
 					W.Toward(0.0, 0.0, 1.0, SmoothStep(Rules.CliffSlope, Rules.CliffSlopeFull, Slope) * (1.0 - Beach));
 
+					// O verdor. O vale: a altura do ponto contra a média de um anel de oito pontos em volta (um ponto abaixo
+					// dela está num vale, onde a água do chão se junta; acima, num alto que seca primeiro).
+					double Ring = 0.0;
+					for (int Step = 0; Step < 8; ++Step)
+					{
+						const double Angle = Step * 0.7853981633974483;
+						Ring += Field.Sample(X + Rules.LushValleyRadius * std::cos(Angle), Y + Rules.LushValleyRadius * std::sin(Angle));
+					}
+					const double Valley = std::clamp((Ring / 8.0 - Field.Sample(X, Y)) / Rules.LushValleyDepth, -1.0, 1.0);
+					double River = 0.0;
+					if (RiverBanks && RiverBanks->Contains(X, Y))
+					{
+						River = 1.0 - SmoothStep(0.3 * Rules.LushRiverReach, Rules.LushRiverReach, RiverBanks->Sample(X, Y));
+					}
+					const double Patches = Rules.LushNoise * (2.0 * (0.5 * Fbm(X, Y, Rules.LushNoiseScale, Seed + 60)
+						+ 0.3 * Fbm(X, Y, 0.25 * Rules.LushNoiseScale, Seed + 61) + 0.2 * Fbm(X, Y, 0.08 * Rules.LushNoiseScale, Seed + 62)) - 1.0);
+					Lush = Rules.LushBase + 0.3 * Valley + Patches - Rules.LushSandy * Restinga;
+					Lush = std::max({Lush, River, Mangue});
+
 					// Terra batida em volta das construções.
 					double Built = 0.0;
 					for (const FTerrainRect& Rect : Clearings)
@@ -186,7 +206,7 @@ namespace Terrain
 				Maps.Classes[Pixel + 0] = static_cast<uint8_t>(Mato);
 				Maps.Classes[Pixel + 1] = static_cast<uint8_t>(Areia);
 				Maps.Classes[Pixel + 2] = static_cast<uint8_t>(255 - Mato - Areia);
-				Maps.Classes[Pixel + 3] = 255;
+				Maps.Classes[Pixel + 3] = static_cast<uint8_t>(std::lround(255.0 * std::clamp(Lush, 0.0, 1.0)));
 
 				// A guia de claro e escuro: duas escalas de ruído em volta do brilho médio.
 				const double Macro = 1.0 + Rules.MacroStrength * (2.0 * (0.7 * Fbm(X, Y, Rules.MacroScale, Seed + 40)
