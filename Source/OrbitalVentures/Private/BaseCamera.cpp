@@ -71,6 +71,14 @@ void FBaseCamera::SetSurveyHeight(double HeightMeters)
 	Distance = HeightMeters / FMath::Sin(FMath::DegreesToRadians(Pitch));
 }
 
+void FBaseCamera::SetView(double HeightMeters, double PitchDegrees)
+{
+	Pitch = PitchDegrees > 0.0 ? FMath::Clamp(PitchDegrees, BaseMinPitch, BaseMaxPitch) : DefaultPitch(HeightMeters);
+	Distance = HeightMeters / FMath::Sin(FMath::DegreesToRadians(Pitch));
+	// Uma inclinação pedida vale como a do jogador: o Update não a troca pela típica da distância.
+	bPitchSetByPlayer = PitchDegrees > 0.0;
+}
+
 void FBaseCamera::SetPadArea(const FBox2D& Area, double DeckHeightCentimeters)
 {
 	PadArea = Area;

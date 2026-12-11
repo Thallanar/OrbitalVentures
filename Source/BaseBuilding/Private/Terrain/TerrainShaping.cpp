@@ -1,5 +1,7 @@
 #include "Terrain/TerrainShaping.h"
 
+#include "Terrain/Shoreline.h"
+
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -177,6 +179,80 @@ namespace Terrain
 					Field.Set(Column, Row, static_cast<float>(FloorHeight));
 				}
 			}
+		}
+	}
+
+	void ShapeCoast(FHeightfield& Field, const FCoastShape& Shape, FHeightfield* OutDistance)
+	{
+		if (Field.IsEmpty())
+		{
+			return;
+		}
+		// A distância à costa em cada ponto da grade: as células da distância são centradas nos pontos. Fora da grade,
+		// vale a borda mais próxima (Sample), como o relevo.
+		const double Spacing = Field.GetSpacing();
+		const int Size = std::max(Field.GetColumns(), Field.GetRows());
+		const double MaxDistance = std::max(Shape.DistanceRange,
+			4.0 * (Shape.BeachWidth + Shape.SmoothRadius) + (Shape.WaterLevel - Shape.FloorHeight) / std::max(Shape.SeaSlope, 1e-3));
+		const FShoreDistance Shore = ComputeShoreDistance(
+			[&Field, &Shape](double X, double Y) { return Field.Sample(X, Y) < Shape.Threshold; },
+			Field.GetOriginX() - 0.5 * Spacing, Field.GetOriginY() - 0.5 * Spacing, Size * Spacing, Size, 1, MaxDistance);
+
+		// Desfocada, a distância continua a medir metros perto da costa, e o contorno zero dela perde as quinas.
+		FHeightfield Distance(Field.GetColumns(), Field.GetRows(), Spacing, Field.GetOriginX(), Field.GetOriginY());
+		for (int Row = 0; Row < Field.GetRows(); ++Row)
+		{
+			for (int Column = 0; Column < Field.GetColumns(); ++Column)
+			{
+				Distance.Set(Column, Row, Shore.At(Column, Row));
+			}
+		}
+		SmoothHeightfield(Distance, Shape.SmoothRadius, 0.0);
+
+		// O relevo original desfocado, com o mar plano dele no nível da água: perto da costa, a praia se junta a ele, e
+		// não ao original, que ainda tem o degrau da costa antiga. Juntando-se ao original, o degrau, mesmo com peso
+		// pequeno, passava da película de água e voltava como dentes na beira d'água.
+		FHeightfield Gentle = Field;
+		for (int Row = 0; Row < Gentle.GetRows(); ++Row)
+		{
+			for (int Column = 0; Column < Gentle.GetColumns(); ++Column)
+			{
+				Gentle.Set(Column, Row, static_cast<float>(std::max<double>(Gentle.At(Column, Row), Shape.WaterLevel + 0.05)));
+			}
+		}
+		SmoothHeightfield(Gentle, Shape.SmoothRadius, 0.0);
+
+		for (int Row = 0; Row < Field.GetRows(); ++Row)
+		{
+			for (int Column = 0; Column < Field.GetColumns(); ++Column)
+			{
+				const double ToSea = Distance.At(Column, Row);
+				double Height = Field.At(Column, Row);
+				// A margem: a água cobre a praia até Margin terra adentro. A beira que se vê é a que o material do mar
+				// recorta na costa (a distância zero, lida suave a cada pixel); a geometria, em triângulos de 5 m,
+				// encontraria a água numa linha com quinas.
+				const double Sunk = Shape.BeachSlope * Shape.Margin;
+				if (ToSea >= 0.0)
+				{
+					Height = std::max(Shape.FloorHeight, Shape.WaterLevel - Sunk - Shape.SeaSlope * ToSea);
+				}
+				else
+				{
+					// Rampa pura até BeachPure; dali até BeachWidth, ela se junta ao relevo desfocado; e só depois, até o
+					// dobro da faixa, o relevo volta ao original. Em terra, nada fica abaixo da água (o original pode ser o
+					// mar plano dele, numa enseada que a costa nova fechou).
+					const double Inland = -ToSea;
+					const double Beach = Shape.WaterLevel - Sunk + Shape.BeachSlope * Inland;
+					const double Original = std::max(Height, Shape.WaterLevel + 0.05);
+					const double Behind = Gentle.At(Column, Row) + (Original - Gentle.At(Column, Row)) * SmoothStep(Shape.BeachWidth, 2.0 * Shape.BeachWidth, Inland);
+					Height = Beach + (Behind - Beach) * SmoothStep(Shape.BeachPure, Shape.BeachWidth, Inland);
+				}
+				Field.Set(Column, Row, static_cast<float>(Height));
+			}
+		}
+		if (OutDistance)
+		{
+			*OutDistance = std::move(Distance);
 		}
 	}
 

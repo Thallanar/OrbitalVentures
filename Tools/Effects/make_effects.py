@@ -445,8 +445,14 @@ GUIDE_MIP_BIAS = 3.0   # a foto que guia o tipo de chão é lida no mipmap 3 (un
 MACRO_MEAN = 0.067     # brilho médio da foto em terra (linear, medido): a variação leve de claro e escuro é em volta dele
 MACRO_STRENGTH = 0.7   # quanto dessa variação entra na cor (0,35 deixava o platô um gramado uniforme)
 OUTSIDE_FADE = 40000.0   # cm além da borda do mapa em que a faixa do horizonte vira só mata (com 1,5 km, as estradas da borda viravam listras)
-WATER_SRGB = (0.16, 0.24, 0.22)
-DIM_TINT = (0.10, 0.13, 0.22)  # fora do mapa, no modo mapa: escuro e azulado, como no Surviving Mars  # o mar: verde-acinzentado, como a água turva da costa do Maranhão
+# A beira d'água no chão da base (m terra adentro da costa): película de água rasa, areia molhada e a ondulação da
+# borda de dentro da areia molhada.
+SHORE_FILM = 4.0
+SHORE_WET = 20.0
+SHORE_WET_DARKEN = 0.55
+SHORE_WOBBLE = 3.0
+SHORE_WOBBLE_SCALE = 0.0012  # ruído de uns 8 m
+DIM_TINT = (0.10, 0.13, 0.22)  # fora do mapa, no modo mapa: escuro e azulado, como no Surviving Mars
 GROUND_FOLDER = f"{EFFECTS}/Chao"
 
 # O ladrilhamento aleatório em hexágonos (Mikkelsen, "Practical Real-Time Hex-Tiling", JCGT 2022). O chão é coberto por
@@ -659,12 +665,46 @@ def ground_material():
     sand = lerp(mask(classes, "g", -1700, -550), constant(0.0, -1700, -500), outside, -1550, -550)
     soil = lerp(mask(classes, "b", -1700, -450), constant(0.0, -1700, -400), outside, -1550, -450)
 
-    # O mar, pela altura: abaixo de SeaLevel (cm).
-    sea_level = scalar_param("SeaLevel", -4000.0, -1600, 700)
-    water = unary(unreal.MaterialExpressionSaturate,
-                  binary(unreal.MaterialExpressionMultiply,
-                         binary(unreal.MaterialExpressionSubtract, sea_level, mask(world, "b", -1600, 800), -1450, 700),
-                         constant(0.02, -1450, 850), -1300, 700), -1150, 700)
+    # A beira d'água, pela distância à costa (a textura Shore, em metros, positiva no mar), lida como no mar vivo: o
+    # mar se recorta na distância zero, e aqui, logo atrás dela, vem uma película de água rasa (SHORE_FILM) na cor do
+    # raso do mar e depois a areia molhada (SHORE_WET), mais escura e lisa, com a borda de dentro entortada por um ruído
+    # (SHORE_WOBBLE). Do lado do mar (só visível nas câmeras do voo, sem o plano do mar), é água. A primeira versão
+    # media pela altura do chão, e as faixas seguiam os triângulos de 5 m do relevo, em linhas retas com quinas.
+    shore = expr(unreal.MaterialExpressionCustom, -1600, 900)
+    shore.set_editor_property("code", "struct FShoreFns\n{\n" + SHORE_FNS_HLSL + "\n};\nFShoreFns F;\n"
+                              "float2 Uv = (Pos.xy - ShoreMin.xy) / ShoreSize;\n"
+                              "return F.ShoreAt(ShoreTex, Uv, ShoreReady, -3000.0);")
+    shore.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    shore.set_editor_property("description", "ShoreDistance")
+    shore_inputs = []
+    for name in ("Pos", "ShoreTex", "ShoreMin", "ShoreSize", "ShoreReady"):
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        shore_inputs.append(item)
+    shore.set_editor_property("inputs", shore_inputs)
+    mel.connect_material_expressions(world, "", shore, "Pos")
+    shore_tex = expr(unreal.MaterialExpressionTextureObjectParameter, -1800, 900)
+    shore_tex.set_editor_property("parameter_name", "Shore")
+    shore_tex.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/Black"))
+    shore_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    mel.connect_material_expressions(shore_tex, "", shore, "ShoreTex")
+    shore_min = expr(unreal.MaterialExpressionVectorParameter, -1800, 1000)
+    shore_min.set_editor_property("parameter_name", "ShoreMin")
+    mel.connect_material_expressions(shore_min, "", shore, "ShoreMin")
+    mel.connect_material_expressions(scalar_param("ShoreSize", 2000000.0, -1800, 1100), "", shore, "ShoreSize")
+    mel.connect_material_expressions(scalar_param("ShoreReady", 0.0, -1800, 1200), "", shore, "ShoreReady")
+    wobble = expr(unreal.MaterialExpressionNoise, -1600, 1100)
+    wobble.set_editor_property("scale", SHORE_WOBBLE_SCALE)
+    wobble.set_editor_property("levels", 2)
+    wobble.set_editor_property("output_min", -SHORE_WOBBLE)
+    wobble.set_editor_property("output_max", SHORE_WOBBLE)
+    mel.connect_material_expressions(world, "", wobble, "Position")
+    inland = binary(unreal.MaterialExpressionMultiply, shore, constant(-1.0, -1550, 1000), -1450, 900)
+    wet = unary(unreal.MaterialExpressionOneMinus, unary(unreal.MaterialExpressionSaturate,
+                binary(unreal.MaterialExpressionDivide, binary(unreal.MaterialExpressionAdd, inland, wobble, -1350, 1000),
+                       constant(SHORE_WET, -1350, 1100), -1250, 1000), -1150, 1000), -1050, 1000)
+    water = unary(unreal.MaterialExpressionOneMinus, unary(unreal.MaterialExpressionSaturate,
+                  binary(unreal.MaterialExpressionDivide, inland, constant(SHORE_FILM, -1350, 800), -1250, 800), -1150, 800), -1050, 800)
     land = unary(unreal.MaterialExpressionOneMinus, water, -1000, 750)
 
     # De longe, cada textura vira a cor média dela: o ladrilho repetido viraria um padrão. A troca vai de 600 m a 2 km
@@ -745,9 +785,16 @@ def ground_material():
     macro_final = lerp(constant(1.0, -350, -250), macro_mix, macro_near, -250, -300)
     land_final = binary(unreal.MaterialExpressionMultiply, land_color, macro_final, -200, -200)
 
-    # O mar: uma cor de água própria, mais lisa e reflexiva. Agora o mapa não precisa emendar com o Cesium.
-    water_color = constant3([srgb_to_linear(c) for c in WATER_SRGB], -350, 150)
-    base_color = lerp(land_final, water_color, water, -50, 0)
+    # A areia molhada escurece; a película de água tem a cor do raso do mar vivo (M_BaseSea), para emendar com ele.
+    wet_color = binary(unreal.MaterialExpressionMultiply, land_final,
+                       lerp(constant(1.0, -350, 50), constant(SHORE_WET_DARKEN, -350, 100), wet, -250, 50), -150, 0)
+    # Mar adentro (visto só nas câmeras do voo, sem o plano do mar), do raso barrento à cor do fundo, como no mar vivo.
+    water_color = lerp(constant3([srgb_to_linear(c) for c in SEA_SHALLOW_SRGB], -450, 150),
+                       constant3([srgb_to_linear(c) for c in SEA_DEEP_SRGB], -450, 200),
+                       unary(unreal.MaterialExpressionSaturate,
+                             binary(unreal.MaterialExpressionDivide, shore, constant(150.0, -550, 250), -450, 250), -400, 250),
+                       -350, 150)
+    base_color = lerp(wet_color, water_color, water, -50, 0)
     # O modo mapa da câmera da base escurece tudo fora do mapa (o entorno usa este material): Dim vai de 0 a 1.
     dim = scalar_param("Dim", 0.0, -200, 120)
     dimmed = binary(unreal.MaterialExpressionMultiply, base_color, constant3(DIM_TINT, -200, 200), -100, 150)
@@ -758,8 +805,9 @@ def ground_material():
     normal_out = unary(unreal.MaterialExpressionNormalize, lerp(flat, land_normal, detail_fade, -200, 600), -50, 600)
     mel.connect_material_property(normal_out, "", MP.MP_NORMAL)
 
-    mel.connect_material_property(lerp(constant(0.92, -200, 300), constant(0.12, -200, 380), water, -50, 300), "", MP.MP_ROUGHNESS)
-    mel.connect_material_property(lerp(constant(0.3, -200, 450), constant(0.5, -200, 520), water, -50, 450), "", MP.MP_SPECULAR)
+    # A areia molhada e a água são mais lisas; a rugosidade fica acima de 0,4, para o Lumen não traçar o reflexo delas.
+    mel.connect_material_property(lerp(constant(0.92, -200, 300), constant(0.45, -200, 380), wet, -50, 300), "", MP.MP_ROUGHNESS)
+    mel.connect_material_property(lerp(constant(0.3, -200, 450), constant(0.5, -200, 520), wet, -50, 450), "", MP.MP_SPECULAR)
 
     mel.recompile_material(m)
     eal.save_asset(path, only_if_is_dirty=False)
@@ -767,11 +815,10 @@ def ground_material():
 
 
 def horizon_materials():
-    """M_BaseHorizon e M_BaseSea, o fundo da vista da base (M2.5, passo 4c2).
+    """M_BaseHorizon, a faixa de fundo da vista da base (M2.5, passo 4c2). O mar, M_BaseSea, está em sea_material.
 
     M_BaseHorizon pinta a faixa de terreno fictício em volta do mapa, de propósito sem textura: areia perto do mar e a
-    cor da mata acima, com uma variação larga de claro e escuro, para não ser um tapete liso. M_BaseSea é a água lisa,
-    da mesma cor do mar do mapa.
+    cor da mata acima, com uma variação larga de claro e escuro, para não ser um tapete liso.
     """
     m, path = fresh_material("M_BaseHorizon")
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
@@ -830,29 +877,430 @@ def horizon_materials():
     eal.save_asset(path, only_if_is_dirty=False)
     log("M_BaseHorizon salvo em", path)
 
+
+# A leitura da distância à costa (a textura Shore), compartilhada pelo mar e pelo chão: o mar se recorta onde ela é
+# negativa, e o chão pinta a areia molhada por ela, então a beira d'água é a mesma curva nos dois. Perto da costa, a
+# leitura é bicúbica (Catmull-Rom, 16 texels), com a curva lisa: a bilinear tem quinas a cada célula, e a geometria do
+# terreno, a cada triângulo de 5 m, as duas visíveis de perto.
+SHORE_FNS_HLSL = r"""
+    // A distância à costa, interpolada à mão entre os quatro texels do mipmap Mip: assim a leitura não depende do
+    // filtro da textura criada pelo jogo, e o desfoque (o mipmap) é escolhido aqui. O tamanho e os mipmaps vêm da
+    // própria textura: antes de a da costa ficar pronta, o parâmetro é a textura preta padrão, pequena e sem
+    // mipmaps, e uma leitura fora dela derrubou a GPU (VK_ERROR_DEVICE_LOST, Xid 13).
+    float Shore(Texture2D Tex, float2 Uv, int Mip)
+    {
+        uint Width, Height, Levels;
+        Tex.GetDimensions(0, Width, Height, Levels);
+        int Level = min(Mip, (int)Levels - 1);
+        int2 Size = max(int2(Width, Height) >> Level, 1);
+        float2 P = Uv * float2(Size) - 0.5;
+        float2 I = floor(P);
+        float2 Fr = P - I;
+        int2 A = clamp(int2(I), 0, Size - 1);
+        int2 B = clamp(int2(I) + 1, 0, Size - 1);
+        float V00 = Tex.Load(int3(A.x, A.y, Level)).r;
+        float V10 = Tex.Load(int3(B.x, A.y, Level)).r;
+        float V01 = Tex.Load(int3(A.x, B.y, Level)).r;
+        float V11 = Tex.Load(int3(B.x, B.y, Level)).r;
+        return lerp(lerp(V00, V10, Fr.x), lerp(V01, V11, Fr.x), Fr.y);
+    }
+    float4 CatmullRom(float T)
+    {
+        float T2 = T * T;
+        float T3 = T2 * T;
+        return float4(-0.5 * T3 + T2 - 0.5 * T, 1.5 * T3 - 2.5 * T2 + 1.0, -1.5 * T3 + 2.0 * T2 + 0.5 * T, 0.5 * T3 - 0.5 * T2);
+    }
+    float ShoreCubic(Texture2D Tex, float2 Uv)
+    {
+        uint Width, Height, Levels;
+        Tex.GetDimensions(0, Width, Height, Levels);
+        int2 Size = int2(Width, Height);
+        float2 P = Uv * float2(Size) - 0.5;
+        float2 I = floor(P);
+        float2 Fr = P - I;
+        float4 Wx = CatmullRom(Fr.x);
+        float4 Wy = CatmullRom(Fr.y);
+        float Sum = 0.0;
+        [unroll] for (int J = 0; J < 4; ++J)
+        {
+            float Row = 0.0;
+            [unroll] for (int K = 0; K < 4; ++K)
+            {
+                int2 C = clamp(int2(I) + int2(K - 1, J - 1), 0, Size - 1);
+                Row += Tex.Load(int3(C, 0)).r * Wx[K];
+            }
+            Sum += Row * Wy[J];
+        }
+        return Sum;
+    }
+    // A distância (m): bilinear longe da costa e bicúbica perto dela. Sem a textura, Default.
+    float ShoreAt(Texture2D Tex, float2 Uv, float Ready, float Default)
+    {
+        float D = Default;
+        [branch] if (Ready > 0.5)
+        {
+            D = Shore(Tex, Uv, 0);
+            [branch] if (abs(D) < 40.0)
+            {
+                D = ShoreCubic(Tex, Uv);
+            }
+        }
+        return D;
+    }
+"""
+
+
+# O mar vivo da vista da base (M_BaseSea). Um plano opaco: as ondas estão só na luz (a normal de cada pixel), e não na
+# malha. A água da costa do Maranhão é turva, e o raso fica barrento; por isso a cor não depende da profundidade
+# (os dados de relevo não têm o fundo do mar), e sim da distância à costa (Shore, calculada por
+# Terrain::ComputeShoreDistance ao abrir o jogo).
+# A água turva espalha a luz de volta: a cor de corpo dela é bem mais clara que a de um mar limpo e fundo. Com a cor do
+# mar liso antigo (0,16; 0,24; 0,22 em sRGB), vista de cima, a água saía quase preta, e a exposição automática estourava a praia.
+SEA_DEEP_SRGB = (0.17, 0.23, 0.20)
+SEA_SHALLOW_SRGB = (0.31, 0.29, 0.22)  # o raso barrento, perto da praia
+SEA_FOAM_SRGB = (0.86, 0.86, 0.83)
+
+# Tudo em metros e segundos. Pos e CamPos chegam em cm; Shore é a distância à costa (m, positiva no mar), lida da
+# textura ShoreTex, que cobre o quadrado de ShoreSize cm a partir de ShoreMin. Sem a textura (ShoreReady = 0), é tudo
+# mar aberto.
+#
+# As ondas do mar aberto: 16 ondas de Gerstner, de uns 70 m a 0,8 m de comprimento, cada uma na velocidade das águas
+# profundas (ω² = g k), e as curtas mais inclinadas (A k) que as longas, que ainda assim são as mais altas. Elas vêm do mar, com os alísios de
+# leste e nordeste, as curtas mais espalhadas em direção. A inclinação total segue a medida de Cox e Munk para um vento
+# de uns 6 m/s (variância 0,034). Uma onda menor que uns dez pixels cintilaria: ela sai da normal, e a inclinação dela
+# vai para a rugosidade, o que abre o brilho do Sol de longe, como no mar de verdade.
+#
+# Perto da costa, outras ondas, paralelas a ela (a direção vem da distância à costa), andam até a praia e quebram:
+# linhas de espuma entre 60 e 5 m da água, a espuma da beira, que vai e volta no ritmo delas, e um pouco de espuma no
+# alto das ondas maiores no mar aberto.
+#
+# Saídas: a normal (no mundo), Color (a cor de corpo, com a espuma), Foam, Rough, Reflect (a direção refletida) e Mask
+# (o recorte na costa).
+SEA_HLSL = r"""
+struct FSeaFns
+{
+    // Ruído de gradiente (Perlin), de 0 a 1, com a transição de quinto grau: o ruído de valor, com o contraste alto da
+    // espuma, deixava blocos alinhados aos eixos, que vistos rente viravam degraus.
+    // O gradiente de cada canto da grade, sorteado por um hash de inteiros e tirado dos bits dele, sem seno nem
+    // cosseno. O hash de seno, com coordenadas de centenas de metros, dava valores diferentes para o mesmo canto
+    // conforme o arredondamento de cada conta, e o ruído saía em blocos quadrados.
+    float2 Grad(float2 i)
+    {
+        uint2 q = uint2(int2(i)) * uint2(1597334673u, 3812015801u);
+        uint n = (q.x ^ q.y) * 1597334673u;
+        return float2(float(n & 0xFFFFu), float(n >> 16)) * (2.0 / 65535.0) - 1.0;
+    }
+    float Noise(float2 x)
+    {
+        float2 i = floor(x);
+        float2 f = frac(x);
+        float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+        float N00 = dot(Grad(i), f);
+        float N10 = dot(Grad(i + float2(1, 0)), f - float2(1, 0));
+        float N01 = dot(Grad(i + float2(0, 1)), f - float2(0, 1));
+        float N11 = dot(Grad(i + float2(1, 1)), f - float2(1, 1));
+        return saturate(0.5 + 0.7 * lerp(lerp(N00, N10, u.x), lerp(N01, N11, u.x), u.y));
+    }
+    // Três oitavas, cada uma girada: as grades delas não se alinham.
+    float Fbm(float2 x)
+    {
+        float2 x2 = float2(0.8 * x.x - 0.6 * x.y, 0.6 * x.x + 0.8 * x.y) * 2.03 + 17.0;
+        float2 x3 = float2(0.28 * x.x - 0.96 * x.y, 0.96 * x.x + 0.28 * x.y) * 4.11 + 31.0;
+        return 0.5 * Noise(x) + 0.3 * Noise(x2) + 0.2 * Noise(x3);
+    }
+""" + SHORE_FNS_HLSL + r"""};
+FSeaFns F;
+
+const float G = 9.81;
+const float Pi2 = 6.2831853;
+float2 X = Pos.xy * 0.01;
+float T = Time;
+// O tamanho de um pixel na água, em metros: a menor onda que dá para desenhar sem cintilar.
+float Foot = max(length(ddx(X)), length(ddy(X))) + 1e-4;
+
+// A distância à costa. A direção para o mar (o gradiente) e a fase das ondas da costa vêm de uma leitura desfocada
+// (o mipmap 3, uns 80 m): a distância tem "dobras" onde duas partes da costa ficam à mesma distância, e nelas a
+// direção muda de repente, o que riscava a água com linhas retas.
+float2 Uv = (Pos.xy - ShoreMin.xy) / ShoreSize;
+float Texel = 1.0 / ShoreCells;
+// Sem a textura da costa, é tudo mar aberto, e ela nem é lida.
+float D = F.ShoreAt(ShoreTex, Uv, ShoreReady, 3000.0);
+// O mar se recorta na costa: em terra (a distância negativa), o pixel sai, e aparece a praia, que a geometria deixou
+// logo abaixo da água (Terrain::ShapeCoast).
+Mask = D > 0.0 ? 1.0 : 0.0;
+// Longe da costa (a maior parte da tela no mar aberto), o resto da conta da costa não roda.
+bool bCoast = ShoreReady > 0.5 && D < 650.0;
+float2 Seaward = float2(1.0, 0.0);
+float DPhase = D;
+[branch] if (bCoast)
+{
+    float Off = 8.0 * Texel;
+    float Soft = F.Shore(ShoreTex, Uv, 3);
+    float Gx = F.Shore(ShoreTex, Uv + float2(Off, 0), 3) - F.Shore(ShoreTex, Uv - float2(Off, 0), 3);
+    float Gy = F.Shore(ShoreTex, Uv + float2(0, Off), 3) - F.Shore(ShoreTex, Uv - float2(0, Off), 3);
+    Seaward = normalize(float2(Gx, Gy) + 1e-6);
+    DPhase = lerp(D, Soft, smoothstep(15.0, 120.0, D));
+}
+
+// O mar aberto. Cada onda tem um comprimento e uma direção sorteados em volta do vento, e a altura dela varia em
+// grupos que andam com ela: sem isso, as ondas formavam uma grade regular.
+float2 Wind = normalize(float2(-1.0, 0.35));
+float Open = lerp(0.35, 1.0, smoothstep(20.0, 400.0, D));
+float Slope = 0.065 * Open;
+float Sx = 0.0, Sy = 0.0, Sz = 0.0, Lost = 0.0, Crest = 0.0;
+// O espaço entortado por um ruído de uns 60 m, alguns metros para cada lado: as cristas deixam de ser retas, e as ondas,
+// que se cruzavam em losangos regulares, se embaralham. As longas também: elas formavam uma grade de manchas.
+float2 Xw = X + (float2(F.Fbm(X / 60.0), F.Fbm(X / 60.0 + 19.7)) - 0.5) * 14.0;
+// Os grupos: dois ruídos largos que andam com o vento, misturados por onda. Com uma oitava só, a grade do ruído (35 m)
+// aparecia no mar.
+float GroupA = F.Fbm(X / 90.0 - Wind * T * 0.15);
+float GroupB = F.Fbm(X / 35.0 + 41.0 - Wind * T * 0.3);
+[unroll] for (int i = 0; i < 16; ++i)
+{
+    float Fi = i;
+    float H1 = frac(sin(Fi * 12.9898 + 1.7) * 43758.5453);
+    float H2 = frac(sin(Fi * 78.233 + 4.1) * 43758.5453);
+    float H3 = frac(sin(Fi * 39.425 + 2.3) * 43758.5453);
+    float L = 70.0 * pow(0.74, Fi) * (0.85 + 0.3 * H3);
+    float K = Pi2 / L;
+    float W = sqrt(G * K);
+    float Ang = (H1 - 0.5) * lerp(1.2, 2.6, Fi / 15.0);
+    float Ca = cos(Ang), Sa = sin(Ang);
+    float2 Dir = float2(Wind.x * Ca - Wind.y * Sa, Wind.x * Sa + Wind.y * Ca);
+    float Phase = K * dot(Dir, lerp(X, Xw, saturate(30.0 / L))) - W * T + Pi2 * H2;
+    float Group = 0.4 + 1.2 * lerp(GroupA, GroupB, H3);
+    float Fade = saturate(L / (10.0 * Foot) - 1.0);
+    // As curtas inclinam mais que as longas, como no mar de verdade: com a mesma inclinação para todas, as duas mais
+    // longas dominavam o brilho do Sol, que de longe saía em fileiras.
+    float A = Slope * Group * lerp(0.45, 1.25, Fi / 15.0);
+    float C = cos(Phase), S = sin(Phase);
+    Sx += Dir.x * A * C * Fade;
+    Sy += Dir.y * A * C * Fade;
+    Sz += 0.6 * A * S * Fade;
+    Lost += (1.0 - Fade) * A * A * 0.5;
+    Crest += i < 6 ? A * S : 0.0;
+}
+
+float Surf = 0.0;
+float Edge = 0.0;
+[branch] if (bCoast)
+{
+    // As ondas da costa: paralelas a ela, de 30 m, a cada 8 s, mais altas ao chegar (o raso as levanta) e mais
+    // tortas ao longo da costa (o ruído empurra a fase).
+    float Near = (1.0 - smoothstep(150.0, 600.0, D)) * ShoreReady;
+    float Ls = 30.0;
+    float Ks = Pi2 / Ls;
+    float Bend = 6.0 * F.Fbm(X / 90.0);
+    float PhaseS = Ks * DPhase + Pi2 * T / 8.0 + Bend;
+    float Shoal = lerp(0.03, 0.08, 1.0 - smoothstep(10.0, 250.0, D)) * Near * saturate(D / 6.0 + 0.3);
+    float FadeS = saturate(Ls / (10.0 * Foot) - 1.0);
+    Sx += Seaward.x * Shoal * cos(PhaseS) * FadeS;
+    Sy += Seaward.y * Shoal * cos(PhaseS) * FadeS;
+    Sz += 0.6 * Shoal * sin(PhaseS) * FadeS;
+    Lost += (1.0 - FadeS) * Shoal * Shoal * 0.5;
+
+    // A arrebentação: atrás de cada crista (do lado do mar), uma faixa de espuma que se desfaz. Só entre 60 e 5 m da
+    // água, em pedaços (o ruído que anda devagar com as ondas).
+    float Cycle = frac((PhaseS - 1.5708) / Pi2);
+    float Line = smoothstep(0.97, 1.0, 1.0 - Cycle) + exp(-Cycle / 0.09) * smoothstep(0.0, 0.015, Cycle);
+    float Zone = smoothstep(60.0, 25.0, D) * smoothstep(-1.0, 5.0, D) * Near;
+    float Breakup = saturate(F.Fbm(X / 4.0 + Seaward * T * 0.4) * 2.6 - 0.95);
+    // De longe, as linhas viram a média delas: uma faixa clara ao longo da praia.
+    float Sharp = saturate(Ls / (8.0 * Foot) - 0.5);
+    Surf = Zone * lerp(0.12, Line * Breakup, Sharp);
+
+    // A beira d'água: a espuma sobe e desce a praia no ritmo das ondas.
+    float Reach = 2.0 + 4.0 * (0.5 + 0.5 * sin(Pi2 * T / 8.0 + Bend + 0.8));
+    Edge = (1.0 - smoothstep(0.0, Reach, D)) * ShoreReady * saturate(F.Fbm(X / 2.5 + T * 0.05) * 2.4 - 0.5);
+}
+
+// Cristas brancas raras no mar aberto, onde as ondas maiores se somam.
+float Caps = 0.0;
+[branch] if (Crest > 0.3)
+{
+    Caps = saturate((Crest - 0.3) * 10.0) * saturate(F.Fbm(X / 4.0 - Wind * T * 0.6) * 2.0 - 0.6) * Open;
+}
+
+Foam = saturate(max(max(Surf, Edge), Caps));
+
+// A cor: turva no fundo, barrenta perto da praia, com manchas largas de sedimento.
+float Mud = exp(-max(D, 0.0) / 150.0) * ShoreReady;
+float Plume = F.Fbm(X / 700.0 + 3.0) * 0.6;
+float3 Water = lerp(Deep, Shallow, saturate(Mud + Plume * 0.35 * (1.0 - smoothstep(500.0, 2500.0, D))));
+// As cristas, onde a água é mais fina contra a luz, ficam um pouco mais claras: é o que mostra as ondas vistas de
+// cima, longe do reflexo do Sol.
+Water *= 1.0 + 1.8 * Sz;
+Color = lerp(Water, FoamColor, Foam);
+
+// A rugosidade: lisa de perto, e aberta pelas ondas que deixaram de ser desenhadas; a espuma é fosca.
+Rough = lerp(clamp(sqrt(0.0016 + 2.0 * Lost), 0.04, 0.4), 0.75, Foam);
+
+float3 N = normalize(float3(-Sx, -Sy, 1.0 - Sz));
+// A direção refletida, para a leitura do céu. Abaixo do horizonte, ela é dobrada para cima: na água, ela veria o
+// próprio mar.
+float3 R = reflect(-ViewDir, N);
+R.z = abs(R.z);
+Reflect = normalize(R);
+return N;
+"""
+
+# A luz da água, calculada aqui, como a da fumaça. A reflexão da Unreal (Lumen) num plano quase espelhado deixava o
+# centro da imagem escuro e as bordas claras. Aqui, o céu refletido (lido na luz do céu, na direção refletida) entra
+# pela fórmula de Fresnel da água (2% de frente, tudo rente), e o Sol, pela distribuição GGX da rugosidade: um ponto
+# forte com o mar liso, um rastro de brilhos largo com o mar picado ou de longe. A cor de corpo da água continua com a
+# luz da Unreal, com as sombras.
+SEA_LIGHT_HLSL = r"""
+float3 N = normalize(Normal);
+float3 V = normalize(ViewDir);
+float NoV = saturate(dot(N, V));
+float Fresnel = 0.02 + 0.98 * pow(1.0 - NoV, 5.0);
+float3 Result = Sky * Fresnel;
+float3 L = normalize(SunDirection);
+float NoL = saturate(dot(N, L));
+float3 H = normalize(L + V);
+float NoH = saturate(dot(N, H));
+float A = max(Rough * Rough, 0.002);
+float A2 = A * A;
+float Den = NoH * NoH * (A2 - 1.0) + 1.0;
+float D = A2 / (3.14159265 * Den * Den);
+float K = A * 0.5;
+float Vis = 0.25 / ((NoL * (1.0 - K) + K) * (NoV * (1.0 - K) + K));
+float FH = 0.02 + 0.98 * pow(1.0 - saturate(dot(V, H)), 5.0);
+Result += SunIlluminance * (D * Vis * FH * NoL);
+return Result * (1.0 - Foam);
+"""
+
+
+def sea_material():
+    """M_BaseSea: o mar vivo da vista da base (SEA_HLSL), num plano opaco. Parâmetros, todos do BaseTerrainActor:
+    SeaTime (s, o relógio do jogo), Shore (a textura da distância à costa), ShoreMin (cm), ShoreSize (cm), ShoreReady
+    (0 até a textura sair) e Dim (o modo mapa, que escurece tudo fora do mapa)."""
     m, path = fresh_material("M_BaseSea")
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
-    water = mel.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -600, 0)
-    water.set_editor_property("constant", unreal.LinearColor(*[srgb_to_linear(c) for c in WATER_SRGB], 1.0))
-    sea_dim = mel.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -600, 150)
-    sea_dim.set_editor_property("parameter_name", "Dim")
-    sea_dim.set_editor_property("default_value", 0.0)
-    tint = mel.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -600, 250)
-    tint.set_editor_property("constant", unreal.LinearColor(*DIM_TINT, 1.0))
-    sea_dimmed = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -450, 150)
-    mel.connect_material_expressions(water, "", sea_dimmed, "A")
-    mel.connect_material_expressions(tint, "", sea_dimmed, "B")
-    sea_color = mel.create_material_expression(m, unreal.MaterialExpressionLinearInterpolate, -300, 0)
-    mel.connect_material_expressions(water, "", sea_color, "A")
-    mel.connect_material_expressions(sea_dimmed, "", sea_color, "B")
-    mel.connect_material_expressions(sea_dim, "", sea_color, "Alpha")
-    mel.connect_material_property(sea_color, "", MP.MP_BASE_COLOR)
-    rough = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 200)
-    rough.set_editor_property("r", 0.25)  # com 0,12, a reflexão calculada na tela deixava as bordas da imagem claras
-    mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
-    spec = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 300)
-    spec.set_editor_property("r", 0.5)
-    mel.connect_material_property(spec, "", MP.MP_SPECULAR)
+    # Mascarado: o mar se recorta na costa (a saída Mask), e a praia aparece por baixo.
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    # A normal sai nos eixos do mundo, direto da conta das ondas.
+    m.set_editor_property("tangent_space_normal", False)
+
+    def expr(cls, x, y):
+        return mel.create_material_expression(m, cls, x, y)
+
+    def scalar(name, value, x, y):
+        e = expr(unreal.MaterialExpressionScalarParameter, x, y)
+        e.set_editor_property("parameter_name", name)
+        e.set_editor_property("default_value", value)
+        return e
+
+    def color3(rgb, x, y):
+        e = expr(unreal.MaterialExpressionConstant3Vector, x, y)
+        e.set_editor_property("constant", unreal.LinearColor(rgb[0], rgb[1], rgb[2], 1.0))
+        return e
+
+    def constant(value):
+        e = expr(unreal.MaterialExpressionConstant, -300, 250)
+        e.set_editor_property("r", value)
+        return e
+
+    node = expr(unreal.MaterialExpressionCustom, -700, 0)
+    node.set_editor_property("code", SEA_HLSL)
+    node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    node.set_editor_property("description", "Sea")
+    inputs = []
+    for name in ("Pos", "ViewDir", "Time", "ShoreTex", "ShoreMin", "ShoreSize", "ShoreCells", "ShoreReady", "Deep", "Shallow", "FoamColor"):
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        inputs.append(item)
+    node.set_editor_property("inputs", inputs)
+    outputs = []
+    for name, kind in (("Color", unreal.CustomMaterialOutputType.CMOT_FLOAT3),
+                       ("Foam", unreal.CustomMaterialOutputType.CMOT_FLOAT1),
+                       ("Rough", unreal.CustomMaterialOutputType.CMOT_FLOAT1),
+                       ("Reflect", unreal.CustomMaterialOutputType.CMOT_FLOAT3),
+                       ("Mask", unreal.CustomMaterialOutputType.CMOT_FLOAT1)):
+        item = unreal.CustomOutput()
+        item.set_editor_property("output_name", name)
+        item.set_editor_property("output_type", kind)
+        outputs.append(item)
+    node.set_editor_property("additional_outputs", outputs)
+
+    view = expr(unreal.MaterialExpressionCameraVectorWS, -1200, -400)
+    mel.connect_material_expressions(view, "", node, "ViewDir")
+    mel.connect_material_expressions(expr(unreal.MaterialExpressionWorldPosition, -1200, -300), "", node, "Pos")
+    mel.connect_material_expressions(scalar("SeaTime", 0.0, -1200, -200), "", node, "Time")
+    shore = expr(unreal.MaterialExpressionTextureObjectParameter, -1200, -100)
+    shore.set_editor_property("parameter_name", "Shore")
+    shore.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/Black"))
+    shore.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    mel.connect_material_expressions(shore, "", node, "ShoreTex")
+    shore_min = expr(unreal.MaterialExpressionVectorParameter, -1200, 0)
+    shore_min.set_editor_property("parameter_name", "ShoreMin")
+    mel.connect_material_expressions(shore_min, "", node, "ShoreMin")
+    mel.connect_material_expressions(scalar("ShoreSize", 2000000.0, -1200, 100), "", node, "ShoreSize")
+    mel.connect_material_expressions(scalar("ShoreCells", 2048.0, -1200, 200), "", node, "ShoreCells")
+    mel.connect_material_expressions(scalar("ShoreReady", 0.0, -1200, 300), "", node, "ShoreReady")
+    mel.connect_material_expressions(color3([srgb_to_linear(c) for c in SEA_DEEP_SRGB], -1200, 400), "", node, "Deep")
+    mel.connect_material_expressions(color3([srgb_to_linear(c) for c in SEA_SHALLOW_SRGB], -1200, 500), "", node, "Shallow")
+    mel.connect_material_expressions(color3([srgb_to_linear(c) for c in SEA_FOAM_SRGB], -1200, 600), "", node, "FoamColor")
+
+    # O modo mapa escurece o mar, como o resto de fora do mapa.
+    dim = scalar("Dim", 0.0, -600, 300)
+    tint = color3(DIM_TINT, -600, 400)
+    dimmed = expr(unreal.MaterialExpressionMultiply, -450, 300)
+    mel.connect_material_expressions(node, "Color", dimmed, "A")
+    mel.connect_material_expressions(tint, "", dimmed, "B")
+    color = expr(unreal.MaterialExpressionLinearInterpolate, -300, 200)
+    mel.connect_material_expressions(node, "Color", color, "A")
+    mel.connect_material_expressions(dimmed, "", color, "B")
+    mel.connect_material_expressions(dim, "", color, "Alpha")
+    mel.connect_material_property(color, "", MP.MP_BASE_COLOR)
+    mel.connect_material_property(node, "", MP.MP_NORMAL)
+    # Sem o reflexo da Unreal na água (Specular 0): ele vem de SEA_LIGHT_HLSL, com a rugosidade da água (Rough). Para a
+    # Unreal, a água é fosca: com a rugosidade baixa, o Lumen traçava o reflexo da tela inteira de mar (1,6 ms), mesmo
+    # sem usá-lo. A espuma é um chão como outro qualquer.
+    mel.connect_material_property(constant(0.8), "", MP.MP_ROUGHNESS)
+    mel.connect_material_property(node, "Foam", MP.MP_SPECULAR)
+    mel.connect_material_property(node, "Mask", MP.MP_OPACITY_MASK)
+
+    light = expr(unreal.MaterialExpressionCustom, -400, -400)
+    light.set_editor_property("code", SEA_LIGHT_HLSL)
+    light.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    light.set_editor_property("description", "SeaLight")
+    light_inputs = []
+    for name in ("Normal", "ViewDir", "Rough", "Foam", "Sky", "SunIlluminance", "SunDirection"):
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        light_inputs.append(item)
+    light.set_editor_property("inputs", light_inputs)
+    mel.connect_material_expressions(node, "", light, "Normal")
+    mel.connect_material_expressions(view, "", light, "ViewDir")
+    mel.connect_material_expressions(node, "Rough", light, "Rough")
+    mel.connect_material_expressions(node, "Foam", light, "Foam")
+    sky = expr(unreal.MaterialExpressionSkyLightEnvMapSample, -600, -500)
+    mel.connect_material_expressions(node, "Reflect", sky, "Direction")
+    mel.connect_material_expressions(node, "Rough", sky, "Roughness")
+    mel.connect_material_expressions(sky, "", light, "Sky")
+    sun = expr(unreal.MaterialExpressionSkyAtmosphereLightIlluminance, -600, -400)
+    sun.set_editor_property("light_index", 0)
+    # O Sol medido 1 m acima da plataforma, e não no pixel: o topo do planeta da atmosfera fica na plataforma, e o mar,
+    # 41 m abaixo, estaria dentro dele, sem Sol nenhum.
+    if not mel.connect_material_expressions(color3((0.0, 0.0, 100.0), -800, -400), "", sun, "World Position"):
+        raise RuntimeError("M_BaseSea: entradas do nó do Sol: %s" % mel.get_material_expression_input_names(sun))
+    mel.connect_material_expressions(sun, "", light, "SunIlluminance")
+    # A direção do Sol vem do jogo (o BaseTerrainActor a lê da luz): o nó da atmosfera, com o mar abaixo do topo do
+    # planeta, dava um Sol quase a pino, e o brilho nunca caía onde devia.
+    sun_direction = expr(unreal.MaterialExpressionVectorParameter, -600, -300)
+    sun_direction.set_editor_property("parameter_name", "SunDirection")
+    sun_direction.set_editor_property("default_value", unreal.LinearColor(-0.41, -0.71, 0.57, 0.0))
+    mel.connect_material_expressions(sun_direction, "", light, "SunDirection")
+    # O modo mapa também apaga o reflexo, para o mar de fora escurecer junto.
+    glow_dim = expr(unreal.MaterialExpressionLinearInterpolate, -250, -300)
+    glow_dim.set_editor_property("const_a", 1.0)
+    glow_dim.set_editor_property("const_b", 0.2)
+    mel.connect_material_expressions(dim, "", glow_dim, "Alpha")
+    glow = expr(unreal.MaterialExpressionMultiply, -100, -400)
+    mel.connect_material_expressions(light, "", glow, "A")
+    mel.connect_material_expressions(glow_dim, "", glow, "B")
+    mel.connect_material_property(glow, "", MP.MP_EMISSIVE_COLOR)
     mel.recompile_material(m)
     eal.save_asset(path, only_if_is_dirty=False)
     log("M_BaseSea salvo em", path)
@@ -863,6 +1311,7 @@ try:
     smoke_material()
     ground_material()
     horizon_materials()
+    sea_material()
     log("EFEITOS: OK")
 except Exception:
     log(traceback.format_exc())

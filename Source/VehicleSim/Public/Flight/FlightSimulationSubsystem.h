@@ -59,6 +59,8 @@ public:
 	 * gravação de vídeo usa para ter um quadro a cada 1/30 s de voo. Zero volta ao tempo real vezes o time warp.
 	 */
 	void SetFixedFrameStep(double Seconds) { FixedFrameStep = FMath::Max(0.0, Seconds); }
+	/** O passo fixo de cada quadro (s de voo), ou zero quando o tempo segue o relógio real vezes a aceleração. */
+	double GetFixedFrameStep() const { return FixedFrameStep; }
 	double GetTimeWarp() const { return TimeWarp; }
 
 	bool HasFlight() const { return Simulation.IsValid(); }
