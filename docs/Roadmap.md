@@ -774,7 +774,8 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 4. ✅ **4c2 · Horizonte e modo mapa:** a vista da base troca o Cesium pela região real em volta do mapa, até o mar, e o zoom máximo mostra só o mapa, com o resto escurecido.
 5. ✅ **4d · Vegetação:** a grama perto da câmera e as árvores no mapa inteiro, por bioma, e o chão sem a grade dos ladrilhos.
 6. ✅ **4f · O chão por regras e os rios:** o tipo de chão de cada ponto sai do relevo, e não da foto de satélite, e os rios reais do sítio correm no mapa.
-7. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
+7. ✅ **4g · A superfície do chão:** texturas de Alcântara, mato verde e capim seco, mistura pela altura e manchas em todas as distâncias.
+8. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
 
 #### 4a · O relevo ✅
 
@@ -1041,7 +1042,7 @@ O que está aqui é a segunda versão, que troca o terreno inventado pelo real.
 
 ![Seis quadros: o mapa a 3 km com o chão guiado pela foto e com o chão por regras, lado a lado; o rio a 300 m entre a mata; a confluência de um córrego com o rio a 40 m; a foz, onde o rio encontra o mar; e o rio inteiro a 1,5 km](img/m25-chao-regras-rios.jpg)
 
-*Em cima: o mesmo trecho a 3 km, com o chão guiado pela foto (à esquerda) e por regras (à direita). As regras perdem o desenho real da base de Alcântara, como as estradas e as clareiras de obra, e ganham transições nítidas e uma lógica que serve a qualquer sítio. No meio: o rio a 300 m, com a mata ciliar, e um córrego entrando nele a 40 m, numa água só. Embaixo: a foz, onde o mar sobe pelo estuário, e o rio inteiro a 1,5 km. O vídeo [`m25-rio-fluxo.mp4`](video/m25-rio-fluxo.mp4) mostra a correnteza numa curva.*
+*Em cima: o mesmo trecho a 3 km, com o chão guiado pela foto (à esquerda) e por regras (à direita). As regras perdem o desenho real da base de Alcântara, como as estradas e as clareiras de obra, e ganham transições nítidas e uma lógica que serve a qualquer sítio. No meio: o rio a 300 m, com a mata ciliar, e um córrego entrando nele a 40 m, numa água só. Embaixo: a foz, onde o mar sobe pelo estuário, e o rio inteiro a 1,5 km. O vídeo [`m25-rio-fluxo.mp4`](video/m25-rio-fluxo.mp4) mostra a correnteza, já com a correção e o chão do 4g. Na confluência desta imagem, a espuma ainda sai em faixas retas: o defeito, achado depois, está no 4g.*
 
 **Como sabemos que funciona:**
 
@@ -1084,9 +1085,76 @@ O que está aqui é a segunda versão, que troca o terreno inventado pelo real.
 
 **O que fica para depois:**
 
-- **O chão por regras ainda não é o padrão.** Escolher entre ele e a foto, e a superfície do chão (as texturas e a mistura delas), é o passo seguinte.
+- **O chão por regras ainda não é o padrão.** A superfície do chão (as texturas e a mistura delas) veio no 4g; escolher entre as regras e a foto continua em aberto.
 - **Rios que cruzam a borda do mapa** podem dar um pequeno degrau ali, porque a grade do entorno é mais grossa (25 m).
-- **De perto, os flocos da correnteza** ainda têm um ar desenhado, e os riscos alongados mostram as quatro leituras que os formam.
+- **De perto, os flocos da correnteza** tinham um ar desenhado, em faixas retas com zigue-zague. Era um defeito, corrigido no 4g.
+
+#### 4g · A superfície do chão ✅
+
+**O que entrega:** o chão da base com a cara de Alcântara, de perto e de longe.
+
+- **Quatro chãos, no lugar de três:**
+  - **mato verde;**
+  - **capim seco,** o do platô na estiagem;
+  - **areia;**
+  - **laterita,** a terra vermelha das falésias de Alcântara, no lugar de um barro bege genérico.
+- **Bordas naturais:** onde dois chãos se encontram, a areia e a terra aparecem entre os tufos do mato, e não num degradê borrado.
+- **Desenho em todas as distâncias:** a 250 m, o chão era uma cor lisa. Agora tem manchas claras e escuras, moitas de capim seco e textura.
+- **O fluxo do rio sem faixas:** a espuma da correnteza saía em faixas retas, com um zigue-zague, a oeste da plataforma.
+
+**Por que agora:** o usuário achava o chão com cara de "jogo de 2001", com os modelos 3D parecendo "um objeto em cima de um png". O 4f tirou a foto de satélite e deixou o chão inteiro nas nossas mãos. Faltava a superfície: o que se vê em cada ponto.
+
+**A ideia em palavras simples:**
+
+- **O verdor é uma regra, como o tipo de chão.** `Terrain::BuildRuleGroundMaps` calcula, além do tipo, o quanto o mato de cada ponto está verde, e o guarda num quarto canal do mapa. A regra é a da estiagem do Maranhão:
+  - **verde:** nos vales, onde a água do chão se junta, perto dos rios e no mangue;
+  - **seco:** nos altos e na terra arenosa da restinga.
+
+  Um vale é medido comparando a altura do ponto com a média de um anel de 200 m em volta. Manchas de ruído, de 30 a 350 m, quebram o que nenhuma regra explica. Do mapa tirado da foto, o verdor sai sempre cheio, e o modo foto fica todo verde.
+- **Texturas mais próximas do lugar.** São quatro da Poly Haven, todas de domínio público (CC0): `leafy_grass` (mato), `withered_grass` (capim), `coast_sand_01` (areia) e `red_laterite_soil_stones` (laterita). De cada uma vêm a cor, o relevo e a altura. O `Tools/Effects/baixar_texturas.sh` junta a altura à cor, no canal alfa, para o material ler as duas numa leitura só.
+- **A mistura pela altura.** Cada chão ganha uma nota em cada ponto: o peso dele no mapa mais a altura da textura ali. Só os chãos com nota perto da maior se misturam. No meio do mato, o mato ganha sempre. Na beira de uma clareira, onde os pesos se igualam, ganha o mais alto naquele ponto: o tufo de capim ou a pedra da laterita. Antes, a borda era a média dos dois.
+- **Manchas que não dependem da distância.** As texturas da Poly Haven só têm detalhe miúdo, que de longe vira uma cor só. Uma textura de ruído nossa (`Tools/Effects/ruido.py`) tem manchas de todos os tamanhos e se repete sem emenda. O material a lê em três escalas, de 14, 61 e 437 m. As manchas fazem três coisas:
+  - clareiam e escurecem o chão;
+  - entortam a troca entre o verde e o seco, que vira moitas;
+  - recortam a borda entre o mato e a terra ou a areia.
+- **Três leituras de cada textura:** a de sempre; uma três vezes mais fina, perto da câmera; e uma 14 vezes maior, de 80 m em diante. A leitura grande põe o desenho da textura em tamanho de moita.
+
+![Antes e depois, lado a lado, a 1 km, 250 m e 60 m de altura: antes, um verde liso com manchas de areia borradas; depois, mato verde e capim seco em manchas, clareiras de laterita vermelha com a borda recortada e textura até a 250 m](img/m25-superficie-chao.jpg)
+
+*O mesmo lugar antes (à esquerda) e depois (à direita), a 1 km, 250 m e 60 m de altura. A 1 km, o capim seco cobre os altos, e as clareiras são de laterita. A 250 m, onde antes havia uma cor lisa, há moitas de capim e manchas. A 60 m, a diferença é menor: de perto, quem dá vida ao chão continua sendo a grama 3D.*
+
+**O defeito do rio.** No jogo, a espuma da correnteza saía em faixas retas de dezenas de metros, com um zigue-zague, como na imagem do 4f. Um quadro de depuração, que pintava só os flocos, mostrou que até eles saíam em fileiras retas, todas na mesma direção. O ruído não mudava ao longo de um eixo do mundo.
+
+O ruído sorteia um valor para cada canto de uma grade, a partir da posição, com uma conta de inteiros sem sinal. A conversão `uint2(int2(i))` deveria passar a coordenada a inteiro e depois a inteiro sem sinal. O compilador da placa de vídeo juntava as duas conversões numa só, de número quebrado direto para sem sinal, e toda coordenada negativa virava zero. O rio fica a oeste da plataforma, onde o X é negativo.
+
+A correção usa `asuint`, que lê os bits do inteiro sem converter o valor. O mar usa a mesma conta e ficou corrigido junto. A leste da plataforma, com as coordenadas positivas, ele sai idêntico.
+
+**Como sabemos que funciona:**
+
+- **Os 120 testes passam,** e um deles é novo: o verdor é maior na beira de um rio e no fundo de um vale do que no platô.
+- **Capturas antes e depois** nas mesmas posições, de 1 km a 15 m, e da praia, da plataforma e do rio.
+- **O rio de perto,** num vídeo com a partida adiantada (`-SeaTimeStart=3000`): os flocos espalhados e curtos, levados pela correnteza.
+- **O desempenho,** em 1920 × 1080 na câmera da base, no mesmo percurso do 4f:
+
+  | Altura | Antes (4f) | Depois |
+  |---|---|---|
+  | 400 m | 9,9 ms | 10,4 ms |
+  | 60 m | 11,2 ms | 10,9 ms |
+
+  As leituras de chãos com peso zero são puladas, e a maior parte da tela tem só um ou dois chãos. O custo fica em uns 0,5 ms de longe e some de perto.
+- **O usuário jogou** e aprovou: "era exatamente isso que eu queria".
+
+**Defeitos achados no caminho:**
+
+- **A laterita saiu rosa.** A exposição automática clareia a cena, e a cor de 0,56 de vermelho virava salmão. Ficou num marrom avermelhado mais escuro.
+- **O capim seco virava manchas lisas como camuflagem.** O verdor das regras varia em centenas de metros, e a troca entre o verde e o seco era uma faixa lisa. As manchas de ruído recortam a troca em moitas.
+- **A altura da grama não dava manchas.** A primeira ideia foi usar a altura da textura do mato, lida em tamanho grande, como fonte de manchas. Mas ela só tem detalhe miúdo e, de longe, vira um cinza constante. Daí a textura de ruído própria.
+
+**O que fica para depois:**
+
+- **A vegetação ainda é quase toda babaçu.** O interior vai virar um mosaico de ambientes (mata ciliar, babaçual em uns 30%, capoeira e campo sujo), feito por um gerador de biomas que sirva a qualquer sítio.
+- **O modo foto fica todo verde,** porque a foto não diz o verdor. É mais um motivo para as regras virarem o padrão.
+- **A memória de vídeo subiu uns 230 MB,** mais do que as texturas novas explicam. Falta investigar.
 
 ## M2.6 · Falhas visíveis
 

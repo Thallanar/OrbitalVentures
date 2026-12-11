@@ -32,6 +32,15 @@ namespace Terrain
 		double ClearMargin = 30.0;    // a terra batida em volta das construções, além do retângulo delas
 		double RiverMud = 0.0;        // a lama na beira dos rios (zero: a terra clara dela desenhava um meio-fio)...
 		double RiverGallery = 25.0;   // ...e a mata ciliar até aqui da beira
+		// O verdor do mato (o canal A do mapa de tipos): na estiagem, o capim seca nos altos, longe da água, e na terra
+		// arenosa da restinga; fica verde nos vales, onde a água do chão fica, e perto dos rios e do mangue.
+		double LushBase = 0.62;       // o verdor de um ponto sem nada disso
+		double LushValleyRadius = 200.0; // o raio do anel em volta em que o vale é medido...
+		double LushValleyDepth = 6.0; // ...e quantos metros abaixo da média do anel fazem o ponto todo verde (acima, seco)
+		double LushRiverReach = 150.0; // perto de um rio, até aqui da beira, o mato fica verde
+		double LushSandy = 0.35;      // quanto a restinga seca o mato
+		double LushNoiseScale = 350.0; // as manchas de capim seco e verde, que nenhuma regra explica...
+		double LushNoise = 0.6;       // ...e a força delas
 		double MacroScale = 220.0;    // as manchas claras e escuras do chão
 		double MacroStrength = 0.45;  // de 1 − isso a 1 + isso
 		uint32_t Seed = 7;
@@ -41,7 +50,8 @@ namespace Terrain
 	struct FGroundMaps
 	{
 		int Size = 0;
-		/** R mato, G areia, B terra (somam 255), A 255: o formato de Terrain::BuildGroundClassMap. */
+		/** R mato, G areia, B terra (somam 255): o formato de Terrain::BuildGroundClassMap. A, o verdor do mato (255,
+		 * verde; 0, capim seco), que o mapa tirado da foto deixa em 255. */
 		std::vector<uint8_t> Classes;
 		/** A guia de claro e escuro, cinza em sRGB, com brilho linear em volta de GuideMean: faz o papel da foto. */
 		std::vector<uint8_t> Guide;

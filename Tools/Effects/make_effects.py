@@ -426,21 +426,35 @@ def smoke_material():
 # Da textura ficam o desenho (o brilho em volta da média) e o relevo; a cor vem de uma paleta tirada da própria foto de
 # Alcântara, porque as texturas prontas são de chão de clima temperado (o mato delas é bege ou oliva).
 GROUND_TEXTURES = {
-    # nome: (arquivo da Poly Haven, cor média da textura em sRGB, cor do chão em sRGB, ladrilho em cm). O mato desceu de
-    # (0,205; 0,297; 0,177) para um verde mais escuro e mais amarelo, o tom médio da grama 3D (passo 4d) vista de cima: com o
-    # verde antigo, a borda do alcance da grama aparecia como um anel em volta da câmera.
-    "Mato": ("grass_ground", (0.431, 0.376, 0.243), (0.190, 0.272, 0.150), 300.0),
-    "Areia": ("coast_sand_01", (0.510, 0.447, 0.357), (0.737, 0.622, 0.507), 300.0),
-    "Terra": ("red_dirt_mud_01", (0.494, 0.325, 0.208), (0.620, 0.470, 0.350), 300.0),
+    # nome: (arquivo da Poly Haven, cor média da textura em sRGB, cor do chão em sRGB, ladrilho em cm, altura somada).
+    # O mato verde tem o tom médio da grama 3D (passo 4d) vista de cima: com outro verde, a borda do alcance da grama
+    # aparecia como um anel em volta da câmera. O capim seco é o do platô na estiagem, palha puxada para o oliva; a
+    # terra é a laterita vermelha das falésias de Alcântara. A altura somada põe o mato acima da areia e da terra: na
+    # mistura, os tufos dele ficam por cima, e a terra aparece entre eles.
+    "Mato": ("leafy_grass", (0.593, 0.517, 0.349), (0.190, 0.272, 0.150), 250.0, 0.15),
+    "Capim": ("withered_grass", (0.680, 0.582, 0.480), (0.330, 0.320, 0.170), 250.0, 0.10),
+    "Areia": ("coast_sand_01", (0.507, 0.447, 0.357), (0.737, 0.622, 0.507), 600.0, -0.10),
+    "Terra": ("red_laterite_soil_stones", (0.397, 0.245, 0.181), (0.360, 0.250, 0.170), 250.0, 0.0),
 }
 GROUND_SOURCE = unreal.Paths.project_intermediate_dir() + "Effects/Chao/"
 DETAIL_CONTRAST = 1.1   # expoente do desenho da textura: acima de 1, mais contraste (com 1,25, os ladrilhos saltavam à vista)
+CHROMA_KEEP = 0.5       # quanto da variação de cor da própria textura fica (0: só o brilho dela vezes a cor do chão)
 # Contra a repetição do ladrilho: o ladrilhamento aleatório em hexágonos (veja HEX_TILING_HLSL). A versão anterior lia
 # cada textura em duas escalas e somava as duas, o que só suavizava o xadrez a cada 3 m: de 50 a 300 m de altura, o chão
 # continuava uma grade, como num jogo antigo.
 HEX_CELLS_PER_TILE = 1.2  # hexágonos por ladrilho de textura, ao longo de cada eixo: cada um mostra um pedaço de 2,5 m
 HEX_BLEND_SHARPNESS = 6.0  # expoente dos pesos dos três hexágonos: mais alto, emendas mais curtas (e menos lavadas)
-FINE_SCALE = 3.3       # a leitura mais fina, de perto: o ladrilho de 3 m vira uns 0,9 m
+FINE_SCALE = 3.3       # a leitura mais fina, de perto: o ladrilho vira um terço dele
+BIG_SCALE = 14.0       # a leitura grande, de longe: o ladrilho fica 14 vezes maior (o mato, 35 m)
+# A mistura pela altura: entre dois chãos, ganha o mais alto naquele ponto (o tufo do mato, a pedra da terra), e não a
+# média dos dois. HEIGHT_BLEND é a faixa de altura em que os dois ainda se misturam: menor, a borda fica mais recortada.
+HEIGHT_BLEND = 0.2
+# As manchas do chão: o ruído de Tools/Effects/ruido.py, lido com um ladrilho em cada escala (m), entorta o verdor e o
+# brilho do chão.
+NOISE_TILES = (61.0, 437.0, 13.7)
+LUSH_PATCHES = 0.7     # quanto as manchas entortam o verdor
+PATCH_SHADE = 0.7      # e quanto clareiam e escurecem o chão
+EDGE_PATCHES = 1.2     # e quanto entortam a borda entre o mato e a areia ou a terra
 GUIDE_MIP_BIAS = 3.0   # a foto que guia o tipo de chão é lida no mipmap 3 (uns 10 m por pixel): transições suaves
 MACRO_MEAN = 0.067     # brilho médio da foto em terra (linear, medido): a variação leve de claro e escuro é em volta dele
 MACRO_STRENGTH = 0.7   # quanto dessa variação entra na cor (0,35 deixava o platô um gramado uniforme)
@@ -460,7 +474,9 @@ GROUND_FOLDER = f"{EFFECTS}/Chao"
 # leituras dos três hexágonos em volta, pela proximidade. Assim nenhum pedaço da textura se repete na mesma posição, e a
 # grade dos ladrilhos some. As derivadas da leitura são giradas junto, para o mipmap não saltar nas emendas. Com Normal
 # = 1, a entrada é um mapa de normais (só X e Y guardados): o X e o Y giram com a leitura, para o relevo apontar certo,
-# e a saída é a normal desempacotada, de −1 a 1, com o Z reconstruído, como a leitura comum de normal entrega.
+# e a saída é a normal desempacotada, de −1 a 1, com o Z reconstruído, como a leitura comum de normal entrega. As
+# derivadas da coordenada (Dx, Dy) chegam prontas: calculadas dentro de um desvio (o chão de peso zero não é lido), elas
+# sairiam erradas na beira dele.
 HEX_TILING_HLSL = r"""
 float2 st = UV * Cells * 3.46410162;
 float2 sk = float2(st.x - 0.57735027 * st.y, 1.15470054 * st.y);
@@ -471,8 +487,8 @@ float s = step(0.0, -t.z);
 float s2 = 2.0 * s - 1.0;
 float3 w = float3(-t.z * s2, s - t.y * s2, s - t.x * s2);
 float2 v[3] = { baseId + float2(s, s), baseId + float2(s, 1.0 - s), baseId + float2(1.0 - s, s) };
-float2 dx = ddx(UV);
-float2 dy = ddy(UV);
+float2 dx = Dx;
+float2 dy = Dy;
 float4 sum = 0.0;
 float total = 0.0;
 for (int i = 0; i < 3; ++i)
@@ -498,20 +514,154 @@ return sum / max(total, 1e-5);
 """
 
 
+# A superfície do chão (o nó Surface do M_BaseGround): as quatro texturas, cada uma lida com o ladrilhamento aleatório,
+# misturadas pela altura. Entradas: Pos (cm), Depth (cm até a câmera), os pesos do mapa de tipos (Wm mato, Wa areia, Wt
+# terra), o verdor (Lush, que divide o mato entre o verde e o capim seco) e, de cada textura, D<nome> (cor e altura) e
+# N<nome> (normal). Saídas: a cor e Nrm, a normal.
+#
+# Cada textura é lida em até três escalas: a de sempre; de perto (menos de 100 m), uma três vezes mais fina; e de longe
+# (de 80 m a 500 m), uma 14 vezes maior. Antes, de 600 m a 2 km, cada textura virava a cor média dela, e o chão visto
+# a 250 m já era uma cor lisa. A leitura grande põe ali o desenho da textura em tamanho de moitas e manchas.
+#
+# A mistura pela altura: cada chão tem uma nota, o peso dele no mapa mais a altura da textura naquele ponto. Os que
+# ficam a até HEIGHT_BLEND da maior nota se misturam; os outros somem. No meio do mato, o mato ganha sempre; na beira
+# de uma mancha de areia, onde os pesos se igualam, a areia aparece entre os tufos. Antes, a borda era a média dos
+# dois, um degradê borrado de uns 20 m.
+SURFACE_HLSL = r"""
+struct FSurfaceFns
+{
+""" + "    float4 Hex(Texture2D Tex, SamplerState TexSampler, float2 UV, float2 Dx, float2 Dy, float Normal)\n    {\n        float Cells = %(cells)s;\n        float Sharpness = %(sharp)s;\n" + "\n".join("        " + line for line in HEX_TILING_HLSL.strip().splitlines()) + r"""
+    }
+    // Uma textura: a cor com a altura (A), lida em até três escalas conforme a distância, e a normal.
+    void Layer(Texture2D Td, SamplerState Sd, Texture2D Tn, SamplerState Sn, float2 P, float2 DPx, float2 DPy,
+               float Tile, float Close, float Big, float Weight, out float4 CH, out float3 N)
+    {
+        CH = float4(0.5, 0.5, 0.5, 0.5);
+        N = float3(0.0, 0.0, 1.0);
+        if (Weight <= 0.002)
+        {
+            return;
+        }
+        float2 Uv = P / Tile;
+        float2 Dx = DPx / Tile;
+        float2 Dy = DPy / Tile;
+        CH = Hex(Td, Sd, Uv, Dx, Dy, 0.0);
+        if (Close > 0.0)
+        {
+            CH = lerp(CH, 0.5 * (CH + Hex(Td, Sd, Uv * %(fine)s, Dx * %(fine)s, Dy * %(fine)s, 0.0)), Close);
+        }
+        if (Big > 0.0)
+        {
+            CH = lerp(CH, Hex(Td, Sd, Uv / %(big)s, Dx / %(big)s, Dy / %(big)s, 0.0), Big);
+        }
+        N = Hex(Tn, Sn, Uv, Dx, Dy, 1.0).xyz;
+    }
+    // A cor de uma textura no chão: o desenho dela (o brilho em volta do médio, com mais contraste) e parte da variação
+    // de cor dela, vezes a cor do chão.
+    float3 Tint(float3 Rgb, float3 Mean, float3 Ground)
+    {
+        float Lum = dot(Rgb, float3(0.2126, 0.7152, 0.0722));
+        float MeanLum = dot(Mean, float3(0.2126, 0.7152, 0.0722));
+        float Pattern = clamp(pow(max(Lum / MeanLum, 1e-3), %(contrast)s), 0.4, 1.8);
+        float3 Chroma = clamp(Rgb / Mean, 0.4, 1.8);
+        return Ground * lerp(Pattern.xxx, Chroma, %(chroma)s);
+    }
+};
+FSurfaceFns F;
+
+float2 P = Pos.xy;
+float2 DPx = ddx(P);
+float2 DPy = ddy(P);
+float Close = saturate((10000.0 - Depth) / 8000.0);
+float Big = saturate((Depth - 8000.0) / 42000.0);
+// As manchas: o ruído (Tools/Effects/ruido.py) lido em três escalas, cada uma num canal independente: R a cada
+// %(nmid)s m, G a cada %(nbig)s m e B a cada %(nsmall)s m (razões quebradas, para as repetições não coincidirem).
+float NMid = Noise.Sample(NoiseSampler, P / %(nmidcm)s).r - 0.5;
+float NBig = Noise.Sample(NoiseSampler, P / %(nbigcm)s).g - 0.5;
+float NSmall = Noise.Sample(NoiseSampler, P / %(nsmallcm)s).b - 0.5;
+// O ponto de troca entre o verde e o seco, entortado por elas: a mistura pela altura recorta moitas de capim seco no
+// meio do verde, e não uma faixa lisa.
+float NEdge = 0.6 * NMid + 0.4 * NSmall;
+float LushHere = saturate(Lush + %(lushmod)s * NEdge);
+// A borda entre os tipos de chão (mato, areia, terra) também é entortada: só onde o peso está entre 0 e 1 (4 w (1 − w)),
+// o mato avança onde o ruído sobe e recua onde ele desce. No meio de uma mancha, nada muda.
+float EdgeM = %(edge)s * NEdge * 4.0 * Wm * (1.0 - Wm);
+Wm = saturate(Wm + EdgeM);
+Wa = saturate(Wa - EdgeM * Wa / max(Wa + Wt, 1e-3));
+Wt = saturate(Wt - EdgeM * Wt / max(Wa + Wt, 1e-3));
+// E o brilho do chão todo, em manchas claras e escuras.
+float Shade = 1.0 + %(shade)s * (0.45 * NBig + 0.35 * NMid + 0.2 * NSmall);
+float W[4] = { Wm * LushHere, Wm * (1.0 - LushHere), Wa, Wt };
+float4 CH[4];
+float3 Nl[4];
+float3 Means[4] = %(means)s;
+float3 Grounds[4] = %(grounds)s;
+float Bias[4] = %(biases)s;
+%(layers)s
+// A nota de cada chão e a mistura pela altura.
+float Score[4];
+float Best = -10.0;
+[unroll] for (int I = 0; I < 4; ++I)
+{
+    Score[I] = W[I] > 0.002 ? W[I] + CH[I].a + Bias[I] : -10.0;
+    Best = max(Best, Score[I]);
+}
+float3 Color = 0.0;
+float3 Nsum = 0.0;
+float Total = 0.0;
+[unroll] for (int J = 0; J < 4; ++J)
+{
+    float B = max(Score[J] - (Best - %(blend)s), 0.0);
+    Color += B * F.Tint(CH[J].rgb, Means[J], Grounds[J]);
+    Nsum += B * Nl[J];
+    Total += B;
+}
+Total = max(Total, 1e-5);
+Nrm = Nsum / Total;
+return Shade * Color / Total;
+"""
+
+
+def surface_hlsl():
+    """O SURFACE_HLSL com as medidas das texturas (GROUND_TEXTURES) escritas no código."""
+    def vec3(rgb):
+        return "float3(%s)" % ", ".join("%.5f" % c for c in rgb)
+    names = list(GROUND_TEXTURES)
+    layers = []
+    for index, name in enumerate(names):
+        tile = GROUND_TEXTURES[name][3]
+        layers.append(f"F.Layer(D{name}, D{name}Sampler, N{name}, N{name}Sampler, P, DPx, DPy, {tile:.1f}, Close, Big, W[{index}], CH[{index}], Nl[{index}]);")
+    means = [vec3([srgb_to_linear(c) for c in GROUND_TEXTURES[n][1]]) for n in names]
+    grounds = [vec3([srgb_to_linear(c) for c in GROUND_TEXTURES[n][2]]) for n in names]
+    biases = ", ".join("%.3f" % GROUND_TEXTURES[n][4] for n in names)
+    return SURFACE_HLSL % {
+        "cells": HEX_CELLS_PER_TILE, "sharp": HEX_BLEND_SHARPNESS, "fine": FINE_SCALE, "big": BIG_SCALE,
+        "contrast": DETAIL_CONTRAST, "lushmod": LUSH_PATCHES, "shade": PATCH_SHADE, "edge": EDGE_PATCHES,
+        "nmid": NOISE_TILES[0], "nbig": NOISE_TILES[1], "nsmall": NOISE_TILES[2],
+        "nmidcm": "%.1f" % (100.0 * NOISE_TILES[0]), "nbigcm": "%.1f" % (100.0 * NOISE_TILES[1]),
+        "nsmallcm": "%.1f" % (100.0 * NOISE_TILES[2]), "chroma": CHROMA_KEEP, "blend": HEIGHT_BLEND,
+        "layers": "\n".join(layers),
+        "biases": "{ %s }" % biases,
+        "means": "{ %s }" % ", ".join(means),
+        "grounds": "{ %s }" % ", ".join(grounds),
+    }
+
+
 def srgb_to_linear(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
 def import_ground_textures():
-    """Importa cada textura que ainda não existe. Devolve {nome: (cor, normal)}."""
+    """Importa cada textura que ainda não existe: a cor com a altura no alfa (_DH, de <id>_diffh_2k.png, que o
+    Tools/Effects/baixar_texturas.sh monta) e a normal (_N). Devolve {nome: (cor, normal)}."""
     loaded = {}
-    for name, (source, _, _, _) in GROUND_TEXTURES.items():
+    for name, (source, _, _, _, _) in GROUND_TEXTURES.items():
         pair = []
-        for suffix, kind in (("diff", "D"), ("nor_dx", "N")):
+        for file, kind in ((f"{source}_diffh_2k.png", "DH"), (f"{source}_nor_dx_2k.jpg", "N")):
             asset = f"{GROUND_FOLDER}/T_Chao_{name}_{kind}"
             if not eal.does_asset_exist(asset):
                 task = unreal.AssetImportTask()
-                task.set_editor_property("filename", f"{GROUND_SOURCE}{source}_{suffix}_2k.jpg")
+                task.set_editor_property("filename", GROUND_SOURCE + file)
                 task.set_editor_property("destination_path", GROUND_FOLDER)
                 task.set_editor_property("destination_name", f"T_Chao_{name}_{kind}")
                 task.set_editor_property("automated", True)
@@ -526,6 +676,24 @@ def import_ground_textures():
             pair.append(unreal.load_asset(asset))
         loaded[name] = pair
     return loaded
+
+
+def import_noise_texture():
+    """O ruído das manchas (T_Chao_Ruido), de Intermediate/Effects/Chao/ruido_manchas.png: linear, sem sRGB."""
+    asset = f"{GROUND_FOLDER}/T_Chao_Ruido"
+    if not eal.does_asset_exist(asset):
+        task = unreal.AssetImportTask()
+        task.set_editor_property("filename", GROUND_SOURCE + "ruido_manchas.png")
+        task.set_editor_property("destination_path", GROUND_FOLDER)
+        task.set_editor_property("destination_name", "T_Chao_Ruido")
+        task.set_editor_property("automated", True)
+        task.set_editor_property("save", False)
+        tools.import_asset_tasks([task])
+        texture = unreal.load_asset(asset)
+        texture.set_editor_property("srgb", False)
+        eal.save_asset(asset, only_if_is_dirty=False)
+        log("Textura importada:", asset)
+    return unreal.load_asset(asset)
 
 
 def ground_material():
@@ -577,30 +745,6 @@ def ground_material():
         mel.connect_material_expressions(b, b_out, e, "B")
         mel.connect_material_expressions(alpha, alpha_out, e, "Alpha")
         return e
-
-    def hex_sample(texture, uv, is_normal, x, y):
-        """Uma leitura da textura com o ladrilhamento aleatório (HEX_TILING_HLSL): RGBA, linear como a textura."""
-        tex = expr(unreal.MaterialExpressionTextureObject, x - 250, y)
-        tex.set_editor_property("texture", texture)
-        if is_normal:
-            # O nó lê o mapa cru (X e Y de 0 a 1) e o desempacota à mão, depois de girar.
-            tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
-        node = expr(unreal.MaterialExpressionCustom, x, y)
-        node.set_editor_property("code", HEX_TILING_HLSL)
-        node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
-        node.set_editor_property("description", "HexTiling")
-        inputs = []
-        for name in ("Tex", "UV", "Cells", "Sharpness", "Normal"):
-            item = unreal.CustomInput()
-            item.set_editor_property("input_name", name)
-            inputs.append(item)
-        node.set_editor_property("inputs", inputs)
-        mel.connect_material_expressions(tex, "", node, "Tex")
-        mel.connect_material_expressions(uv, "", node, "UV")
-        mel.connect_material_expressions(constant(HEX_CELLS_PER_TILE, x - 250, y + 60), "", node, "Cells")
-        mel.connect_material_expressions(constant(HEX_BLEND_SHARPNESS, x - 250, y + 120), "", node, "Sharpness")
-        mel.connect_material_expressions(constant(1.0 if is_normal else 0.0, x - 250, y + 180), "", node, "Normal")
-        return node
 
     def luminance(color, x, y, color_out=""):
         return binary(unreal.MaterialExpressionDotProduct, color, constant3((0.2126, 0.7152, 0.0722), x - 200, y + 80), x, y, a_out=color_out)
@@ -725,57 +869,56 @@ def ground_material():
                        binary(unreal.MaterialExpressionSubtract, depth, constant(60000.0, -1600, 1100), -1450, 1000),
                        constant(140000.0, -1450, 1150), -1300, 1000), -1150, 1000)
     near = unary(unreal.MaterialExpressionOneMinus, far, -1000, 1000)
-    # Bem perto (abaixo de 100 m, inteiro abaixo de 20 m), entra a leitura mais fina das texturas.
-    close = unary(unreal.MaterialExpressionSaturate,
-                  binary(unreal.MaterialExpressionDivide,
-                         binary(unreal.MaterialExpressionSubtract, constant(10000.0, -1600, 1250), depth, -1450, 1250),
-                         constant(8000.0, -1450, 1350), -1300, 1250), -1150, 1250)
     # A variação da foto some de perto, onde ela vira mancha borrada: nada abaixo de 50 m, inteira a partir de 250 m.
     macro_near = unary(unreal.MaterialExpressionSaturate,
                        binary(unreal.MaterialExpressionDivide,
                               binary(unreal.MaterialExpressionSubtract, depth, constant(5000.0, -1600, 1450), -1450, 1450),
                               constant(20000.0, -1450, 1550), -1300, 1450), -1150, 1450)
 
-    # As três texturas com força total, cada uma lida em duas escalas contra a repetição; a cor é a da textura, e a
-    # normal, a mistura das três pelos mesmos pesos.
-    land_color = None
-    land_normal = None
-    weights = {"Mato": veg, "Areia": sand, "Terra": soil}
+    # O verdor do mato (o canal A do mapa de tipos): divide o mato entre o verde e o capim seco. Fora do mapa, meio a meio.
+    lush = lerp(classes, constant(0.5, -1700, -300), outside, -1550, -350, a_out="A")
+
+    # As quatro texturas, misturadas pela altura (SURFACE_HLSL).
+    surface = expr(unreal.MaterialExpressionCustom, -700, -600)
+    surface.set_editor_property("code", surface_hlsl())
+    surface.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    surface.set_editor_property("description", "Surface")
+    surface_inputs = []
+    names = ["Pos", "Depth", "Wm", "Wa", "Wt", "Lush", "Noise"]
+    for name in GROUND_TEXTURES:
+        names += [f"D{name}", f"N{name}"]
+    for name in names:
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        surface_inputs.append(item)
+    surface.set_editor_property("inputs", surface_inputs)
+    normal_output = unreal.CustomOutput()
+    normal_output.set_editor_property("output_name", "Nrm")
+    normal_output.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    surface.set_editor_property("additional_outputs", [normal_output])
+    mel.connect_material_expressions(world, "", surface, "Pos")
+    mel.connect_material_expressions(depth, "", surface, "Depth")
+    mel.connect_material_expressions(veg, "", surface, "Wm")
+    mel.connect_material_expressions(sand, "", surface, "Wa")
+    mel.connect_material_expressions(soil, "", surface, "Wt")
+    mel.connect_material_expressions(lush, "", surface, "Lush")
+    noise_tex = expr(unreal.MaterialExpressionTextureObject, -1000, -1000)
+    noise_tex.set_editor_property("texture", import_noise_texture())
+    noise_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    mel.connect_material_expressions(noise_tex, "", surface, "Noise")
     row = -900
-    for name, (_, mean_srgb, ground_srgb, tile) in GROUND_TEXTURES.items():
+    for name in GROUND_TEXTURES:
         diffuse, normal = textures[name]
-        mean_linear = [srgb_to_linear(c) for c in mean_srgb]
-        mean_lum = 0.2126 * mean_linear[0] + 0.7152 * mean_linear[1] + 0.0722 * mean_linear[2]
-        ground_linear = [srgb_to_linear(c) for c in ground_srgb]
-        tile_uv = binary(unreal.MaterialExpressionDivide, mask(world, "rg", -1600, row), constant(tile, -1600, row + 100), -1450, row)
-        # A leitura de sempre, com o ladrilhamento aleatório: um pedaço de textura girado e deslocado em cada hexágono.
-        d_mid = mask(hex_sample(diffuse, tile_uv, False, -1250, row - 120), "rgb", -1100, row - 60)
-        # De perto, uma segunda leitura, mais fina (FINE_SCALE do ladrilho): quanto mais perto, mais detalhe.
-        fine_uv = binary(unreal.MaterialExpressionMultiply, tile_uv, constant(FINE_SCALE, -1450, row + 340), -1350, row + 300)
-        d_fine = mask(hex_sample(diffuse, fine_uv, False, -1250, row + 360), "rgb", -1100, row + 360)
-        d_close = binary(unreal.MaterialExpressionMultiply,
-                         binary(unreal.MaterialExpressionAdd, d_mid, d_fine, -1100, row + 300),
-                         constant(0.5, -1100, row + 380), -1050, row + 300)
-        d = lerp(d_mid, d_close, close, -1000, row - 60)
-        # O desenho: o brilho da textura em volta do médio, com o contraste reforçado, limitado; vezes a cor do chão.
-        pattern = expr(unreal.MaterialExpressionPower, -900, row)
-        mel.connect_material_expressions(binary(unreal.MaterialExpressionDivide, luminance(d, -1000, row + 200),
-                                                constant(mean_lum, -1000, row + 300), -950, row + 200), "", pattern, "Base")
-        mel.connect_material_expressions(constant(DETAIL_CONTRAST, -1000, row + 380), "", pattern, "Exponent")
-        pattern_clamped = expr(unreal.MaterialExpressionClamp, -800, row)
-        mel.connect_material_expressions(pattern, "", pattern_clamped, "")
-        pattern_clamped.set_editor_property("min_default", 0.4)
-        pattern_clamped.set_editor_property("max_default", 1.8)
-        ground = constant3(ground_linear, -800, row + 150)
-        textured = binary(unreal.MaterialExpressionMultiply, ground, pattern_clamped, -700, row)
-        color = lerp(textured, ground, far, -600, row)
-        # A normal com o mesmo ladrilhamento: o relevo da textura também não pode mostrar a grade.
-        n = mask(hex_sample(normal, tile_uv, True, -1250, row + 250), "rgb", -1100, row + 250)
-        weighted = binary(unreal.MaterialExpressionMultiply, color, weights[name], -500, row)
-        weighted_n = binary(unreal.MaterialExpressionMultiply, n, weights[name], -650, row + 250)
-        land_color = weighted if land_color is None else binary(unreal.MaterialExpressionAdd, land_color, weighted, -500, row)
-        land_normal = weighted_n if land_normal is None else binary(unreal.MaterialExpressionAdd, land_normal, weighted_n, -500, row + 250)
-        row += 600
+        for prefix, texture, is_normal in (("D", diffuse, False), ("N", normal, True)):
+            tex = expr(unreal.MaterialExpressionTextureObject, -1000, row)
+            tex.set_editor_property("texture", texture)
+            if is_normal:
+                # O nó lê o mapa cru (X e Y de 0 a 1) e o desempacota à mão, depois de girar.
+                tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+            mel.connect_material_expressions(tex, "", surface, prefix + name)
+            row += 100
+    land_color = surface
+    land_normal = surface
 
     # Da foto, só uma variação leve de claro e escuro, para o mapa não ficar uniforme: o brilho dela em volta da média.
     macro = expr(unreal.MaterialExpressionClamp, -650, -400)
@@ -816,7 +959,7 @@ def ground_material():
 
     flat = constant3((0.0, 0.0, 1.0), -350, 600)
     detail_fade = binary(unreal.MaterialExpressionMultiply, near, land, -350, 750)
-    normal_out = unary(unreal.MaterialExpressionNormalize, lerp(flat, land_normal, detail_fade, -200, 600), -50, 600)
+    normal_out = unary(unreal.MaterialExpressionNormalize, lerp(flat, land_normal, detail_fade, -200, 600, b_out="Nrm"), -50, 600)
     mel.connect_material_property(normal_out, "", MP.MP_NORMAL)
 
     # A areia molhada e a água são mais lisas; a rugosidade fica acima de 0,4, para o Lumen não traçar o reflexo delas.
@@ -1023,7 +1166,10 @@ struct FSeaFns
     // conforme o arredondamento de cada conta, e o ruído saía em blocos quadrados.
     float2 Grad(float2 i)
     {
-        uint2 q = uint2(int2(i)) * uint2(1597334673u, 3812015801u);
+        // asuint lê os bits do inteiro: com uint2(int2(i)), o compilador da GPU juntava as duas conversões numa só, de
+        // float direto para uint, e toda coordenada negativa virava zero (o ruído a oeste ou ao norte da plataforma
+        // não mudava ao longo de um eixo e desenhava faixas retas).
+        uint2 q = asuint(int2(i)) * uint2(1597334673u, 3812015801u);
         uint n = (q.x ^ q.y) * 1597334673u;
         return float2(float(n & 0xFFFFu), float(n >> 16)) * (2.0 / 65535.0) - 1.0;
     }
@@ -1365,7 +1511,10 @@ struct FRiverFns
 """ + SHORE_FNS_HLSL + r"""
     float2 Grad(float2 i)
     {
-        uint2 q = uint2(int2(i)) * uint2(1597334673u, 3812015801u);
+        // asuint lê os bits do inteiro: com uint2(int2(i)), o compilador da GPU juntava as duas conversões numa só, de
+        // float direto para uint, e toda coordenada negativa virava zero (o ruído a oeste ou ao norte da plataforma
+        // não mudava ao longo de um eixo e desenhava faixas retas).
+        uint2 q = asuint(int2(i)) * uint2(1597334673u, 3812015801u);
         uint n = (q.x ^ q.y) * 1597334673u;
         return float2(float(n & 0xFFFFu), float(n >> 16)) * (2.0 / 65535.0) - 1.0;
     }
