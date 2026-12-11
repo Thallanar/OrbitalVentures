@@ -3,14 +3,15 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Terrain/Heightfield.h"
+#include "Terrain/Shoreline.h"
 
 #include "BaseTerrainActor.generated.h"
 
 class AExponentialHeightFog;
-class AStaticMeshActor;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class UTexture;
+class UTexture2D;
 
 /**
  * O chão próprio da base (M2.5, passo 4b): o relevo amostrado do Cesium (4a), preparado e desenhado em blocos de
@@ -26,6 +27,8 @@ class ORBITALVENTURES_API ABaseTerrainActor : public AActor
 
 public:
 	ABaseTerrainActor();
+
+	virtual void Tick(float DeltaSeconds) override;
 
 	/** Lê o relevo e monta a malha. FlatArea (m, eixos do mundo) fica plana na altura zero, como o pátio. */
 	bool Build(const FString& HeightfieldPath, const FBox2D& FlatArea);
@@ -92,10 +95,34 @@ private:
 	Terrain::FHeightfield Surroundings;
 
 	UPROPERTY()
-	TObjectPtr<AStaticMeshActor> Sea;
+	TObjectPtr<UProceduralMeshComponent> Sea;
 
 	UPROPERTY()
 	TObjectPtr<AExponentialHeightFog> Fog;
+
+	/**
+	 * A distância à costa (m, positiva no mar) que Terrain::ShapeCoast usou no mapa e no entorno, juntadas numa textura
+	 * (ShoreTexture) que o mar e o chão leem: o mar se recorta onde ela é negativa, e o chão pinta a areia molhada.
+	 */
+	Terrain::FHeightfield MapShore;
+	Terrain::FHeightfield SurroundingsShore;
+	FVector2D ShoreMin = FVector2D::ZeroVector; // cm
+	double ShoreSize = 0.0;                     // cm
+	int32 ShoreCells = 0;
+
+	/** Passa a textura da costa a um material (o mar, o chão do mapa ou o do entorno), se as duas existem. */
+	void SetShoreParameters(UMaterialInstanceDynamic* Material) const;
+
+	UPROPERTY()
+	TObjectPtr<UTexture2D> ShoreTexture;
+
+	/** O Sol da cena, para o brilho dele na água. */
+	TWeakObjectPtr<AActor> SunLight;
+
+	/** O relógio das ondas, em segundos de jogo: anda com a aceleração do tempo, como a fumaça. */
+	double SeaTime = 0.0;
+
+	void ApplyShore(const Terrain::FShoreDistance& Shore);
 
 	double SeaLevel = 0.0;
 

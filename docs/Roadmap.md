@@ -532,7 +532,80 @@ Quanto mais pesado o foguete, mais devagar ele sobe, e mais alto o tombo precisa
 
 - **Sobre o pátio, a nuvem fica rala** e desenha o contorno dele. A suavização onde a fumaça encosta no chão (meio raio da baforada) é maior que a distância ao pátio.
 - **De muito perto,** dentro da nuvem, a fumaça vira uma névoa lisa, sem detalhe.
-- **O mar animado,** o próximo efeito.
+
+### Efeitos · O mar vivo ✅
+
+**O que entrega:** o mar da vista da base deixou de ser um plano liso de uma cor só. Agora ele se mexe.
+
+- **Ondas** vêm do mar com os alísios, de leste e nordeste, e cobrem o mar até o horizonte.
+- **O brilho do Sol** cintila nas ondas, e o céu se reflete mais quanto mais rente se olha.
+- **Na praia,** outras ondas correm paralelas à costa e quebram em espuma rendada. A espuma da beira sobe e desce a areia no ritmo delas.
+- **A água é turva,** verde-acinzentada como a da baía, e barrenta perto da praia.
+- **A beira d'água é uma curva lisa** a qualquer distância. Atrás dela vêm uma película de água rasa e a areia molhada, mais escura.
+
+O escopo foi decidido com o usuário: só a imagem de um mar vivo. Sem maré e sem fundo do mar de verdade, porque nada disso muda o jogo. O mar só aparece na câmera da base; no voo, continua o do Cesium.
+
+**Por que agora:** depois da chama e da fumaça, o mar era a maior superfície parada da vista da base. Ele ocupa metade do mapa, a leste da plataforma.
+
+**A ideia em palavras simples:**
+
+- **As ondas estão na luz, e não na malha.** A superfície da água continua plana. O material `M_BaseSea` (gerado por `Tools/Effects/make_effects.py`) calcula, para cada pixel, para onde a água estaria virada naquele instante, somando 16 ondas:
+  - cada onda tem um comprimento sorteado entre uns 70 m e 0,8 m e corre na velocidade das águas profundas, em que as ondas longas andam mais rápido;
+  - a inclinação total segue a medida de mares reais com vento de uns 6 m/s;
+  - um ruído entorta as cristas e varia a altura das ondas em grupos, para elas não formarem uma grade regular.
+
+  Uma onda pequena demais para a tela (menos de dez pixels) sai do desenho, e a inclinação dela vira rugosidade. É por isso que, de longe, o brilho do Sol se abre num rastro largo, como no mar de verdade.
+- **A luz da água é calculada no material,** como a da fumaça. O céu refletido entra pela fórmula de Fresnel da água: 2% de frente e quase tudo rente. O Sol entra como um ponto de brilho que se abre com a rugosidade. A reflexão da Unreal (Lumen), num plano quase espelhado, deixava o centro da imagem escuro e as bordas claras.
+- **O mar sabe onde está a costa por uma distância.** Os dados de relevo não têm o fundo do mar. Então o jogo calcula, ao abrir, a distância de cada ponto até a costa, em C++ puro e com testes (`Terrain::ComputeShoreDistance`), e guarda numa textura de 20 × 20 km. Dela saem a água barrenta no raso, a direção das ondas da praia e a zona de arrebentação, entre 60 e 5 m da água.
+- **A praia foi refeita.** O relevo mundial do Cesium não tem praia: o mar dele é plano, e a terra sobe 2 ou 3 m de uma vez, no contorno de uma máscara de uns 30 m, em trechos retos com quinas. Agora `Terrain::ShapeCoast` faz assim:
+  - desfoca a distância até a costa, o que arredonda as quinas (40 m no mapa, 80 m no entorno) sem fechar os rios;
+  - em terra, desenha uma rampa de praia de 1:25, que se junta ao relevo, primeiro desfocado e depois o original;
+  - no mar, faz o fundo descer.
+- **A beira d'água é desenhada pixel a pixel.** O encontro de um plano com os triângulos de 5 m do terreno é sempre uma linha reta dentro de cada triângulo, e de perto aparecia como uma poligonal. Agora a praia fica 2 m abaixo da água, o mar se recorta onde a distância até a costa fica negativa, e a areia aparece por baixo. A distância é lida com interpolação bicúbica, que é suave, e o chão (`M_BaseGround`) usa a mesma distância para a película e a areia molhada. Assim, a curva é a mesma nos dois materiais.
+- **O plano do mar virou uma grade.** O mar era um quadrado de 300 km com dois triângulos. Com os vértices a 150 km, a profundidade calculada perto da câmera errava alguns centímetros, e o erro mudava com o movimento dela. Na rampa de 1:25, cada centímetro movia a linha d'água 25 cm, e ela tremia. Agora são quadrados de 200 m até 12 km do centro, que crescem até 150 km (`Terrain::BuildSeaMesh`).
+- **O relógio é o do jogo.** As ondas aceleram junto com o tempo, e nos vídeos andam o mesmo passo fixo do voo, 1/30 s por quadro.
+
+![Quatro quadros do mar vivo: a costa a 1500 m, com as ondas no mar aberto e o brilho do Sol; a praia a 400 m, com a faixa de arrebentação; o brilho do Sol cintilando nas ondas, visto de cima; e a beira d'água a 30 m, uma curva lisa com a espuma e a areia molhada](img/m2-efeitos-mar.jpg)
+
+*Em cima: a costa a leste da plataforma a 1500 m, com as ondas e o brilho do Sol no mar aberto, e a 400 m, com as linhas de arrebentação. Embaixo: o brilho do Sol (que em Alcântara fica quase a pino) visto de 250 m, e a beira d'água a 30 m. O vídeo [`m2-efeitos-mar-praia.mp4`](video/m2-efeitos-mar-praia.mp4) mostra as ondas quebrando na praia.*
+
+**Como sabemos que funciona:**
+
+- **Os 108 testes passam.** Dez deles são novos e cobrem quatro coisas:
+  - a distância à costa: reta, numa ilha, nos limites e nos mipmaps, e a junção do mapa com o entorno;
+  - a praia em escada, que vira uma curva com a mesma altura em toda a costa, sem dentes;
+  - a margem sob a água;
+  - a grade do mar.
+
+  Os eventos do voo dentro do jogo são iguais aos do `LaunchSim`.
+- **Capturas de 6 km a 12 m** mostram a beira d'água lisa e sem quinas, e o modo mapa sem moiré.
+- **Um vídeo de perto,** comparado quadro a quadro: a variação brusca entre quadros seguidos caiu de 9,9 para 0,85 depois da correção do relógio do vídeo.
+- **O desempenho,** em 1920 × 1080 na câmera da base com o mar enchendo a tela, em tempo de GPU:
+
+  | Altura | Mar liso (antes) | Mar vivo |
+  |---|---|---|
+  | 400 m | 7,8 ms | 8,5 ms |
+  | 60 m | 8,3 ms | 8,8 ms |
+- **O usuário jogou,** olhou a praia de perto e aprovou.
+
+**Defeitos achados no caminho:**
+
+- **O mar nunca tinha recebido o Sol.** O plano tinha escala 300 000 × 300 000 × 1, e a normal saía errada: só a luz azulada do céu chegava, e a água ficava azul-marinho. Os modos de visualização só da iluminação e sem iluminação isolaram o defeito.
+- **Uma reflexão que ninguém via custava 1,6 ms.** O perfil da GPU mostrou o Lumen traçando a reflexão de toda a água lisa, mesmo sem usá-la. A água passou a ser fosca para a Unreal, e o reflexo vem do material.
+- **O brilho do Sol não aparecia.** Eram três causas:
+  - o nó da atmosfera media o Sol no pixel, e o mar, 41 m abaixo da plataforma, fica "dentro" do planeta da atmosfera, cujo topo está na origem;
+  - o pino desse nó se chama `World Position`, com espaço, e a primeira ligação não pegou;
+  - o Sol do jogo está a 81° de altura, e não a 35°, porque a luz direcional da Unreal já nasce inclinada −46° e o código soma os −35° dele.
+
+  O Sol ficou como está, por decisão do usuário: o dia e a noite vêm mais à frente.
+- **Riscos em degraus e blocos na espuma.** O ruído usava um hash de seno, que dava valores diferentes para o mesmo canto da grade conforme o arredondamento. Ele virou um hash de inteiros e um ruído de gradiente com as oitavas giradas.
+- **Uma queda da GPU** (`VK_ERROR_DEVICE_LOST`, Xid 13) numa gravação. A causa provável: antes de a textura da costa ficar pronta, o material lia fora da textura preta padrão. Agora os limites vêm da própria textura, e nada é lido antes dela.
+- **As ondas saltavam nos vídeos.** O relógio do mar seguia o tempo real enquanto o do voo andava o passo fixo. Agora ele segue o passo do voo (`GetFixedFrameStep`).
+
+**O que fica para depois:**
+
+- **O mar só existe na câmera da base.** Nas câmeras do voo, dentro do mapa, o chão pinta o mar sem ondas, e fora dele aparece o mar do Cesium.
+- **De longe,** os brilhos do Sol ainda formam fileiras fracas, das duas ondas mais longas.
 
 ## M2.5 · Prova técnica: desempenho e a vista da base
 

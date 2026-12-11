@@ -1,6 +1,7 @@
 #include "Terrain/TerrainMesh.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace Terrain
 {
@@ -142,6 +143,61 @@ namespace Terrain
 			Edge.clear();
 			for (int Row = 0; Row < Rows; ++Row) { Edge.push_back(Index(Columns - 1, Row)); }
 			AddSkirt(Edge);
+		}
+		return Mesh;
+	}
+
+	FTerrainMeshData BuildSeaMesh(double Height, double InnerHalfSize, double InnerStep, const std::vector<double>& OuterEdges)
+	{
+		// As mesmas linhas em X e em Y: as de fora, as de dentro a cada InnerStep, e as de fora do outro lado.
+		std::vector<double> Lines;
+		for (auto It = OuterEdges.rbegin(); It != OuterEdges.rend(); ++It)
+		{
+			if (*It > InnerHalfSize)
+			{
+				Lines.push_back(-*It);
+			}
+		}
+		const int Steps = std::max(1, static_cast<int>(std::ceil(2.0 * InnerHalfSize / InnerStep)));
+		for (int Step = 0; Step <= Steps; ++Step)
+		{
+			Lines.push_back(-InnerHalfSize + 2.0 * InnerHalfSize * Step / Steps);
+		}
+		for (const double Edge : OuterEdges)
+		{
+			if (Edge > InnerHalfSize)
+			{
+				Lines.push_back(Edge);
+			}
+		}
+
+		FTerrainMeshData Mesh;
+		const int Count = static_cast<int>(Lines.size());
+		Mesh.Vertices.reserve(static_cast<size_t>(Count) * Count);
+		for (const double Y : Lines)
+		{
+			for (const double X : Lines)
+			{
+				FTerrainVertex Vertex;
+				Vertex.X = X;
+				Vertex.Y = Y;
+				Vertex.Z = Height;
+				Vertex.U = X;
+				Vertex.V = Y;
+				Mesh.Vertices.push_back(Vertex);
+			}
+		}
+		// Dois triângulos por quadrado, na ordem da Unreal, como os do terreno.
+		for (int Row = 0; Row + 1 < Count; ++Row)
+		{
+			for (int Column = 0; Column + 1 < Count; ++Column)
+			{
+				const int32_t A = Row * Count + Column;
+				const int32_t B = A + 1;
+				const int32_t C = A + Count;
+				const int32_t D = C + 1;
+				Mesh.Triangles.insert(Mesh.Triangles.end(), {A, C, B, B, C, D});
+			}
 		}
 		return Mesh;
 	}

@@ -357,6 +357,32 @@ void AOrbitalVenturesGameMode::StartPlay()
 		CameraMode = EFlightCameraMode::Base;
 		UE_LOG(LogFlight, Display, TEXT("Percurso da base: %d alturas, ate %.0f s de carregamento e %.0f s de medida em cada"), Heights.Num(), Settle, Measure);
 	}
+	else
+	{
+		// Fora do percurso, as mesmas opções põem a câmera da base num lugar fixo, para os vídeos do record_clip.sh
+		// (por exemplo, o mar: -FlightCamera=base -BaseFocus=900,0 -BaseYaw=0 -BaseHeight=60 -BasePitch=30).
+		FString FocusText;
+		if (FParse::Value(FCommandLine::Get(), TEXT("BaseFocus="), FocusText, false))
+		{
+			FString XText, YText;
+			if (FocusText.Split(TEXT(","), &XText, &YText))
+			{
+				BaseCamera->SetFocus(FVector2D(FCString::Atod(*XText), FCString::Atod(*YText)));
+			}
+		}
+		double ViewYaw = 0.0;
+		if (FParse::Value(FCommandLine::Get(), TEXT("BaseYaw="), ViewYaw))
+		{
+			BaseCamera->SetYaw(ViewYaw);
+		}
+		double ViewHeight = 0.0;
+		if (FParse::Value(FCommandLine::Get(), TEXT("BaseHeight="), ViewHeight))
+		{
+			double ViewPitch = 0.0;
+			FParse::Value(FCommandLine::Get(), TEXT("BasePitch="), ViewPitch);
+			BaseCamera->SetView(ViewHeight, ViewPitch);
+		}
+	}
 	FString PerfName;
 	if (FParse::Value(FCommandLine::Get(), TEXT("PerfLog="), PerfName))
 	{

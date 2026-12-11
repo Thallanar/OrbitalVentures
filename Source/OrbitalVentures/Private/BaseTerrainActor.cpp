@@ -4,13 +4,14 @@
 #include "HAL/PlatformTime.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/ExponentialHeightFogComponent.h"
-#include "Components/StaticMeshComponent.h"
+#include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
-#include "Engine/StaticMesh.h"
-#include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "Orbital/Constants.h"
 #include "ProceduralMeshComponent.h"
+#include "Terrain/Shoreline.h"
 #include "Terrain/TerrainMesh.h"
 #include "Terrain/TerrainShaping.h"
 
@@ -28,12 +29,24 @@ namespace
 	constexpr double TerrainSeaThreshold = 1.6;       // m acima do ponto mais baixo: abaixo disso é mar (a água vai de −41,6 a −40,8 m)
 	constexpr double TerrainSeaSink = 2.0;            // m abaixo do ponto mais baixo para onde o mar afunda
 	constexpr double TerrainSeaFloorToSurface = 1.0;  // m do ponto mais baixo do relevo (o fundo do mar) à superfície do mar
-	constexpr double TerrainSeaSurface = 1.5;         // m acima do ponto mais baixo que o material trata como mar (a água fica ~0,9 m acima dele)
 	constexpr double SurroundingsSmoothRadius = 60.0; // m: o relevo do entorno, a cada 25 m, também mostrava os triângulos do Cesium
 	constexpr double SurroundingsBorderBand = 2500.0; // m na borda do entorno em que o chão desce até sumir sob o mar
+	constexpr double TerrainCoastSmooth = 40.0;       // m: arredonda as quinas da costa do relevo mundial (uns 30 m)
+	constexpr double SurroundingsCoastSmooth = 80.0;  // m: a costa do entorno, numa grade de 25 m, precisa de um desfoque maior
 	constexpr double SurroundingsDrop = 0.5;          // m que o entorno fica abaixo do mapa, escondido sob a saia dele
+	constexpr double SeaInnerHalfSize = 12000.0;    // m: a grade fina do mar cobre o entorno inteiro (20 km)
+	constexpr double SeaInnerStep = 200.0;          // m: os quadrados perto do mapa
+	constexpr double SeaMiddleEdge = 30000.0;       // m: as linhas de fora, cada vez mais largas, até a borda
+	constexpr double SeaFarEdge = 60000.0;
 	constexpr double SeaHalfSize = 150000.0;        // m: o plano do mar passa do horizonte em qualquer vista da base (com 40 km, a borda dele aparecia)
 	constexpr double SeaAboveSurface = 0.1;         // m acima da superfície do mar do relevo: um mar só, dentro e fora do mapa
+	// A distância à costa do mar vivo e da beira d'água: o entorno inteiro (20 km) em 2048 células de ~10 m. Até 3 km
+	// mar adentro: além disso, o mar é só mar aberto. Na borda do mapa, a do mapa se mistura com a do entorno.
+	constexpr int32 ShoreTextureSize = 2048;
+	constexpr double ShoreMaxDistance = 3000.0;
+	constexpr double ShoreBlendBand = 150.0;
+	// Um quadro longo demais (o jogo travou, ou o tempo muito acelerado) não vira um salto das ondas.
+	constexpr double SeaMaxStep = 1.0;
 	constexpr float FogStartDistance = 4000.0f;     // m: só a distância fica enevoada; a névoa densa da primeira versão tomava o horizonte
 	constexpr float FogDensity = 0.02f;
 	constexpr float FogHeightFalloff = 0.2f;
@@ -43,7 +56,8 @@ namespace
 
 ABaseTerrainActor::ABaseTerrainActor()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	// Só o relógio das ondas anda no Tick.
+	PrimaryActorTick.bCanEverTick = true;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 }
 
@@ -73,8 +87,14 @@ bool ABaseTerrainActor::Build(const FString& HeightfieldPath, const FBox2D& Flat
 	SeaLevel = Field.MinHeight() + TerrainSeaFloorToSurface;
 	Terrain::SmoothHeightfield(Field, TerrainSmoothRadius, TerrainBorderBand);
 	Terrain::AddMicroRelief(Field, TerrainMicroAmplitude, TerrainMicroWavelength, TerrainMicroSeed, TerrainBorderBand, SeaLevel);
-	// O mar vai para o fundo, abaixo do plano de água do horizonte, que então cobre o mar inteiro com um tom só.
-	Terrain::SinkSea(Field, Field.MinHeight() + TerrainSeaThreshold, Field.MinHeight() - TerrainSeaSink);
+	// A costa: o mar vai para o fundo, abaixo do plano de água do horizonte, que então cobre o mar inteiro com um tom só,
+	// e a terra encontra a água numa praia com as quinas do relevo mundial arredondadas (veja Terrain::ShapeCoast).
+	Terrain::FCoastShape Coast;
+	Coast.Threshold = Field.MinHeight() + TerrainSeaThreshold;
+	Coast.WaterLevel = SeaLevel + SeaAboveSurface;
+	Coast.FloorHeight = Field.MinHeight() - TerrainSeaSink;
+	Coast.SmoothRadius = TerrainCoastSmooth;
+	Terrain::ShapeCoast(Field, Coast, &MapShore);
 	if (FlatArea.bIsValid)
 	{
 		Terrain::FlattenRect(Field, {FlatArea.Min.X, FlatArea.Min.Y, FlatArea.Max.X, FlatArea.Max.Y}, 0.0, TerrainFlatFalloff);
@@ -157,8 +177,7 @@ void ABaseTerrainActor::ApplyPhoto(UTexture* Photo, UTexture* Classes, const FBo
 	}
 	GroundMaterial->SetVectorParameterValue(TEXT("AreaMin"), FLinearColor(Area.Min.X * TerrainMetersToCentimeters, Area.Min.Y * TerrainMetersToCentimeters, 0.0f, 0.0f));
 	GroundMaterial->SetScalarParameterValue(TEXT("AreaSize"), FMath::Max(Area.GetSize().X, Area.GetSize().Y) * TerrainMetersToCentimeters);
-	// O mar é a parte mais baixa e plana do relevo: até 1,5 m acima do ponto mais baixo, o material o trata como água.
-	GroundMaterial->SetScalarParameterValue(TEXT("SeaLevel"), (Field.MinHeight() + TerrainSeaSurface) * TerrainMetersToCentimeters);
+	SetShoreParameters(GroundMaterial);
 	for (UProceduralMeshComponent* Chunk : Chunks)
 	{
 		Chunk->SetMaterial(0, GroundMaterial);
@@ -185,7 +204,13 @@ void ABaseTerrainActor::BuildSurroundings(const FString& HeightfieldPath)
 	Terrain::Uncurve(Surroundings, Orbital::Constants::Earth::EquatorialRadius);
 	Terrain::SmoothHeightfield(Surroundings, SurroundingsSmoothRadius, 0.0);
 	const double SeaFloor = SeaLevel - TerrainSeaFloorToSurface - TerrainSeaSink;
-	Terrain::SinkSea(Surroundings, SeaLevel - TerrainSeaFloorToSurface + TerrainSeaThreshold, SeaFloor);
+	// O entorno é desenhado SurroundingsDrop abaixo do mapa: a água dele fica essa altura acima, nas contas do relevo.
+	Terrain::FCoastShape Coast;
+	Coast.Threshold = SeaLevel - TerrainSeaFloorToSurface + TerrainSeaThreshold;
+	Coast.WaterLevel = SeaLevel + SeaAboveSurface + SurroundingsDrop;
+	Coast.FloorHeight = SeaFloor;
+	Coast.SmoothRadius = SurroundingsCoastSmooth;
+	Terrain::ShapeCoast(Surroundings, Coast, &SurroundingsShore);
 	Terrain::SinkBorder(Surroundings, SurroundingsBorderBand, SeaFloor - 20.0);
 	const FBox2D Area = GetArea();
 
@@ -226,23 +251,53 @@ void ABaseTerrainActor::BuildSurroundings(const FString& HeightfieldPath)
 		HorizonChunks.Add(Component);
 	}
 
-	// O mar até o horizonte: um plano na superfície do mar, que cobre o mar inteiro (afundado no relevo). Com o relevo
-	// desentortado, o mar é plano, e o plano não cobre o litoral distante.
-	Sea = World->SpawnActor<AStaticMeshActor>(FVector(0.0, 0.0, (SeaLevel + SeaAboveSurface) * TerrainMetersToCentimeters), FRotator::ZeroRotator);
-	if (Sea)
+	// O mar até o horizonte: uma grade na superfície do mar, que cobre o mar inteiro (afundado no relevo), fina perto do
+	// mapa e larga longe (veja Terrain::BuildSeaMesh). Com o relevo desentortado, o mar é plano, e ele não cobre o
+	// litoral distante.
+	const Terrain::FTerrainMeshData SeaGrid = Terrain::BuildSeaMesh(SeaLevel + SeaAboveSurface, SeaInnerHalfSize, SeaInnerStep,
+		{SeaMiddleEdge, SeaFarEdge, SeaHalfSize});
+	TArray<FVector> SeaPositions;
+	TArray<FVector> SeaNormals;
+	for (const Terrain::FTerrainVertex& Vertex : SeaGrid.Vertices)
 	{
-		UStaticMeshComponent* SeaMesh = Sea->GetStaticMeshComponent();
-		SeaMesh->SetMobility(EComponentMobility::Movable);
-		SeaMesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")));
-		SeaMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		if (UMaterialInterface* SeaBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Effects/M_BaseSea.M_BaseSea"), nullptr, LOAD_NoWarn | LOAD_Quiet))
-		{
-			// Uma instância própria: o modo mapa escurece o mar (o parâmetro Dim).
-			SeaMaterial = UMaterialInstanceDynamic::Create(SeaBase, this);
-			SeaMesh->SetMaterial(0, SeaMaterial);
-		}
-		Sea->SetActorScale3D(FVector(2.0 * SeaHalfSize, 2.0 * SeaHalfSize, 1.0));
-		Sea->SetActorHiddenInGame(true);
+		SeaPositions.Add(FVector(Vertex.X, Vertex.Y, Vertex.Z) * TerrainMetersToCentimeters);
+		SeaNormals.Add(FVector::UpVector);
+	}
+	TArray<int32> SeaIndices;
+	for (const int32_t Index : SeaGrid.Triangles)
+	{
+		SeaIndices.Add(Index);
+	}
+	TArray<FProcMeshTangent> SeaTangents;
+	SeaTangents.Init(FProcMeshTangent(1.0f, 0.0f, 0.0f), SeaPositions.Num());
+	Sea = NewObject<UProceduralMeshComponent>(this);
+	Sea->SetupAttachment(RootComponent);
+	Sea->CreateMeshSection(0, SeaPositions, SeaIndices, SeaNormals, TArray<FVector2D>(), TArray<FColor>(), SeaTangents, false);
+	Sea->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// O mar não faz sombra (é a superfície mais baixa da cena) e fica fora da luz indireta do Lumen: o mar na cena do
+	// Lumen custava 0,4 ms de GPU, e a luz que a água devolve aos objetos é pouca.
+	Sea->SetCastShadow(false);
+	Sea->SetAffectDynamicIndirectLighting(false);
+	Sea->SetAffectDistanceFieldLighting(false);
+	if (UMaterialInterface* SeaBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Effects/M_BaseSea.M_BaseSea"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		// Uma instância própria: o modo mapa escurece o mar (o parâmetro Dim).
+		SeaMaterial = UMaterialInstanceDynamic::Create(SeaBase, this);
+		Sea->SetMaterial(0, SeaMaterial);
+	}
+	Sea->SetVisibility(false);
+	Sea->RegisterComponent();
+
+	// A distância à costa que o relevo usou (Terrain::ShapeCoast), na textura que o mar e o chão leem: o mar se
+	// recorta na distância zero, e o chão pinta a areia molhada por ela. Assim a beira d'água é a mesma curva suave nos
+	// dois, a cada pixel.
+	const FBox2D OuterArea = GetSurroundingsArea();
+	if (Sea && OuterArea.bIsValid)
+	{
+		const double ShoreStart = FPlatformTime::Seconds();
+		ApplyShore(Terrain::ResampleShore(MapShore, SurroundingsShore, ShoreBlendBand, OuterArea.Min.X, OuterArea.Min.Y,
+			FMath::Max(OuterArea.GetSize().X, OuterArea.GetSize().Y), ShoreTextureSize, ShoreMaxDistance));
+		UE_LOG(LogFlight, Display, TEXT("Mar da base: textura da costa em %.2f s"), FPlatformTime::Seconds() - ShoreStart);
 	}
 
 	// Uma névoa leve, só de distância: o fim do entorno some nela, e o mapa e os morros próximos ficam limpos.
@@ -260,6 +315,95 @@ void ABaseTerrainActor::BuildSurroundings(const FString& HeightfieldPath)
 		Surroundings.GetWidth() / 1000.0, Surroundings.GetDepth() / 1000.0, HorizonChunks.Num(), Triangles, FPlatformTime::Seconds() - StartTime);
 }
 
+void ABaseTerrainActor::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	// O relógio das ondas: o tempo do jogo, com a mesma aceleração do voo, e o mesmo passo fixo dele nos vídeos
+	// (1/30 s por quadro, por mais que o quadro demore a ser gravado): com o relógio real, as ondas saltavam no vídeo.
+	const UFlightSimulationSubsystem* Flight = GetWorld()->GetSubsystem<UFlightSimulationSubsystem>();
+	const double Warp = Flight ? Flight->GetTimeWarp() : 1.0;
+	const double FixedStep = Flight ? Flight->GetFixedFrameStep() : 0.0;
+	SeaTime += FixedStep > 0.0 ? FixedStep : FMath::Min(static_cast<double>(DeltaSeconds) * Warp, SeaMaxStep);
+	if (SeaMaterial && Sea && Sea->IsVisible())
+	{
+		SeaMaterial->SetScalarParameterValue(TEXT("SeaTime"), static_cast<float>(SeaTime));
+		// O brilho do Sol na água precisa da direção dele, para onde a luz vem.
+		if (!SunLight.IsValid())
+		{
+			TActorIterator<ADirectionalLight> It(GetWorld());
+			SunLight = It ? *It : nullptr;
+		}
+		if (SunLight.IsValid())
+		{
+			const FVector ToSun = -SunLight->GetActorForwardVector();
+			SeaMaterial->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(ToSun.X, ToSun.Y, ToSun.Z, 0.0f));
+		}
+	}
+}
+
+void ABaseTerrainActor::ApplyShore(const Terrain::FShoreDistance& Shore)
+{
+	if (Shore.IsEmpty())
+	{
+		return;
+	}
+	// Meia precisão basta: perto da costa, onde a espuma mora, o passo é de milímetros; a 3 km, de 2 m.
+	const std::vector<std::vector<float>> Mips = Terrain::BuildShoreMips(Shore);
+	ShoreTexture = UTexture2D::CreateTransient(Shore.Size, Shore.Size, PF_R16F);
+	if (!ShoreTexture)
+	{
+		return;
+	}
+	ShoreTexture->SRGB = false;
+	ShoreTexture->AddressX = TA_Clamp;
+	ShoreTexture->AddressY = TA_Clamp;
+	ShoreTexture->Filter = TF_Trilinear;
+	FTexturePlatformData* Data = ShoreTexture->GetPlatformData();
+	int32 Side = Shore.Size;
+	for (int32 Mip = 0; Mip < static_cast<int32>(Mips.size()); ++Mip)
+	{
+		FTexture2DMipMap* MipMap = Mip == 0 ? &Data->Mips[0] : new FTexture2DMipMap(Side, Side);
+		if (Mip > 0)
+		{
+			Data->Mips.Add(MipMap);
+		}
+		MipMap->SizeX = Side;
+		MipMap->SizeY = Side;
+		MipMap->BulkData.Lock(LOCK_READ_WRITE);
+		FFloat16* Texels = reinterpret_cast<FFloat16*>(MipMap->BulkData.Realloc(static_cast<int64>(Side) * Side * sizeof(FFloat16)));
+		for (int64 Index = 0; Index < static_cast<int64>(Side) * Side; ++Index)
+		{
+			Texels[Index] = FFloat16(Mips[Mip][Index]);
+		}
+		MipMap->BulkData.Unlock();
+		Side = FMath::Max(1, Side / 2);
+	}
+	ShoreTexture->UpdateResource();
+
+	ShoreMin = FVector2D(Shore.OriginX, Shore.OriginY) * TerrainMetersToCentimeters;
+	ShoreSize = Shore.GetExtent() * TerrainMetersToCentimeters;
+	ShoreCells = Shore.Size;
+	SetShoreParameters(SeaMaterial);
+	SetShoreParameters(GroundMaterial);
+	SetShoreParameters(SurroundingsMaterial);
+	UE_LOG(LogFlight, Display, TEXT("Mar da base: distancia a costa em %d x %d celulas de %.1f m"), Shore.Size, Shore.Size, Shore.Spacing);
+}
+
+void ABaseTerrainActor::SetShoreParameters(UMaterialInstanceDynamic* Material) const
+{
+	if (!Material || !ShoreTexture)
+	{
+		return;
+	}
+	// A textura cobre o quadrado do entorno: U anda com X, V com Y (a linha da grade é o Y).
+	Material->SetTextureParameterValue(TEXT("Shore"), ShoreTexture);
+	Material->SetVectorParameterValue(TEXT("ShoreMin"), FLinearColor(ShoreMin.X, ShoreMin.Y, 0.0f, 0.0f));
+	Material->SetScalarParameterValue(TEXT("ShoreSize"), ShoreSize);
+	Material->SetScalarParameterValue(TEXT("ShoreCells"), ShoreCells);
+	Material->SetScalarParameterValue(TEXT("ShoreReady"), 1.0f);
+}
+
 void ABaseTerrainActor::ApplySurroundingsPhoto(UTexture* Photo, UTexture* Classes, const FBox2D& Area)
 {
 	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Effects/M_BaseGround.M_BaseGround"), nullptr, LOAD_NoWarn | LOAD_Quiet);
@@ -275,7 +419,7 @@ void ABaseTerrainActor::ApplySurroundingsPhoto(UTexture* Photo, UTexture* Classe
 	SurroundingsMaterial->SetTextureParameterValue(TEXT("Classes"), Classes);
 	SurroundingsMaterial->SetVectorParameterValue(TEXT("AreaMin"), FLinearColor(Area.Min.X * TerrainMetersToCentimeters, Area.Min.Y * TerrainMetersToCentimeters, 0.0f, 0.0f));
 	SurroundingsMaterial->SetScalarParameterValue(TEXT("AreaSize"), FMath::Max(Area.GetSize().X, Area.GetSize().Y) * TerrainMetersToCentimeters);
-	SurroundingsMaterial->SetScalarParameterValue(TEXT("SeaLevel"), (SeaLevel + 0.5) * TerrainMetersToCentimeters);
+	SetShoreParameters(SurroundingsMaterial);
 	for (UProceduralMeshComponent* Chunk : HorizonChunks)
 	{
 		Chunk->SetMaterial(0, SurroundingsMaterial);
@@ -300,7 +444,7 @@ void ABaseTerrainActor::SetHorizonVisible(bool bVisible)
 	}
 	if (Sea)
 	{
-		Sea->SetActorHiddenInGame(!bVisible);
+		Sea->SetVisibility(bVisible);
 	}
 	if (Fog)
 	{

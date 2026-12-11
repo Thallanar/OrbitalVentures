@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <cmath>
+#include <numeric>
 #include <set>
+#include <vector>
 
 #include "TestHarness.h"
 
@@ -180,6 +182,37 @@ OV_TEST(UncurveFlattensTheSea)
 	OV_CHECK_NEAR(Field.MaxHeight(), -41.0, 1e-3);
 }
 
+OV_TEST(SeaMeshIsFineNearTheMapAndReachesTheHorizon)
+{
+	// Quadrados de 200 m até 12 km, e depois linhas a 30, 60 e 150 km: o mar vai até 150 km, virado para cima, e nenhum
+	// triângulo perto do mapa tem vértices longe dele.
+	const FTerrainMeshData Mesh = BuildSeaMesh(-41.0, 12000.0, 200.0, {30000.0, 60000.0, 150000.0});
+	const size_t Lines = 121 + 6;
+	OV_CHECK(Mesh.Vertices.size() == Lines * Lines);
+	OV_CHECK(Mesh.Triangles.size() == 3 * 2 * (Lines - 1) * (Lines - 1));
+	double MinX = 1e30, MaxX = -1e30;
+	for (const FTerrainVertex& Vertex : Mesh.Vertices)
+	{
+		MinX = std::min(MinX, Vertex.X);
+		MaxX = std::max(MaxX, Vertex.X);
+		OV_CHECK(Vertex.Z == -41.0);
+	}
+	OV_CHECK(MinX == -150000.0 && MaxX == 150000.0);
+	for (size_t Triangle = 0; Triangle < Mesh.Triangles.size() / 3; ++Triangle)
+	{
+		OV_CHECK(FaceNormal(Mesh, Triangle).Z > 0.0);
+		const FTerrainVertex& V0 = Mesh.Vertices[Mesh.Triangles[3 * Triangle]];
+		if (std::abs(V0.X) < 10000.0 && std::abs(V0.Y) < 10000.0)
+		{
+			for (int Corner = 1; Corner < 3; ++Corner)
+			{
+				const FTerrainVertex& Vi = Mesh.Vertices[Mesh.Triangles[3 * Triangle + Corner]];
+				OV_CHECK(std::abs(Vi.X - V0.X) <= 200.0 + 1e-6 && std::abs(Vi.Y - V0.Y) <= 200.0 + 1e-6);
+			}
+		}
+	}
+}
+
 OV_TEST(ChunkMeshSkipsTheHole)
 {
 	const FHeightfield Field(21, 21, 10.0, -100.0, -100.0);
@@ -208,6 +241,132 @@ OV_TEST(SinkSeaLowersOnlyTheWater)
 	{
 		OV_CHECK(Field.At(Column, 0) == -42.0f); // o mar inteiro vai para o fundo, perto e longe
 	}
+}
+
+namespace
+{
+	/** Uma costa em degraus de 30 m, como a máscara de mar do relevo mundial: terra a 3 m em x < degrau, mar plano a 0,4 m. */
+	FHeightfield StairCoast()
+	{
+		FHeightfield Field(201, 201, 5.0, -500.0, -500.0);
+		for (int Row = 0; Row < 201; ++Row)
+		{
+			const double Y = -500.0 + Row * 5.0;
+			const double Edge = 30.0 * std::floor(Y / 30.0) * 0.5; // a costa anda 15 m a cada 30 m: uma escada diagonal
+			for (int Column = 0; Column < 201; ++Column)
+			{
+				const double X = -500.0 + Column * 5.0;
+				Field.Set(Column, Row, X < Edge ? 3.0f : 0.4f);
+			}
+		}
+		return Field;
+	}
+
+	/** Onde a costa cruza a linha Y (o primeiro ponto, de oeste para leste, em que o chão desce abaixo de Level). */
+	double CoastAt(const FHeightfield& Field, double Y, double Level)
+	{
+		for (double X = -450.0; X < 450.0; X += 0.25)
+		{
+			if (Field.Sample(X, Y) < Level)
+			{
+				return X;
+			}
+		}
+		return 1e9;
+	}
+}
+
+OV_TEST(ShapeCoastRoundsTheStairs)
+{
+	// A costa em escada vira uma linha suave: o desvio dela em relação à reta média cai bem abaixo da metade do degrau.
+	FHeightfield Field = StairCoast();
+	FCoastShape Shape;
+	Shape.Threshold = 1.0;
+	Shape.WaterLevel = 0.0;
+	Shape.FloorHeight = -2.0;
+	ShapeCoast(Field, Shape);
+	// A costa (onde o chão sai da água) acompanha a diagonal da escada, com um deslocamento constante (a margem), e o
+	// desvio em volta dele fica bem abaixo da metade do degrau.
+	std::vector<double> Offsets;
+	for (double Y = -200.0; Y <= 200.0; Y += 2.5)
+	{
+		Offsets.push_back(CoastAt(Field, Y, 0.0) - 0.5 * Y);
+	}
+	double Mean = 0.0;
+	for (const double Offset : Offsets)
+	{
+		Mean += Offset / Offsets.size();
+	}
+	double Worst = 0.0;
+	for (const double Offset : Offsets)
+	{
+		Worst = std::max(Worst, std::abs(Offset - Mean));
+	}
+	OV_CHECK(Worst < 4.0);
+
+	// Perto da água, a praia é a rampa limpa: 5 m terra adentro da costa, a altura é a mesma em toda a costa, sem os
+	// dentes do degrau antigo.
+	std::vector<double> Heights;
+	for (double Y = -200.0; Y <= 200.0; Y += 2.5)
+	{
+		Heights.push_back(Field.Sample(CoastAt(Field, Y, 0.0) - 5.0, Y));
+	}
+	const double HeightMean = std::accumulate(Heights.begin(), Heights.end(), 0.0) / Heights.size();
+	OV_CHECK(HeightMean > 0.1 && HeightMean < 0.3);
+	for (const double Height : Heights)
+	{
+		OV_CHECK_NEAR(Height, HeightMean, 0.04);
+	}
+}
+
+OV_TEST(ShapeCoastMakesABeachAndASeaFloor)
+{
+	// Uma costa reta em x = 0: a terra a 3 m vira uma rampa de 1:25 junto da água e volta aos 3 m depois da faixa; o mar
+	// plano a 0,4 m (acima da água do jogo) desce abaixo dela e chega ao fundo.
+	FHeightfield Field(201, 3, 5.0, -500.0, 0.0);
+	for (int Column = 0; Column < 201; ++Column)
+	{
+		const float Height = Column < 100 ? 3.0f : 0.4f;
+		for (int Row = 0; Row < 3; ++Row)
+		{
+			Field.Set(Column, Row, Height);
+		}
+	}
+	FCoastShape Shape;
+	Shape.Threshold = 1.0;
+	Shape.WaterLevel = 0.0;
+	Shape.FloorHeight = -2.0;
+	ShapeCoast(Field, Shape);
+	OV_CHECK_NEAR(Field.Sample(-100.0, 5.0), 3.0, 1e-4);        // longe da costa (além do dobro da faixa), o relevo de antes
+	OV_CHECK(Field.Sample(-5.0, 5.0) > 0.0 && Field.Sample(-5.0, 5.0) < 0.5); // a praia, rente à água
+	OV_CHECK(Field.Sample(10.0, 5.0) < 0.0);                     // logo depois da costa, já é água
+	OV_CHECK_NEAR(Field.Sample(100.0, 5.0), -2.0, 1e-4);        // o fundo
+}
+
+OV_TEST(ShapeCoastLeavesAMarginUnderTheWaterAndReturnsTheDistance)
+{
+	// Na costa nova (a distância zero), o chão fica abaixo da água, e só sai dela uns metros terra adentro (a margem).
+	// A distância devolvida é positiva no mar e mede metros.
+	FHeightfield Field(201, 3, 5.0, -500.0, 0.0);
+	for (int Column = 0; Column < 201; ++Column)
+	{
+		for (int Row = 0; Row < 3; ++Row)
+		{
+			Field.Set(Column, Row, Column < 100 ? 3.0f : 0.4f);
+		}
+	}
+	FCoastShape Shape;
+	Shape.Threshold = 1.0;
+	Shape.WaterLevel = 0.0;
+	Shape.FloorHeight = -2.0;
+	FHeightfield Distance;
+	ShapeCoast(Field, Shape, &Distance);
+	// A costa da máscara fica entre os pontos de x = −5 e x = 0, a 2,5 m de cada.
+	OV_CHECK_NEAR(Distance.Sample(-2.5, 5.0), 0.0, 0.3);
+	OV_CHECK_NEAR(Distance.Sample(47.5, 5.0), 50.0, 0.5);
+	// Na costa recortada, o chão está abaixo da água (o mar o cobre); uns metros terra adentro, já está acima.
+	OV_CHECK(Field.Sample(-2.5, 5.0) < -0.02);
+	OV_CHECK(Field.Sample(-7.5, 5.0) > 0.0);
 }
 
 OV_TEST(SinkBorderEndsTheSurroundingsUnderTheSea)

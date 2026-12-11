@@ -48,6 +48,34 @@ namespace Terrain
 	 */
 	BASEBUILDING_API void SinkSea(FHeightfield& Field, double Threshold, double FloorHeight);
 
+	/** As medidas da praia que ShapeCoast refaz, em metros. */
+	struct FCoastShape
+	{
+		double Threshold = 0.0;     // abaixo disto, o relevo amostrado é mar (o mar dele é plano, e a terra sobe de uma vez)
+		double WaterLevel = 0.0;    // a superfície da água no jogo, onde a praia começa
+		double FloorHeight = 0.0;   // o fundo do mar, para onde o mar afunda
+		double SmoothRadius = 20.0; // o desfoque da costa: arredonda as quinas sem apagar rios de dezenas de metros
+		double BeachPure = 15.0;    // a rampa pura, sem nada do relevo: a areia molhada fica inteira nela
+		double BeachWidth = 40.0;   // onde a rampa termina de se juntar ao relevo (desfocado; o original volta no dobro)
+		double BeachSlope = 0.04;   // a rampa da praia (1:25)
+		double SeaSlope = 0.15;     // a descida do fundo, do lado do mar
+		double Margin = 2.0;        // a água cobre a praia até aqui terra adentro (o mar se recorta na costa, veja abaixo)
+		double DistanceRange = 3000.0; // até onde a distância à costa (OutDistance) é medida
+	};
+
+	/**
+	 * Refaz a beira d'água. O relevo mundial do Cesium não tem praia: o mar é um plano, e a terra sobe 2 ou 3 m de uma
+	 * vez, no contorno da máscara de mar dele (uns 30 m de resolução), em trechos retos com quinas. Aqui, a costa passa
+	 * a ser o contorno de uma distância à costa desfocada (Shape.SmoothRadius), com as quinas arredondadas; em terra, o
+	 * chão é uma rampa de praia que sobe da água e se junta ao relevo, primeiro desfocado e depois o original; no mar, o
+	 * fundo desce da água até FloorHeight. Faz o papel de SinkSea, com a praia no lugar do degrau.
+	 *
+	 * A geometria fica Margin metros "atrasada": a água cobre a praia até ali, e a beira que se vê é desenhada pelo
+	 * material do mar, que se recorta onde a distância à costa fica negativa. A distância desfocada (positiva no mar,
+	 * em metros, até DistanceRange) sai em OutDistance, na mesma grade, para a textura que os materiais leem.
+	 */
+	BASEBUILDING_API void ShapeCoast(FHeightfield& Field, const FCoastShape& Shape, FHeightfield* OutDistance = nullptr);
+
 	/**
 	 * Desentorta o relevo: soma a cada ponto a queda da curvatura da Terra, d² / 2R, com d a distância à plataforma (a
 	 * origem). O mundo do jogo é plano e tangente à Terra na plataforma, e longe dela o chão "desce": o mar fica 15,7 m

@@ -52,6 +52,12 @@ public:
 	/** A direção de onde a câmera olha (graus a partir do leste, para o norte): 0 olha para oeste. */
 	void SetYaw(double Degrees) { Yaw = Degrees; }
 
+	/**
+	 * Põe o olho a HeightMeters acima do ponto olhado, inclinado PitchDegrees abaixo do horizonte (zero: a inclinação
+	 * típica da altura). Para as capturas e os vídeos fora do percurso (-BaseHeight).
+	 */
+	void SetView(double HeightMeters, double PitchDegrees);
+
 	/** Fixa a inclinação do percurso (graus abaixo do horizonte); zero volta à típica de cada altura. */
 	void SetSurveyPitch(double Degrees) { SurveyPitch = Degrees; }
 	bool IsSurveying() const { return SurveyIndex >= 0 && SurveyIndex < SurveyHeights.Num(); }

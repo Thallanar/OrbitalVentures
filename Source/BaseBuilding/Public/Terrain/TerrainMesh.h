@@ -59,4 +59,13 @@ namespace Terrain
 	 */
 	BASEBUILDING_API FTerrainMeshData BuildChunkMesh(const FHeightfield& Field, const FTerrainChunk& Chunk, double SkirtDepth,
 		double HoleMinX, double HoleMinY, double HoleMaxX, double HoleMaxY);
+
+	/**
+	 * O plano do mar: uma grade na altura Height, centrada na origem, com quadrados de InnerStep metros até InnerHalfSize
+	 * para cada lado e, além disso, linhas nas distâncias OuterEdges (crescentes), a última sendo a borda do mar. É uma
+	 * grade só, sem junções em T. O mar da primeira versão era um quadrado de 300 km com dois triângulos: com os
+	 * vértices a 150 km, a profundidade interpolada perto da câmera errava por centímetros, o erro mudava a cada
+	 * movimento dela, e na praia rasa (1:25) a linha d'água tremia.
+	 */
+	BASEBUILDING_API FTerrainMeshData BuildSeaMesh(double Height, double InnerHalfSize, double InnerStep, const std::vector<double>& OuterEdges);
 }
