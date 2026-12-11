@@ -545,7 +545,9 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 	if (!FParse::Param(FCommandLine::Get(), TEXT("NoBaseTerrain")) && FPaths::FileExists(TerrainPath))
 	{
 		BaseTerrain = World->SpawnActor<ABaseTerrainActor>();
-		if (BaseTerrain && !BaseTerrain->Build(TerrainPath, ClearArea))
+		// Os rios do sítio (Tools/Terrain/rios.py); -NoRivers os tira, para comparar o desempenho.
+		const FString RiversPath = FParse::Param(FCommandLine::Get(), TEXT("NoRivers")) ? FString() : FPaths::ProjectDir() / TEXT("Data/Sites/Alcantara/rios.txt");
+		if (BaseTerrain && !BaseTerrain->Build(TerrainPath, ClearArea, RiversPath))
 		{
 			BaseTerrain->Destroy();
 			BaseTerrain = nullptr;
@@ -555,19 +557,35 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 			BaseTerrain->BuildSurroundings(FPaths::ProjectDir() / TEXT("Data/Sites/Alcantara/relevo_entorno.ovhf"));
 		}
 	}
+	// O chão "do zero" (-GroundSource=regras): os tipos de chão saem de regras sobre o relevo, e não da foto de satélite,
+	// e a foto nem é tirada. Com a foto (o padrão), os dois podem ser comparados nas mesmas capturas.
+	FString GroundSource;
+	FParse::Value(FCommandLine::Get(), TEXT("GroundSource="), GroundSource);
+	const bool bRuleGround = BaseTerrain && GroundSource.Equals(TEXT("regras"), ESearchCase::IgnoreCase);
+	if (bRuleGround)
+	{
+		TArray<FBox2D> Clearings;
+		if (ClearArea.bIsValid)
+		{
+			Clearings.Add(ClearArea);
+		}
+		int32 RuleMapSize = 0;
+		const std::vector<uint8_t> RuleClassMap = BaseTerrain->BuildRuleGround(Clearings, RuleMapSize);
+		SpawnVegetation(RuleClassMap, RuleMapSize);
+	}
 	// A foto de satélite do chão vem do cache local quando existe: então o Cesium já nasce recortado na área e o chão
 	// aparece pronto. Sem ela, o jogo a tira agora (só na primeira vez nesta máquina).
-	const FString PhotoCache = BaseTerrain ? FGroundPhoto::CachePathFor(UTF8_TO_TCHAR(Site.Name.c_str()), BaseTerrain->GetArea(), GroundPhotoResolution) : FString();
+	const FString PhotoCache = BaseTerrain && !bRuleGround ? FGroundPhoto::CachePathFor(UTF8_TO_TCHAR(Site.Name.c_str()), BaseTerrain->GetArea(), GroundPhotoResolution) : FString();
 	UTexture* CachedClasses = nullptr;
 	std::vector<uint8_t> CachedClassMap;
-	UTexture* CachedPhoto = BaseTerrain ? FGroundPhoto::LoadCached(PhotoCache, CachedClasses, &CachedClassMap) : nullptr;
+	UTexture* CachedPhoto = BaseTerrain && !bRuleGround ? FGroundPhoto::LoadCached(PhotoCache, CachedClasses, &CachedClassMap) : nullptr;
 	if (CachedPhoto)
 	{
 		BaseTerrain->ApplyPhoto(CachedPhoto, CachedClasses, BaseTerrain->GetArea());
-		SpawnVegetation(CachedClassMap);
+		SpawnVegetation(CachedClassMap, FGroundPhoto::GetClassMapSize());
 	}
 	// A foto do entorno, a área maior em volta, também do cache quando existe.
-	const FBox2D SurroundingsArea = BaseTerrain ? BaseTerrain->GetSurroundingsArea() : FBox2D(ForceInit);
+	const FBox2D SurroundingsArea = BaseTerrain && !bRuleGround ? BaseTerrain->GetSurroundingsArea() : FBox2D(ForceInit);
 	SurroundingsPhotoCache = SurroundingsArea.bIsValid ? FGroundPhoto::CachePathFor(UTF8_TO_TCHAR(Site.Name.c_str()), SurroundingsArea, GroundPhotoResolution) : FString();
 	UTexture* CachedSurroundingsClasses = nullptr;
 	UTexture* CachedSurroundings = SurroundingsArea.bIsValid ? FGroundPhoto::LoadCached(SurroundingsPhotoCache, CachedSurroundingsClasses) : nullptr;
@@ -576,9 +594,10 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 		BaseTerrain->ApplySurroundingsPhoto(CachedSurroundings, CachedSurroundingsClasses, SurroundingsArea);
 	}
 	bSurroundingsPhotoPending = SurroundingsArea.bIsValid && !CachedSurroundings;
-	if (CesiumEarth::SpawnCesiumEarth(*World, Site, CachedPhoto ? BaseTerrain->GetArea() : ClearArea))
+	const bool bGroundReady = CachedPhoto || bRuleGround;
+	if (CesiumEarth::SpawnCesiumEarth(*World, Site, bGroundReady ? BaseTerrain->GetArea() : ClearArea))
 	{
-		if (BaseTerrain && !CachedPhoto)
+		if (BaseTerrain && !bGroundReady)
 		{
 			// Primeiro, a foto do mapa, com o Cesium inteiro: até ela sair, o chão da base fica escondido, e o Cesium
 			// continua visível ali. Depois, o Cesium é recortado na área e o chão aparece com a foto.
@@ -1602,14 +1621,14 @@ void AOrbitalVenturesGameMode::UpdateGroundPhoto(float DeltaSeconds)
 		BaseTerrain->ApplyPhoto(GroundPhoto->GetTexture(), GroundPhoto->GetClassTexture(), GroundPhoto->GetArea());
 		CesiumEarth::ClipArea(*GetWorld(), BaseTerrain->GetArea());
 		BaseTerrain->SetActorHiddenInGame(false);
-		SpawnVegetation(GroundPhoto->GetClassMap());
+		SpawnVegetation(GroundPhoto->GetClassMap(), FGroundPhoto::GetClassMapSize());
 	}
 	GroundPhoto.Reset();
 	bCapturingSurroundings = false;
 	StartSurroundingsPhoto();
 }
 
-void AOrbitalVenturesGameMode::SpawnVegetation(const std::vector<uint8_t>& ClassMap)
+void AOrbitalVenturesGameMode::SpawnVegetation(const std::vector<uint8_t>& ClassMap, int32 MapSize)
 {
 	// -NoVegetation tira a vegetação, para comparar o desempenho.
 	if (!BaseTerrain || BaseVegetation || ClassMap.empty() || FParse::Param(FCommandLine::Get(), TEXT("NoVegetation")))
@@ -1627,7 +1646,7 @@ void AOrbitalVenturesGameMode::SpawnVegetation(const std::vector<uint8_t>& Class
 		Exclusions.Add(PadClearArea);
 	}
 	BaseVegetation = GetWorld()->SpawnActor<ABaseVegetationActor>();
-	if (BaseVegetation && !BaseVegetation->Setup(BaseTerrain->GetHeightfield(), BaseTerrain->GetSeaLevel(), ClassMap, FGroundPhoto::GetClassMapSize(), MapArea, Exclusions))
+	if (BaseVegetation && !BaseVegetation->Setup(BaseTerrain->GetHeightfield(), BaseTerrain->GetSeaLevel(), ClassMap, MapSize, MapArea, Exclusions))
 	{
 		BaseVegetation->Destroy();
 		BaseVegetation = nullptr;

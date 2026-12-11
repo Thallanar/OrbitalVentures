@@ -665,17 +665,27 @@ def ground_material():
     sand = lerp(mask(classes, "g", -1700, -550), constant(0.0, -1700, -500), outside, -1550, -550)
     soil = lerp(mask(classes, "b", -1700, -450), constant(0.0, -1700, -400), outside, -1550, -450)
 
-    # A beira d'água, pela distância à costa (a textura Shore, em metros, positiva no mar), lida como no mar vivo: o
-    # mar se recorta na distância zero, e aqui, logo atrás dela, vem uma película de água rasa (SHORE_FILM) na cor do
-    # raso do mar e depois a areia molhada (SHORE_WET), mais escura e lisa, com a borda de dentro entortada por um ruído
-    # (SHORE_WOBBLE). Do lado do mar (só visível nas câmeras do voo, sem o plano do mar), é água. A primeira versão
-    # media pela altura do chão, e as faixas seguiam os triângulos de 5 m do relevo, em linhas retas com quinas.
+    # A beira d'água, pela distância à água (a textura Shore, em metros, positiva na água: o mar, pelo canal R, ou um
+    # rio, pelo canal G, o que estiver mais perto), lida como no mar vivo: a água se recorta na distância zero, e aqui,
+    # logo atrás dela, vem uma película de água rasa (SHORE_FILM) na cor do raso do mar e depois o chão molhado
+    # (SHORE_WET), mais escuro e liso, com a borda de dentro entortada por um ruído (SHORE_WOBBLE). Do lado do mar (só
+    # visível nas câmeras do voo, sem o plano do mar), é água. A primeira versão media pela altura do chão, e as faixas
+    # seguiam os triângulos de 5 m do relevo, em linhas retas com quinas; nos rios, sem isso, a margem era uma orla bege,
+    # e o rio visto de longe parecia uma estrada.
     shore = expr(unreal.MaterialExpressionCustom, -1600, 900)
     shore.set_editor_property("code", "struct FShoreFns\n{\n" + SHORE_FNS_HLSL + "\n};\nFShoreFns F;\n"
                               "float2 Uv = (Pos.xy - ShoreMin.xy) / ShoreSize;\n"
-                              "return F.ShoreAt(ShoreTex, Uv, ShoreReady, -3000.0);")
+                              "float Sea = F.ShoreAt(ShoreTex, Uv, ShoreReady, -3000.0);\n"
+                              "float River = -F.RiverAt(ShoreTex, Uv, ShoreReady);\n"
+                              "RiverSide = saturate((River - Sea) * 0.2 + 0.5);\n"
+                              "return max(Sea, River);")
     shore.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
     shore.set_editor_property("description", "ShoreDistance")
+    # RiverSide: 1 onde a água mais perto é um rio, 0 onde é o mar.
+    river_side_out = unreal.CustomOutput()
+    river_side_out.set_editor_property("output_name", "RiverSide")
+    river_side_out.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    shore.set_editor_property("additional_outputs", [river_side_out])
     shore_inputs = []
     for name in ("Pos", "ShoreTex", "ShoreMin", "ShoreSize", "ShoreReady"):
         item = unreal.CustomInput()
@@ -789,11 +799,15 @@ def ground_material():
     wet_color = binary(unreal.MaterialExpressionMultiply, land_final,
                        lerp(constant(1.0, -350, 50), constant(SHORE_WET_DARKEN, -350, 100), wet, -250, 50), -150, 0)
     # Mar adentro (visto só nas câmeras do voo, sem o plano do mar), do raso barrento à cor do fundo, como no mar vivo.
-    water_color = lerp(constant3([srgb_to_linear(c) for c in SEA_SHALLOW_SRGB], -450, 150),
-                       constant3([srgb_to_linear(c) for c in SEA_DEEP_SRGB], -450, 200),
-                       unary(unreal.MaterialExpressionSaturate,
-                             binary(unreal.MaterialExpressionDivide, shore, constant(150.0, -550, 250), -450, 250), -400, 250),
-                       -350, 150)
+    sea_water_color = lerp(constant3([srgb_to_linear(c) for c in SEA_SHALLOW_SRGB], -450, 150),
+                           constant3([srgb_to_linear(c) for c in SEA_DEEP_SRGB], -450, 200),
+                           unary(unreal.MaterialExpressionSaturate,
+                                 binary(unreal.MaterialExpressionDivide, shore, constant(150.0, -550, 250), -450, 250), -400, 250),
+                           -350, 150)
+    # Na beira dos rios, a película é terra molhada escura (RIVER_BANK_SRGB), e não o raso do mar, barrento e claro: com
+    # ele, a margem virava uma orla bege, como um meio-fio, e o rio, de longe, parecia uma estrada.
+    water_color = lerp(sea_water_color, constant3([srgb_to_linear(c) for c in RIVER_BANK_SRGB], -450, 300),
+                       shore, -300, 150, alpha_out="RiverSide")
     base_color = lerp(wet_color, water_color, water, -50, 0)
     # O modo mapa da câmera da base escurece tudo fora do mapa (o entorno usa este material): Dim vai de 0 a 1.
     dim = scalar_param("Dim", 0.0, -200, 120)
@@ -806,8 +820,12 @@ def ground_material():
     mel.connect_material_property(normal_out, "", MP.MP_NORMAL)
 
     # A areia molhada e a água são mais lisas; a rugosidade fica acima de 0,4, para o Lumen não traçar o reflexo delas.
-    mel.connect_material_property(lerp(constant(0.92, -200, 300), constant(0.45, -200, 380), wet, -50, 300), "", MP.MP_ROUGHNESS)
-    mel.connect_material_property(lerp(constant(0.3, -200, 450), constant(0.5, -200, 520), wet, -50, 450), "", MP.MP_SPECULAR)
+    # Só a areia da praia brilha molhada; nas margens dos rios, o brilho sob o Sol desenhava uma linha clara dos dois
+    # lados, e o rio, de longe, parecia uma estrada.
+    sheen = binary(unreal.MaterialExpressionMultiply, wet,
+                   unary(unreal.MaterialExpressionOneMinus, mask(shore, "r", -350, 520, "RiverSide"), -250, 520), -150, 520)
+    mel.connect_material_property(lerp(constant(0.92, -200, 300), constant(0.45, -200, 380), sheen, -50, 300), "", MP.MP_ROUGHNESS)
+    mel.connect_material_property(lerp(constant(0.3, -200, 450), constant(0.5, -200, 520), sheen, -50, 450), "", MP.MP_SPECULAR)
 
     mel.recompile_material(m)
     eal.save_asset(path, only_if_is_dirty=False)
@@ -933,6 +951,25 @@ SHORE_FNS_HLSL = r"""
         }
         return Sum;
     }
+    // A distância até a beira dos rios (o canal G, m, positiva em terra), bilinear. Sem a textura, longe.
+    float RiverAt(Texture2D Tex, float2 Uv, float Ready)
+    {
+        float D = 3000.0;
+        [branch] if (Ready > 0.5)
+        {
+            uint Width, Height, Levels;
+            Tex.GetDimensions(0, Width, Height, Levels);
+            int2 Size = int2(Width, Height);
+            float2 P = Uv * float2(Size) - 0.5;
+            float2 I = floor(P);
+            float2 Fr = P - I;
+            int2 A = clamp(int2(I), 0, Size - 1);
+            int2 B = clamp(int2(I) + 1, 0, Size - 1);
+            D = lerp(lerp(Tex.Load(int3(A.x, A.y, 0)).g, Tex.Load(int3(B.x, A.y, 0)).g, Fr.x),
+                     lerp(Tex.Load(int3(A.x, B.y, 0)).g, Tex.Load(int3(B.x, B.y, 0)).g, Fr.x), Fr.y);
+        }
+        return D;
+    }
     // A distância (m): bilinear longe da costa e bicúbica perto dela. Sem a textura, Default.
     float ShoreAt(Texture2D Tex, float2 Uv, float Ready, float Default)
     {
@@ -1030,6 +1067,9 @@ float D = F.ShoreAt(ShoreTex, Uv, ShoreReady, 3000.0);
 Mask = D > 0.0 ? 1.0 : 0.0;
 // Longe da costa (a maior parte da tela no mar aberto), o resto da conta da costa não roda.
 bool bCoast = ShoreReady > 0.5 && D < 650.0;
+// Perto de um rio (o estuário, que no relevo é mar), o mar fica calmo: sem as ondas da praia nem a arrebentação, que
+// entravam no rio como espuma curva e riscos.
+float Calm = bCoast ? smoothstep(0.0, 200.0, F.RiverAt(ShoreTex, Uv, ShoreReady)) : 1.0;
 float2 Seaward = float2(1.0, 0.0);
 float DPhase = D;
 [branch] if (bCoast)
@@ -1087,7 +1127,7 @@ float Edge = 0.0;
 {
     // As ondas da costa: paralelas a ela, de 30 m, a cada 8 s, mais altas ao chegar (o raso as levanta) e mais
     // tortas ao longo da costa (o ruído empurra a fase).
-    float Near = (1.0 - smoothstep(150.0, 600.0, D)) * ShoreReady;
+    float Near = (1.0 - smoothstep(150.0, 600.0, D)) * ShoreReady * Calm;
     float Ls = 30.0;
     float Ks = Pi2 / Ls;
     float Bend = 6.0 * F.Fbm(X / 90.0);
@@ -1111,7 +1151,7 @@ float Edge = 0.0;
 
     // A beira d'água: a espuma sobe e desce a praia no ritmo das ondas.
     float Reach = 2.0 + 4.0 * (0.5 + 0.5 * sin(Pi2 * T / 8.0 + Bend + 0.8));
-    Edge = (1.0 - smoothstep(0.0, Reach, D)) * ShoreReady * saturate(F.Fbm(X / 2.5 + T * 0.05) * 2.4 - 0.5);
+    Edge = (1.0 - smoothstep(0.0, Reach, D)) * ShoreReady * Calm * saturate(F.Fbm(X / 2.5 + T * 0.05) * 2.4 - 0.5);
 }
 
 // Cristas brancas raras no mar aberto, onde as ondas maiores se somam.
@@ -1306,12 +1346,276 @@ def sea_material():
     log("M_BaseSea salvo em", path)
 
 
+# A água dos rios (M_River), na superfície única que Terrain::BuildRiverSurface monta sobre os leitos de todos os rios
+# (uma faixa por rio deixava sempre uma borda nos encontros). A textura RiverFields traz, em cada ponto da grade, a
+# distância até a beira mais próxima de qualquer rio (R), a direção da correnteza (G, B) e a meia largura (A). A beira é
+# recortada a cada pixel nessa distância, com uma ondulação: dois rios que se encontram formam uma água só. Onde o rio
+# chega ao mar (a distância à costa positiva), ele sai, e o mar fica.
+# O fluxo segue o mapa de direções: o desenho da água é levado pela correnteza de cada ponto, em duas fases que se
+# revezam; a luz é a do mar (SEA_LIGHT_HLSL).
+RIVER_FLOW = 0.45      # m/s da correnteza que leva as ondulações
+# A água do rio é barrenta como a do mar, um pouco mais escura e esverdeada: corre à sombra da mata. Cinza-escura, ela
+# fazia o rio visto de cima parecer uma estrada.
+RIVER_DEEP_SRGB = (0.18, 0.21, 0.14)
+RIVER_SHALLOW_SRGB = (0.28, 0.27, 0.18)
+RIVER_BANK_SRGB = (0.15, 0.14, 0.09)   # a terra molhada da margem
+RIVER_HLSL = r"""
+struct FRiverFns
+{
+""" + SHORE_FNS_HLSL + r"""
+    float2 Grad(float2 i)
+    {
+        uint2 q = uint2(int2(i)) * uint2(1597334673u, 3812015801u);
+        uint n = (q.x ^ q.y) * 1597334673u;
+        return float2(float(n & 0xFFFFu), float(n >> 16)) * (2.0 / 65535.0) - 1.0;
+    }
+    float Noise(float2 x)
+    {
+        float2 i = floor(x);
+        float2 f = frac(x);
+        float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+        float N00 = dot(Grad(i), f);
+        float N10 = dot(Grad(i + float2(1, 0)), f - float2(1, 0));
+        float N01 = dot(Grad(i + float2(0, 1)), f - float2(0, 1));
+        float N11 = dot(Grad(i + float2(1, 1)), f - float2(1, 1));
+        return 0.5 + 0.7 * lerp(lerp(N00, N10, u.x), lerp(N01, N11, u.x), u.y);
+    }
+    // Três oitavas, cada uma girada: as grades delas não se alinham (uma oitava só, com limiar, desenhava barras).
+    float Fbm(float2 x)
+    {
+        float2 x2 = float2(0.8 * x.x - 0.6 * x.y, 0.6 * x.x + 0.8 * x.y) * 2.03 + 17.0;
+        float2 x3 = float2(0.28 * x.x - 0.96 * x.y, 0.96 * x.x + 0.28 * x.y) * 4.11 + 31.0;
+        return 0.5 * Noise(x) + 0.3 * Noise(x2) + 0.2 * Noise(x3);
+    }
+    // A altura das ondulações num ponto (m): duas escalas.
+    float Wave(float2 Q)
+    {
+        return 0.6 * Fbm(Q / 1.6) + 0.4 * Fbm(Q / 0.6 + 13.0);
+    }
+    // Os quatro canais da textura dos campos, interpolados à mão entre os quatro texels.
+    float4 RiverField(Texture2D Tex, float2 Uv)
+    {
+        uint Width, Height, Levels;
+        Tex.GetDimensions(0, Width, Height, Levels);
+        int2 Size = int2(Width, Height);
+        float2 P = Uv * float2(Size) - 0.5;
+        float2 I = floor(P);
+        float2 Fr = P - I;
+        int2 A = clamp(int2(I), 0, Size - 1);
+        int2 B = clamp(int2(I) + 1, 0, Size - 1);
+        return lerp(lerp(Tex.Load(int3(A.x, A.y, 0)), Tex.Load(int3(B.x, A.y, 0)), Fr.x),
+                    lerp(Tex.Load(int3(A.x, B.y, 0)), Tex.Load(int3(B.x, B.y, 0)), Fr.x), Fr.y);
+    }
+};
+FRiverFns F;
+
+// Os campos do rio neste ponto: a beira (bicúbica perto dela, para a curva sair lisa), a direção e a meia largura.
+float2 RUv = (Pos.xy - RiverMin.xy) / RiverSize.xy;
+float Bank = F.ShoreAt(RiverFields, RUv, 1.0, 1000.0);
+float4 Field = F.RiverField(RiverFields, RUv);
+float2 Dir = normalize(Field.yz + 1e-6);
+float Half = max(Field.w, 0.5);
+float3 Wp = Pos * 0.01;
+
+// A beira: recortada na distância zero, com uma ondulação de meio metro; e o rio sai onde o mar começa.
+float Wobble = (F.Noise(Wp.xy / 5.0) - 0.5) * 1.2;
+float2 Uv = (Pos.xy - ShoreMin.xy) / ShoreSize;
+float D = F.ShoreAt(ShoreTex, Uv, ShoreReady, -3000.0);
+// Na foz, o mar sobe pelo estuário (Terrain::MergeEstuaries) e o rio sai onde a água dele chega ao nível do mar. Para
+// a emenda não ser um corte, nos primeiros 15 m de mar o rio rareia pixel a pixel, num pontilhado que muda a cada
+// quadro, e o antisserrilhado temporal o mistura ao mar.
+float Keep = 1.0 - saturate(D / 15.0);
+float Dither = frac(52.9829189 * frac(dot(Parameters.SvPosition.xy + float(View.StateFrameIndexMod8) * 5.588238, float2(0.06711056, 0.00583715))));
+Mask = (Bank < Wobble && Keep > Dither) ? 1.0 : 0.0;
+
+// A correnteza: mais rápida no meio que nas margens. O desenho é levado por ela em duas fases que se revezam (a cada
+// Period segundos cada uma volta ao começo, e a outra, meio período adiantada, cobre a troca); cada ciclo começa num
+// pedaço novo do ruído. Sem as fases, a diferença de velocidade esticaria o desenho sem fim; sem a troca, o rio pulsava.
+float Profile = saturate(-Bank / Half);
+float Speed = FlowSpeed * (0.3 + 0.7 * Profile);
+float Period = 8.0;
+float P1 = frac(Time / Period);
+float P2 = frac(Time / Period + 0.5);
+float W1 = 1.0 - abs(2.0 * P1 - 1.0);
+float W2 = 1.0 - W1;
+// O salto de cada ciclo é um vetor fixo (e dá a volta), e não um passo na direção da correnteza: somado ao longo da
+// partida e multiplicado por uma direção que varia de ponto a ponto, ele passava de quilômetros e virava linhas, como
+// curvas de nível. Só o deslocamento curto do ciclo, de poucos metros, segue a correnteza.
+float2 Jump1 = frac(floor(Time / Period) * float2(0.6180, 0.3819)) * float2(97.0, 89.0);
+float2 Jump2 = frac(floor(Time / Period + 0.5) * float2(0.6180, 0.3819)) * float2(97.0, 89.0) + 23.0;
+float2 Q1 = Wp.xy - Dir * (Speed * P1 * Period) + Jump1;
+float2 Q2 = Wp.xy - Dir * (Speed * P2 * Period) + Jump2;
+
+// As ondulações e os riscos, na posição do mundo levada pela correnteza, sem girar: girar a posição (centenas de
+// metros) pela direção de cada ponto desenhava linhas onduladas, como curvas de nível, onde a direção mudava. O
+// alongamento dos riscos vem de somar leituras ao longo da correnteza local, como um borrão de movimento curto.
+float Foot = max(length(ddx(Wp.xy)), length(ddy(Wp.xy))) + 1e-4;
+float Fade = saturate(0.6 / (6.0 * Foot) - 0.2);
+float E = 0.12;
+float2 Grad2 = 0.0;
+float Streak = 0.0;
+[unroll] for (int K = 0; K < 2; ++K)
+{
+    float2 Q = K == 0 ? Q1 : Q2;
+    float Wk = K == 0 ? W1 : W2;
+    float H0 = F.Wave(Q);
+    Grad2 += Wk * float2(F.Wave(Q + float2(E, 0.0)) - H0, F.Wave(Q + float2(0.0, E)) - H0) / E;
+    float Long = 0.0;
+    [unroll] for (int T = 0; T < 4; ++T)
+    {
+        Long += 0.25 * F.Fbm((Q - Dir * (2.0 * T)) / 3.0);
+    }
+    Long = smoothstep(0.53, 0.66, Long);
+    float Fleck = smoothstep(0.62, 0.78, F.Fbm(Q / 1.8 + 7.0));
+    Streak += Wk * (0.7 * Long + 0.25 * Fleck);
+}
+float2 G = Grad2 * 0.12 * Fade;
+float3 N = normalize(float3(-G, 1.0));
+Rough = lerp(0.12, 0.06, Fade);
+// De longe, os flocos ficam menores que um pixel e pontilham o rio: eles somem com a distância.
+Streak *= (0.3 + 0.7 * Profile) * saturate(2.0 / (6.0 * Foot) - 0.3);
+
+// A cor: turva; mais clara na beira, mais escura no meio dos rios largos (um córrego estreito é raso).
+float Depth = Profile * saturate(Half / 10.0);
+float3 Water = lerp(Shallow, Deep, Depth * 0.8);
+// Perto da foz (os últimos 80 m antes do mar), o rio vai ficando igual ao mar: a cor passa ao raso barrento dele e a
+// correnteza se acalma.
+float Mouth = smoothstep(-80.0, 0.0, D);
+Streak *= 1.0 - Mouth;
+Water = lerp(Water, SeaShallow, Mouth);
+Foam = Streak * 0.22;
+Color = lerp(Water, FoamColor, Foam);
+
+float3 R = reflect(-ViewDir, N);
+R.z = abs(R.z);
+Reflect = normalize(R);
+return N;
+"""
+
+
+def river_material():
+    """M_River: a água dos rios (RIVER_HLSL), mascarada na beira, com a luz do mar. Parâmetros, do BaseTerrainActor:
+    RiverFields (a textura dos campos), RiverMin e RiverSize (cm), SeaTime (s, o relógio do jogo), SunDirection e os da
+    textura da costa (Shore, ShoreMin, ShoreSize, ShoreReady)."""
+    m, path = fresh_material("M_River")
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    m.set_editor_property("tangent_space_normal", False)
+
+    def expr(cls, x, y):
+        return mel.create_material_expression(m, cls, x, y)
+
+    def scalar(name, value, x, y):
+        e = expr(unreal.MaterialExpressionScalarParameter, x, y)
+        e.set_editor_property("parameter_name", name)
+        e.set_editor_property("default_value", value)
+        return e
+
+    def color3(rgb, x, y):
+        e = expr(unreal.MaterialExpressionConstant3Vector, x, y)
+        e.set_editor_property("constant", unreal.LinearColor(rgb[0], rgb[1], rgb[2], 1.0))
+        return e
+
+    node = expr(unreal.MaterialExpressionCustom, -700, 0)
+    node.set_editor_property("code", RIVER_HLSL)
+    node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    node.set_editor_property("description", "River")
+    inputs = []
+    for name in ("Pos", "ViewDir", "RiverFields", "RiverMin", "RiverSize", "Time", "FlowSpeed", "ShoreTex", "ShoreMin",
+                 "ShoreSize", "ShoreReady", "Deep", "Shallow", "FoamColor", "SeaShallow"):
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        inputs.append(item)
+    node.set_editor_property("inputs", inputs)
+    outputs = []
+    for name, kind in (("Color", unreal.CustomMaterialOutputType.CMOT_FLOAT3),
+                       ("Foam", unreal.CustomMaterialOutputType.CMOT_FLOAT1),
+                       ("Rough", unreal.CustomMaterialOutputType.CMOT_FLOAT1),
+                       ("Reflect", unreal.CustomMaterialOutputType.CMOT_FLOAT3),
+                       ("Mask", unreal.CustomMaterialOutputType.CMOT_FLOAT1)):
+        item = unreal.CustomOutput()
+        item.set_editor_property("output_name", name)
+        item.set_editor_property("output_type", kind)
+        outputs.append(item)
+    node.set_editor_property("additional_outputs", outputs)
+
+    view = expr(unreal.MaterialExpressionCameraVectorWS, -1200, -400)
+    mel.connect_material_expressions(view, "", node, "ViewDir")
+    mel.connect_material_expressions(expr(unreal.MaterialExpressionWorldPosition, -1200, -300), "", node, "Pos")
+    fields = expr(unreal.MaterialExpressionTextureObjectParameter, -1200, -200)
+    fields.set_editor_property("parameter_name", "RiverFields")
+    fields.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/Black"))
+    fields.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    mel.connect_material_expressions(fields, "", node, "RiverFields")
+    for name, y in (("RiverMin", -100), ("RiverSize", 0)):
+        e = expr(unreal.MaterialExpressionVectorParameter, -1200, y)
+        e.set_editor_property("parameter_name", name)
+        mel.connect_material_expressions(e, "", node, name)
+    mel.connect_material_expressions(scalar("SeaTime", 0.0, -1200, 100), "", node, "Time")
+    mel.connect_material_expressions(scalar("FlowSpeed", RIVER_FLOW, -1200, 200), "", node, "FlowSpeed")
+    shore = expr(unreal.MaterialExpressionTextureObjectParameter, -1200, 300)
+    shore.set_editor_property("parameter_name", "Shore")
+    shore.set_editor_property("texture", unreal.load_asset("/Engine/EngineResources/Black"))
+    shore.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    mel.connect_material_expressions(shore, "", node, "ShoreTex")
+    shore_min = expr(unreal.MaterialExpressionVectorParameter, -1200, 400)
+    shore_min.set_editor_property("parameter_name", "ShoreMin")
+    mel.connect_material_expressions(shore_min, "", node, "ShoreMin")
+    mel.connect_material_expressions(scalar("ShoreSize", 2000000.0, -1200, 500), "", node, "ShoreSize")
+    mel.connect_material_expressions(scalar("ShoreReady", 0.0, -1200, 600), "", node, "ShoreReady")
+    mel.connect_material_expressions(color3([srgb_to_linear(c) for c in RIVER_DEEP_SRGB], -1200, 700), "", node, "Deep")
+    mel.connect_material_expressions(color3([srgb_to_linear(c) for c in RIVER_SHALLOW_SRGB], -1200, 800), "", node, "Shallow")
+    mel.connect_material_expressions(color3([srgb_to_linear(c) for c in SEA_FOAM_SRGB], -1200, 900), "", node, "FoamColor")
+    mel.connect_material_expressions(color3([srgb_to_linear(c) for c in SEA_SHALLOW_SRGB], -1200, 1000), "", node, "SeaShallow")
+
+    mel.connect_material_property(node, "Color", MP.MP_BASE_COLOR)
+    mel.connect_material_property(node, "", MP.MP_NORMAL)
+    rough = expr(unreal.MaterialExpressionConstant, -300, 250)
+    rough.set_editor_property("r", 0.8)  # fosca para a Unreal, como o mar: o reflexo vem do material
+    mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
+    mel.connect_material_property(node, "Foam", MP.MP_SPECULAR)
+    mel.connect_material_property(node, "Mask", MP.MP_OPACITY_MASK)
+
+    light = expr(unreal.MaterialExpressionCustom, -400, -400)
+    light.set_editor_property("code", SEA_LIGHT_HLSL)
+    light.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    light.set_editor_property("description", "RiverLight")
+    light_inputs = []
+    for name in ("Normal", "ViewDir", "Rough", "Foam", "Sky", "SunIlluminance", "SunDirection"):
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        light_inputs.append(item)
+    light.set_editor_property("inputs", light_inputs)
+    mel.connect_material_expressions(node, "", light, "Normal")
+    mel.connect_material_expressions(view, "", light, "ViewDir")
+    mel.connect_material_expressions(node, "Rough", light, "Rough")
+    mel.connect_material_expressions(node, "Foam", light, "Foam")
+    sky = expr(unreal.MaterialExpressionSkyLightEnvMapSample, -600, -500)
+    mel.connect_material_expressions(node, "Reflect", sky, "Direction")
+    mel.connect_material_expressions(node, "Rough", sky, "Roughness")
+    mel.connect_material_expressions(sky, "", light, "Sky")
+    sun = expr(unreal.MaterialExpressionSkyAtmosphereLightIlluminance, -600, -400)
+    sun.set_editor_property("light_index", 0)
+    if not mel.connect_material_expressions(color3((0.0, 0.0, 100.0), -800, -400), "", sun, "World Position"):
+        raise RuntimeError("M_River: entradas do nó do Sol: %s" % mel.get_material_expression_input_names(sun))
+    mel.connect_material_expressions(sun, "", light, "SunIlluminance")
+    sun_direction = expr(unreal.MaterialExpressionVectorParameter, -600, -300)
+    sun_direction.set_editor_property("parameter_name", "SunDirection")
+    sun_direction.set_editor_property("default_value", unreal.LinearColor(-0.41, -0.71, 0.57, 0.0))
+    mel.connect_material_expressions(sun_direction, "", light, "SunDirection")
+    mel.connect_material_property(light, "", MP.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    eal.save_asset(path, only_if_is_dirty=False)
+    log("M_River salvo em", path)
+
+
 try:
     plume_material()
     smoke_material()
     ground_material()
     horizon_materials()
     sea_material()
+    river_material()
     log("EFEITOS: OK")
 except Exception:
     log(traceback.format_exc())

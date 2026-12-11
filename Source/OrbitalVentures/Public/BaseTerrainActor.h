@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Terrain/Heightfield.h"
+#include "Terrain/Rivers.h"
 #include "Terrain/Shoreline.h"
 
 #include "BaseTerrainActor.generated.h"
@@ -30,8 +31,11 @@ public:
 
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** Lê o relevo e monta a malha. FlatArea (m, eixos do mundo) fica plana na altura zero, como o pátio. */
-	bool Build(const FString& HeightfieldPath, const FBox2D& FlatArea);
+	/**
+	 * Lê o relevo e monta a malha. FlatArea (m, eixos do mundo) fica plana na altura zero, como o pátio. RiversPath, se
+	 * existir, traz os rios do sítio (Tools/Terrain/rios.py): eles são escavados no relevo e ganham a faixa de água.
+	 */
+	bool Build(const FString& HeightfieldPath, const FBox2D& FlatArea, const FString& RiversPath = FString());
 
 	/** A área coberta, em metros nos eixos do mundo: é o recorte do Cesium. */
 	FBox2D GetArea() const;
@@ -52,6 +56,14 @@ public:
 
 	/** O material do entorno, com a foto de satélite da área maior (Area, em metros). */
 	void ApplySurroundingsPhoto(UTexture* Photo, UTexture* Classes, const FBox2D& Area);
+
+	/**
+	 * O chão "do zero" (-GroundSource=regras): o mapa de tipos de chão e a guia de claro e escuro saem de regras sobre o
+	 * relevo e a distância até a costa (Terrain::BuildRuleGroundMaps), e não da foto de satélite, no mapa e no entorno.
+	 * Clearings (m) ganham terra batida em volta. Devolve o mapa de tipos do mapa, em bytes, e o lado dele em pixels,
+	 * para a vegetação. Chame depois de BuildSurroundings.
+	 */
+	std::vector<uint8_t> BuildRuleGround(const TArray<FBox2D>& Clearings, int32& OutMapSize);
 
 	/** A área do entorno, em metros; inválida sem o entorno. */
 	FBox2D GetSurroundingsArea() const;
@@ -106,6 +118,37 @@ private:
 	 */
 	Terrain::FHeightfield MapShore;
 	Terrain::FHeightfield SurroundingsShore;
+
+	/**
+	 * Os rios do sítio (Tools/Terrain/rios.py), escavados no mapa e no entorno (Terrain::CarveRivers): o traçado, a
+	 * distância até a beira deles em cada grade e as faixas de água. As do entorno só aparecem com o horizonte.
+	 */
+	std::vector<Terrain::FRiver> SiteRivers;
+	std::vector<Terrain::FRiverPath> RiverPaths;
+	Terrain::FRiverFields RiverFields;
+	std::vector<Terrain::FRiverPath> SurroundingsRiverPaths;
+	Terrain::FRiverFields SurroundingsRiverFields;
+
+	/** A água dos rios: uma superfície por grade (a do mapa e a do entorno), com a textura dos campos e o material. */
+	struct FRiverWater
+	{
+		TObjectPtr<UProceduralMeshComponent> Surface;
+		TObjectPtr<UMaterialInstanceDynamic> Material;
+		TObjectPtr<UTexture2D> Fields;
+	};
+	FRiverWater MapRiver;
+	FRiverWater HorizonRiver;
+
+	/** Os objetos da Unreal da água dos rios, guardados para o coletor de lixo não os levar. */
+	UPROPERTY()
+	TArray<TObjectPtr<UObject>> RiverObjects;
+
+	/**
+	 * Monta a água dos rios de Fields: a superfície (Terrain::BuildRiverSurface) a até Reach metros da beira, fora de
+	 * Exclude, ZOffset metros acima da água, e a textura dos campos (R a beira, G e B a correnteza, A a meia largura).
+	 */
+	FRiverWater BuildRiverWater(const Terrain::FRiverFields& Fields, double Reach, const Terrain::FRiverBounds* Exclude,
+		double ZOffset, bool bVisible);
 	FVector2D ShoreMin = FVector2D::ZeroVector; // cm
 	double ShoreSize = 0.0;                     // cm
 	int32 ShoreCells = 0;

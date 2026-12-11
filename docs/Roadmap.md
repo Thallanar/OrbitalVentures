@@ -773,7 +773,8 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 3. ✅ **4c · Material:** texturas de mato, areia e terra com força total, nas cores de Alcântara, onde a foto de satélite indica.
 4. ✅ **4c2 · Horizonte e modo mapa:** a vista da base troca o Cesium pela região real em volta do mapa, até o mar, e o zoom máximo mostra só o mapa, com o resto escurecido.
 5. ✅ **4d · Vegetação:** a grama perto da câmera e as árvores no mapa inteiro, por bioma, e o chão sem a grade dos ladrilhos.
-6. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
+6. ✅ **4f · O chão por regras e os rios:** o tipo de chão de cada ponto sai do relevo, e não da foto de satélite, e os rios reais do sítio correm no mapa.
+7. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
 
 #### 4a · O relevo ✅
 
@@ -1005,6 +1006,87 @@ O que está aqui é a segunda versão, que troca o terreno inventado pelo real.
 - **Uma mancha escura no mar,** perto da costa e no estuário, que já vinha do 4c2.
 - **As pedras, as cercas, os postes, as placas e os contêineres** do bioma Comum ainda não estão no mapa: eles pertencem à base, e entram com os prédios.
 - **A grama some no zoom out** a partir de uns 300 m. O usuário considerou aceitável agora que o chão e as árvores melhoraram.
+
+#### 4f · O chão por regras e os rios ✅
+
+**O que entrega:** um chão que não depende de foto, e os rios do sítio correndo no mapa.
+
+- **O chão por regras:** com `-GroundSource=regras`, o tipo de chão de cada ponto (mato, areia ou terra) sai do relevo, e não da foto de satélite. A foto nem é tirada. O padrão continua sendo a foto, para as duas versões serem comparadas.
+- **Os rios:** o rio que corre 1,3 km ao sul da plataforma e os córregos em volta, no traçado real, com o leito escavado no relevo, água que corre e encontros sem emenda. O rio deságua no mar pelo estuário.
+
+**Por que agora:** o usuário quis comparar um chão "feito do zero" com um "pincelado em cima de uma foto". E o jogo vai deixar o jogador escolher o lugar da base em qualquer ponto da Terra, como em Surviving Mars. Alcântara é só o sítio de referência. Uma foto não serve a isso: cada sítio teria outra, com outras cores e outras nuvens. Além disso, a foto vem do Bing e não pode ir para o repositório, que é público. As regras precisam só do relevo, que o Cesium tem para o globo inteiro. O rio entrou porque o usuário quis manter "aquele riozinho que passa ali do lado", que só existia na foto.
+
+**A ideia em palavras simples:**
+
+- **Cada tipo de chão tem uma causa física.** `Terrain::BuildRuleGroundMaps`, em C++ puro e com testes, decide o chão de cada ponto pelo relevo, pela inclinação e pela distância até a costa:
+  - **praia:** areia até uns 45 m da água, com a borda ondulada;
+  - **restinga:** manchas de areia na terra baixa perto da costa, rareando terra adentro;
+  - **mangue:** onde é baixo e abrigado, perto de um rio ou estuário, e não de mar aberto;
+  - **encostas íngremes:** terra exposta, como as falésias de laterita;
+  - **platô:** mato, com clareiras agrupadas em algumas regiões;
+  - **construções:** terra batida em volta delas.
+
+  As manchas claras e escuras vêm de ruído, no lugar do brilho da foto. O mapa sai com 2,4 m por pixel, mais fino que os 4,9 m do mapa tirado da foto, em menos de 1 s. O material do chão e a vegetação o leem do mesmo jeito que liam o da foto.
+- **O traçado dos rios vem do OpenStreetMap.** `Tools/Terrain/rios.py` baixa os rios e córregos de um quadrado em volta de qualquer sítio e grava `Data/Sites/<sítio>/rios.txt`, já nos metros do jogo. A conversão usa o plano tangente do elipsoide WGS84, o mesmo do Cesium. Desenhado sobre a foto de satélite, o traçado cai em cima do rio real. Os dados do OSM são livres, sob a licença ODbL, e o arquivo traz a atribuição no cabeçalho.
+- **O leito é escavado no relevo** (`Terrain::CarveRivers`, em C++ puro e com testes):
+  - **traçado:** vira uma curva suave, com um ponto a cada 2,5 m;
+  - **nível:** a água segue o fundo do vale, sempre descendo para a foz e nunca abaixo do mar;
+  - **largura:** varia ao longo do rio e abre na foz;
+  - **pontas:** uma nascente afina até sumir;
+  - **encontros:** os rios são tratados do mais largo ao mais estreito, e um afluente chega em rampa ao nível do rio em que deságua;
+  - **estuário:** onde o rio já está no nível do mar, o canal conta como mar (`Terrain::MergeEstuaries`), e a foz é água do mar, calma.
+- **A água de todos os rios é uma superfície só** (`Terrain::BuildRiverSurface`): uma grade que cobre só onde há rio, na altura da água de cada ponto. Uma textura guarda, em cada ponto, a distância até a beira de qualquer rio, a direção da correnteza e a largura. O material `M_River` recorta a água pela beira, então dois rios que se encontram formam uma água só, e a beira é lisa, como a da praia.
+- **O fluxo segue um mapa de direções:** o desenho da água é levado pela correnteza de cada ponto, mais rápida no meio que nas margens, em duas fases que se revezam, para o desenho não esticar sem fim. Nos encontros, a direção desfocada faz as correntezas virarem aos poucos. Perto da foz, o rio vai ficando igual ao mar.
+- **O chão acompanha o rio:** as margens são terra molhada escura e mata ciliar, e o mar fica calmo perto dos rios, sem arrebentação no estuário.
+
+![Seis quadros: o mapa a 3 km com o chão guiado pela foto e com o chão por regras, lado a lado; o rio a 300 m entre a mata; a confluência de um córrego com o rio a 40 m; a foz, onde o rio encontra o mar; e o rio inteiro a 1,5 km](img/m25-chao-regras-rios.jpg)
+
+*Em cima: o mesmo trecho a 3 km, com o chão guiado pela foto (à esquerda) e por regras (à direita). As regras perdem o desenho real da base de Alcântara, como as estradas e as clareiras de obra, e ganham transições nítidas e uma lógica que serve a qualquer sítio. No meio: o rio a 300 m, com a mata ciliar, e um córrego entrando nele a 40 m, numa água só. Embaixo: a foz, onde o mar sobe pelo estuário, e o rio inteiro a 1,5 km. O vídeo [`m25-rio-fluxo.mp4`](video/m25-rio-fluxo.mp4) mostra a correnteza numa curva.*
+
+**Como sabemos que funciona:**
+
+- **Os 119 testes passam,** e 11 deles são novos:
+  - **as regras do chão (4 testes):** a praia, o platô e as clareiras; o mangue abrigado; as margens dos rios; as construções e a repetição;
+  - **os rios (7 testes):**
+    - a leitura do arquivo;
+    - o leito que só desce;
+    - a nascente e a foz;
+    - o encontro em rampa;
+    - o estuário;
+    - a superfície única;
+    - a distância aos rios na textura.
+
+  Os eventos do voo dentro do jogo são iguais aos do `LaunchSim`.
+- **Capturas lado a lado,** com a foto e com as regras, nas mesmas posições, de 3 km a 25 m.
+- **Uma partida longa simulada:** com `-SeaTimeStart=3000`, o relógio da água começa adiantado, e o rio fica igual ao do começo.
+- **O desempenho,** em 1920 × 1080 na câmera da base, em tempo de GPU sobre o rio:
+
+  | Altura | Chão pela foto | Chão por regras | Regras sem rios (`-NoRivers`) |
+  |---|---|---|---|
+  | 400 m | 10,1 ms | 9,9 ms | 10,0 ms |
+  | 60 m | 11,2 ms | 11,2 ms | 10,3 ms |
+
+  As regras custam o mesmo que a foto. Os rios só pesam de perto, quando a água ocupa boa parte da tela: 0,9 ms. Os tempos de CPU dessas medidas não valem, porque um navegador aberto usava até 73% do processador.
+- **O usuário jogou** a cada versão e aprovou o rio.
+
+**Defeitos achados no caminho:**
+
+- **As clareiras pareciam artificiais.** Na primeira versão, eram manchas redondas de areia por todo o platô. Depois ficaram alongadas, mas todas na mesma direção, como uma estampa de camuflagem. Agora são irregulares e agrupadas em algumas regiões.
+- **O rio parecia uma estrada visto do alto:** água cinza-escura, largura constante e uma orla clara dos dois lados. A orla vinha do brilho da areia molhada, que só faz sentido na praia, e de uma faixa de lama.
+- **Os encontros tinham emenda.** A primeira versão desenhava cada rio como uma faixa de água separada, recortada na própria beira. Nos encontros sempre sobrava uma borda: a ponta do córrego por cima do rio, uma laje inclinada num braço, uma linha entre as duas águas. Ajustar as pontas só mudava onde a emenda aparecia, e a água virou uma superfície só.
+- **A foz tinha dois sistemas de água um sobre o outro.** O mar, desenhado antes de o rio ser escavado, não sabia do canal, e a arrebentação entrava no rio. Agora o mar sobe pelo estuário.
+- **O fluxo desenhava barras, curvas de nível e pulsos:**
+  - **barras:** um ruído de uma oitava só, com limiar alto, desenhava barras regulares, como trilhos de trem;
+  - **curvas de nível:** girar a posição inteira do mundo pela direção de cada ponto desenhava linhas onduladas;
+  - **pulsos:** o desenho se repetia a cada ciclo de 8 s.
+
+  O pior apareceu só jogando. O salto que evita a repetição se acumulava com o tempo de partida e, depois de alguns minutos, passava de quilômetros. Com a direção variando, isso virava linhas. As capturas não o mostravam porque o jogo tinha só alguns segundos. A opção `-SeaTimeStart` foi criada para isso.
+
+**O que fica para depois:**
+
+- **O chão por regras ainda não é o padrão.** Escolher entre ele e a foto, e a superfície do chão (as texturas e a mistura delas), é o passo seguinte.
+- **Rios que cruzam a borda do mapa** podem dar um pequeno degrau ali, porque a grade do entorno é mais grossa (25 m).
+- **De perto, os flocos da correnteza** ainda têm um ar desenhado, e os riscos alongados mostram as quatro leituras que os formam.
 
 ## M2.6 · Falhas visíveis
 

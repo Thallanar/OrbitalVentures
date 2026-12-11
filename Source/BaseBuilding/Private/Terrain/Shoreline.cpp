@@ -166,13 +166,18 @@ namespace Terrain
 
 	std::vector<std::vector<float>> BuildShoreMips(const FShoreDistance& Shore)
 	{
+		return BuildGridMips(Shore.Meters, Shore.Size);
+	}
+
+	std::vector<std::vector<float>> BuildGridMips(const std::vector<float>& Values, int Size)
+	{
 		std::vector<std::vector<float>> Mips;
-		if (Shore.IsEmpty())
+		if (Values.empty() || Size <= 0)
 		{
 			return Mips;
 		}
-		Mips.push_back(Shore.Meters);
-		int Side = Shore.Size;
+		Mips.push_back(Values);
+		int Side = Size;
 		while (Side > 1)
 		{
 			const std::vector<float>& Previous = Mips.back();
@@ -204,7 +209,8 @@ namespace Terrain
 	}
 
 	FShoreDistance ResampleShore(const FHeightfield& Inner, const FHeightfield& Outer, double BlendBand,
-		double OriginX, double OriginY, double Extent, int Size, double FarValue)
+		double OriginX, double OriginY, double Extent, int Size, double FarValue, const FHeightfield* InnerRiver,
+		const FHeightfield* OuterRiver)
 	{
 		FShoreDistance Shore;
 		if (Size <= 0 || Extent <= 0.0)
@@ -216,6 +222,13 @@ namespace Terrain
 		Shore.OriginY = OriginY;
 		Shore.Spacing = Extent / Size;
 		Shore.Meters.resize(static_cast<size_t>(Size) * Size);
+		const bool bInnerRivers = InnerRiver && !InnerRiver->IsEmpty();
+		const bool bOuterRivers = OuterRiver && !OuterRiver->IsEmpty();
+		const bool bRivers = bInnerRivers || bOuterRivers;
+		if (bRivers)
+		{
+			Shore.River.assign(static_cast<size_t>(Size) * Size, static_cast<float>(FarValue));
+		}
 		for (int Row = 0; Row < Size; ++Row)
 		{
 			const double Y = OriginY + (Row + 0.5) * Shore.Spacing;
@@ -231,6 +244,12 @@ namespace Terrain
 					Value += (Inner.Sample(X, Y) - Value) * Weight * Weight * (3.0 - 2.0 * Weight);
 				}
 				Shore.Meters[static_cast<size_t>(Row) * Size + Column] = static_cast<float>(Value);
+				const FHeightfield* RiverGrid = bInnerRivers && InnerRiver->Contains(X, Y) ? InnerRiver
+					: bOuterRivers && OuterRiver->Contains(X, Y) ? OuterRiver : nullptr;
+				if (RiverGrid)
+				{
+					Shore.River[static_cast<size_t>(Row) * Size + Column] = static_cast<float>(std::clamp(RiverGrid->Sample(X, Y), -FarValue, FarValue));
+				}
 			}
 		}
 		return Shore;

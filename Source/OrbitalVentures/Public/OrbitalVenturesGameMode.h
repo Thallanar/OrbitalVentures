@@ -227,7 +227,7 @@ private:
 	void UpdateGroundPhoto(float DeltaSeconds);
 
 	/** Espalha a vegetação pelo chão da base, guiada pelo mapa de tipos de chão da foto (bytes RGBA, veja FGroundPhoto). */
-	void SpawnVegetation(const std::vector<uint8_t>& ClassMap);
+	void SpawnVegetation(const std::vector<uint8_t>& ClassMap, int32 MapSize);
 	/** Os consoles do voo somem no pré-voo e na câmera da base. */
 	void UpdateConsolesVisibility();
 	/** O cursor do mouse aparece no pré-voo e na câmera da base; no resto, ele some e o mouse vai para o jogo. */
