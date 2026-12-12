@@ -876,7 +876,10 @@ def ground_material():
                               constant(20000.0, -1450, 1550), -1300, 1450), -1150, 1450)
 
     # O verdor do mato (o canal A do mapa de tipos): divide o mato entre o verde e o capim seco. Fora do mapa, meio a meio.
-    lush = lerp(classes, constant(0.5, -1700, -300), outside, -1550, -350, a_out="A")
+    lush_map = lerp(classes, constant(0.5, -1700, -300), outside, -1550, -350, a_out="A")
+    # A estação (SeasonLush, do clima do sítio: Weather::SeasonalLush, posto pelo jogo a cada dia): o mato fica mais verde
+    # depois das chuvas e mais seco na estiagem, por cima do verdor das regras.
+    lush = binary(unreal.MaterialExpressionAdd, lush_map, scalar_param("SeasonLush", 0.0, -1700, -250), -1450, -330)
 
     # As quatro texturas, misturadas pela altura (SURFACE_HLSL).
     surface = expr(unreal.MaterialExpressionCustom, -700, -600)
@@ -955,7 +958,29 @@ def ground_material():
     # O modo mapa da câmera da base escurece tudo fora do mapa (o entorno usa este material): Dim vai de 0 a 1.
     dim = scalar_param("Dim", 0.0, -200, 120)
     dimmed = binary(unreal.MaterialExpressionMultiply, base_color, constant3(DIM_TINT, -200, 200), -100, 150)
-    mel.connect_material_property(lerp(base_color, dimmed, dim, 50, 50), "", MP.MP_BASE_COLOR)
+    # O chão molhado (Wetness, de 0 a 1, pela chuva do dia): mais escuro e mais liso.
+    wetness = scalar_param("Wetness", 0.0, -200, 260)
+    wet_tint = lerp(constant(1.0, -100, 240), constant(0.7, -100, 280), wetness, 0, 250)
+    clouds = expr(unreal.MaterialExpressionCustom, -200, 420)
+    clouds.set_editor_property("code", CLOUD_HLSL % {"big": "%.1f" % CLOUD_SCALES[0], "small": "%.1f" % CLOUD_SCALES[1]})
+    clouds.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    clouds.set_editor_property("description", "CloudShadows")
+    cloud_inputs = []
+    for name in ("Pos", "Noise", "Coverage", "Darkness", "WindX", "WindY", "Time"):
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        cloud_inputs.append(item)
+    clouds.set_editor_property("inputs", cloud_inputs)
+    mel.connect_material_expressions(world, "", clouds, "Pos")
+    cloud_noise = expr(unreal.MaterialExpressionTextureObject, -400, 420)
+    cloud_noise.set_editor_property("texture", import_noise_texture())
+    cloud_noise.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    mel.connect_material_expressions(cloud_noise, "", clouds, "Noise")
+    for i, (name, pin, value) in enumerate((("Coverage", "Coverage", 0.0), ("CloudDarkness", "Darkness", 0.0), ("WindX", "WindX", -4.0),
+                                            ("WindY", "WindY", 0.0), ("CloudTime", "Time", 0.0))):
+        mel.connect_material_expressions(scalar_param(name, value, -400, 480 + 60 * i), "", clouds, pin)
+    lit = binary(unreal.MaterialExpressionMultiply, lerp(base_color, dimmed, dim, 50, 50), wet_tint, 120, 100)
+    mel.connect_material_property(binary(unreal.MaterialExpressionMultiply, lit, clouds, 200, 150), "", MP.MP_BASE_COLOR)
 
     flat = constant3((0.0, 0.0, 1.0), -350, 600)
     detail_fade = binary(unreal.MaterialExpressionMultiply, near, land, -350, 750)
@@ -967,7 +992,8 @@ def ground_material():
     # lados, e o rio, de longe, parecia uma estrada.
     sheen = binary(unreal.MaterialExpressionMultiply, wet,
                    unary(unreal.MaterialExpressionOneMinus, mask(shore, "r", -350, 520, "RiverSide"), -250, 520), -150, 520)
-    mel.connect_material_property(lerp(constant(0.92, -200, 300), constant(0.45, -200, 380), sheen, -50, 300), "", MP.MP_ROUGHNESS)
+    dry_rough = lerp(constant(0.92, -200, 300), constant(0.45, -200, 380), sheen, -50, 300)
+    mel.connect_material_property(lerp(dry_rough, constant(0.55, -50, 360), wetness, 60, 320), "", MP.MP_ROUGHNESS)
     mel.connect_material_property(lerp(constant(0.3, -200, 450), constant(0.5, -200, 520), sheen, -50, 450), "", MP.MP_SPECULAR)
 
     mel.recompile_material(m)
@@ -1758,6 +1784,49 @@ def river_material():
     log("M_River salvo em", path)
 
 
+# As sombras das nuvens, no material do chão (CLOUD_HLSL, ligado em ground_material): o desenho é o ruído das manchas
+# (T_Chao_Ruido) em duas escalas, levado pelo vento; Coverage (de 0 a 1, a nebulosidade do dia) decide quanto dele vira
+# nuvem, e CloudDarkness, quanto a sombra escurece (o jogo a zera com o céu fechado, quando não há Sol direto para fazer
+# sombra). A primeira versão era uma função de luz no Sol, que escurecia também as árvores, mas custava 4,7 ms de GPU
+# a 400 m. Parâmetros, do jogo: Coverage, CloudDarkness, WindX e WindY (m/s) e CloudTime (s).
+CLOUD_SCALES = (2300.0, 900.0)   # m de cada leitura do ruído
+CLOUD_HLSL = r"""
+float2 P = Pos.xy * 0.01;
+float2 Drift = float2(WindX, WindY) * Time;
+float A = Noise.SampleLevel(NoiseSampler, (P - Drift) / %(big)s, 0).r;
+float B = Noise.SampleLevel(NoiseSampler, (P - 1.3 * Drift) / %(small)s + 0.37, 0).g;
+float Density = 0.65 * A + 0.35 * B;
+// A nebulosidade abaixo de 0,15 é o céu limpo; acima, o limiar desce com ela, e a borda da nuvem é suave.
+float Cover = saturate((Coverage - 0.15) / 0.85);
+float Cloud = smoothstep(1.0 - Cover - 0.08, 1.0 - Cover + 0.08, Density);
+return 1.0 - Darkness * Cloud;
+"""
+
+
+# A chuva (M_Rain): riscos em volta da câmera (ARainActor, um cubo esticado por gota, instanciado, numa caixa que desce
+# com a chuva). Um material simples, sem iluminação, translúcido e claro: quantas gotas aparecem é o ator que decide.
+# As versões anteriores escolhiam as gotas no material, pelo sorteio de cada instância (PerInstanceRandom e depois
+# PerInstanceCustomData), mas o nó não compilava neste material ("missing input"), e a Unreal trocava a chuva pelo
+# material padrão: barras cinza e opacas.
+def rain_material():
+    m, path = fresh_material("M_Rain")
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("used_with_instanced_static_meshes", True)
+    color = mel.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -400, 0)
+    # A luz da gota não depende da cena. O Sol do jogo é fraco (10 lux) e a exposição automática amplia muito a imagem:
+    # com 0,55 e com 0,05, os riscos ainda saíam brancos. Este tom, achado pela imagem, fica um pouco acima do chão
+    # molhado sob o céu fechado.
+    color.set_editor_property("constant", unreal.LinearColor(0.005, 0.0055, 0.006, 1.0))
+    mel.connect_material_property(color, "", MP.MP_EMISSIVE_COLOR)
+    opacity = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 200)
+    opacity.set_editor_property("r", 0.15)
+    mel.connect_material_property(opacity, "", MP.MP_OPACITY)
+    mel.recompile_material(m)
+    eal.save_asset(path, only_if_is_dirty=False)
+    log("M_Rain salvo em", path)
+
+
 try:
     plume_material()
     smoke_material()
@@ -1765,6 +1834,7 @@ try:
     horizon_materials()
     sea_material()
     river_material()
+    rain_material()
     log("EFEITOS: OK")
 except Exception:
     log(traceback.format_exc())

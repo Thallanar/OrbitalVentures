@@ -220,6 +220,28 @@ namespace Terrain
 				{
 					S.Seed = static_cast<uint32_t>(std::strtoul(Value.c_str(), nullptr, 10));
 				}
+				if (Take("meses", Value))
+				{
+					// Faixas separadas por vírgula: 8-10 ou 1-7,11-12.
+					L.Months = 0;
+					std::stringstream Ranges(Value);
+					std::string Range;
+					while (std::getline(Ranges, Range, ','))
+					{
+						int First = 0, Last = 0;
+						const size_t Dash = Range.find('-');
+						First = std::atoi(Range.substr(0, Dash).c_str());
+						Last = Dash == std::string::npos ? First : std::atoi(Range.substr(Dash + 1).c_str());
+						if (First < 1 || Last > 12 || First > Last)
+						{
+							return Fail(Error, LineNumber, "meses=<1 a 12>, como 8-10 ou 1-7,11-12");
+						}
+						for (int Month = First; Month <= Last; ++Month)
+						{
+							L.Months |= static_cast<uint16_t>(1u << (Month - 1));
+						}
+					}
+				}
 				if (!Keys.empty())
 				{
 					return Fail(Error, LineNumber, "chave desconhecida: " + Keys.begin()->first);

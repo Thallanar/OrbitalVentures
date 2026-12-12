@@ -128,9 +128,14 @@ modelo Babacual/Babacu/SM_Babacu_Mid_01 2 0.85 1.15
 modelo Babacual/Babacu/SM_Babacu_Young_01 2 0.8 1.2
 modelo Babacual/Babacu/SM_Babacu_Young_02 2 0.8 1.2
 modelo Babacual/Babacu/SM_Babacu_Adult_02 1 0.85 1.15
-camada Capoeira arvore espaco=70 densidade=0.3,0.6 inclinacao=30 altura=4,1e9 deitar=0 semente=1401
+# O ipê: com folhas no resto do ano e, na estiagem (agosto a outubro), florido e sem folhas. As duas camadas usam a
+# mesma semente: a mesma árvore, no mesmo lugar, em cada estação (Flor_01 e Folha_01 são o mesmo ipê).
+camada Capoeira arvore espaco=70 densidade=0.3,0.6 inclinacao=30 altura=4,1e9 deitar=0 semente=1401 meses=1-7,11-12
 modelo Babacual/Ipe/SM_Ipe_Folha_01 1 0.85 1.15
 modelo Babacual/Ipe/SM_Ipe_Folha_02 1 0.85 1.15
+camada Capoeira arvore espaco=70 densidade=0.3,0.6 inclinacao=30 altura=4,1e9 deitar=0 semente=1401 meses=8-10
+modelo Babacual/Ipe/SM_Ipe_Flor_01 1 0.85 1.15
+modelo Babacual/Ipe/SM_Ipe_Flor_02 1 0.85 1.15
 # O campo sujo: os altos mais secos, capim com arbustos e árvores soltas.
 camada CampoSujo arvore espaco=16 densidade=0.3,0.6 inclinacao=35 altura=4,1e9 manchas=50,0.4,0.6 deitar=0 semente=1601
 modelo Restinga/Murici/SM_Murici_01 2 0.85 1.15

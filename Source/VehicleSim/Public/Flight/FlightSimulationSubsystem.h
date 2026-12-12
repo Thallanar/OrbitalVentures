@@ -36,6 +36,8 @@ public:
 
 	/** Prepara um voo. O relógio fica parado na plataforma até Launch(). */
 	void PrepareFlight(const Vehicle::FVehicleDef& Definition, const Vehicle::FLaunchSite& Site, const Vehicle::FAscentProfile& Profile);
+	/** O vento do dia para o voo preparado (Weather::FWindProfile). Sem chamar, o voo é sem vento, como o LaunchSim sem --wind. */
+	void SetWind(const Weather::FWindProfile& Wind);
 	void Launch();
 
 	/**

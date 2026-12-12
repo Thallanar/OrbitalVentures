@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "GameClock.h"
 #include "OrbitalVenturesGameMode.generated.h"
 
 class ABaseTerrainActor;
@@ -211,6 +212,41 @@ private:
 	TSharedPtr<SFlightConsoles> Consoles;
 	/** O aviso da câmera, no alto da tela, a cada troca. */
 	TSharedPtr<SCameraToast> CameraToast;
+
+	// O relógio da partida e o tempo do dia (GameClock.h; as contas em Weather/Weather.h, testadas fora do motor). O
+	// tempo visível (as sombras das nuvens no chão, a chuva, a luz, o chão molhado) anda suave até o do dia.
+	FGameClock Clock;
+	TSharedPtr<class SDateBar> DateBar;
+	IConsoleObject* DateCommand = nullptr;
+	IConsoleObject* SpeedCommand = nullptr;
+	IConsoleObject* WeatherCommand = nullptr;
+	UPROPERTY()
+	TObjectPtr<class UDirectionalLightComponent> SunLight;
+	UPROPERTY()
+	TObjectPtr<class USkyLightComponent> SkyLight;
+	UPROPERTY()
+	TObjectPtr<class ARainActor> Rain;
+	float ShownCloud = 0.0f;
+	float ShownRain = 0.0f;
+	float ShownWet = 0.0f;
+	double CloudClock = 0.0;
+	double LightningTimer = 0.0;
+	float LightningFlash = 0.0f;
+	float WeatherExposureBias = 0.0f;  // EV a menos na câmera da base com o tempo fechado
+	void InitClock();
+	void UpdateClock(const class UFlightSimulationSubsystem& Flight, float DeltaSeconds);
+	void UpdateWeatherVisuals(float DeltaSeconds);
+	void ShowDateBar();
+	void SetClockSpeed(int32 Index);
+	void ToggleClockPause();
+	void ClockSpeed1() { SetClockSpeed(1); }
+	void ClockSpeed2() { SetClockSpeed(2); }
+	void ClockSpeed3() { SetClockSpeed(3); }
+	void HandleDateCommand(const TArray<FString>& Args);
+	void HandleSpeedCommand(const TArray<FString>& Args);
+	void HandleWeatherCommand(const TArray<FString>& Args);
+	/** O vento do dia para o voo, arredondado como o log o escreve (0,1 m/s e 1°): o LaunchSim --wind reproduz o voo. */
+	Weather::FWindProfile DayWind();
 	bool bCameraToastPending = false; // o jogador escolheu uma câmera: avisa mesmo que a imagem não mude
 	void ShowCameraToast(EFlightCameraMode Shown);
 	TSharedPtr<FFlightPerfLog> PerfLog;

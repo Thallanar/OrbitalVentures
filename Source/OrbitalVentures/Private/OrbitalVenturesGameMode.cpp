@@ -6,6 +6,9 @@
 #include "Cesium3DTileset.h"
 #include "EngineUtils.h"
 #include "Misc/FileHelper.h"
+#include "DateBar.h"
+#include "RainActor.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "BaseTerrainActor.h"
 #include "BaseVegetationActor.h"
 #include "CesiumEarth.h"
@@ -95,6 +98,7 @@ namespace
 	constexpr int32 GroundPhotoResolution = 4096;    // pixels por lado: 1,2 m por pixel em 5 km, perto da imagem do Cesium
 	constexpr double PreflightShotSettle = 0.5;                 // s reais depois de cada mudança, antes da captura do pré-voo
 	constexpr int32 PreflightScreenZOrder = 10;                 // por cima dos consoles
+	constexpr float SunBaseIntensity = 10.0f;                  // lux do Sol num dia limpo; as nuvens e a chuva o diminuem
 
 	/** Os nomes dos ajustes no ov.Preflight, sem acento, como os outros comandos. */
 	struct FPreflightFieldName
@@ -253,6 +257,11 @@ void AOrbitalVenturesGameMode::StartPlay()
 				InputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &AOrbitalVenturesGameMode::StartCountdown);
 				InputComponent->BindKey(EKeys::Up, IE_Pressed, this, &AOrbitalVenturesGameMode::IncreaseWarp);
 				InputComponent->BindKey(EKeys::Down, IE_Pressed, this, &AOrbitalVenturesGameMode::DecreaseWarp);
+				// O relógio da partida: P pausa e continua; 1, 2 e 3 escolhem 1×, 2× e 4×.
+				InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AOrbitalVenturesGameMode::ToggleClockPause);
+				InputComponent->BindKey(EKeys::One, IE_Pressed, this, &AOrbitalVenturesGameMode::ClockSpeed1);
+				InputComponent->BindKey(EKeys::Two, IE_Pressed, this, &AOrbitalVenturesGameMode::ClockSpeed2);
+				InputComponent->BindKey(EKeys::Three, IE_Pressed, this, &AOrbitalVenturesGameMode::ClockSpeed3);
 			}
 		}
 	}
@@ -443,6 +452,8 @@ void AOrbitalVenturesGameMode::StartPlay()
 	FParse::Value(FCommandLine::Get(), TEXT("ClipHold="), ClipHold);
 	ClipFps = FMath::Clamp(ClipFps, 1.0, 120.0);
 	ShowConsoles();
+	InitClock();
+	ShowDateBar();
 	PreflightCommand = IConsoleManager::Get().RegisterConsoleCommand(TEXT("ov.Preflight"),
 		TEXT("Muda um ajuste do pre-voo: ov.Preflight <carga|altitude|inclinacao|giro|taxa|tombo> <valor>, ov.Preflight sugestao <0|1> ou ov.Preflight confirmar."),
 		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandlePreflightCommand));
@@ -461,6 +472,14 @@ void AOrbitalVenturesGameMode::StartPlay()
 	}
 	else
 	{
+		// -AutoLaunch voa sem vento, como o LaunchSim sem opções; com -AutoLaunchWeather, com o vento do dia (no log).
+		if (FParse::Param(FCommandLine::Get(), TEXT("AutoLaunchWeather")) && Clock.IsReady())
+		{
+			const Weather::FWindProfile Wind = DayWind();
+			Flight->SetWind(Wind);
+			UE_LOG(LogFlight, Display, TEXT("Vento do voo: %.1f,%.0f,%.1f,%.0f (%s)"), Wind.SurfaceMs, Wind.SurfaceFromDeg, Wind.UpperMs,
+				Wind.UpperFromDeg, UTF8_TO_TCHAR(Clock.GetDate().ToString().c_str()));
+		}
 		// Com capturas pedidas, o lançamento espera a cena e o terreno carregarem: se o voo corresse durante a
 		// espera, as capturas sairiam em instantes posteriores aos pedidos. Sem capturas, como na comparação de
 		// eventos, o lançamento é imediato, sem contagem final.
@@ -487,6 +506,19 @@ void AOrbitalVenturesGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		IConsoleManager::Get().UnregisterConsoleObject(PreflightCommand);
 		PreflightCommand = nullptr;
 	}
+	for (IConsoleObject** Command : {&DateCommand, &SpeedCommand, &WeatherCommand})
+	{
+		if (*Command)
+		{
+			IConsoleManager::Get().UnregisterConsoleObject(*Command);
+			*Command = nullptr;
+		}
+	}
+	if (DateBar && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(DateBar.ToSharedRef());
+	}
+	DateBar.Reset();
 	if (Consoles && GEngine && GEngine->GameViewport)
 	{
 		GEngine->GameViewport->RemoveViewportWidgetContent(Consoles.ToSharedRef());
@@ -515,10 +547,10 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 
 	if (ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-35.0, 60.0, 0.0)))
 	{
-		UDirectionalLightComponent* SunLight = Sun->GetComponent();
+		SunLight = Sun->GetComponent();
 		SunLight->SetMobility(EComponentMobility::Movable);
 		SunLight->SetAtmosphereSunLight(true);
-		SunLight->SetIntensity(10.0f);
+		SunLight->SetIntensity(SunBaseIntensity);
 	}
 
 	if (ASkyAtmosphere* AtmosphereActor = World->SpawnActor<ASkyAtmosphere>())
@@ -530,8 +562,9 @@ void AOrbitalVenturesGameMode::SpawnEnvironment(const Vehicle::FLaunchSite& Site
 
 	if (ASkyLight* Sky = World->SpawnActor<ASkyLight>())
 	{
-		Sky->GetLightComponent()->SetMobility(EComponentMobility::Movable);
-		Sky->GetLightComponent()->SetRealTimeCapture(true);
+		SkyLight = Sky->GetLightComponent();
+		SkyLight->SetMobility(EComponentMobility::Movable);
+		SkyLight->SetRealTimeCapture(true);
 	}
 
 	// A plataforma tem o pivô na origem do mundo: o pivô dela é o ponto de referência do foguete.
@@ -632,6 +665,7 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 	}
 
 	UpdateGroundPhoto(DeltaSeconds);
+	UpdateClock(*Flight, DeltaSeconds);
 	if (bPreflight)
 	{
 		UpdatePreflight();
@@ -653,6 +687,7 @@ void AOrbitalVenturesGameMode::Tick(float DeltaSeconds)
 		LaunchPad->SetSecondsToLaunch(Flight->GetSecondsToLaunch());
 	}
 	UpdateCamera(*Flight);
+	UpdateWeatherVisuals(DeltaSeconds);
 	const double MissionTime = Flight->IsLaunched() ? Flight->GetSimulation()->GetTime() : -Flight->GetSecondsToLaunch();
 	for (; NextTimedCommand < TimedCommands.Num() && MissionTime >= TimedCommands[NextTimedCommand].Time; ++NextTimedCommand)
 	{
@@ -857,7 +892,9 @@ void AOrbitalVenturesGameMode::UpdateCamera(const UFlightSimulationSubsystem& Fl
 			Atmosphere->SetAerialPespectiveViewDistanceScale(FMath::Lerp(1.0f, BaseMapAerialScale, BaseCamera->GetMapBlend()));
 		}
 		Camera->PostProcessSettings.bOverride_AutoExposureBias = true;
-		Camera->PostProcessSettings.AutoExposureBias = BaseMapExposureBias * BaseCamera->GetMapBlend();
+		// O tempo fechado escurece um pouco a cena (WeatherExposureBias): sem isso, a exposição automática compensava a luz
+		// mais fraca, e um dia de chuva parecia um de sol.
+		Camera->PostProcessSettings.AutoExposureBias = BaseMapExposureBias * BaseCamera->GetMapBlend() + WeatherExposureBias;
 		Camera->SetFieldOfView(50.0f);
 		FlightCamera->SetActorLocationAndRotation(Eye, Rotation);
 		break;
@@ -1205,15 +1242,26 @@ void AOrbitalVenturesGameMode::ShowPreflight()
 			.Site(LaunchSite)
 			.Source([WeakThis]
 			{
-				const AOrbitalVenturesGameMode* Self = WeakThis.Get();
+				AOrbitalVenturesGameMode* Self = WeakThis.Get();
 				if (!Self || !Self->Planner)
 				{
 					return FPreflightView();
 				}
 				// A sugestão só aparece quando é a da carga e da órbita atuais; enquanto a busca roda, o painel mostra "…".
 				const Vehicle::FAscentSuggestion* Suggestion = Self->Planner->IsSuggestionCurrent() ? Self->Planner->GetSuggestion() : nullptr;
-				return FPreflightView{Self->PreflightSettings, Vehicle::BuildPreflightReadout(Self->MakeDefinition(), Self->LaunchSite,
+				FPreflightView View{Self->PreflightSettings, Vehicle::BuildPreflightReadout(Self->MakeDefinition(), Self->LaunchSite,
 					Self->PreflightSettings, Self->Planner->GetPrediction(), Suggestion)};
+				// O terceiro painel: a previsão do tempo de hoje e dos próximos três dias, com a chance de lançar.
+				if (Self->Clock.IsReady())
+				{
+					std::vector<Weather::FForecast> Days;
+					for (int32 Lead = 0; Lead < 4; ++Lead)
+					{
+						Days.push_back(Self->Clock.Forecast(Lead));
+					}
+					View.Readout.Panels.push_back(Vehicle::BuildWeatherPanel(Days, Weather::FLaunchWeatherLimits()));
+				}
+				return View;
 			})
 			.OnSettingsChanged([WeakThis](const Vehicle::FPreflightSettings& Settings)
 			{
@@ -1267,10 +1315,45 @@ void AOrbitalVenturesGameMode::ConfirmPreflight()
 	{
 		return;
 	}
+	// As regras de tempo do lançamento: com o tempo do dia fora dos limites, o lançamento é adiado para o dia seguinte,
+	// e o pré-voo continua aberto, com a previsão nova.
+	if (Clock.IsReady())
+	{
+		const Weather::FLaunchWeatherVerdict Verdict = Weather::EvaluateLaunchWeather(Clock.Today(), Weather::FLaunchWeatherLimits());
+		if (!Verdict.bGo)
+		{
+			FString Reasons;
+			for (const std::string& Reason : Verdict.Reasons)
+			{
+				Reasons += (Reasons.IsEmpty() ? TEXT("") : TEXT("; ")) + FString(UTF8_TO_TCHAR(Reason.c_str()));
+			}
+			// No log, sem acento, como as outras linhas (a tela mostra os motivos com acento).
+			FString LogReasons = Reasons;
+			for (const TCHAR* Pair : {TEXT("áa"), TEXT("ãa"), TEXT("âa"), TEXT("ée"), TEXT("êe"), TEXT("íi"), TEXT("óo"), TEXT("ôo"), TEXT("õo"), TEXT("úu"), TEXT("çc")})
+			{
+				LogReasons.ReplaceCharInline(Pair[0], Pair[1]);
+			}
+			UE_LOG(LogFlight, Display, TEXT("Lancamento adiado pelo tempo em %s: %s"), UTF8_TO_TCHAR(Clock.GetDate().ToString().c_str()), *LogReasons);
+			if (CameraToast)
+			{
+				CameraToast->Show(FText::FromString(TEXT("Lançamento adiado pelo tempo")), FText::FromString(Reasons));
+			}
+			Clock.SkipToNextDay();
+			return;
+		}
+	}
 	bPreflight = false;
 
 	const Vehicle::FAscentProfile& Profile = PreflightSettings.Profile;
 	Flight->PrepareFlight(MakeDefinition(), LaunchSite, Profile);
+	if (Clock.IsReady())
+	{
+		const Weather::FWindProfile Wind = DayWind();
+		Flight->SetWind(Wind);
+		// O mesmo formato do LaunchSim --wind: a comparação de eventos usa estes números.
+		UE_LOG(LogFlight, Display, TEXT("Vento do voo: %.1f,%.0f,%.1f,%.0f (%s)"), Wind.SurfaceMs, Wind.SurfaceFromDeg, Wind.UpperMs,
+			Wind.UpperFromDeg, UTF8_TO_TCHAR(Clock.GetDate().ToString().c_str()));
+	}
 	UE_LOG(LogFlight, Display, TEXT("Pre-voo confirmado: carga %.1f t, orbita %.0f km, inclinacao %.2f graus, giro a %.0f m, %.2f graus/s, agressividade %.2f"),
 		PreflightSettings.PayloadMass / 1000.0, Profile.TargetAltitude / 1000.0, FMath::RadiansToDegrees(Profile.TargetInclination),
 		Profile.PitchoverAltitude, FMath::RadiansToDegrees(Profile.PitchoverRate), Profile.Aggressiveness);
@@ -1703,7 +1786,8 @@ void AOrbitalVenturesGameMode::SpawnVegetation(const std::vector<uint8_t>& Class
 		UE_LOG(LogFlight, Display, TEXT("Vegetacao: mapa de ambientes em %s"), *DumpPath);
 	}
 	BaseVegetation = GetWorld()->SpawnActor<ABaseVegetationActor>();
-	if (BaseVegetation && !BaseVegetation->Setup(BaseTerrain->GetHeightfield(), BaseTerrain->GetSeaLevel(), Biomes, Habitats, Exclusions))
+	if (BaseVegetation && !BaseVegetation->Setup(BaseTerrain->GetHeightfield(), BaseTerrain->GetSeaLevel(), Biomes, Habitats, Exclusions,
+		Clock.IsReady() ? Clock.GetDate().Month() : -1))
 	{
 		BaseVegetation->Destroy();
 		BaseVegetation = nullptr;
@@ -1766,4 +1850,278 @@ void AOrbitalVenturesGameMode::HandOverToLaunchCameras()
 		UE_LOG(LogFlight, Display, TEXT("Camera escolhida: auto (a contagem passa o lancamento ao diretor)"));
 	}
 	bBaseCameraAtStart = false;
+}
+
+// --- O relógio da partida e o tempo do dia ------------------------------------------------------------------------
+
+void AOrbitalVenturesGameMode::InitClock()
+{
+	// -NoWeather tira o relógio e o tempo: sem estações, sem regras de tempo e sem vento no voo.
+	if (FParse::Param(FCommandLine::Get(), TEXT("NoWeather")))
+	{
+		return;
+	}
+	// -GameDate=<dia> começa noutro dia (desde 1º de janeiro de 2026); -WeatherSeed=<n> sorteia outro tempo.
+	int32 StartDay = 0;
+	int32 Seed = 2026;
+	FParse::Value(FCommandLine::Get(), TEXT("GameDate="), StartDay);
+	FParse::Value(FCommandLine::Get(), TEXT("WeatherSeed="), Seed);
+	if (!Clock.Init(FPaths::ProjectDir() / TEXT("Data/Sites/Alcantara/clima.txt"), static_cast<uint32>(Seed), StartDay))
+	{
+		return;
+	}
+	int32 Speed = 1;
+	if (FParse::Value(FCommandLine::Get(), TEXT("ClockSpeed="), Speed))
+	{
+		Clock.SetSpeed(Speed);
+	}
+	DateCommand = IConsoleManager::Get().RegisterConsoleCommand(TEXT("ov.Date"),
+		TEXT("Vai para um dia: ov.Date <dia desde 01/01/2026> ou ov.Date <dd/mm>."),
+		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandleDateCommand));
+	SpeedCommand = IConsoleManager::Get().RegisterConsoleCommand(TEXT("ov.TimeSpeed"),
+		TEXT("A velocidade do relógio: ov.TimeSpeed <0 pausa|1|2|3> (1×, 2× e 4×)."),
+		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandleSpeedCommand));
+	WeatherCommand = IConsoleManager::Get().RegisterConsoleCommand(TEXT("ov.Weather"),
+		TEXT("Forca o tempo de hoje, para testar: ov.Weather <limpo|nuvens|nublado|chuva|temporal> ou ov.Weather auto (volta ao sorteado)."),
+		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandleWeatherCommand));
+	// -Weather=<limpo|nuvens|nublado|chuva|temporal> força o tempo do primeiro dia, para as capturas.
+	FString ForcedSky;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Weather="), ForcedSky))
+	{
+		HandleWeatherCommand({ForcedSky});
+	}
+	Rain = GetWorld()->SpawnActor<ARainActor>();
+	if (Rain && !Rain->Build())
+	{
+		UE_LOG(LogFlight, Warning, TEXT("Chuva: falta o material M_Rain ou a malha"));
+		Rain->Destroy();
+		Rain = nullptr;
+	}
+	// O tempo do primeiro dia já aparece pronto, sem a transição.
+	const Weather::FDailyWeather& Today = Clock.Today();
+	ShownCloud = Today.Cloud;
+	ShownRain = Today.RainMm >= 1.0 ? FMath::Clamp(0.25 + Today.RainMm / 30.0, 0.0, 1.0) : 0.0f;
+	ShownWet = ShownRain > 0.0f ? 1.0f : 0.0f;
+	UE_LOG(LogFlight, Display, TEXT("Relogio: %s, %s; um dia a cada %.0f s"), UTF8_TO_TCHAR(Clock.GetDate().ToString().c_str()),
+		UTF8_TO_TCHAR(Weather::DescribeDay(Today).c_str()), FGameClock::SecondsPerDay);
+}
+
+void AOrbitalVenturesGameMode::UpdateClock(const UFlightSimulationSubsystem& Flight, float DeltaSeconds)
+{
+	if (!Clock.IsReady())
+	{
+		return;
+	}
+	// O relógio só anda fora do voo: na contagem final e no voo, o tempo é o do voo. O percurso de medida também o
+	// para, para as medidas não mudarem de tempo no meio.
+	const bool bFlightTime = Flight.IsLaunched() || Flight.GetSecondsToLaunch() < std::numeric_limits<double>::infinity();
+	const bool bSurvey = BaseCamera && BaseCamera->IsSurveying();
+	if (!bFlightTime && !bSurvey)
+	{
+		Clock.Advance(DeltaSeconds);
+	}
+	if (Clock.ConsumeDayChanged())
+	{
+		UE_LOG(LogFlight, Display, TEXT("Dia %s"), UTF8_TO_TCHAR(Weather::DescribeDay(Clock.Today()).c_str()));
+	}
+	if (Clock.ConsumeMonthChanged() && BaseVegetation)
+	{
+		BaseVegetation->SetMonth(Clock.GetDate().Month());
+	}
+}
+
+void AOrbitalVenturesGameMode::UpdateWeatherVisuals(float DeltaSeconds)
+{
+	if (!Clock.IsReady())
+	{
+		return;
+	}
+	const Weather::FDailyWeather& Today = Clock.Today();
+	// O tempo visível anda até o do dia em alguns segundos: a troca de um dia para o outro não é um corte.
+	const float TargetRain = Today.RainMm >= 1.0 ? FMath::Clamp(0.25 + Today.RainMm / 30.0, 0.0, 1.0) : 0.0f;
+	ShownCloud = FMath::FInterpTo(ShownCloud, static_cast<float>(Today.Cloud), DeltaSeconds, 0.6f);
+	ShownRain = FMath::FInterpTo(ShownRain, TargetRain, DeltaSeconds, 0.6f);
+	// O chão molha logo com a chuva e seca devagar depois dela.
+	ShownWet = TargetRain > 0.0f ? FMath::FInterpTo(ShownWet, 1.0f, DeltaSeconds, 0.8f) : FMath::FInterpTo(ShownWet, 0.0f, DeltaSeconds, 0.08f);
+
+	// Os relâmpagos dos temporais: um clarão curto a cada 4 a 14 s.
+	LightningFlash = FMath::Max(0.0f, LightningFlash - DeltaSeconds * 8.0f);
+	if (Today.bThunder)
+	{
+		LightningTimer -= DeltaSeconds;
+		if (LightningTimer <= 0.0)
+		{
+			LightningFlash = 1.0f;
+			LightningTimer = FMath::FRandRange(4.0, 14.0);
+		}
+	}
+	if (SunLight)
+	{
+		// Num dia fechado, a luz direta do Sol quase some (as nuvens a espalham), e quem ilumina é o céu, por igual: as
+		// sombras somem. Com a luz direta a 10%, a exposição automática a compensava, e as sombras continuavam nítidas.
+		const float Overcast = FMath::SmoothStep(0.3f, 0.95f, ShownCloud);
+		SunLight->SetIntensity(SunBaseIntensity * FMath::Lerp(1.0f, 0.03f, Overcast) * (1.0f - 0.5f * ShownRain) + 25.0f * LightningFlash);
+	}
+	WeatherExposureBias = -0.3f * ShownCloud - 0.2f * ShownRain;
+	if (SkyLight)
+	{
+		// O céu da Unreal (SkyAtmosphere) é iluminado pelo próprio Sol: com o Sol mais fraco, a luz do céu caía junto, a
+		// proporção entre as duas não mudava, e a exposição automática devolvia o dia de sol. Num dia fechado, a luz do
+		// céu sobe na medida em que a do Sol cai: a cena fica difusa, sem sombras, com o mesmo brilho.
+		const float Overcast = FMath::SmoothStep(0.3f, 0.95f, ShownCloud);
+		SkyLight->SetIntensity(FMath::Lerp(1.0f, 10.0f, Overcast) * (1.0f - 0.3f * ShownRain));
+		// A luz do céu captura o azul do céu limpo; sob as nuvens, ela é cinza: a cor dela puxa para o laranja na medida
+		// do céu fechado, e o azul se neutraliza.
+		SkyLight->SetLightColor(FMath::Lerp(FLinearColor::White, FLinearColor(1.0f, 0.86f, 0.72f), Overcast));
+	}
+	if (BaseTerrain)
+	{
+		// As sombras das nuvens correm com o vento a uns 1,5 km, e só aparecem com Sol direto: com o céu fechado, a
+		// luz vem do céu, por igual, e não há sombra. -NoCloudShadows as tira, para comparar o desempenho.
+		double East = 0.0, North = 0.0;
+		Weather::FWindProfile::FromWeather(Today).At(1500.0, East, North);
+		CloudClock += DeltaSeconds;
+		const bool bShadows = !FParse::Param(FCommandLine::Get(), TEXT("NoCloudShadows"));
+		BaseTerrain->SetClouds(ShownCloud, bShadows ? 0.45f * (1.0f - FMath::SmoothStep(0.3f, 0.95f, ShownCloud)) : 0.0f,
+			static_cast<float>(East), static_cast<float>(-North), static_cast<float>(FMath::Fmod(CloudClock, 86400.0)));  // o Y do mundo aponta para o sul
+	}
+	if (BaseTerrain)
+	{
+		BaseTerrain->SetWeather(static_cast<float>(Weather::SeasonalLush(Clock.GetClimate(), Clock.GetDate())), ShownWet,
+			1.5f * ShownRain + 0.5f * ShownCloud);
+	}
+	// A chuva segue a câmera que a tela usa (a do controlador, como a vegetação), já movida neste quadro (veja Tick).
+	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	if (Rain && Controller && Controller->PlayerCameraManager)
+	{
+		Rain->SetIntensity(ShownRain);
+		Rain->Follow(Controller->PlayerCameraManager->GetCameraLocation(), DeltaSeconds);
+	}
+	if (DateBar)
+	{
+		// A data aparece fora do voo: na vista da base e no pré-voo.
+		DateBar->SetVisibility(ShownCamera == EFlightCameraMode::Base || bPreflight ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
+	}
+}
+
+void AOrbitalVenturesGameMode::ShowDateBar()
+{
+	if (!Clock.IsReady() || !GEngine || !GEngine->GameViewport)
+	{
+		return;
+	}
+	TWeakObjectPtr<AOrbitalVenturesGameMode> WeakThis = this;
+	DateBar = SNew(SDateBar).Source([WeakThis]
+	{
+		AOrbitalVenturesGameMode* Self = WeakThis.Get();
+		FDateBarView View;
+		if (!Self || !Self->Clock.IsReady())
+		{
+			return View;
+		}
+		static const TCHAR* Speeds[FGameClock::SpeedCount] = {TEXT("Pausa"), TEXT("1×"), TEXT("2×"), TEXT("4×")};
+		View.Date = FText::FromString(UTF8_TO_TCHAR(Self->Clock.GetDate().ToString().c_str()));
+		View.Speed = FText::FromString(Speeds[Self->Clock.GetSpeed()]);
+		View.bPaused = Self->Clock.GetSpeed() == 0;
+		const std::string Day = Weather::DescribeDay(Self->Clock.Today());
+		// Sem o "dd/mm · " do começo: a data já está ao lado.
+		const std::string Separator = " · ";
+		View.Weather = FText::FromString(UTF8_TO_TCHAR(Day.substr(Day.find(Separator) + Separator.size()).c_str()));
+		return View;
+	});
+	GEngine->GameViewport->AddViewportWidgetContent(DateBar.ToSharedRef(), PreflightScreenZOrder + 2);
+}
+
+void AOrbitalVenturesGameMode::SetClockSpeed(int32 Index)
+{
+	if (Clock.IsReady())
+	{
+		Clock.SetSpeed(Index);
+	}
+}
+
+void AOrbitalVenturesGameMode::ToggleClockPause()
+{
+	if (Clock.IsReady())
+	{
+		Clock.SetSpeed(Clock.GetSpeed() == 0 ? 1 : 0);
+	}
+}
+
+void AOrbitalVenturesGameMode::HandleDateCommand(const TArray<FString>& Args)
+{
+	if (Args.Num() != 1 || !Clock.IsReady())
+	{
+		UE_LOG(LogFlight, Display, TEXT("Uso: ov.Date <dia> ou ov.Date <dd/mm>"));
+		return;
+	}
+	int32 Day = 0;
+	FString DayText, MonthText;
+	if (Args[0].Split(TEXT("/"), &DayText, &MonthText))
+	{
+		// dd/mm no ano atual
+		static const int32 MonthStart[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+		const int32 Month = FMath::Clamp(FCString::Atoi(*MonthText), 1, 12);
+		Day = 365 * (Clock.GetDate().Year() - 2026) + MonthStart[Month - 1] + FMath::Clamp(FCString::Atoi(*DayText), 1, 31) - 1;
+	}
+	else
+	{
+		Day = FCString::Atoi(*Args[0]);
+	}
+	Clock.SetDay(Day);
+	UE_LOG(LogFlight, Display, TEXT("ov.Date: %s"), UTF8_TO_TCHAR(Weather::DescribeDay(Clock.Today()).c_str()));
+}
+
+void AOrbitalVenturesGameMode::HandleSpeedCommand(const TArray<FString>& Args)
+{
+	if (Args.Num() == 1)
+	{
+		SetClockSpeed(FCString::Atoi(*Args[0]));
+	}
+	UE_LOG(LogFlight, Display, TEXT("ov.TimeSpeed: %d"), Clock.IsReady() ? Clock.GetSpeed() : -1);
+}
+
+Weather::FWindProfile AOrbitalVenturesGameMode::DayWind()
+{
+	Weather::FWindProfile Wind = Weather::FWindProfile::FromWeather(Clock.Today());
+	Wind.SurfaceMs = FMath::RoundToDouble(Wind.SurfaceMs * 10.0) / 10.0;
+	Wind.UpperMs = FMath::RoundToDouble(Wind.UpperMs * 10.0) / 10.0;
+	Wind.SurfaceFromDeg = FMath::RoundToDouble(Wind.SurfaceFromDeg);
+	Wind.UpperFromDeg = FMath::RoundToDouble(Wind.UpperFromDeg);
+	return Wind;
+}
+
+void AOrbitalVenturesGameMode::HandleWeatherCommand(const TArray<FString>& Args)
+{
+	// Os nomes e alguns sinônimos, em português e em inglês.
+	static const TPair<const TCHAR*, Weather::ESky> Names[] = {{TEXT("limpo"), Weather::ESky::Clear},
+		{TEXT("sol"), Weather::ESky::Clear}, {TEXT("clear"), Weather::ESky::Clear},
+		{TEXT("nuvens"), Weather::ESky::PartlyCloudy}, {TEXT("nuvem"), Weather::ESky::PartlyCloudy},
+		{TEXT("cloudy"), Weather::ESky::PartlyCloudy},
+		{TEXT("nublado"), Weather::ESky::Overcast}, {TEXT("fechado"), Weather::ESky::Overcast},
+		{TEXT("overcast"), Weather::ESky::Overcast},
+		{TEXT("chuva"), Weather::ESky::Rain}, {TEXT("chuvoso"), Weather::ESky::Rain}, {TEXT("rain"), Weather::ESky::Rain},
+		{TEXT("raining"), Weather::ESky::Rain},
+		{TEXT("temporal"), Weather::ESky::Storm}, {TEXT("tempestade"), Weather::ESky::Storm}, {TEXT("storm"), Weather::ESky::Storm}};
+	if (!Clock.IsReady() || Args.Num() != 1)
+	{
+		UE_LOG(LogFlight, Display, TEXT("Uso: ov.Weather <limpo|nuvens|nublado|chuva|temporal|auto>"));
+		return;
+	}
+	if (Args[0].Equals(TEXT("auto"), ESearchCase::IgnoreCase))
+	{
+		Clock.ClearForcedWeather();
+		UE_LOG(LogFlight, Display, TEXT("ov.Weather: o tempo sorteado do dia"));
+		return;
+	}
+	for (const TPair<const TCHAR*, Weather::ESky>& Name : Names)
+	{
+		if (Args[0].Equals(Name.Key, ESearchCase::IgnoreCase))
+		{
+			Clock.ForceWeather(Name.Value);
+			UE_LOG(LogFlight, Display, TEXT("ov.Weather: %s (ate o fim do dia)"), Name.Key);
+			return;
+		}
+	}
+	UE_LOG(LogFlight, Display, TEXT("ov.Weather: tempo desconhecido: %s (use limpo, nuvens, nublado, chuva, temporal ou auto)"), *Args[0]);
 }

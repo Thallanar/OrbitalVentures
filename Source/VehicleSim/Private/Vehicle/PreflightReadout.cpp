@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 #include "Orbital/MathUtil.h"
 
@@ -266,5 +267,36 @@ namespace Vehicle
 			? "O perfil segue a sugestão. Mexer nele passa o controle para você. Espaço inicia a contagem final."
 			: "Perfil ajustado à mão. Espaço inicia a contagem final.";
 		return Readout;
+	}
+
+	FReadoutPanel BuildWeatherPanel(const std::vector<Weather::FForecast>& Days, const Weather::FLaunchWeatherLimits& Limits)
+	{
+		FReadoutPanel Panel;
+		Panel.Title = "TEMPO · CHANCE DE LANÇAR";
+		for (size_t Index = 0; Index < Days.size(); ++Index)
+		{
+			const Weather::FForecast& F = Days[Index];
+			const double Chance = Weather::LaunchChance(F, Limits);
+			char Value[64];
+			std::snprintf(Value, sizeof(Value), "%.0f%%", 100.0 * Chance);
+			char Label[96];
+			const std::string Day = F.Date.ToString().substr(0, 5);
+			if (Index == 0)
+			{
+				std::snprintf(Label, sizeof(Label), "Hoje %s · chuva %.0f%% · %.0f m/s", Day.c_str(), 100.0 * F.RainChance, F.WindMs);
+			}
+			else
+			{
+				std::snprintf(Label, sizeof(Label), "%s · chuva %.0f%% · %.0f m/s", Day.c_str(), 100.0 * F.RainChance, F.WindMs);
+			}
+			FReadoutLine Line;
+			Line.Label = Label;
+			Line.Value = Value;
+			Line.Unit = "";
+			Line.Status = Chance >= 0.7 ? EReadoutStatus::Nominal : Chance >= 0.4 ? EReadoutStatus::Caution : EReadoutStatus::Warning;
+			Line.Fraction = Chance;
+			Panel.Lines.push_back(Line);
+		}
+		return Panel;
 	}
 }

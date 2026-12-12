@@ -16,7 +16,7 @@ namespace
 	constexpr float PreflightUnitWidth = 34.0f;
 	constexpr float PreflightBarHeight = 3.0f;
 	constexpr float PreflightGap = 12.0f;
-	constexpr int32 PreflightPanelCount = 2; // a previsão do perfil escolhido e a do perfil sugerido
+	constexpr int32 PreflightPanelCount = 3; // a previsão do perfil escolhido, a do perfil sugerido e a do tempo
 
 	const FLinearColor PreflightSliderBar = FLinearColor(1.0f, 1.0f, 1.0f, 0.25f);
 
@@ -88,7 +88,15 @@ void SPreflightScreen::Construct(const FArguments& InArgs)
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, PreflightGap)[MakePredictionPanel(0)]
-					+ SVerticalBox::Slot().AutoHeight()[MakePredictionPanel(1)]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, PreflightGap)[MakePredictionPanel(1)]
+					// O tempo dos próximos dias; sem o relógio (-NoWeather), o painel fica vazio e escondido.
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SBox).Visibility_Lambda([this] { return View.Readout.Panels.size() > 2 ? EVisibility::Visible : EVisibility::Collapsed; })
+						[
+							MakePredictionPanel(2)
+						]
+					]
 				]
 			]
 		]

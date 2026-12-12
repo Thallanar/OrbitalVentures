@@ -6,6 +6,7 @@
 #include "Vehicle/AscentPlanner.h"
 #include "Vehicle/FlightReadout.h"
 #include "Vehicle/VehicleSimApi.h"
+#include "Weather/Weather.h"
 
 // A tela de pré-voo: o que o jogador escolhe antes da contagem e o que a previsão diz dessa escolha. Como nos
 // consoles, toda decisão de texto, cor e limite fica aqui, testada fora do motor; a interface só desenha. Textos UTF-8.
@@ -85,6 +86,13 @@ namespace Vehicle
 	 * Leitura da tela. Prediction é a do perfil escolhido; Suggestion, a da carga e da órbita escolhidas. Os
 	 * ponteiros nulos querem dizer que a conta ainda não terminou.
 	 */
+	/**
+	 * O painel do tempo: a previsão dos próximos dias (o primeiro é o dia do lançamento), com a chance de o tempo
+	 * permitir lançar, a chance de chuva e o vento, contra os limites do veículo. Verde acima de 70%, atenção acima de
+	 * 40%, vermelho abaixo.
+	 */
+	VEHICLESIM_API FReadoutPanel BuildWeatherPanel(const std::vector<Weather::FForecast>& Days, const Weather::FLaunchWeatherLimits& Limits);
+
 	VEHICLESIM_API FPreflightReadout BuildPreflightReadout(const FVehicleDef& Definition, const FLaunchSite& Site,
 		const FPreflightSettings& Settings, const FAscentPrediction* Prediction, const FAscentSuggestion* Suggestion);
 }

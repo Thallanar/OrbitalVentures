@@ -77,13 +77,15 @@ namespace Terrain
 	 * Uma camada: as regras de espalhamento de Terrain::FScatterLayer (sem os modelos, que ficam em Models) sobre o
 	 * mapa de um ambiente. As chaves do arquivo: espaco= m entre os candidatos, densidade=baixa,alta, inclinacao= graus
 	 * máximos, altura=mín,máx m sobre o mar, manchas=escala,baixa,alta, deitar= de 0 (em pé) a 1 (deitada na encosta),
-	 * semente=. "miuda" quer dizer gerada só perto da câmera; "arvore", no mapa inteiro.
+	 * semente= e meses= (como 8-10 ou 1-7,11-12; sem ela, o ano todo). "miuda" quer dizer gerada só perto da câmera; "arvore", no mapa inteiro.
 	 */
 	struct FVegetationLayer
 	{
 		std::string Habitat;
 		int HabitatIndex = -1;
 		bool bNearCamera = false;
+		/** Os meses em que a camada existe, um bit por mês (bit 0 = janeiro): o ipê florido só na estiagem. meses=8-10. */
+		uint16_t Months = 0x0FFF;
 		FScatterLayer Scatter;
 		std::vector<FVegetationModel> Models;
 	};

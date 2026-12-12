@@ -84,6 +84,11 @@ OV_TEST(BiomesParseTheSiteFile)
 	OV_CHECK(!ParseBiomeSet("ambiente A interior por=talvez\n", Set, &Error));
 	OV_CHECK(!ParseBiomeSet("ambiente A ciliar distncia=60\n", Set, &Error) && Error.find("distncia") != std::string::npos);
 	OV_CHECK(!ParseBiomeSet("ambiente A canal canal=mato\ncamada A miuda\n", Set, &Error));  // camada sem modelo
+	// As estações: a camada só existe nos meses pedidos.
+	OV_CHECK(ParseBiomeSet("ambiente A canal canal=mato\ncamada A arvore meses=8-10\nmodelo X 1 1 1\ncamada A arvore meses=1-7,11-12\nmodelo Y 1 1 1\n", Set, &Error));
+	OV_CHECK(Set.Layers[0].Months == ((1u << 7) | (1u << 8) | (1u << 9)) && Set.Layers[1].Months == (0x0FFF & ~Set.Layers[0].Months));
+	OV_CHECK(ParseBiomeSet(SampleBiomes, Set) && Set.Layers[0].Months == 0x0FFF);
+	OV_CHECK(!ParseBiomeSet("ambiente A canal canal=mato\ncamada A arvore meses=10-8\nmodelo X 1 1 1\n", Set, &Error));
 }
 
 OV_TEST(BiomesSplitTheInteriorInTheAskedShares)

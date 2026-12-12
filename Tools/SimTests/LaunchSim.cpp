@@ -101,6 +101,8 @@ namespace
 			"  --interval <s>         intervalo da telemetria (padrao 10)\n"
 			"  --suggest              voa com o perfil sugerido pela tela de pre-voo (ignora --pitchover,\n"
 			"                         --aggressiveness e --pitch-rate) e mostra a previsao dele\n"
+			"  --wind <v>,<de>,<va>,<de_a>  vento do dia: na superficie (m/s, graus de onde vem) e a 12 km;\n"
+			"                         o jogo escreve no log os valores do voo (\"Vento do voo\")\n"
 			"  --event-log            so a lista final de eventos, para comparar com a Unreal\n");
 	}
 }
@@ -113,6 +115,7 @@ int main(int Argc, char** Argv)
 	Vehicle::FAscentProfile Ascent;
 	bool bInclinationGiven = false;
 	bool bEventLog = false;
+	Weather::FWindProfile Wind;
 	bool bSuggest = false;
 	double MaxRateDegrees = -1.0;
 	std::vector<Vehicle::FEngineFailure> Failures;
@@ -138,6 +141,14 @@ int main(int Argc, char** Argv)
 		}
 		const char* Value = Argv[++Index];
 		if (std::strcmp(Arg, "--payload") == 0) { PayloadTonnes = std::atof(Value); }
+		else if (std::strcmp(Arg, "--wind") == 0)
+		{
+			if (std::sscanf(Value, "%lf,%lf,%lf,%lf", &Wind.SurfaceMs, &Wind.SurfaceFromDeg, &Wind.UpperMs, &Wind.UpperFromDeg) != 4)
+			{
+				PrintUsage();
+				return 1;
+			}
+		}
 		else if (std::strcmp(Arg, "--altitude") == 0) { Ascent.TargetAltitude = std::atof(Value) * 1000.0; }
 		else if (std::strcmp(Arg, "--inclination") == 0) { Ascent.TargetInclination = Orbital::DegToRad(std::atof(Value)); bInclinationGiven = true; }
 		else if (std::strcmp(Arg, "--site") == 0)
@@ -196,6 +207,7 @@ int main(int Argc, char** Argv)
 			P.bEngineOutChecked ? Vehicle::FlightOutcomeName(P.EngineOutOutcome) : "-", Suggestion.SimulatedFlights);
 	}
 	Vehicle::FLaunchSimulation Sim(Vehicle, LaunchSite, Ascent);
+	Sim.SetWind(Wind);
 	for (const Vehicle::FEngineFailure& Failure : Failures)
 	{
 		Sim.ScheduleEngineFailure(Failure);
