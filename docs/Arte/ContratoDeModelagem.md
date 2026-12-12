@@ -220,7 +220,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `Camera_*` | Ainda não usados. | — |
 | Chão da base (`Data/Sites/Alcantara/relevo.ovhf`) | Desde o M2.5, passo 4b: 5 × 5 km de terreno próprio em volta da plataforma, no lugar do Cesium, plano sob o pátio (`SM_LaunchPad` assenta na altura zero, com 40 m de rampa em volta). Desde o 4c, com o material `M_BaseGround`: as texturas de `Content/Effects/Chao/` com força total, nas cores de uma paleta medida na foto de satélite, que guia onde vai cada tipo de chão. Desde o 4c2, cercado por 20 × 20 km de entorno real (`relevo_entorno.ovhf`), com o mesmo material, visível só na câmera da base. Desde os efeitos do M2, o terreno tem um furo do tamanho do pátio: ali o chão é só o modelo da plataforma, e o fosso e a vala ficam abertos. Como a plataforma não tem colisão, a câmera da base toma a altura do pátio dentro dele. Desde o mar vivo, a costa é refeita (`Terrain::ShapeCoast`): quinas arredondadas, uma praia em rampa de 1:25 que fica 2 m sob a água, e o mar (`M_BaseSea`, uma grade de 300 km) que se recorta na costa. A areia molhada e a película de água são pintadas pela distância até a costa. Desde o 4f, com `-GroundSource=regras`, o tipo de chão sai de regras sobre o relevo (`Terrain::BuildRuleGroundMaps`), sem a foto; e os rios do sítio (`Data/Sites/Alcantara/rios.txt`, do OpenStreetMap) são escavados no relevo, com a água de todos numa superfície só (`M_River`) e a mata ciliar nas margens. Desde o 4g, o chão tem quatro tipos (mato, capim seco, areia e laterita), e o verdor do mato sai das mesmas regras: verde nos vales e perto da água, seco nos altos. | M2.5 passos 4b, 4c, 4c2, 4f e 4g; furo nos efeitos do M2; costa no mar vivo |
 | Texturas do chão (`Content/Effects/Chao/T_Chao_<Mato\|Capim\|Areia\|Terra>_<DH\|N>` e `T_Chao_Ruido`) | Provisórias, CC0 da Poly Haven: `leafy_grass` (mato verde), `withered_grass` (capim seco), `coast_sand_01` (areia) e `red_laterite_soil_stones` (laterita), em 2K. Desde o 4g, a `_DH` traz a cor (sRGB) com a altura no alfa, e a `_N`, a normal (DirectX). O mato, o capim e a laterita cobrem 2,5 m de chão; a areia, 6 m. O material usa o desenho da cor (o brilho em volta da média) e metade da variação de cor dela, vezes uma paleta de Alcântara: mato sRGB (0,19; 0,27; 0,15), capim (0,33; 0,32; 0,17), areia (0,74; 0,62; 0,51) e laterita (0,36; 0,25; 0,17). A altura mistura os chãos nas bordas: o mais alto naquele ponto ganha. Cada textura é lida com o ladrilhamento aleatório em hexágonos (desde o 4d), em três escalas: a de sempre, uma três vezes mais fina de perto e uma 14 vezes maior de longe. O `T_Chao_Ruido` não vem da arte: é gerado por `Tools/Effects/ruido.py`. | M2.5 passos 4c e 4g |
-| Vegetação (`Content/Environment/`): grama, babaçu, manguezal e restinga | Espalhadas pelo código desde o M2.5, passo 4d, por bioma, pelo mapa de tipos de chão e pela altura acima do mar (veja o passo 4d no [roadmap](../Roadmap.md)): a grama (`Comum/Grama`), a salsa-da-praia e a tiririca só até 300 m da câmera; o babaçu, as três árvores do mangue com as raízes da siriúba, o cajueiro, o murici, o mandacaru e a carnaúba no mapa inteiro. Cada planta ganha giro aleatório e escala de 0,8 a 1,4, conforme o modelo. As árvores ficam em pé; a grama e a vegetação rasteira deitam com a encosta. Nenhum modelo tem colisão nem entra nos campos de distância do Lumen. | M2.5 passo 4d |
+| Vegetação (`Content/Environment/`): grama, babaçual, mata ciliar, manguezal e restinga | Desde o passo 4h, onde cada espécie nasce sai do gerador de biomas: os ambientes e as camadas de cada um estão em `Data/Sites/Alcantara/biomas.txt`, com os modelos pelo caminho (veja o passo 4h no [roadmap](../Roadmap.md)). Nenhuma planta nasce no leito dos rios nem a menos de 40 m do pátio. Antes, as camadas eram escritas no código, e espalhadas desde o M2.5, passo 4d, por bioma, pelo mapa de tipos de chão e pela altura acima do mar (veja o passo 4d no [roadmap](../Roadmap.md)): a grama (`Comum/Grama`), a salsa-da-praia e a tiririca só até 300 m da câmera; o babaçu, as três árvores do mangue com as raízes da siriúba, o cajueiro, o murici, o mandacaru e a carnaúba no mapa inteiro. Cada planta ganha giro aleatório e escala de 0,8 a 1,4, conforme o modelo. As árvores ficam em pé; a grama e a vegetação rasteira deitam com a encosta. Nenhum modelo tem colisão nem entra nos campos de distância do Lumen. | M2.5 passos 4d e 4h |
 | Cores de vértice da vegetação | Lidas pelo `M_Vegetation`: R a secura, G a sombra. Sem elas na importação, a planta fica preta (veja o Registro de 2026-12-09). | M2.5 passo 4d |
 | Pedras, cerca, postes, placas, biruta, luz de obstáculo, contêineres e `Light_NN` dos postes | Ainda não usados: entram com os prédios da base, e as luzes dos postes, com a noite no jogo. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
@@ -245,11 +245,12 @@ A vegetação, as pedras e os objetos pequenos que dão cara a um sítio são or
 
 ### Os biomas de Alcântara
 
-Alcântara é um mosaico de quatro ambientes ([fontes](#fontes-do-cenário)): manguezal na faixa do litoral, restinga nas praias e babaçu no interior. As formações secundárias, com ou sem babaçu, são hoje o tipo de vegetação mais comum no município, e a base fica no meio delas. O quarto bioma, `Comum`, junta as pedras, a grama genérica e os objetos que servem a qualquer sítio.
+Alcântara é um mosaico ([fontes](#fontes-do-cenário)): manguezal na faixa do litoral, restinga nas praias, matas de galeria nas beiras dos rios e babaçu no interior. As formações secundárias, com ou sem babaçu, são hoje o tipo de vegetação mais comum no município, e a base fica no meio delas. O quarto bioma, `Comum`, junta as pedras, a grama genérica e os objetos que servem a qualquer sítio.
 
 | Bioma (pasta) | Onde fica em Alcântara | Espécies e itens | Situação |
 |---|---|---|---|
-| `Babacual` | Interior: mata secundária aberta, a formação mais comum | Babaçu (*Attalea speciosa*); depois, arbustos e capim da mata secundária | Babaçu pronto |
+| `Babacual` | Interior: mata secundária aberta, a formação mais comum, com e sem babaçu (o babaçual e a capoeira) | Babaçu (*Attalea speciosa*), tucum, embaúba, ipê-amarelo e um arbusto de capoeira | Pronto: o babaçu com sete variações e as quatro espécies da capoeira |
+| `MataCiliar` | Beiras de rio, brejos e baixadas úmidas | Buriti (*Mauritia flexuosa*) e juçara (*Euterpe oleracea*) | Pronto: as duas espécies |
 | `Manguezal` | Faixa litorânea e margens da baía; o mangue cobre boa parte das bordas da ilha | Mangue-vermelho, siriúba e mangue-branco, as três dominantes | Pronto: as três espécies e um tufo de pneumatóforos |
 | `Restinga` | Praias, como a de Itatinga, e dunas baixas | Salsa-da-praia e ciperáceas junto à praia; murici, cajueiro e mandacaru nos fruticetos; carnaúba | Pronto: seis espécies, com a carnaúba |
 | `Comum` | Qualquer sítio | Pedras (arenito e dolomito), grama genérica, cerca de arame farpado, postes, placas da base, biruta, luz de obstáculo, contêineres | Prontos |
@@ -283,6 +284,7 @@ Os biomas e os sítios estão em `Tools/Art/flora_params.py` (`BIOMES` e `SITES`
 - **Sombra no canal G:** o canal G da cor de vértice escurece a cor (`× (1 − G)`). O gerador marca nele o fundo dos sulcos do mandacaru e as fendas do tronco, sem textura pintada. As outras malhas têm G = 0.
 - **Cor viva e cor seca:** o canal R da cor de vértice mistura `BaseColor` (0) com `DryColor` (1). O gerador põe 0 a 0,3 nas folhas verdes (as mais velhas, mais amarelas) e 0,85 a 1 nas folhas secas.
 - **Tom por instância:** `InstanceVariation` (0,25) clareia ou escurece cada cópia espalhada pelo terreno, com o `PerInstanceRandom`. Assim, a mesma árvore repetida não parece clonada.
+- **Brilho especular:** `Specular`, 0,5 (o padrão da Unreal) em quase tudo. A folha do buriti e a da embaúba usam 0,2, com rugosidade 0,8: grandes e horizontais, elas refletiam o Sol alto direto para a câmera da base. Nas cores do `flora_params.py`, o quinto valor de um slot é o especular, depois do metálico.
 - **Cores por espécie:** quando uma espécie tem cor própria (a folha escura e brilhante do mangue-vermelho, a acinzentada da siriúba), ela ganha instâncias `MI_<Espécie>_<Slot>` na pasta dela, com as cores do `flora_params.py`. Os slots sem cor própria ficam com as `MI_Env<Slot>`. A verificação confere qual instância está em cada slot.
 - **Usage flags:** Nanite e instâncias (`used_with_instanced_static_meshes`), porque a vegetação vai ser espalhada em massa.
 - **Pedras e objetos:** o `M_EnvSurface` tem o mesmo grafo do `M_Vegetation`, mas com um lado só, porque pedras são sólidos fechados. O slot é `Stone`, com a instância `MI_EnvStone`, e cada pedra tem cor própria (`MI_Arenito_Stone`, `MI_Dolomito_Stone`). Na pedra, o R mistura as manchas (a "cor seca") e o G escurece cavidades e sulcos.
@@ -299,6 +301,11 @@ A primeira espécie, gerada por `Tools/Art/build_flora.py`. As medidas das fonte
 | `SM_Babacu_Adult_02` | 14,5 m, 36 cm | 17 verdes e 1 seca, de 6,5 m; 2 cachos | 21,6 m | 11,0 m | 48.082 |
 | `SM_Babacu_Adult_03` | 7,0 m, 46 cm, com 2,5 m de bainhas velhas | 24 verdes e 3 secas, de 7,0 m; 3 cachos | 14,8 m | 11,8 m | 64.688 |
 | `SM_Babacu_Young_01` (pindoba) | Sem estipe visível | 9 verdes e 1 seca, de 4,8 m | 5,0 m | 8,5 m | 17.720 |
+| `SM_Babacu_Young_02` (pindoba) | Sem estipe visível | 7 verdes e 1 seca, de 3,6 m | 4,2 m | 6,4 m | 14.162 |
+| `SM_Babacu_Mid_01` (palmiteiro) | 2,5 m, 42 cm, com 2,0 m de bainhas velhas | 15 verdes e 2 secas, de 6,0 m | 8,8 m | 10,6 m | 31.838 |
+| `SM_Babacu_Mid_02` (palmiteiro) | 5,0 m, 40 cm, com 2,5 m de bainhas velhas | 17 verdes e 2 secas, de 6,5 m; 1 cacho | 11,8 m | 10,8 m | 40.994 |
+
+- **Palmiteiro:** o estágio intermediário das fontes. A faixa de altura dele, de 6 a 14 m, é estimativa nossa. As variações de 2026-12-11 atendem ao pedido de babaçus jovens e de porte médio: no babaçual, as copas deixaram de ter todas a mesma altura.
 
 - **Copa:** a coluna mede o dobro da ponta mais afastada do eixo, o extremo da folha mais aberta. É mais que a média das fontes. A verificação aceita até 12 m.
 - **Detalhes:** base do estipe alargada, anéis de cicatrizes das folhas, bainhas velhas presas logo abaixo da copa, cachos de coco pendentes e folhas secas penduradas rentes ao estipe. A pindoba tem uma folha seca deitada no chão.
@@ -379,6 +386,60 @@ Quatro geradores novos se juntam ao de árvore, que faz o murici e o cajueiro:
 | `SM_Mandacaru_Young_01` (uma coluna só) | 1,4 m | 0,2 m | 4.916 |
 
 - **Limites de copa nossos,** como no mangue: salsa-da-praia até 5 m, *Cyperus* até 2,5 m, murici até 4 m, cajueiro até 14 m, mandacaru até 6 m e carnaúba até 8 m.
+
+### Mata ciliar
+
+As beiras dos rios e os brejos do Maranhão, com as duas palmeiras que marcam a água doce. Mesmo gerador das outras palmeiras (`build_flora.py`): o buriti usa a palmeira de leque da carnaúba (`fan_palm`), e a juçara, a palmeira pinada de touceira (`pinnate_palm`, nova).
+
+| Espécie | O que a distingue (fontes) | No modelo |
+|---|---|---|
+| Buriti (*Mauritia flexuosa*) | Caule solitário, até 20 m, sem espinhos. Folhas costapalmadas, arredondadas, de cerca de 3,5 m, com pecíolo de 1,6 a 4 m e 120 a 236 segmentos. Cachos de 2,5 a 3,7 m; frutos marrom-avermelhados de 5 × 4 cm. Em brejos, matas de galeria, nascentes e veredas, às vezes em buritizais quase puros | 14 folhas com leque de 2,6 a 3,4 m, 330° de abertura e as pontas dos segmentos bem caídas; pecíolo de 1,6 a 3,2 m; 90 segmentos por folha (abaixo da fonte, pelo custo de muitas cópias); estipe liso e cachos longos. O diâmetro do estipe, de 42 a 50 cm, é estimativa nossa |
+| Juçara ou açaí (*Euterpe oleracea*) | Touceira com até 35 estipes de 3 a 20 m e 7 a 18 cm, eretos ou inclinados; palmito liso no topo; 12 a 14 folhas pinadas de 2 a 3 m, com as pinas pêndulas de 2 a 4,5 cm; um cone de raízes avermelhadas na base. Em várzeas e beiras de rio | Touceiras de 3 a 12 estipes, o mais alto no meio e os perfilhos inclinados para fora; 11 folhas por estipe, de 2 a 3 m, com 70 pinas de cada lado, pendentes; o palmito liso e o cone de raízes, no slot `Fruit`. O número de estipes e o comprimento das pinas (0,7 m) são estimativa nossa |
+
+| Asset | Altura | Copa | Triângulos |
+|---|---|---|---|
+| `SM_Buriti_Adult_01` | 17,3 m | 8,8 m | 96.090 |
+| `SM_Buriti_Adult_02` | 12,5 m | 9,3 m | 81.147 |
+| `SM_Buriti_Adult_03` | 21,6 m | 8,5 m | 97.269 |
+| `SM_Buriti_Young_01` | 3,0 m | 5,9 m | 49.699 |
+| `SM_Jucara_Clump_01` (8 estipes) | 14,5 m | 8,6 m | 100.408 |
+| `SM_Jucara_Clump_02` (5 estipes) | 9,7 m | 9,1 m | 67.828 |
+| `SM_Jucara_Clump_03` (12 estipes) | 17,5 m | 12,0 m | 161.840 |
+| `SM_Jucara_Young_01` (3 estipes) | 3,3 m | 4,7 m | 26.666 |
+
+- **Folha do buriti fosca:** com o Sol alto, os leques refletiam o Sol direto para a câmera da base e saíam cor de creme. A instância da folha tem rugosidade 0,8 e brilho especular 0,2 (veja Materiais).
+
+### Capoeira
+
+A mata secundária, a formação mais comum do interior de Alcântara, no bioma `Babacual`. São quatro espécies: a embaúba, a pioneira das clareiras; o tucum, uma palmeira baixa e espinhosa; o ipê-amarelo, que floresce na estiagem; e um arbusto.
+
+| Espécie | O que a distingue (fontes) | No modelo |
+|---|---|---|
+| Tucum (*Astrocaryum vulgare*) | Caule cespitoso, com 0 a 18 perfilhos levemente recurvados, às vezes solitário; 4 a 15 m e 15 a 20 cm; espinhos pretos e flexíveis em quase toda a planta, em anéis no estipe; folha ereta de até 5 a 7 m, com bainha e pecíolo de 1 a 2 m e 73 a 120 pares de pinas irregulares, esbranquiçadas embaixo. Na faixa litorânea pré-amazônica do Maranhão | Touceiras de 1 a 5 estipes; 9 folhas por estipe, de 4,2 a 5,8 m, eretas, com 95 pinas de cada lado em vários planos (as pinas irregulares); anéis de espinhos pretos a cada 10 a 16 cm. O tucum jovem não tem estipe. O número de folhas e o comprimento das pinas (0,9 m) são estimativa nossa |
+| Embaúba (*Cecropia*) | Até 25 m e 45 cm (*C. pachystachya*); copa pequena, de poucos galhos grossos; folhas simples, alternas, nas pontas dos ramos, palmatilobadas, de 20 a 35 cm, com 5 a 12 lobos e pecíolo de 16 a 25 cm; face de baixo esbranquiçada | Copa em candelabro: o tronco nu até 60% da altura e 5 galhos que saem juntos do topo dele e sobem, com rosetas de 12 folhas palmadas e peltadas (7 a 10 lobos) nas pontas. A folha tem 40 cm, dentro da faixa de *C. glazioui* (25 a 80 cm), para a copa ler de longe. Não achamos qual embaúba ocorre em Alcântara |
+| Ipê-amarelo (*Handroanthus serratifolius*) | Árvore decídua; as maiores com 25 m e 90 cm; ramificação dicotômica e copa ampla; casca pardo-acinzentada; folha composta, de folíolos serreados. No Maranhão, floresce de agosto a outubro | Duas formas, com a mesma árvore e a mesma semente: `Flor`, sem folhas e com cachos de flores amarelas nas pontas dos ramos (a estiagem), e `Folha`, para o resto do ano. A flor tem cor própria por variação (`MI_Ipe_Flor_01_Leaf`). A forma das folhas (simples, de 18 × 8 cm) é estimativa nossa |
+| Arbusto da capoeira (genérico) | Não achamos levantamento que nomeie os arbustos das capoeiras de Alcântara | Arbusto de 3 a 5 caules, de 1,5 a 3,5 m, com folha de 10 × 4,5 cm. Estimativa nossa, até haver fonte |
+
+| Asset | Altura | Copa | Triângulos |
+|---|---|---|---|
+| `SM_Tucum_Clump_01` (3 estipes) | 10,9 m | 8,1 m | 39.991 |
+| `SM_Tucum_Clump_02` (1 estipe) | 8,9 m | 7,4 m | 14.368 |
+| `SM_Tucum_Clump_03` (5 estipes) | 14,4 m | 9,7 m | 70.765 |
+| `SM_Tucum_Young_01` (sem estipe) | 3,7 m | 5,5 m | 9.250 |
+| `SM_Embauba_01` | 11,1 m | 5,1 m | 15.255 |
+| `SM_Embauba_02` | 7,1 m | 3,4 m | 15.445 |
+| `SM_Embauba_03` | 15,1 m | 6,8 m | 15.335 |
+| `SM_Embauba_Young_01` | 3,1 m | 1,8 m | 15.265 |
+| `SM_Ipe_Flor_01` | 13,0 m | 11,8 m | 43.684 |
+| `SM_Ipe_Flor_02` | 9,0 m | 9,2 m | 43.684 |
+| `SM_Ipe_Folha_01` | 13,1 m | 12,0 m | 27.300 |
+| `SM_Ipe_Folha_02` | 17,0 m | 18,9 m | 27.300 |
+| `SM_ArbustoCapoeira_01` (4 caules) | 2,2 m | 2,2 m | 15.648 |
+| `SM_ArbustoCapoeira_02` (3 caules) | 3,4 m | 3,8 m | 11.736 |
+| `SM_ArbustoCapoeira_03` (5 caules) | 1,6 m | 1,6 m | 19.560 |
+
+- **Folha da embaúba fosca,** como a do buriti, e com o tom seco amarelado, e não o branco do verso: o material mistura a cor seca em cada instância, e o branco deixava a árvore inteira esbranquiçada.
+- **Hoje o mapa usa só o ipê com folhas:** o clima do sítio, no próximo passo, vai trocar pela forma florida de agosto a outubro.
 
 ### Pedras
 
@@ -608,7 +669,8 @@ A vegetação já está no mapa da base (passo 4d da etapa M2.5 do [roadmap](../
 - **Muitas cópias de cada modelo:** de centenas de milhares (a grama) a dezenas de milhares (o babaçu). Uma variação a mais custa pouco; um modelo mais pesado custa em todas as cópias.
 - **Escala de 0,8 a 1,4:** uma variação precisa continuar plausível nessa faixa.
 - **A grama é vista de 1 a 300 m,** e as árvores, de 1 m a 10 km (no modo mapa). De longe, conta a silhueta e o tom médio da copa.
-- **Pedido para depois:** mais babaçus jovens e de porte médio. Dentro das manchas, o babaçual ainda parece plantação, com as copas todas da mesma altura.
+- ~~**Pedido para depois:** mais babaçus jovens e de porte médio.~~ Atendido em 2026-12-11: duas pindobas e dois palmiteiros (veja Babaçu).
+- **Onde cada espécie nasce** não está mais no código: o `Data/Sites/<sítio>/biomas.txt` diz os ambientes e as espécies de cada um. Uma espécie nova entra no jogo com uma linha `modelo` numa camada desse arquivo.
 
 ### Verificação
 
@@ -644,6 +706,11 @@ A vegetação já está no mapa da base (passo 4d da etapa M2.5 do [roadmap](../
 - [Morfologia foliar do cajueiro](https://periodicoscientificos.ufmt.br/ojs/index.php/afor/article/view/19885/15952): folha de 16 × 8 cm em média.
 - [Mandacaru, Britannica](https://www.britannica.com/plant/mandacaru), [ESALQ/USP](https://www.esalq.usp.br/d-plant/node/2280) e [Embrapa](https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/876299/1/RE10072.pdf): altura, tronco e costelas.
 - [Fenologia da *Copernicia prunifera* numa área de Caatinga do RN](http://www.scielo.br/j/cerne/a/8ZfBtXNjssPQkqGhFZL6w5d/?lang=pt) (*Cerne*): estipe de 10 a 20 m por 15 a 25 cm, com os pecíolos velhos presos na base. [Projeto Carnarte: botânica da carnaúba](http://projetocarnarte.blogspot.com/2010/02/botanica-da-carnauba-copernicia.html), [*Copernicia prunifera*](https://en.wikipedia.org/wiki/Copernicia_prunifera) (Wikipédia) e [Palmpedia](https://palmpedia.net/wiki/C._prunifera): folha, pecíolo espinhoso, bainhas em espiral, copa e cachos (fontes de divulgação, coerentes com a da *Cerne*).
+- [Buriti](https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1019828/1/Buriti.pdf) (Plantas para o Futuro, Região Nordeste, cap. 5, Embrapa) e [folheto do buriti](https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/859495/1/folderburiti.pdf) (Embrapa Rondônia): caule, altura, folha costapalmada, pecíolo, segmentos, cachos, frutos e habitat.
+- [Açaí](https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1144331/1/Plantas-para-o-Futuro-Norte-304-324.pdf) (Plantas para o Futuro, Região Norte, Embrapa), [tipos de açaizais](https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/344922/1/CPAFAP2002Tiposacaizais.pdf) (Embrapa Amapá) e [morfologia de acessos](https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1164779/1/Morfologia-de-acessos.pdf) (Embrapa): a touceira, os estipes, as folhas e as pinas pêndulas, o cone de raízes.
+- [Tucumã e tucum](https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1144349/1/Plantas-para-o-Futuro-Norte-1138-1156.pdf) (Plantas para o Futuro, Região Norte, Embrapa) e [ESALQ/USP](https://www.esalq.usp.br/d-plant/node/2511): o tucum (*A. vulgare*), os perfilhos, a altura, os espinhos em anéis, a folha e a ocorrência no Maranhão.
+- [Embaúba](https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1140767/1/Especies-Arboreas-Brasileiras-vol-2-Embauba.pdf) e [Imbaúba-do-norte](https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1140497/1/Especies-Arboreas-Brasileiras-vol-5-Imbauba-do-Norte.pdf) (Espécies Arbóreas Brasileiras, vols. 2 e 5, Embrapa), e [embaúba-vermelha](https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1139867/1/Especies-Arboreas-Brasileiras-vol-4-Embauba-Vermelha.pdf) (vol. 4): altura, copa, folha, lobos e pecíolo.
+- [Pau-d'arco-amarelo](https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1140571/1/Especies-Arboreas-Brasileiras-vol-5-Pau-dArco-Amarelo.pdf) (Espécies Arbóreas Brasileiras, vol. 5, Embrapa): o ipê decíduo, a copa, a casca e a floração de agosto a outubro no Maranhão.
 - [Babaçu](https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1050840/1/Babacu.pdf) (Embrapa) e [*Acta Amazonica*](https://doaj.org/article/7772bcb410eb4792951536bb07dedc45) (2011): estipe de 25 a 44 cm e altura máxima de cerca de 30 m.
 - [Falésia da Baronesa](https://repositorio.usp.br/bitstreams/ab8b4f31-a8fd-47ae-986b-f51875fa69ef) (USP): a falésia na Formação Barreiras e no Membro Alcântara da Formação Itapecuru, e o terraço de abrasão de dolomito, usado no calçamento da cidade.
 - [Dissertação da UFPA sobre a paligorsquita da Formação Alcântara](https://www.repositorio.ufpa.br/bitstream/2011/11888/1/Dissertacao_MineralogiaGeoquimicaPalygorskita.pdf): pelitos, arenitos e dolomitos aflorando nas falésias de Alcântara.
@@ -673,7 +740,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - ~~**Para o código: a orientação do foguete na plataforma.**~~ Atendido em 2026-12-02: na mesa, o +X do foguete fica alinhado ao +X da plataforma, e o conduíte de frente para a torre. A primeira versão fazia um rolamento de 90° depois da torre, porque o voo usa o +X para o sul. Ele foi trocado pela plataforma girada 90° no mundo: o foguete sai da mesa já na orientação do voo.
 - ~~**Para o código: recortar o terreno sob a plataforma.**~~ Atendido em 2026-12-02 com um `CesiumCartographicPolygon` e uma `CesiumPolygonRasterOverlay` no retângulo do pátio.
 - ~~**Para o código: pôr a vegetação no terreno.**~~ Atendido em 2026-12-09, no passo 4d da M2.5: a grama, o babaçual, o manguezal e a restinga estão espalhados pelo mapa da base, com giro e escala variados, e o tom de cada instância vem do `PerInstanceRandom` do material.
-- **Para a arte: mais babaçus jovens e de porte médio.** Hoje há três adultos e um jovem, e dentro das manchas o babaçual parece plantação, com as copas na mesma altura. Duas ou três variações entre o jovem e o adulto, e mais um jovem, quebram isso. Sem pressa: o código as espalha assim que existirem, pelo nome.
+- ~~**Para a arte: mais babaçus jovens e de porte médio.**~~ Atendido em 2026-12-11 (veja Babaçu). Hoje há três adultos e um jovem, e dentro das manchas o babaçual parece plantação, com as copas na mesma altura. Duas ou três variações entre o jovem e o adulto, e mais um jovem, quebram isso. Sem pressa: o código as espalha assim que existirem, pelo nome.
 - **Para a arte: o mecanismo de giro das asas do Mirante-1.** Desde o 7b, com a asa aberta, o código a gira em torno do Y local dela (o comprimento) para as células acompanharem o Sol, a até 3°/s. Hoje o painel gira solto no socket, sem nada que explique o movimento, e a câmera livre mostra isso de perto. Satélites reais têm um motor na raiz de cada asa (SADA, *solar array drive assembly*) e uma haste (*yoke*) entre ele e o painel. O pedido:
   - **No `SM_Mirante1_Bus`:** a carcaça fixa do motor em cada socket `Wing_A/B`, um cilindro curto com o eixo no Y do socket, saindo da face lateral do corpo.
   - **No `SM_Mirante1_SolarWing`:** a parte que gira (o eixo de saída e a haste até o painel), centrada no Y local que passa pela origem da malha. Assim, girar em torno do Y do socket gira só o que deve girar, e a carcaça fica parada no corpo.
@@ -811,3 +878,4 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
 - 2026-12-10 (código): o mar vivo (veja "Efeitos · O mar vivo" no [roadmap](../Roadmap.md)). O mar da vista da base ganhou ondas, o brilho do Sol, a arrebentação e a espuma na praia, tudo no material `M_BaseSea`, sem arte. A costa do relevo foi refeita: as quinas foram arredondadas, e a terra encontra a água numa praia em rampa, em vez do degrau de 2 ou 3 m do relevo mundial. Com isso, a linha d'água andou alguns metros em alguns trechos, e as plantas espalhadas pela altura acima do mar (o mangue e a restinga) acompanham. Nada é pedido à arte.
 - 2026-12-11 (código): M2.5, passo 4f, o chão por regras e os rios (veja "4f · O chão por regras e os rios" no [roadmap](../Roadmap.md)). Com `-GroundSource=regras`, o tipo de chão de cada ponto sai do relevo, e não da foto de satélite; a vegetação segue as mesmas regras, com a mata ciliar nas margens dos rios e nenhuma planta no leito. Os rios vêm do OpenStreetMap (licença ODbL, atribuição no cabeçalho de `rios.txt`), escavados no relevo, e a água deles é desenhada pelo código (`M_River`). Nada é pedido à arte; quando a superfície do chão for revista, o passo seguinte, as texturas podem virar um pedido.
 - 2026-12-11 (código): M2.5, passo 4g, a superfície do chão (veja "4g · A superfície do chão" no [roadmap](../Roadmap.md)). O chão ganhou um quarto tipo, o capim seco, e o mapa das regras, um quarto canal, o verdor do mato: verde nos vales, perto dos rios e no mangue; seco nos altos e na restinga. As texturas provisórias da Poly Haven (CC0) mudaram: `leafy_grass` no lugar de `grass_ground`, `withered_grass` (nova) e `red_laterite_soil_stones` no lugar de `red_dirt_mud_01`, a terra vermelha das falésias; a areia continua `coast_sand_01`. De cada uma vem também a altura, que o `Tools/Effects/baixar_texturas.sh` junta ao alfa da cor e que mistura os chãos nas bordas. **O pedido de texturas próprias continua**, agora com quatro (mato, capim, areia e laterita), cada uma com cor, normal (DirectX) e altura, 2K. A altura precisa ocupar a faixa inteira de 0 a 1: o material compara a de um chão com a do outro. A vegetação não mudou neste passo. No mesmo pacote, o fluxo do rio (`M_River`) e o mar (`M_BaseSea`) foram corrigidos: o ruído deles saía em faixas retas a oeste da plataforma.
+- 2026-12-11 (código e arte): M2.5, passo 4h, o gerador de biomas e as espécies (veja "4h · O gerador de biomas e as espécies" no [roadmap](../Roadmap.md)). Onde cada planta nasce saiu do código para os dados: `Data/Sites/Alcantara/biomas.txt` lista os ambientes (mangue, restinga, mata ciliar, borda das clareiras, campo sujo, babaçual com 30% do interior e capoeira) e as camadas de cada um, e `Terrain::BuildHabitatMap` decide o ambiente de cada ponto. Sete espécies novas, geradas por `Tools/Art/build_flora.py` e importadas com a verificação passando: buriti e juçara (bioma novo, `MataCiliar`), tucum, embaúba, ipê-amarelo (florido e com folhas) e um arbusto de capoeira (no `Babacual`), além de duas pindobas e dois palmiteiros de babaçu, que atendem ao pedido de 2026-12-09. O gerador de flora ganhou a palmeira pinada de touceira (`pinnate_palm`), a folha palmada e a copa em candelabro (`candelabra`) da árvore, e a forma florida (`flowering`). O `M_Vegetation` ganhou o parâmetro `Specular`. **Pedidos novos para a arte**, sem pressa: a espécie de embaúba de Alcântara e os arbustos das capoeiras de lá, se uma fonte os nomear; e a folha composta do ipê, hoje simples.

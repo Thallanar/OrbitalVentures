@@ -26,9 +26,6 @@ namespace
 	constexpr int32 VegetationFadeGroups = 4;
 	constexpr double VegetationFullDensity = 0.5;  // fração do alcance até onde não falta planta
 
-	constexpr int32 ChannelMato = 0;
-	constexpr int32 ChannelAreia = 1;
-
 	/** Um modelo da vegetação: o asset (em /Game/Environment) e se ele projeta sombra. */
 	struct FVegetationMesh
 	{
@@ -43,147 +40,14 @@ namespace
 		TArray<FVegetationMesh> Meshes;
 
 		/** O índice de um modelo, como "Comum/Grama/SM_Grama_Tufo_01", acrescentado à lista na primeira vez. */
-		int Mesh(const TCHAR* Name)
+		int Mesh(const FString& Name, bool bCastShadow)
 		{
 			const FString Base = FPaths::GetBaseFilename(Name);
-			const FString Path = FString::Printf(TEXT("/Game/Environment/%s.%s"), Name, *Base);
+			const FString Path = FString::Printf(TEXT("/Game/Environment/%s.%s"), *Name, *Base);
 			const int32 Found = Meshes.IndexOfByPredicate([&Path](const FVegetationMesh& M) { return M.Path == Path; });
-			return Found != INDEX_NONE ? Found : Meshes.Add({Path, true});
+			return Found != INDEX_NONE ? Found : Meshes.Add({Path, bCastShadow});
 		}
 	};
-
-	/**
-	 * As camadas, por bioma (veja a seção Cenário do contrato de modelagem). O mapa de tipos de chão só sabe mato, areia e
-	 * terra; o bioma sai disso e da altura acima do mar:
-	 *  - Comum: a grama, onde há mato. O gramado (manchas de 1 e 1,5 m, a cada 0,9 m) fecha o chão onde o mapa é bem
-	 *    verde; as touceiras, mais esparsas, entram antes, nas bordas do verde.
-	 *  - Babaçual: os babaçus, no mato acima da faixa do mangue, em manchas de uns 150 m, com clareiras entre elas.
-	 *  - Manguezal: as três árvores do mangue e as raízes da siriúba, no mato rente à água (até 4 m acima do mar).
-	 *  - Restinga: na areia baixa da costa (até 15 m acima do mar). A salsa-da-praia e a tiririca rentes à água, perto da
-	 *    câmera; o cajueiro, o murici, o mandacaru e a carnaúba esparsos, em grupos.
-	 */
-	std::vector<std::pair<Terrain::FScatterLayer, std::pair<int32, bool>>> MakeLayers(FVegetationCatalog& C)
-	{
-		std::vector<std::pair<Terrain::FScatterLayer, std::pair<int32, bool>>> Layers;
-		auto Add = [&Layers](const Terrain::FScatterLayer& Layer, int32 Channel, bool bNearCamera)
-		{
-			Layers.push_back({Layer, {Channel, bNearCamera}});
-		};
-
-		Terrain::FScatterLayer Carpet;
-		Carpet.Spacing = 0.9;
-		Carpet.DensityLow = 0.25;
-		Carpet.DensityHigh = 0.55;
-		Carpet.MaxSlope = 35.0;
-		Carpet.MinAboveSea = 1.5;
-		Carpet.SlopeAlign = 1.0;
-		Carpet.Seed = 401;
-		Carpet.Variants = {{C.Mesh(TEXT("Comum/Grama/SM_Grama_Mancha_01")), 2.0, 1.0, 1.4},
-			{C.Mesh(TEXT("Comum/Grama/SM_Grama_Mancha_02")), 1.0, 0.9, 1.25}};
-		Add(Carpet, ChannelMato, true);
-
-		Terrain::FScatterLayer Tufts;
-		Tufts.Spacing = 1.7;
-		Tufts.DensityLow = 0.15;
-		Tufts.DensityHigh = 0.50;
-		Tufts.MaxSlope = 40.0;
-		Tufts.MinAboveSea = 1.5;
-		Tufts.SlopeAlign = 0.4;
-		Tufts.Seed = 409;
-		Tufts.Variants = {{C.Mesh(TEXT("Comum/Grama/SM_Grama_Tufo_01")), 3.0, 0.8, 1.25},
-			{C.Mesh(TEXT("Comum/Grama/SM_Grama_Tufo_02")), 2.0, 0.8, 1.2},
-			{C.Mesh(TEXT("Comum/Grama/SM_Grama_Tufo_03")), 2.0, 0.85, 1.2},
-			{C.Mesh(TEXT("Comum/Grama/SM_Grama_Seca_01")), 1.0, 0.8, 1.2},
-			{C.Mesh(TEXT("Comum/Grama/SM_Grama_Espiga_01")), 0.6, 0.85, 1.15}};
-		Add(Tufts, ChannelMato, true);
-
-		Terrain::FScatterLayer Beach;
-		Beach.Spacing = 2.5;
-		Beach.DensityLow = 0.3;
-		Beach.DensityHigh = 0.6;
-		Beach.MaxSlope = 25.0;
-		Beach.MinAboveSea = 0.6;
-		Beach.MaxAboveSea = 8.0;
-		Beach.SlopeAlign = 1.0;
-		Beach.ClusterScale = 25.0;
-		Beach.ClusterLow = 0.4;
-		Beach.ClusterHigh = 0.6;
-		Beach.Seed = 421;
-		Beach.Variants = {{C.Mesh(TEXT("Restinga/SalsaDaPraia/SM_SalsaDaPraia_Patch_01")), 2.0, 0.8, 1.2},
-			{C.Mesh(TEXT("Restinga/SalsaDaPraia/SM_SalsaDaPraia_Patch_02")), 2.0, 0.8, 1.2},
-			{C.Mesh(TEXT("Restinga/SalsaDaPraia/SM_SalsaDaPraia_Patch_03")), 2.0, 0.8, 1.2},
-			{C.Mesh(TEXT("Restinga/Cyperus/SM_Cyperus_Tuft_01")), 1.0, 0.8, 1.2},
-			{C.Mesh(TEXT("Restinga/Cyperus/SM_Cyperus_Tuft_02")), 1.0, 0.8, 1.2},
-			{C.Mesh(TEXT("Restinga/Cyperus/SM_Cyperus_Tuft_03")), 1.0, 0.8, 1.2}};
-		Add(Beach, ChannelAreia, true);
-
-		Terrain::FScatterLayer Babacual;
-		Babacual.Spacing = 9.0;
-		Babacual.DensityLow = 0.45;
-		Babacual.DensityHigh = 0.75;
-		Babacual.MaxSlope = 30.0;
-		Babacual.MinAboveSea = 4.0;
-		Babacual.SlopeAlign = 0.0;
-		Babacual.ClusterScale = 150.0;
-		Babacual.ClusterLow = 0.42;
-		Babacual.ClusterHigh = 0.58;
-		Babacual.Seed = 431;
-		Babacual.Variants = {{C.Mesh(TEXT("Babacual/Babacu/SM_Babacu_Adult_01")), 3.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Babacual/Babacu/SM_Babacu_Adult_02")), 3.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Babacual/Babacu/SM_Babacu_Adult_03")), 3.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Babacual/Babacu/SM_Babacu_Young_01")), 2.0, 0.8, 1.2}};
-		Add(Babacual, ChannelMato, false);
-
-		Terrain::FScatterLayer Mangue;
-		Mangue.Spacing = 7.0;
-		Mangue.DensityLow = 0.3;
-		Mangue.DensityHigh = 0.6;
-		Mangue.MaxSlope = 25.0;
-		Mangue.MinAboveSea = 0.4;
-		Mangue.MaxAboveSea = 4.0;
-		Mangue.SlopeAlign = 0.0;
-		Mangue.Seed = 443;
-		Mangue.Variants = {{C.Mesh(TEXT("Manguezal/MangueVermelho/SM_MangueVermelho_Adult_01")), 2.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Manguezal/MangueVermelho/SM_MangueVermelho_Adult_02")), 2.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Manguezal/MangueVermelho/SM_MangueVermelho_Young_01")), 1.5, 0.8, 1.2},
-			{C.Mesh(TEXT("Manguezal/Siriuba/SM_Siriuba_Adult_01")), 1.5, 0.85, 1.15},
-			{C.Mesh(TEXT("Manguezal/Siriuba/SM_Siriuba_Adult_02")), 1.5, 0.85, 1.15},
-			{C.Mesh(TEXT("Manguezal/Siriuba/SM_Siriuba_Adult_03")), 1.5, 0.85, 1.15},
-			{C.Mesh(TEXT("Manguezal/Siriuba/SM_Siriuba_Pneumatophores_01")), 2.0, 0.8, 1.2},
-			{C.Mesh(TEXT("Manguezal/MangueBranco/SM_MangueBranco_Adult_01")), 1.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Manguezal/MangueBranco/SM_MangueBranco_Adult_02")), 1.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Manguezal/MangueBranco/SM_MangueBranco_Adult_03")), 1.0, 0.85, 1.15}};
-		Add(Mangue, ChannelMato, false);
-
-		Terrain::FScatterLayer Restinga;
-		Restinga.Spacing = 12.0;
-		Restinga.DensityLow = 0.3;
-		Restinga.DensityHigh = 0.6;
-		Restinga.MaxSlope = 25.0;
-		Restinga.MinAboveSea = 1.5;
-		Restinga.MaxAboveSea = 15.0;
-		Restinga.SlopeAlign = 0.0;
-		Restinga.ClusterScale = 60.0;
-		Restinga.ClusterLow = 0.45;
-		Restinga.ClusterHigh = 0.6;
-		Restinga.Seed = 457;
-		Restinga.Variants = {{C.Mesh(TEXT("Restinga/Cajueiro/SM_Cajueiro_01")), 2.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Restinga/Cajueiro/SM_Cajueiro_02")), 2.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Restinga/Cajueiro/SM_Cajueiro_03")), 2.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Restinga/Murici/SM_Murici_01")), 3.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Restinga/Murici/SM_Murici_02")), 3.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Restinga/Murici/SM_Murici_03")), 3.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Restinga/Mandacaru/SM_Mandacaru_01")), 1.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Restinga/Mandacaru/SM_Mandacaru_02")), 1.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Restinga/Mandacaru/SM_Mandacaru_03")), 1.0, 0.85, 1.15},
-			{C.Mesh(TEXT("Restinga/Mandacaru/SM_Mandacaru_Young_01")), 1.0, 0.8, 1.2},
-			{C.Mesh(TEXT("Restinga/Carnauba/SM_Carnauba_Adult_01")), 1.5, 0.85, 1.15},
-			{C.Mesh(TEXT("Restinga/Carnauba/SM_Carnauba_Adult_02")), 1.5, 0.85, 1.15},
-			{C.Mesh(TEXT("Restinga/Carnauba/SM_Carnauba_Adult_03")), 1.5, 0.85, 1.15},
-			{C.Mesh(TEXT("Restinga/Carnauba/SM_Carnauba_Young_01")), 1.0, 0.8, 1.2}};
-		Add(Restinga, ChannelAreia, false);
-		return Layers;
-	}
 }
 
 ABaseVegetationActor::ABaseVegetationActor()
@@ -196,14 +60,22 @@ ABaseVegetationActor::ABaseVegetationActor()
 	RootComponent->SetMobility(EComponentMobility::Static);
 }
 
-bool ABaseVegetationActor::Setup(const Terrain::FHeightfield& Field, double SeaLevel, const std::vector<uint8_t>& ClassMap, int32 MapSize,
-	const FBox2D& MapArea, const TArray<FBox2D>& Exclusions)
+bool ABaseVegetationActor::Setup(const Terrain::FHeightfield& Field, double SeaLevel, const Terrain::FBiomeSet& Biomes,
+	const Terrain::FHabitatMap& Habitats, const TArray<FBox2D>& Exclusions)
 {
+	// As camadas vêm do biomas.txt do sítio (veja a seção Cenário do contrato de modelagem); cada modelo vira um índice
+	// na lista de modelos, que as camadas usam.
 	FVegetationCatalog Catalog;
 	TSharedPtr<FScatterData> NewData = MakeShared<FScatterData>();
-	for (const auto& [Layer, Where] : MakeLayers(Catalog))
+	for (const Terrain::FVegetationLayer& Source : Biomes.Layers)
 	{
-		NewData->Layers.push_back({Layer, Where.first, Where.second});
+		Terrain::FScatterLayer Layer = Source.Scatter;
+		for (const Terrain::FVegetationModel& Model : Source.Models)
+		{
+			Layer.Variants.push_back({Catalog.Mesh(UTF8_TO_TCHAR(Model.Path.c_str()), Model.bCastShadow), Model.Weight,
+				Model.MinScale, Model.MaxScale});
+		}
+		NewData->Layers.push_back({Layer, Source.HabitatIndex, Source.bNearCamera});
 	}
 	for (const FVegetationMesh& Entry : Catalog.Meshes)
 	{
@@ -218,10 +90,9 @@ bool ABaseVegetationActor::Setup(const Terrain::FHeightfield& Field, double SeaL
 	}
 
 	NewData->Field = Field;
-	const double Extent = FMath::Max(MapArea.GetSize().X, MapArea.GetSize().Y);
-	for (int32 Channel : {ChannelMato, ChannelAreia})
+	for (size_t Habitat = 0; Habitat < Biomes.Habitats.size(); ++Habitat)
 	{
-		NewData->Densities[Channel] = Terrain::FDensityMap::FromRgba(ClassMap, MapSize, Channel, MapArea.Min.X, MapArea.Min.Y, Extent);
+		NewData->Densities.push_back(Habitats.Density(static_cast<int>(Habitat)));
 	}
 	NewData->SeaLevel = SeaLevel;
 	for (const FBox2D& Box : Exclusions)

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Terrain/Biomes.h"
 #include "Terrain/Heightfield.h"
 #include "Terrain/Rivers.h"
 #include "Terrain/Shoreline.h"
@@ -64,6 +65,13 @@ public:
 	 * para a vegetação. Chame depois de BuildSurroundings.
 	 */
 	std::vector<uint8_t> BuildRuleGround(const TArray<FBox2D>& Clearings, int32& OutMapSize);
+
+	/**
+	 * Os ambientes do mapa (Terrain::BuildHabitatMap), para a vegetação: lidos do mapa de tipos de chão (ClassMap, MapSize
+	 * pixels por lado, cobrindo MapArea em metros), com o relevo, a costa e os rios deste terreno.
+	 */
+	Terrain::FHabitatMap BuildHabitats(const Terrain::FBiomeSet& Biomes, const std::vector<uint8_t>& ClassMap, int32 MapSize,
+		const FBox2D& MapArea) const;
 
 	/** A área do entorno, em metros; inválida sem o entorno. */
 	FBox2D GetSurroundingsArea() const;

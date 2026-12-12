@@ -15,14 +15,15 @@ SINK = 0.5
 
 # Biomas: nome da pasta -> descrição curta. Nomes sem acento, porque viram caminhos na Unreal.
 BIOMES = {
-    "Babacual": "Mata secundária com babaçu, a formação mais comum no interior de Alcântara",
+    "Babacual": "Mata secundária com babaçu, a formação mais comum no interior de Alcântara: o babaçual e a capoeira",
+    "MataCiliar": "Beiras de rio, brejos e baixadas úmidas: buriti e juçara",
     "Manguezal": "Faixa litorânea e margens da baía: mangue-vermelho, siriúba e mangue-branco",
     "Restinga": "Praias e dunas baixas: arbustos, gramíneas e trepadeiras sobre areia clara",
     "Comum": "Pedras (arenito e dolomito), grama genérica e objetos que servem a qualquer sítio: cerca, postes, placas",
 }
 
 SITES = {
-    "Alcantara": ("Babacual", "Manguezal", "Restinga", "Comum"),
+    "Alcantara": ("Babacual", "MataCiliar", "Manguezal", "Restinga", "Comum"),
 }
 
 
@@ -35,6 +36,7 @@ SITES = {
 
 BABACU_HEIGHT_ADULT = (12.0, 22.0)   # m, do chão à ponta mais alta
 BABACU_HEIGHT_YOUNG = (2.5, 7.0)     # m, pindoba
+BABACU_HEIGHT_MID = (6.0, 14.0)      # m, palmiteiro: o estágio intermediário das fontes; a faixa é ESTIMATIVA nossa
 BABACU_CROWN_MAX = 12.0              # m, 2 × a ponta mais afastada do eixo; a fonte dá 5 a 9 m em média
 BABACU_BIOME = "Babacual"
 
@@ -44,7 +46,7 @@ class Babacu:
     novas (eretas) para as mais velhas (abertas); as secas pendem."""
 
     def __init__(self, name, seed, stipe_height, stipe_diameter, leaves, leaf_length, dry_leaves=0,
-                 bunches=0, leaf_bases=1.0, young=False):
+                 bunches=0, leaf_bases=1.0, young=False, mid=False):
         self.name = name
         self.seed = seed
         self.stipe_height = stipe_height        # m, do chão ao topo do estipe (0 na pindoba)
@@ -55,10 +57,11 @@ class Babacu:
         self.bunches = bunches                  # cachos de coco
         self.leaf_bases = leaf_bases            # m de estipe, logo abaixo da copa, com bainhas velhas
         self.young = young
+        self.mid = mid                          # palmiteiro: o estipe já aparece, a copa ainda baixa
 
     @property
     def height_range(self):
-        return BABACU_HEIGHT_YOUNG if self.young else BABACU_HEIGHT_ADULT
+        return BABACU_HEIGHT_YOUNG if self.young else BABACU_HEIGHT_MID if self.mid else BABACU_HEIGHT_ADULT
 
 
 BABACU = (
@@ -70,6 +73,13 @@ BABACU = (
            dry_leaves=3, bunches=3, leaf_bases=2.5),
     Babacu("SM_Babacu_Young_01", seed=41, stipe_height=0.0, stipe_diameter=0.50, leaves=9, leaf_length=4.8,
            dry_leaves=1, young=True),
+    # Pedido do contrato (2026-12-09): mais jovens e de porte médio, para o babaçual não parecer plantação.
+    Babacu("SM_Babacu_Young_02", seed=43, stipe_height=0.0, stipe_diameter=0.45, leaves=7, leaf_length=3.6,
+           dry_leaves=1, young=True),
+    Babacu("SM_Babacu_Mid_01", seed=47, stipe_height=2.5, stipe_diameter=0.42, leaves=15, leaf_length=6.0,
+           dry_leaves=2, leaf_bases=2.0, mid=True),
+    Babacu("SM_Babacu_Mid_02", seed=53, stipe_height=5.0, stipe_diameter=0.40, leaves=17, leaf_length=6.5,
+           dry_leaves=2, bunches=1, leaf_bases=2.5, mid=True),
 )
 
 # Folha pinada
@@ -301,6 +311,141 @@ CARNAUBA = Species(
         Tree("SM_Carnauba_Adult_02", seed=911, height=12.5, trunk_diameter=0.19),
         Tree("SM_Carnauba_Adult_03", seed=919, height=6.0, trunk_diameter=0.25),
         Tree("SM_Carnauba_Young_01", seed=929, height=0.0, trunk_diameter=0.30, young=True),
+    ),
+)
+
+# --- Mata ciliar -----------------------------------------------------------------------------------
+# Buriti (Mauritia flexuosa): palmeira de caule solitário, até 20 m, sem espinhos; folhas costapalmadas
+# (arredondadas) de cerca de 3,5 m; pecíolo de 1,6 a 4 m e 120 a 236 segmentos; cachos de 2,5 a 3,7 m, frutos
+# marrom-avermelhados de 5 × 4 cm. Ocorre no Maranhão, em brejos, matas de galeria, nascentes e veredas, às vezes
+# em buritizais quase puros (Plantas para o Futuro, Região Nordeste, cap. 5; folheto Buriti da Embrapa).
+# ESTIMATIVAS nossas: o diâmetro do estipe (as fontes não dão), 14 folhas na copa (o folheto fala em "8 a 25", num
+# trecho truncado) e 90 segmentos por folha, abaixo da fonte para o custo de muitas cópias.
+BURITI = Species(
+    "Buriti", "MataCiliar", "buriti", "Mauritia flexuosa",
+    adult_height=(8.0, 26.0), young_height=(1.5, 6.0), crown_max=12.0,
+    colors={"Leaf": ((0.075, 0.15, 0.04), (0.30, 0.29, 0.13), 0.80, 0.0, 0.2),  # fosca: veja Specular no M_Vegetation
+            "Bark": ((0.30, 0.28, 0.25), (0.42, 0.39, 0.33), 0.85),
+            "Fruit": ((0.30, 0.10, 0.05), (0.20, 0.10, 0.06), 0.65)},
+    builder="fan_palm", leaves=14, segments=90, blade_diameter=(2.6, 3.4), petiole=(1.6, 3.2),
+    fan_angle=330.0, leaf_bases=0.0, inflorescences=2, droop=1.0,
+    variants=(
+        Tree("SM_Buriti_Adult_01", seed=1001, height=15.0, trunk_diameter=0.45),
+        Tree("SM_Buriti_Adult_02", seed=1009, height=10.0, trunk_diameter=0.50),
+        Tree("SM_Buriti_Adult_03", seed=1013, height=19.0, trunk_diameter=0.42),
+        Tree("SM_Buriti_Young_01", seed=1019, height=0.0, trunk_diameter=0.35, young=True),
+    ),
+)
+
+# Juçara ou açaí (Euterpe oleracea): touceira com até 35 estipes de 3 a 20 m e 7 a 18 cm de diâmetro, eretos ou
+# inclinados; palmito liso no topo; folhas pinadas de 2 a 3 m, com as pinas pêndulas, de 2 a 4,5 cm de largura;
+# 12 a 14 folhas no capitel; um cone de raízes avermelhadas na base. Ocorre no Maranhão, em várzeas e beiras de rio
+# (Plantas para o Futuro, Região Norte; Embrapa Amapá, tipos de açaizais; morfologia de acessos).
+# ESTIMATIVAS nossas: o número de estipes de cada touceira e o comprimento das pinas (0,7 m no meio da folha).
+JUCARA = Species(
+    "Jucara", "MataCiliar", "juçara", "Euterpe oleracea",
+    adult_height=(3.0, 22.0), young_height=(1.0, 4.5), crown_max=15.0,  # a touceira, com os estipes inclinados
+    colors={"Leaf": ((0.07, 0.14, 0.04), (0.40, 0.32, 0.14), 0.55),
+            "Bark": ((0.32, 0.30, 0.26), (0.44, 0.40, 0.33), 0.85),
+            "Fruit": ((0.32, 0.12, 0.07), (0.22, 0.10, 0.06), 0.85)},  # o cone de raízes avermelhadas
+    builder="pinnate_palm", leaves=11, leaf_length=(2.0, 3.0), pinnae=70, pinna_length=0.7, pinna_width=0.035,
+    pinna_angle=55.0, pinna_droop=1.6, elevation=(70.0, 20.0), bend=(30.0, 70.0), crownshaft=1.2,
+    root_cone=0.7, spines=0.0, plumose=0.0,
+    variants=(
+        Tree("SM_Jucara_Clump_01", seed=1101, height=14.0, trunk_diameter=0.13, stems=8),
+        Tree("SM_Jucara_Clump_02", seed=1109, height=9.0, trunk_diameter=0.11, stems=5),
+        Tree("SM_Jucara_Clump_03", seed=1117, height=17.0, trunk_diameter=0.15, stems=12),
+        Tree("SM_Jucara_Young_01", seed=1123, height=3.0, trunk_diameter=0.06, stems=3, young=True),
+    ),
+)
+
+# --- Babaçual: a capoeira --------------------------------------------------------------------------
+# Tucum (Astrocaryum vulgare): caule cespitoso, com 0 a 18 perfilhos levemente recurvados, às vezes solitário; porte
+# médio, de 4 a 15 m e 15 a 20 cm de diâmetro; espinhos pretos e flexíveis em quase toda a planta, em anéis no estipe,
+# da base ao capitel; folha ereta, de até 5 a 7 m, com bainha e pecíolo de 1 a 2 m e 73 a 120 pares de pinas lineares,
+# irregularmente distribuídas, verde intensas, esbranquiçadas embaixo. Ocorre na faixa litorânea pré-amazônica do
+# Maranhão, em solos úmidos e secos (Plantas para o Futuro, Região Norte; ESALQ).
+# ESTIMATIVAS nossas: o número de folhas (9) e o comprimento das pinas (0,9 m).
+TUCUM = Species(
+    "Tucum", "Babacual", "tucum", "Astrocaryum vulgare",
+    adult_height=(4.0, 16.0), young_height=(1.0, 5.0), crown_max=12.0,
+    colors={"Leaf": ((0.055, 0.12, 0.035), (0.38, 0.32, 0.15), 0.55),
+            "Bark": ((0.16, 0.14, 0.12), (0.30, 0.27, 0.22), 0.85),
+            "Fruit": ((0.62, 0.36, 0.06), (0.40, 0.25, 0.08), 0.55)},
+    builder="pinnate_palm", leaves=9, leaf_length=(4.2, 5.8), pinnae=95, pinna_length=0.9, pinna_width=0.04,
+    pinna_angle=45.0, pinna_droop=0.5, elevation=(82.0, 50.0), bend=(15.0, 40.0), crownshaft=0.0,
+    root_cone=0.0, spines=1.0, plumose=1.0,
+    variants=(
+        Tree("SM_Tucum_Clump_01", seed=1201, height=9.0, trunk_diameter=0.17, stems=3),
+        Tree("SM_Tucum_Clump_02", seed=1207, height=7.0, trunk_diameter=0.18, stems=1),
+        Tree("SM_Tucum_Clump_03", seed=1213, height=12.0, trunk_diameter=0.16, stems=5),
+        Tree("SM_Tucum_Young_01", seed=1217, height=3.5, trunk_diameter=0.0, stems=1, young=True),
+    ),
+)
+
+# Embaúba (Cecropia): a pioneira das capoeiras. As embaúbas descritas chegam a 25 m e 45 cm de DAP (C. pachystachya)
+# ou 30 m e 50 cm (C. sciadophylla); copa pequena, de poucos galhos grossos. Folhas simples, alternas, agrupadas nas
+# pontas dos ramos, palmatilobadas, de 20 a 35 cm, com 5 a 12 lobos desiguais separados até o pecíolo, que mede de 16
+# a 25 cm; a face de baixo é esbranquiçada (Espécies Arbóreas Brasileiras, vol. 2, Embaúba, e vol. 5, Imbaúba-do-
+# Norte). Não achamos a espécie de Alcântara: as medidas são as de C. pachystachya, menos a folha, de 40 cm, dentro da
+# faixa de C. glazioui (25 a 80 cm), para a copa ler de longe; os tamanhos das variações (7 a 15 m) são ESTIMATIVA nossa.
+# Copa em candelabro: o tronco nu até 60% da altura, poucos galhos grossos que sobem e as folhas só nas pontas.
+EMBAUBA = Species(
+    "Embauba", "Babacual", "embaúba", "Cecropia",
+    adult_height=(5.0, 25.0), young_height=(1.5, 5.0), crown_max=12.0,
+    colors={"Leaf": ((0.10, 0.17, 0.07), (0.36, 0.36, 0.20), 0.80, 0.0, 0.2),  # tom seco amarelado; fosca: veja Specular
+            "Bark": ((0.42, 0.40, 0.36), (0.55, 0.52, 0.46), 0.80)},
+    trunk_fraction=0.62, children=(5, 3), branch_angle=(50.0, 30.0), length_ratio=(0.42, 0.40), candelabra=True,
+    leaf_length=0.40, leaf_width=0.40, leaves_per_twig=12, phototropism=0.45, wiggle=0.05,
+    leaf_shape="palmate", lobes=(7, 10), petiole=(0.16, 0.25), alternate=True,
+    variants=(
+        Tree("SM_Embauba_01", seed=1301, height=11.0, trunk_diameter=0.22),
+        Tree("SM_Embauba_02", seed=1307, height=7.0, trunk_diameter=0.15),
+        Tree("SM_Embauba_03", seed=1319, height=15.0, trunk_diameter=0.28),
+        Tree("SM_Embauba_Young_01", seed=1321, height=3.0, trunk_diameter=0.06, young=True),
+    ),
+)
+
+# Ipê ou pau-d'arco-amarelo (Handroanthus serratifolius): árvore de folha decídua; as maiores chegam a 25 m e 90 cm
+# de DAP; ramificação dicotômica, copa ampla, ramos acinzentados; casca pardo-acinzentada, fissurada em placas; folha
+# composta, de folíolos serreados. No Maranhão, floresce de agosto a outubro, na estiagem (Espécies Arbóreas
+# Brasileiras, vol. 5, Pau-d'arco-amarelo). Duas formas: florida, sem folhas e com a copa amarela, e com folhas, para
+# o resto do ano (o clima do sítio escolhe).
+# ESTIMATIVAS nossas: os tamanhos das variações na capoeira (9 a 17 m) e a forma das folhas (5 folíolos de 12 cm).
+IPE = Species(
+    "Ipe", "Babacual", "ipê-amarelo", "Handroanthus serratifolius",
+    adult_height=(6.0, 25.0), young_height=(1.5, 5.0), crown_max=21.0,  # copa ampla
+    colors={"Leaf": ((0.06, 0.13, 0.035), (0.42, 0.33, 0.10), 0.55),
+            "Bark": ((0.36, 0.33, 0.29), (0.48, 0.44, 0.38), 0.85)},
+    trunk_fraction=0.32, children=(4, 4, 4, 3), branch_angle=(40.0, 35.0), length_ratio=(0.5, 0.55, 0.5, 0.45),
+    leaf_length=0.18, leaf_width=0.08, leaves_per_twig=40, phototropism=0.12, wiggle=0.14,
+    variants=(
+        Tree("SM_Ipe_Flor_01", seed=1401, height=13.0, trunk_diameter=0.38),
+        Tree("SM_Ipe_Flor_02", seed=1409, height=9.0, trunk_diameter=0.28),
+        Tree("SM_Ipe_Folha_01", seed=1401, height=13.0, trunk_diameter=0.38),
+        Tree("SM_Ipe_Folha_02", seed=1423, height=17.0, trunk_diameter=0.45),
+    ),
+)
+# A forma florida: no lugar das folhas, cachos de flores amarelas nas pontas dos ramos. Mesmo esqueleto e semente
+# da com folhas (Flor_01 e Folha_01 são a mesma árvore nas duas estações).
+for _v in IPE.variants:
+    if "_Flor_" in _v.name:
+        _v.flowering = True
+        _v.colors = {"Leaf": ((0.80, 0.56, 0.02), (0.60, 0.42, 0.05), 0.55)}
+
+# Arbusto da capoeira: não achamos levantamento que nomeie os arbustos das capoeiras de Alcântara. É um arbusto
+# genérico, de vários caules, de 1,5 a 4 m, com folha média: ESTIMATIVA nossa, até haver fonte.
+ARBUSTO = Species(
+    "ArbustoCapoeira", "Babacual", "arbusto da capoeira", "(genérico)",
+    adult_height=(1.2, 4.5), young_height=(0.5, 1.5), crown_max=6.0,
+    colors={"Leaf": ((0.06, 0.12, 0.035), (0.40, 0.31, 0.11), 0.55),
+            "Bark": ((0.24, 0.20, 0.16), (0.14, 0.12, 0.10), 0.85)},
+    trunk_fraction=0.12, children=(5, 4, 3), branch_angle=(38.0, 42.0), length_ratio=(0.6, 0.55, 0.5),
+    leaf_length=0.10, leaf_width=0.045, leaves_per_twig=18, phototropism=0.18, wiggle=0.16,
+    variants=(
+        Tree("SM_ArbustoCapoeira_01", seed=1501, height=2.2, trunk_diameter=0.06, stems=4),
+        Tree("SM_ArbustoCapoeira_02", seed=1509, height=3.4, trunk_diameter=0.08, stems=3),
+        Tree("SM_ArbustoCapoeira_03", seed=1511, height=1.6, trunk_diameter=0.05, stems=5),
     ),
 )
 
@@ -874,7 +1019,7 @@ GRAMA = Species(
 
 
 SPECIES = (BABACU_SPECIES, MANGUE_VERMELHO, SIRIUBA, MANGUE_BRANCO, SALSA_DA_PRAIA, CYPERUS, MURICI, CAJUEIRO,
-           MANDACARU, CARNAUBA, ARENITO, DOLOMITO, CERCA, POSTE_REDE, POSTE_LUZ, PLACA,
+           MANDACARU, CARNAUBA, BURITI, JUCARA, TUCUM, EMBAUBA, IPE, ARBUSTO, ARENITO, DOLOMITO, CERCA, POSTE_REDE, POSTE_LUZ, PLACA,
            BIRUTA, LUZ_OBSTACULO, CONTEINER, GRAMA)
 
 

@@ -775,7 +775,8 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 5. ✅ **4d · Vegetação:** a grama perto da câmera e as árvores no mapa inteiro, por bioma, e o chão sem a grade dos ladrilhos.
 6. ✅ **4f · O chão por regras e os rios:** o tipo de chão de cada ponto sai do relevo, e não da foto de satélite, e os rios reais do sítio correm no mapa.
 7. ✅ **4g · A superfície do chão:** texturas de Alcântara, mato verde e capim seco, mistura pela altura e manchas em todas as distâncias.
-8. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
+8. ✅ **4h · O gerador de biomas e as espécies:** o mapa vira um mosaico de ambientes (mata ciliar, babaçual, capoeira, campo sujo), decidido por regras que servem a qualquer sítio, com sete espécies novas de Alcântara.
+9. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
 
 #### 4a · O relevo ✅
 
@@ -1152,9 +1153,95 @@ A correção usa `asuint`, que lê os bits do inteiro sem converter o valor. O m
 
 **O que fica para depois:**
 
-- **A vegetação ainda é quase toda babaçu.** O interior vai virar um mosaico de ambientes (mata ciliar, babaçual em uns 30%, capoeira e campo sujo), feito por um gerador de biomas que sirva a qualquer sítio.
+- **A vegetação ainda é quase toda babaçu.** O interior vai virar um mosaico de ambientes (mata ciliar, babaçual em uns 30%, capoeira e campo sujo), feito por um gerador de biomas que sirva a qualquer sítio. Feito no 4h.
 - **O modo foto fica todo verde,** porque a foto não diz o verdor. É mais um motivo para as regras virarem o padrão.
 - **A memória de vídeo subiu uns 230 MB,** mais do que as texturas novas explicam. Falta investigar.
+
+#### 4h · O gerador de biomas e as espécies ✅
+
+**O que entrega:** o mapa da base deixa de ser um babaçual contínuo e vira o mosaico que Alcântara é.
+
+- **Os ambientes:**
+  - **mata ciliar:** buritis e touceiras de juçara ao longo dos rios;
+  - **babaçual:** em manchas, com 30% do interior;
+  - **capoeira:** a mata secundária, com embaúba, tucum, arbustos e babaçus jovens;
+  - **campo sujo:** nos altos mais secos;
+  - **borda das clareiras:** com a vegetação que coloniza a terra aberta;
+  - **mangue e restinga:** como antes.
+- **Sete espécies novas,** com as fontes no contrato:
+  - **mata ciliar:** o buriti e a juçara;
+  - **capoeira:** o tucum, a embaúba, o ipê-amarelo (florido e com folhas) e um arbusto;
+  - **babaçu:** dois jovens e dois de porte médio, que tiram do babaçual o ar de plantação.
+- **Duas correções nos rios:**
+  - **um córrego flutuava:** o que sai pela borda norte do mapa tinha a água 10 m acima do vale;
+  - **a câmera despencava:** ao cruzar um rio, ela caía até o fundo do leito.
+
+**Por que agora:** com o chão novo do 4g, o babaçu cobrindo o mapa inteiro virou o que mais destoava; o usuário o achou "muito esquisito". E o jogo vai ter a Terra inteira como escolha de sítio. Por isso a vegetação não podia ser escrita à mão para Alcântara: precisava de um gerador que "arborize" qualquer terreno a partir de regras e de dados. A decisão de que o babaçual fica com 30% do interior foi do usuário.
+
+**A ideia em palavras simples:**
+
+- **O código conhece regras; o sítio, os dados.** O arquivo `Data/Sites/Alcantara/biomas.txt` lista os ambientes do sítio, a regra de cada um e as camadas de vegetação de cada ambiente: as espécies, o espaçamento, a densidade, a inclinação máxima e as manchas. Um sítio novo, como Kourou ou Baikonur, pede outro arquivo, e não código novo. `Terrain::LoadBiomeSet` lê o arquivo e aponta o número da linha de qualquer erro.
+- **As regras, as mesmas em qualquer lugar.** `Terrain::BuildHabitatMap`, em C++ puro e com testes, decide o ambiente de cada ponto pelo que o terreno já sabe: o mapa de tipos de chão e o verdor do 4g, a altura, a distância à costa e a distância aos rios:
+  - **mangue:** mato baixo perto de água abrigada;
+  - **restinga:** areia baixa perto da costa;
+  - **mata ciliar:** mato até 60 m da beira de um rio;
+  - **borda das clareiras:** onde a terra se mistura ao mato.
+- **O interior é dividido por frações.** O mato que sobra é repartido entre os ambientes "interior", na ordem do arquivo: o campo sujo pega os 20% mais secos (pelo verdor), o babaçual pega 30% em manchas de um ruído de 450 m, e a capoeira fica com o resto. O limiar de cada um sai da soma ordenada dos pontos, então a fração é exata, e um teste a mede. A troca entre um ambiente e outro é suave, em poucos metros.
+- **Onde a vegetação toca:**
+  - **construções:** nenhuma árvore a menos de 40 m do pátio;
+  - **rios:** nada nasce no leito nem na margem que fica sob a água, até 2 m além da beira;
+  - **encostas íngremes:** só arbustos;
+  - **clareiras:** a borda tem arbustos e jovens, e o miolo fica aberto.
+- **As espécies vêm do mesmo gerador de flora.** O buriti usa a palmeira de leque da carnaúba. A juçara e o tucum usam uma palmeira pinada de touceira nova, com pinas que pendem (a juçara) ou saem em vários planos (o tucum), anéis de espinhos e o cone de raízes. A embaúba ganhou folhas palmadas e uma copa em candelabro. O ipê tem duas formas, a florida, amarela e sem folhas, da estiagem de agosto a outubro, e a com folhas; o clima, no próximo passo, vai escolher entre elas. Hoje o mapa usa a com folhas.
+
+![O mapa de ambientes de Alcântara, com o norte em cima: a costa a leste, o rio ao sul da plataforma com a mata ciliar em azul, manchas de babaçual em verde escuro, a capoeira em verde claro, o campo sujo em amarelo e as clareiras; embaixo, três vistas do jogo a 45 m: a capoeira, o campo sujo e a mata ciliar](img/m25-biomas.jpg)
+
+*Em cima, o mapa de ambientes que o jogo gera ao abrir, gravado com `-DumpHabitats`: a mata ciliar acompanha os rios, o babaçual forma manchas, e o campo sujo fica nos altos secos. Embaixo, os três ambientes do interior no jogo, a 45 m: a capoeira, com tucuns, embaúbas, arbustos e babaçus jovens; o campo sujo, aberto; e a mata ciliar, com buritis e touceiras de juçara na beira do rio.*
+
+![As espécies novas, renderizadas no Blender para a revisão: buritis, touceiras de juçara, tucuns, embaúbas, ipês floridos e com folhas, os babaçus jovens e de porte médio, e duas vistas de cima, a beira de rio e a capoeira](img/m25-especies.jpg)
+
+*As espécies novas, nas imagens de revisão do `Tools/Art/import.sh --review`. A pessoa de 1,7 m ao lado dá a escala.*
+
+**Os dois defeitos dos rios:**
+
+- **O córrego que flutuava.** Um córrego nasce dentro do mapa, sai pela borda norte e deságua, fora dele, num rio maior. O relevo do mapa só existe dentro do mapa: fora, a leitura do "fundo do vale" devolvia a altura da borda. O rio de fora ficava com um nível inventado, e a regra de que o nível sempre desce para a foz o empurrava rio acima, para o córrego inteiro: a água ficava 10 m acima do vale real, atravessando as árvores, e o vale aparecia ao lado como uma faixa de terra. Agora, um ponto do rio fora do relevo herda o nível do ponto de dentro mais próximo, e um encontro de rios fora do relevo não vale. O defeito vinha do 4f, mas só apareceu com as árvores do 4h nascendo no vale.
+
+  ![O mesmo córrego, perto da borda norte do mapa, antes e depois: antes, a água corre ao lado do vale, acima do chão, com as árvores atravessando-a; depois, a água fica no fundo do vale](img/m25-corrego-borda.jpg)
+
+- **A câmera que despencava nos rios.** A superfície da água não tinha colisão, e o raio que a câmera da base usa para achar o chão parava no fundo do leito, 2 a 4 m abaixo dela. Agora a água do mapa tem uma colisão só de consulta, no canal desse raio: a câmera passa por cima da água.
+
+**Como sabemos que funciona:**
+
+- **Os 125 testes passam,** e 5 deles são novos:
+  - **o arquivo:** a leitura do `biomas.txt`, com os erros apontados na linha;
+  - **as frações:** o campo sujo, o babaçual e a capoeira com 20%, 30% e 50% do interior, com 2% de tolerância, e o campo sujo nos pontos mais secos;
+  - **a mata ciliar:** na beira do rio, e nada no leito;
+  - **o arquivo de Alcântara:** válido, com os ambientes combinados e o babaçual com 30%;
+  - **o rio que sai do relevo:** com o nível do próprio vale. Este teste falha no código antigo.
+- **No jogo,** o babaçual fica com 15,7% do mapa, que são 30% do interior, e o mapa de ambientes sai em 0,2 s.
+- **Os modelos** passam na verificação do contrato (`VERIFICACAO: OK`), e as imagens de revisão foram olhadas uma a uma.
+- **O desempenho,** em 1920 × 1080 na câmera da base, no percurso do 4f, com 466 mil árvores no mapa (eram 88 mil):
+
+  | Altura | Antes (4g) | Depois |
+  |---|---|---|
+  | 400 m | 10,4 ms | 11,2 ms |
+  | 60 m | 10,9 ms | 11,4 ms |
+
+  A maior parte das árvores novas são arbustos da capoeira, e o Nanite descarta na placa de vídeo os que não aparecem.
+- **O usuário jogou,** achou o rio que flutuava e a câmera que caía, e aprovou as correções.
+
+**Defeitos achados no caminho:**
+
+- **A capoeira saiu rala,** quase um pasto. A capoeira de verdade é um matagal fechado de 3 a 10 m; os arbustos passaram de um a cada 7 m para um a cada 4 m.
+- **A restinga contava o fundo do mar,** onde também há areia. Agora ela só existe em terra.
+- **A embaúba saiu um álamo,** cheia de folhas pequenas ao longo do tronco. Ganhou a copa em candelabro, com os galhos todos saindo do topo do tronco e as folhas em rosetas nas pontas.
+- **As copas da embaúba e do buriti saíam esbranquiçadas.** Não era a cor: com o Sol a 81°, as folhas grandes e horizontais refletiam o Sol direto para a câmera da base, que olha de cima. O material da vegetação ganhou um brilho especular por espécie, e essas duas folhas ficaram foscas.
+
+**O que fica para depois:**
+
+- **O clima e o tempo,** num PR próprio: o calendário, as estações (o verdor e o ipê florido na estiagem), o tempo de cada dia e o efeito dele nos lançamentos.
+- **A embaúba ainda é um pouco mais clara** que o resto da capoeira.
+- **A espécie de embaúba de Alcântara** e os arbustos das capoeiras de lá não foram achados nas fontes: as medidas são de *Cecropia pachystachya*, e o arbusto é genérico.
 
 ## M2.6 · Falhas visíveis
 
