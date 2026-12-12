@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Tasks/Task.h"
+#include "Terrain/Biomes.h"
 #include "Terrain/Scatter.h"
 
 #include <cstdint>
@@ -35,12 +36,12 @@ public:
 	ABaseVegetationActor();
 
 	/**
-	 * Prepara a vegetação: o relevo já preparado do chão, a altura do mar (m), o mapa de tipos de chão (bytes RGBA,
-	 * MapSize pixels por lado, R mato e G areia, veja Terrain::BuildGroundClassMap) e a área quadrada que ele cobre
-	 * (m, eixos do mundo), e as áreas sem planta (o pátio da plataforma). Falso se faltar um modelo.
+	 * Prepara a vegetação: o relevo já preparado do chão, a altura do mar (m), os ambientes e as camadas do sítio (do
+	 * biomas.txt, Terrain::LoadBiomeSet), o mapa de ambientes (Terrain::BuildHabitatMap) e as áreas sem planta (o pátio
+	 * da plataforma). Falso se faltar um modelo.
 	 */
-	bool Setup(const Terrain::FHeightfield& Field, double SeaLevel, const std::vector<uint8_t>& ClassMap, int32 MapSize,
-		const FBox2D& MapArea, const TArray<FBox2D>& Exclusions);
+	bool Setup(const Terrain::FHeightfield& Field, double SeaLevel, const Terrain::FBiomeSet& Biomes,
+		const Terrain::FHabitatMap& Habitats, const TArray<FBox2D>& Exclusions);
 
 	virtual void Tick(float DeltaSeconds) override;
 
@@ -48,7 +49,7 @@ public:
 	int64 GetInstanceCount() const { return InstanceCount; }
 
 private:
-	/** Uma camada e de onde ela lê o mapa: o canal (0 mato, 1 areia) e se é das miúdas, geradas só perto da câmera. */
+	/** Uma camada e de onde ela lê o mapa: o ambiente (o índice no mapa de ambientes) e se é das miúdas, geradas só perto da câmera. */
 	struct FLayerSetup
 	{
 		Terrain::FScatterLayer Layer;
@@ -60,7 +61,7 @@ private:
 	struct FScatterData
 	{
 		Terrain::FHeightfield Field;
-		Terrain::FDensityMap Densities[2];
+		std::vector<Terrain::FDensityMap> Densities;  // um por ambiente
 		double SeaLevel = 0.0;
 		std::vector<Terrain::FTerrainRect> NearExclusions;  // as miúdas: o pátio e uma margem curta
 		std::vector<Terrain::FTerrainRect> TreeExclusions;  // as árvores: uma margem maior, que deixa a plataforma à vista

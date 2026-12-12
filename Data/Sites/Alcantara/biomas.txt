@@ -1,0 +1,144 @@
+# Os ambientes e a vegetação de Alcântara, lidos por Terrain::LoadBiomeSet (Source/BaseBuilding/Public/Terrain/Biomes.h).
+# As espécies e as fontes estão na seção Cenário do contrato de modelagem; os caminhos dos modelos, em /Game/Environment.
+#
+#   ambiente <Nome> <regra> [chave=valor ...]
+#   camada <Ambiente> <arvore|miuda> [espaco= densidade=baixa,alta inclinacao= altura=mín,máx manchas=escala,baixa,alta deitar= semente=]
+#   modelo <caminho> <peso> <escala mínima> <escala máxima> [sombra=0]
+#
+# Alcântara é um mosaico: manguezal no litoral e nas margens da baía, restinga nas praias, matas de galeria nas beiras
+# dos rios e, no interior, as formações secundárias "com ou sem babaçu", a vegetação mais comum do município. O
+# interior é dividido em três: o campo sujo nos altos mais secos, o babaçual em manchas (30%, decisão do usuário em
+# 2026-12-11: antes, o babaçu cobria todo o mato) e a capoeira no resto.
+
+# --- Ambientes, na ordem em que tomam o mato ---------------------------------------------------------------------------
+ambiente Mato          canal canal=mato           # a grama, por baixo de tudo onde há mato
+ambiente Areia         canal canal=areia          # a vegetação rasteira da praia
+ambiente Mangue        mangue altura=4 alcance=300
+ambiente Restinga      restinga altura=15 alcance=400
+ambiente MataCiliar    ciliar distancia=60
+ambiente BordaClareira borda
+ambiente CampoSujo     interior por=seco parte=0.20
+ambiente Babacual      interior por=manchas parte=0.30 escala=450 semente=71
+ambiente Capoeira      interior por=resto
+
+# --- Grama e praia, só perto da câmera -----------------------------------------------------------------------------------
+# O gramado (manchas de 1 e 1,5 m) fecha o chão onde o mapa é bem verde; as touceiras entram antes, nas bordas do verde.
+camada Mato miuda espaco=0.9 densidade=0.25,0.55 inclinacao=35 altura=1.5,1e9 deitar=1 semente=401
+modelo Comum/Grama/SM_Grama_Mancha_01 2 1.0 1.4
+modelo Comum/Grama/SM_Grama_Mancha_02 1 0.9 1.25
+camada Mato miuda espaco=1.7 densidade=0.15,0.50 inclinacao=40 altura=1.5,1e9 deitar=0.4 semente=409
+modelo Comum/Grama/SM_Grama_Tufo_01 3 0.8 1.25
+modelo Comum/Grama/SM_Grama_Tufo_02 2 0.8 1.2
+modelo Comum/Grama/SM_Grama_Tufo_03 2 0.85 1.2
+modelo Comum/Grama/SM_Grama_Seca_01 1 0.8 1.2
+modelo Comum/Grama/SM_Grama_Espiga_01 0.6 0.85 1.15
+# A salsa-da-praia e a tiririca, rentes à água.
+camada Areia miuda espaco=2.5 densidade=0.3,0.6 inclinacao=25 altura=0.6,8 manchas=25,0.4,0.6 deitar=1 semente=421
+modelo Restinga/SalsaDaPraia/SM_SalsaDaPraia_Patch_01 2 0.8 1.2
+modelo Restinga/SalsaDaPraia/SM_SalsaDaPraia_Patch_02 2 0.8 1.2
+modelo Restinga/SalsaDaPraia/SM_SalsaDaPraia_Patch_03 2 0.8 1.2
+modelo Restinga/Cyperus/SM_Cyperus_Tuft_01 1 0.8 1.2
+modelo Restinga/Cyperus/SM_Cyperus_Tuft_02 1 0.8 1.2
+modelo Restinga/Cyperus/SM_Cyperus_Tuft_03 1 0.8 1.2
+
+# --- Litoral ----------------------------------------------------------------------------------------------------------
+# O mangue: as três árvores dominantes e as raízes da siriúba, no mato rente à água. O mangue-vermelho é o mais comum
+# (447 de 620 árvores na amostra de São Luís).
+camada Mangue arvore espaco=7 densidade=0.3,0.6 inclinacao=25 altura=0.4,4 deitar=0 semente=443
+modelo Manguezal/MangueVermelho/SM_MangueVermelho_Adult_01 2 0.85 1.15
+modelo Manguezal/MangueVermelho/SM_MangueVermelho_Adult_02 2 0.85 1.15
+modelo Manguezal/MangueVermelho/SM_MangueVermelho_Young_01 1.5 0.8 1.2
+modelo Manguezal/Siriuba/SM_Siriuba_Adult_01 1.5 0.85 1.15
+modelo Manguezal/Siriuba/SM_Siriuba_Adult_02 1.5 0.85 1.15
+modelo Manguezal/Siriuba/SM_Siriuba_Adult_03 1.5 0.85 1.15
+modelo Manguezal/Siriuba/SM_Siriuba_Pneumatophores_01 2 0.8 1.2
+modelo Manguezal/MangueBranco/SM_MangueBranco_Adult_01 1 0.85 1.15
+modelo Manguezal/MangueBranco/SM_MangueBranco_Adult_02 1 0.85 1.15
+modelo Manguezal/MangueBranco/SM_MangueBranco_Adult_03 1 0.85 1.15
+# A restinga: o cajueiro, o murici, o mandacaru e a carnaúba, esparsos e em grupos, na areia baixa da costa.
+camada Restinga arvore espaco=12 densidade=0.3,0.6 inclinacao=25 altura=1.5,15 manchas=60,0.45,0.6 deitar=0 semente=457
+modelo Restinga/Cajueiro/SM_Cajueiro_01 2 0.85 1.15
+modelo Restinga/Cajueiro/SM_Cajueiro_02 2 0.85 1.15
+modelo Restinga/Cajueiro/SM_Cajueiro_03 2 0.85 1.15
+modelo Restinga/Murici/SM_Murici_01 3 0.85 1.15
+modelo Restinga/Murici/SM_Murici_02 3 0.85 1.15
+modelo Restinga/Murici/SM_Murici_03 3 0.85 1.15
+modelo Restinga/Mandacaru/SM_Mandacaru_01 1 0.85 1.15
+modelo Restinga/Mandacaru/SM_Mandacaru_02 1 0.85 1.15
+modelo Restinga/Mandacaru/SM_Mandacaru_03 1 0.85 1.15
+modelo Restinga/Mandacaru/SM_Mandacaru_Young_01 1 0.8 1.2
+modelo Restinga/Carnauba/SM_Carnauba_Adult_01 1.5 0.85 1.15
+modelo Restinga/Carnauba/SM_Carnauba_Adult_02 1.5 0.85 1.15
+modelo Restinga/Carnauba/SM_Carnauba_Adult_03 1.5 0.85 1.15
+modelo Restinga/Carnauba/SM_Carnauba_Young_01 1 0.8 1.2
+
+# --- Mata ciliar: as beiras dos rios ------------------------------------------------------------------------------------
+# O buriti forma buritizais quase puros nas beiras e nos brejos; a juçara, touceiras na beira da água.
+camada MataCiliar arvore espaco=11 densidade=0.35,0.7 inclinacao=25 altura=0.3,1e9 manchas=90,0.40,0.55 deitar=0 semente=1001
+modelo MataCiliar/Buriti/SM_Buriti_Adult_01 3 0.85 1.15
+modelo MataCiliar/Buriti/SM_Buriti_Adult_02 2 0.85 1.15
+modelo MataCiliar/Buriti/SM_Buriti_Adult_03 2 0.85 1.15
+modelo MataCiliar/Buriti/SM_Buriti_Young_01 2 0.8 1.2
+camada MataCiliar arvore espaco=9 densidade=0.3,0.6 inclinacao=25 altura=0.3,1e9 manchas=60,0.45,0.6 deitar=0 semente=1101
+modelo MataCiliar/Jucara/SM_Jucara_Clump_01 2 0.85 1.15
+modelo MataCiliar/Jucara/SM_Jucara_Clump_02 2 0.85 1.15
+modelo MataCiliar/Jucara/SM_Jucara_Clump_03 1 0.85 1.15
+modelo MataCiliar/Jucara/SM_Jucara_Young_01 2 0.8 1.2
+camada MataCiliar arvore espaco=8 densidade=0.4,0.8 inclinacao=35 altura=0.3,1e9 deitar=0 semente=1501
+modelo Babacual/ArbustoCapoeira/SM_ArbustoCapoeira_01 2 0.8 1.2
+modelo Babacual/ArbustoCapoeira/SM_ArbustoCapoeira_02 2 0.8 1.2
+
+# --- Interior ---------------------------------------------------------------------------------------------------------
+# A borda das clareiras: a vegetação que coloniza a terra aberta, arbustos e jovens.
+camada BordaClareira arvore espaco=5 densidade=0.3,0.6 inclinacao=40 altura=1.5,1e9 deitar=0 semente=1511
+modelo Babacual/ArbustoCapoeira/SM_ArbustoCapoeira_01 3 0.8 1.2
+modelo Babacual/ArbustoCapoeira/SM_ArbustoCapoeira_03 3 0.8 1.2
+modelo Babacual/Embauba/SM_Embauba_Young_01 1 0.8 1.2
+modelo Babacual/Babacu/SM_Babacu_Young_02 1 0.8 1.2
+# O babaçual: os cocais em manchas, adultos de alturas variadas, palmiteiros e pindobas por baixo, e algum tucum.
+camada Babacual arvore espaco=9 densidade=0.45,0.75 inclinacao=30 altura=4,1e9 manchas=150,0.42,0.58 deitar=0 semente=431
+modelo Babacual/Babacu/SM_Babacu_Adult_01 3 0.85 1.15
+modelo Babacual/Babacu/SM_Babacu_Adult_02 3 0.85 1.15
+modelo Babacual/Babacu/SM_Babacu_Adult_03 3 0.85 1.15
+modelo Babacual/Babacu/SM_Babacu_Mid_01 2 0.85 1.15
+modelo Babacual/Babacu/SM_Babacu_Mid_02 2 0.85 1.15
+modelo Babacual/Babacu/SM_Babacu_Young_01 1.5 0.8 1.2
+modelo Babacual/Babacu/SM_Babacu_Young_02 1.5 0.8 1.2
+camada Babacual arvore espaco=25 densidade=0.3,0.6 inclinacao=30 altura=4,1e9 deitar=0 semente=1201
+modelo Babacual/Tucum/SM_Tucum_Clump_01 2 0.85 1.15
+modelo Babacual/Tucum/SM_Tucum_Clump_02 1 0.85 1.15
+# A capoeira: a mata secundária, um matagal fechado de 3 a 10 m, com a embaúba das clareiras, o tucum, arbustos, babaçus
+# jovens e um ipê de vez em quando.
+camada Capoeira arvore espaco=8 densidade=0.3,0.7 inclinacao=30 altura=4,1e9 manchas=70,0.35,0.55 deitar=0 semente=1301
+modelo Babacual/Embauba/SM_Embauba_01 3 0.85 1.15
+modelo Babacual/Embauba/SM_Embauba_02 3 0.85 1.15
+modelo Babacual/Embauba/SM_Embauba_03 2 0.85 1.15
+modelo Babacual/Embauba/SM_Embauba_Young_01 1 0.8 1.2
+camada Capoeira arvore espaco=12 densidade=0.3,0.6 inclinacao=30 altura=4,1e9 manchas=90,0.4,0.6 deitar=0 semente=1203
+modelo Babacual/Tucum/SM_Tucum_Clump_01 2 0.85 1.15
+modelo Babacual/Tucum/SM_Tucum_Clump_02 2 0.85 1.15
+modelo Babacual/Tucum/SM_Tucum_Clump_03 1 0.85 1.15
+modelo Babacual/Tucum/SM_Tucum_Young_01 2 0.8 1.2
+camada Capoeira arvore espaco=4 densidade=0.3,0.6 inclinacao=40 altura=4,1e9 manchas=40,0.30,0.5 deitar=0 semente=1503
+modelo Babacual/ArbustoCapoeira/SM_ArbustoCapoeira_01 2 0.8 1.2
+modelo Babacual/ArbustoCapoeira/SM_ArbustoCapoeira_02 2 0.8 1.2
+modelo Babacual/ArbustoCapoeira/SM_ArbustoCapoeira_03 2 0.8 1.2
+camada Capoeira arvore espaco=14 densidade=0.3,0.6 inclinacao=30 altura=4,1e9 deitar=0 semente=433
+modelo Babacual/Babacu/SM_Babacu_Mid_01 2 0.85 1.15
+modelo Babacual/Babacu/SM_Babacu_Young_01 2 0.8 1.2
+modelo Babacual/Babacu/SM_Babacu_Young_02 2 0.8 1.2
+modelo Babacual/Babacu/SM_Babacu_Adult_02 1 0.85 1.15
+camada Capoeira arvore espaco=70 densidade=0.3,0.6 inclinacao=30 altura=4,1e9 deitar=0 semente=1401
+modelo Babacual/Ipe/SM_Ipe_Folha_01 1 0.85 1.15
+modelo Babacual/Ipe/SM_Ipe_Folha_02 1 0.85 1.15
+# O campo sujo: os altos mais secos, capim com arbustos e árvores soltas.
+camada CampoSujo arvore espaco=16 densidade=0.3,0.6 inclinacao=35 altura=4,1e9 manchas=50,0.4,0.6 deitar=0 semente=1601
+modelo Restinga/Murici/SM_Murici_01 2 0.85 1.15
+modelo Restinga/Murici/SM_Murici_02 2 0.85 1.15
+modelo Restinga/Murici/SM_Murici_03 2 0.85 1.15
+modelo Babacual/ArbustoCapoeira/SM_ArbustoCapoeira_03 2 0.8 1.2
+modelo Babacual/Tucum/SM_Tucum_Young_01 1 0.8 1.2
+camada CampoSujo arvore espaco=35 densidade=0.3,0.6 inclinacao=30 altura=4,1e9 deitar=0 semente=1603
+modelo Restinga/Cajueiro/SM_Cajueiro_01 1 0.85 1.15
+modelo Restinga/Cajueiro/SM_Cajueiro_02 1 0.85 1.15
+modelo Babacual/Babacu/SM_Babacu_Young_01 1 0.8 1.2

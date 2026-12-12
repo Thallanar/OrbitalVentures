@@ -5,6 +5,7 @@
 #include "BaseCamera.h"
 #include "Cesium3DTileset.h"
 #include "EngineUtils.h"
+#include "Misc/FileHelper.h"
 #include "BaseTerrainActor.h"
 #include "BaseVegetationActor.h"
 #include "CesiumEarth.h"
@@ -1645,8 +1646,64 @@ void AOrbitalVenturesGameMode::SpawnVegetation(const std::vector<uint8_t>& Class
 	{
 		Exclusions.Add(PadClearArea);
 	}
+	// Os ambientes e as camadas de vegetação do sítio vêm dos dados (o gerador de biomas, Terrain/Biomes.h).
+	const FString BiomesPath = FPaths::ProjectDir() / TEXT("Data/Sites/Alcantara/biomas.txt");
+	Terrain::FBiomeSet Biomes;
+	std::string BiomesError;
+	if (!Terrain::LoadBiomeSet(TCHAR_TO_UTF8(*BiomesPath), Biomes, &BiomesError))
+	{
+		UE_LOG(LogFlight, Warning, TEXT("Vegetacao: %s: %s"), *BiomesPath, UTF8_TO_TCHAR(BiomesError.c_str()));
+		return;
+	}
+	const double HabitatStart = FPlatformTime::Seconds();
+	const Terrain::FHabitatMap Habitats = BaseTerrain->BuildHabitats(Biomes, ClassMap, MapSize, MapArea);
+	FString Shares;
+	for (size_t Index = 0; Index < Biomes.Habitats.size(); ++Index)
+	{
+		Shares += FString::Printf(TEXT(" %s %.1f%%"), UTF8_TO_TCHAR(Biomes.Habitats[Index].Name.c_str()),
+			100.0 * Habitats.Total(static_cast<int>(Index)) / FMath::Max(double(Habitats.Size) * Habitats.Size, 1.0));
+	}
+	UE_LOG(LogFlight, Display, TEXT("Vegetacao: ambientes em %.2f s:%s"), FPlatformTime::Seconds() - HabitatStart, *Shares);
+	// -DumpHabitats=<arquivo.ppm> grava o mapa de ambientes como imagem, para conferir e para a documentação: em cada
+	// ponto, a cor do ambiente de maior peso entre os que tomam o chão (uma cor por ambiente, na ordem do biomas.txt);
+	// onde não há nenhum, a cor do canal de areia (praia e fundo do mar) ou azul. Na orientação do mapa de tipos: a
+	// coluna anda com o Y (sul) e a linha com o X ao contrário (o leste em cima).
+	FString DumpPath;
+	if (FParse::Value(FCommandLine::Get(), TEXT("DumpHabitats="), DumpPath) && Habitats.Size > 0)
+	{
+		static const uint8 Palette[][3] = {{120, 170, 90}, {230, 215, 160}, {40, 90, 70}, {240, 225, 170}, {20, 120, 160},
+			{170, 110, 70}, {215, 190, 90}, {60, 120, 40}, {120, 160, 60}, {200, 80, 160}, {90, 90, 200}, {255, 255, 255}};
+		static const uint8 Water[3] = {70, 90, 130};
+		const int32 Size = Habitats.Size;
+		const int32 Count = static_cast<int32>(Biomes.Habitats.size());
+		TArray<uint8> Bytes;
+		const FTCHARToUTF8 Header(*FString::Printf(TEXT("P6\n%d %d\n255\n"), Size, Size));
+		Bytes.Append(reinterpret_cast<const uint8*>(Header.Get()), Header.Length());
+		for (int32 Pixel = 0; Pixel < Size * Size; ++Pixel)
+		{
+			int32 Best = -1;
+			int32 Sand = -1;
+			for (int32 H = 0; H < Count; ++H)
+			{
+				const Terrain::FHabitat& Habitat = Biomes.Habitats[H];
+				const uint8 Weight = Habitats.Weights[H][Pixel];
+				if (Habitat.Rule == Terrain::EHabitatRule::Channel)
+				{
+					Sand = Habitat.Channel == 1 && Weight > 128 ? H : Sand;
+				}
+				else if (Weight > 25 && (Best < 0 || Weight > Habitats.Weights[Best][Pixel]))
+				{
+					Best = H;
+				}
+			}
+			const int32 Chosen = Best >= 0 ? Best : Sand;
+			Bytes.Append(Chosen >= 0 ? Palette[Chosen % 12] : Water, 3);
+		}
+		FFileHelper::SaveArrayToFile(Bytes, *DumpPath);
+		UE_LOG(LogFlight, Display, TEXT("Vegetacao: mapa de ambientes em %s"), *DumpPath);
+	}
 	BaseVegetation = GetWorld()->SpawnActor<ABaseVegetationActor>();
-	if (BaseVegetation && !BaseVegetation->Setup(BaseTerrain->GetHeightfield(), BaseTerrain->GetSeaLevel(), ClassMap, MapSize, MapArea, Exclusions))
+	if (BaseVegetation && !BaseVegetation->Setup(BaseTerrain->GetHeightfield(), BaseTerrain->GetSeaLevel(), Biomes, Habitats, Exclusions))
 	{
 		BaseVegetation->Destroy();
 		BaseVegetation = nullptr;

@@ -198,6 +198,141 @@ def build_babacu(v):
     return part.build()
 
 
+# --- Palmeiras pinadas de touceira (juçara, tucum) -------------------------------------------------
+# O babaçu tem gerador próprio (acima). Estas usam os números da espécie (flora_params): folhas por estipe, faixa de
+# comprimento, pinas por lado, tamanho e ângulo das pinas, quanto elas pendem (pinna_droop: a juçara tem pinas
+# pêndulas), se elas saem em planos diferentes (plumose: o tucum, de pinas irregulares), o palmito liso no topo
+# (crownshaft, m), o cone de raízes na base (root_cone, m) e os anéis de espinhos (spines).
+
+def palm_leaf(part, rng, s, base, azimuth, elevation, bend, length, tone, dry=False):
+    pts = centerline(base, azimuth, elevation, bend, length)
+    r0 = 0.012 + 0.006 * length
+    radii = [lerp(r0, 0.004, i / (len(pts) - 1)) for i in range(len(pts))]
+    part.sweep(pts, radii, "Leaf", sides=5, panel=min(1.0, tone + 0.18))
+    side_ref = Vector((-math.sin(math.radians(azimuth)), math.cos(math.radians(azimuth)), 0.0))
+    n = s["pinnae"]
+    plumose = s.get("plumose", 0.0)
+    for k in range(n):
+        u = (k + 0.5) / n
+        if rng.random() < (0.10 if dry else 0.03):
+            continue
+        p, tan = sample(pts, lerp(0.14, 0.985, u))
+        side = tan.cross(UP)
+        side = side.normalized() if side.length > 1e-3 else side_ref
+        normal = side.cross(tan).normalized()
+        if normal.z < 0:
+            normal = -normal
+        size = max(math.sin(math.pi * lerp(0.14, 1.0, u)) ** 0.55, 0.16)
+        for sgn in (1.0, -1.0):
+            ln = s["pinna_length"] * size * rng.uniform(0.9, 1.1) * (0.75 if dry else 1.0)
+            ang = math.radians(s["pinna_angle"] + rng.uniform(-5, 5))
+            out = side * sgn
+            if plumose:
+                # pinas em grupos, cada uma num plano: umas para cima, outras para baixo do plano da folha
+                lift = math.radians(rng.choice((-35.0, -10.0, 15.0, 40.0)) * plumose + rng.uniform(-8, 8))
+                out = (out * math.cos(lift) + normal * math.sin(lift)).normalized()
+            d = (out * math.cos(ang) + tan * math.sin(ang)).normalized()
+            pnormal = d.cross(tan.cross(d)).normalized() if abs(d.dot(tan)) < 0.999 else normal
+            if pnormal.z < 0:
+                pnormal = -pnormal
+            droop = (0.25 + 0.30 * u) * s["pinna_droop"] * (2.0 if dry else 1.0)
+            rows = []
+            for j, hw in enumerate((0.55, 1.0, 0.85, 0.45, 0.0)):
+                t = j / 4
+                q = p + d * (ln * t * (1.0 - 0.35 * min(droop, 1.5) * t)) + pnormal * (ln * (0.08 * t - droop * t * t))
+                q.z = max(q.z, GROUND)
+                w = pnormal.cross(d).normalized() * (s["pinna_width"] * hw / 2)
+                rows.append((q - w, q + w))
+            part.ribbon(rows, "Leaf", panel=tone)
+
+
+def palm_stem(part, rng, s, base, axis, height, radius):
+    """Um estipe fino da touceira, com os anéis das folhas caídas, o palmito liso no topo e, no tucum, os anéis de
+    espinhos pretos. Devolve o topo, de onde saem as folhas."""
+    n = max(int(height / 0.25), 4)
+    pts = [base - UP * F.SINK] + [base + axis * (height * i / n) for i in range(n + 1)]
+    radii = [radius * 1.25] + [radius * (1.0 + 0.2 * math.exp(-height * i / n / 0.3)) * (1.0 - 0.15 * i / n) for i in range(n + 1)]
+    part.sweep(pts, radii, "Bark", sides=10, panel=[0.35 + 0.2 * rng.random() for _ in pts],
+               shade=lambda a: 0.0)
+    top = pts[-1]
+    shaft = s.get("crownshaft", 0.0)
+    if shaft > 0:
+        cs = [top + axis * (shaft * i / 4) for i in range(5)]
+        part.sweep(cs, [radius * 1.08, radius * 1.15, radius * 1.1, radius * 0.95, radius * 0.6], "Leaf", sides=10, panel=0.3)
+        top = cs[-1]
+    if s.get("spines", 0.0) > 0:
+        ref = perpendicular(axis)
+        z = 0.15
+        while z < height - 0.2:
+            c = base + axis * z
+            for k in range(9):
+                a = math.radians(k * 40 + rng.uniform(-12, 12) + z * 57)
+                out = (Matrix.Rotation(a, 3, axis) @ ref).normalized()
+                ln = rng.uniform(0.03, 0.08)
+                at = c + out * radius * 0.98
+                tipv = (out + axis * rng.uniform(-0.4, 0.2)).normalized()
+                part.quad([at - axis * 0.004, at + axis * 0.004, at + tipv * ln], "Bark", panel=0.0)
+            z += rng.uniform(0.10, 0.16)
+    return top
+
+
+def pinnate_palm(part, rng, sp, v):
+    s = sp.shape
+    lmin, lmax = s["leaf_length"]
+    lmean = (lmin + lmax) / 2
+    stems = max(v.stems, 1)
+    turn = rng.uniform(0, 360)
+    bases = []  # (base, eixo, raio) de cada estipe, para o cone de raízes
+    for k in range(stems):
+        # o mais alto primeiro; os outros, perfilhos mais baixos e mais finos em volta, inclinados para fora
+        size = 1.0 if k == 0 else rng.uniform(0.35, 0.95)
+        a = math.radians(turn + k * GOLDEN)
+        out = Vector((math.cos(a), math.sin(a), 0.0))
+        dist = 0.0 if k == 0 else rng.uniform(0.25, 0.35 + 0.05 * stems)
+        base = out * dist
+        lean = math.radians(rng.uniform(1, 4) if k == 0 else rng.uniform(5, 16))
+        axis = (UP * math.cos(lean) + out * math.sin(lean)).normalized()
+        leaf_len = lmean * (0.6 + 0.4 * size) * (0.7 if v.young else 1.0)
+        rise = 0.55 * leaf_len + s.get("crownshaft", 0.0)
+        stipe = 0.0 if v.trunk_diameter <= 0 else max((v.height - rise) * size, 0.3)
+        if stipe > 0:
+            radius = v.trunk_diameter / 2 * (0.75 + 0.25 * size)
+            top = palm_stem(part, rng, s, base, axis, stipe, radius)
+            bases.append((base, axis, radius))
+        else:
+            # sem estipe (o tucum jovem): as folhas saem de uma base curta, enterrada como a dos outros
+            r = 0.09 * (0.6 + 0.4 * size)
+            part.lathe([(r, -F.SINK), (r * 1.1, 0.05), (r * 0.8, 0.2), (0.0, 0.25)], "Bark", 8, panel=0.4)
+            top = base + UP * 0.2
+        count = max(int(s["leaves"] * (0.6 + 0.4 * size) * (0.75 if v.young else 1.0)), 4)
+        lturn = rng.uniform(0, 360)
+        for i in range(count):
+            age = i / max(count - 1, 1)
+            az = lturn + i * GOLDEN + rng.uniform(-6, 6)
+            elevation = lerp(*s["elevation"], age) + rng.uniform(-5, 5)
+            bend = lerp(*s["bend"], age) + rng.uniform(-6, 6)
+            length = leaf_len * rng.uniform(0.85, 1.1) * (0.8 if age < 0.1 else 1.0)
+            palm_leaf(part, rng, s, top, az, elevation, bend, length, rng.uniform(0.0, 0.1) + 0.15 * age)
+        if stipe > 2.0 and rng.random() < 0.7:  # uma folha seca pendurada
+            az = rng.uniform(0, 360)
+            palm_leaf(part, rng, s, top - axis * 0.2, az, -80.0, -3.0, leaf_len * 0.8, rng.uniform(0.85, 1.0), dry=True)
+    if s.get("root_cone", 0.0) > 0:
+        # o cone de raízes avermelhadas na base de cada estipe: saem do estipe até uns 0,6 m e descem abrindo até o chão
+        for base, axis, radius in bases:
+            for i in range(int(14 + 40 * radius)):
+                a = math.radians(i * GOLDEN + rng.uniform(-10, 10))
+                out = Vector((math.cos(a), math.sin(a), 0.0))
+                h = s["root_cone"] * rng.random() ** 0.7
+                start = base + axis * h + out * (radius * 0.9)
+                foot = base + out * (radius + 0.08 + h * rng.uniform(0.35, 0.6))
+                foot.z = 0.0
+                end = Vector((foot.x, foot.y, -F.SINK))
+                mid = start.lerp(foot, 0.5) + out * 0.03
+                part.sweep([start, mid, foot, end], [0.010, 0.009, 0.008, 0.008], "Fruit", sides=4,
+                           panel=rng.uniform(0.0, 0.4))
+    return []
+
+
 # --- Árvores de folha larga ---------------------------------------------------------------------
 
 def perpendicular(d):
@@ -244,10 +379,13 @@ class Skeleton:
         if level == 0 and self.v.stems > 1:
             count = max(2, round(count * 0.6))  # vários troncos dividem a copa
         turn = rng.uniform(0, 360)
+        candelabra = level == 0 and s.get("candelabra", False)
         for k in range(count):
-            leader = k == count - 1  # o último continua o eixo, sem deixar toco na ponta
+            # o último continua o eixo, sem deixar toco na ponta; no candelabro (a embaúba), não há eixo: todos os
+            # galhos saem juntos do topo do tronco e sobem
+            leader = k == count - 1 and not candelabra
             u = (k + rng.random()) / count
-            t = 1.0 if leader else lerp(0.55, 0.95, u) if level == 0 else lerp(0.3, 0.95, u)
+            t = 1.0 if leader else lerp(0.9, 1.0, u) if candelabra else lerp(0.55, 0.95, u) if level == 0 else lerp(0.3, 0.95, u)
             p, tan = sample(pts, t)
             az = math.radians(turn + k * GOLDEN + rng.uniform(-20, 20))
             side = Matrix.Rotation(az, 3, tan) @ perpendicular(tan)
@@ -266,10 +404,42 @@ class Skeleton:
         return max(p.z for pts, _, _ in self.limbs for p in pts)
 
 
+def palmate_leaf(part, rng, s, at, d):
+    """Folha palmada e peltada, como a da embaúba: o pecíolo longo sai do ramo e, na ponta dele, a lâmina se abre em
+    lobos desiguais em volta, como um guarda-chuva caído: as pontas descem."""
+    pet = rng.uniform(*s["petiole"])
+    tip = at + d * pet + UP * (0.25 * pet)
+    part.sweep([at, at + d * (pet * 0.5) + UP * (0.2 * pet), tip], [0.006, 0.005, 0.004], "Leaf", sides=4, panel=0.25)
+    lobes = rng.randint(*s["lobes"])
+    radius = s["leaf_length"] / 2 * rng.uniform(0.8, 1.15)
+    face = (UP * 0.8 + d * 0.35 + jitter(rng, 0.15)).normalized()  # a lâmina olha para cima e um pouco para fora
+    ref = perpendicular(face)
+    turn = rng.uniform(0, 360)
+    tone = rng.uniform(0.0, 0.08)
+    for k in range(lobes):
+        a = math.radians(turn + 360.0 * k / lobes + rng.uniform(-8, 8))
+        out = (Matrix.Rotation(a, 3, face) @ ref).normalized()
+        ln = radius * rng.uniform(0.75, 1.0) * (0.75 if k == 0 else 1.0)
+        w = face.cross(out).normalized() * (ln * math.pi / lobes * 0.55)
+        rows = []
+        for f, hw in ((0.0, 0.08), (0.35, 0.8), (0.72, 1.0), (1.0, 0.0)):  # lobo obovado: mais largo perto da ponta
+            q = tip + out * (ln * f) - face * (0.35 * ln * f * f)
+            rows.append((q - w * hw, q + w * hw))
+        part.ribbon(rows, "Leaf", panel=tone)
+
+
 def twig_leaves(part, rng, s, pts, count):
     """Folhas mais juntas perto da ponta do ramo: opostas e cruzadas (cada par a 90° do anterior) ou,
-    com `alternate`, uma por nó, a 137,5° da anterior."""
+    com `alternate`, uma por nó, a 137,5° da anterior. Com leaf_shape "palmate", folhas palmadas só na ponta
+    (palmate_leaf)."""
     alternate = s.get("alternate", False)
+    if s.get("leaf_shape") == "palmate":
+        for i in range(count):
+            p, tan = sample(pts, 1.0 - 0.25 * (i / max(count - 1, 1)) ** 1.5)
+            side = Matrix.Rotation(math.radians(GOLDEN * i + rng.uniform(-15, 15)), 3, tan) @ perpendicular(tan)
+            d = (side * 0.8 + tan * 0.35 + jitter(rng, 0.15)).normalized()
+            palmate_leaf(part, rng, s, p, d)
+        return
     nodes = count if alternate else max(count // 2, 1)
     widest = s.get("leaf_widest", 0.45)
     for i in range(nodes):
@@ -412,11 +582,16 @@ def build_tree(sp, v):
             radii = [radii[0] * 1.35, radii[1] * 1.12] + radii[2:]  # base do tronco alargada
         sides = (10, 7, 5, 4, 3)[min(level, 4)]
         part.sweep(pts, radii, "Bark", sides=sides, panel=rng.uniform(0.0, 0.15))
+        # florida (o ipê na estiagem): sem folhas, com cachos de flores, pequenas e redondas, nas pontas dos ramos
+        leaf_s, leaf_count = s, s["leaves_per_twig"]
+        if getattr(v, "flowering", False):
+            leaf_s = {**s, "leaf_length": 0.11, "leaf_width": 0.10, "leaf_widest": 0.5, "alternate": True}
+            leaf_count = int(leaf_count * 1.8)
         if level == last:
             twigs.append(pts)
-            twig_leaves(part, rng, s, pts, s["leaves_per_twig"])
+            twig_leaves(part, rng, leaf_s, pts, leaf_count)
         elif level == last - 1 and level > 0:
-            twig_leaves(part, rng, s, pts, s["leaves_per_twig"])  # folhas também no ramo de baixo
+            twig_leaves(part, rng, leaf_s, pts, leaf_count)  # folhas também no ramo de baixo
     trunk = skeleton.limbs[0]
     if v.prop_roots:
         prop_roots(part, rng, v, trunk)
@@ -838,7 +1013,7 @@ def fan_leaf(part, rng, s, base, direction, petiole_len, diameter, tone, dry=Fal
     R = diameter / 2
     n = s["segments"]
     span = math.radians(s["fan_angle"])
-    droop_k = 1.3 if dry else 0.45
+    droop_k = 1.3 if dry else s.get("droop", 0.45)  # o buriti tem as pontas dos segmentos bem caídas
     pleat = 0.032 * diameter  # altura da dobra na metade do raio (estimativa)
 
     def point(f, th, ridge, narrow=1.0):
@@ -3067,7 +3242,7 @@ def build_plant(sp, v):
     part = artlib.Part(v.name)
     sockets = {"vine": vine_patch, "tuft": sedge_tuft, "cactus": cactus, "fan_palm": fan_palm, "rock": rock,
                "fence": fence, "pole": pole, "lamp": lamp, "sign": sign, "windsock": windsock,
-               "obstacle": obstacle_light, "container": container,
+               "obstacle": obstacle_light, "container": container, "pinnate_palm": pinnate_palm,
                "grass": grass}[builder](part, rng, sp, v)
     obj = part.build()
     # luminárias, a luz de obstáculo e o pivô da biruta: o código põe a luz (ou a manga) aqui
@@ -3127,7 +3302,7 @@ def tint(obj, sp, v=None):
         obj.data.materials[i] = copy
 
 
-GROUND_COLOR = {"Babacual": (0.30, 0.17, 0.09), "Comum": (0.34, 0.19, 0.10), "Manguezal": (0.075, 0.062, 0.048), "Restinga": (0.42, 0.36, 0.26)}
+GROUND_COLOR = {"Babacual": (0.30, 0.17, 0.09), "MataCiliar": (0.12, 0.10, 0.06), "Comum": (0.34, 0.19, 0.10), "Manguezal": (0.075, 0.062, 0.048), "Restinga": (0.42, 0.36, 0.26)}
 
 
 RENDER_STATS = []  # (segundos de relógio, segundos de CPU) de cada imagem de revisão
@@ -3290,6 +3465,44 @@ def review(built):
         show(objs_placed, "Restinga", (0.0, -10.0))
         shoot("restinga_rts", (10.0, -75.0, 55.0), (0.0, 0.0, 0.0), 30)
 
+
+    if "mataciliar" in REVIEW:
+        for sp, spacing, dist, aim in ((F.BURITI, 11.0, 55.0, 8.0), (F.JUCARA, 9.0, 46.0, 7.0)):
+            row, placed = lineup(sp, spacing)
+            show(placed, "MataCiliar", (placed[0][1][0] + 3.0, -3.0))
+            shoot(f"{sp.folder.lower()}_lineup", (0.0, -dist, 3.0), (0.0, 0.0, aim), 35)
+        show([(by_name["SM_Buriti_Adult_01"], (0.0, 0.0), 0.0)], "MataCiliar", (2.5, -2.0))
+        shoot("buriti_crown", (8.0, -9.0, 17.0), (0.0, 0.0, 14.5), 30)
+        show([(by_name["SM_Jucara_Clump_01"], (0.0, 0.0), 0.0)], "MataCiliar", (2.0, -1.5))
+        shoot("jucara_base", (3.5, -4.5, 1.5), (0.0, 0.0, 1.0), 28)
+        shoot("jucara_crown", (6.0, -7.0, 14.0), (0.0, 0.0, 12.0), 30)
+        # uma beira de rio de cima: buritis e touceiras de juçara
+        layout = [("SM_Buriti_Adult_01", (-8, 4), 0), ("SM_Buriti_Adult_03", (10, 10), 80),
+                  ("SM_Buriti_Adult_02", (14, -8), 160), ("SM_Buriti_Young_01", (-2, -12), 30),
+                  ("SM_Jucara_Clump_01", (2, 2), 0), ("SM_Jucara_Clump_02", (-14, -6), 90),
+                  ("SM_Jucara_Clump_03", (-18, 12), 200), ("SM_Jucara_Young_01", (6, -16), 0)]
+        show([(by_name[n], p, yaw) for n, p, yaw in layout], "MataCiliar", (4.0, -8.0))
+        shoot("mataciliar_rts", (30.0, -60.0, 45.0), (0.0, 0.0, 4.0), 30)
+
+    if "capoeira" in REVIEW:
+        for sp, spacing, dist, aim in ((F.TUCUM, 9.0, 44.0, 5.0), (F.EMBAUBA, 10.0, 45.0, 6.0),
+                                       (F.IPE, 15.0, 60.0, 7.0), (F.ARBUSTO, 5.0, 18.0, 1.5)):
+            row, placed = lineup(sp, spacing)
+            show(placed, "Babacual", (placed[0][1][0] + 2.5, -2.5))
+            shoot(f"{sp.folder.lower()}_lineup", (0.0, -dist, 2.5), (0.0, 0.0, aim), 35)
+        show([(by_name["SM_Tucum_Clump_01"], (0.0, 0.0), 0.0)], "Babacual", (2.0, -1.5))
+        shoot("tucum_trunk", (2.2, -3.0, 1.6), (0.0, 0.0, 1.8), 35)
+        show([(by_name["SM_Embauba_01"], (0.0, 0.0), 0.0)], "Babacual", (2.0, -1.5))
+        shoot("embauba_crown", (5.0, -6.0, 11.0), (0.0, 0.0, 9.5), 30)
+        # a capoeira de cima: embaúbas, tucuns, arbustos, um ipê florido e babaçus jovens
+        layout = [("SM_Embauba_01", (-6, 6), 0), ("SM_Embauba_02", (8, -4), 60), ("SM_Embauba_03", (18, 12), 120),
+                  ("SM_Tucum_Clump_01", (0, -10), 0), ("SM_Tucum_Clump_03", (-16, -4), 90),
+                  ("SM_Ipe_Flor_01", (14, -16), 0), ("SM_ArbustoCapoeira_01", (4, 4), 0),
+                  ("SM_ArbustoCapoeira_02", (-10, 12), 40), ("SM_ArbustoCapoeira_03", (-2, -2), 80),
+                  ("SM_Babacu_Mid_01", (-18, 10), 30), ("SM_Babacu_Young_02", (10, 6), 0),
+                  ("SM_Embauba_Young_01", (-6, -16), 0)]
+        show([(by_name[n], p, yaw) for n, p, yaw in layout if n in by_name], "Babacual", (2.0, -6.0))
+        shoot("capoeira_rts", (30.0, -60.0, 45.0), (0.0, 0.0, 3.0), 30)
 
     if "comum" in REVIEW:
         # arenito: os blocos lado a lado, com a pessoa, e os cascalhos na frente
@@ -3513,7 +3726,7 @@ def review_placas(built, by_name, objs, show, shoot):
     shoot("luzobstaculo", (0.28, -0.32, 0.22), (0.0, 0.0, 0.09), 50)
 
 
-REVIEW = ("babacu", "manguezal", "restinga", "comum", "cerca", "posterede", "posteluz", "placas", "conteiner",
+REVIEW = ("babacu", "mataciliar", "capoeira", "manguezal", "restinga", "comum", "cerca", "posterede", "posteluz", "placas", "conteiner",
           "grama")
 
 
@@ -3567,7 +3780,8 @@ def main():
     if "--review" in args:
         global REVIEW
         if only:
-            REVIEW = tuple(r for r in REVIEW if r == "babacu" and only == "Babacu" or r == only.lower()
+            REVIEW = tuple(r for r in REVIEW if r == "babacu" and only in ("Babacu", "Babacual")
+                           or r == "capoeira" and only == "Babacual" or r == only.lower()
                            or r in ("cerca", "posterede", "posteluz", "placas", "conteiner", "grama") and only == "Comum")
         shots = next((x.split("=", 1)[1] for x in args if x.startswith("--shots=")), None)
         if shots:  # só estes grupos de imagens, por exemplo --shots=comum

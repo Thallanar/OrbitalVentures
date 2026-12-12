@@ -269,6 +269,10 @@ def vegetation_material(name="M_Vegetation", two_sided=True):
     # metálico: 0 nas plantas e nas pedras, 1 no arame da cerca
     metallic = param(unreal.MaterialExpressionScalarParameter, "Metallic", 0.0, -500, 500)
     mel.connect_material_property(metallic, "", MP.MP_METALLIC)
+    # o brilho especular: 0,5 (o padrão da Unreal) em quase tudo; menor nas folhas grandes e horizontais (a embaúba, o
+    # leque do buriti), que com o Sol alto refletiam o céu e o Sol direto para a câmera da base e saíam esbranquiçadas
+    specular = param(unreal.MaterialExpressionScalarParameter, "Specular", 0.5, -500, 600)
+    mel.connect_material_property(specular, "", MP.MP_SPECULAR)
     m.set_editor_property("two_sided", two_sided)
     m.set_editor_property("used_with_nanite", True)
     m.set_editor_property("used_with_instanced_static_meshes", True)
@@ -288,12 +292,13 @@ def flora_material(slot, parent):
 
 
 def paint(mi, values):
-    """(cor viva, cor seca, rugosidade[, metálico]) nos parâmetros da instância."""
-    color, dry, roughness, *metallic = values
+    """(cor viva, cor seca, rugosidade[, metálico[, especular]]) nos parâmetros da instância."""
+    color, dry, roughness, *extra = values
     mel.set_material_instance_vector_parameter_value(mi, "BaseColor", unreal.LinearColor(*color, 1.0))
     mel.set_material_instance_vector_parameter_value(mi, "DryColor", unreal.LinearColor(*dry, 1.0))
     mel.set_material_instance_scalar_parameter_value(mi, "Roughness", roughness)
-    mel.set_material_instance_scalar_parameter_value(mi, "Metallic", metallic[0] if metallic else 0.0)
+    mel.set_material_instance_scalar_parameter_value(mi, "Metallic", extra[0] if extra else 0.0)
+    mel.set_material_instance_scalar_parameter_value(mi, "Specular", extra[1] if len(extra) > 1 else 0.5)
 
 
 def species_materials(sp, parents):

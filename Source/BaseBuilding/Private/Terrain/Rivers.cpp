@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <fstream>
 #include <sstream>
 
@@ -158,7 +159,9 @@ namespace Terrain
 				{
 					Lowest = std::min(Lowest, Field.Sample(Axis[I].X - DY * Offset, Axis[I].Y + DX * Offset));
 				}
-				Valley[I] = Lowest;
+				// Fora do relevo, a leitura devolveria a altura da borda, um vale inventado: o ponto fica sem medida e
+				// herda a do ponto de dentro mais próximo, logo abaixo.
+				Valley[I] = Field.Contains(Axis[I].X, Axis[I].Y) ? Lowest : std::numeric_limits<double>::quiet_NaN();
 				FRiverSample& Sample = Path.Samples[I];
 				Sample.X = Axis[I].X;
 				Sample.Y = Axis[I].Y;
@@ -166,6 +169,34 @@ namespace Terrain
 				Sample.DirX = DX;
 				Sample.DirY = DY;
 				Sample.Depth = Params.BedDepth;
+			}
+			{
+				// Os pontos fora do relevo herdam o vale do ponto de dentro mais próximo ao longo do rio. Sem nenhum
+				// ponto dentro, o rio fica com a leitura da borda (ele não aparece no relevo, mas os outros o veem).
+				long Last = -1;
+				for (size_t I = 0; I < Valley.size(); ++I)
+				{
+					if (!std::isnan(Valley[I]))
+					{
+						for (long J = Last + 1; J < static_cast<long>(I); ++J)
+						{
+							Valley[static_cast<size_t>(J)] = Last < 0 || static_cast<long>(I) - J < J - Last
+								? Valley[I] : Valley[static_cast<size_t>(Last)];
+						}
+						Last = static_cast<long>(I);
+					}
+				}
+				if (Last < 0)
+				{
+					for (size_t I = 0; I < Valley.size(); ++I)
+					{
+						Valley[I] = Field.Sample(Axis[I].X, Axis[I].Y);
+					}
+				}
+				for (size_t I = static_cast<size_t>(Last + 1); Last >= 0 && I < Valley.size(); ++I)
+				{
+					Valley[I] = Valley[static_cast<size_t>(Last)];
+				}
 			}
 			// O nível: a média do vale ao longo do rio, sempre descendo para a foz, nunca abaixo do mar. A largura varia
 			// devagar ao longo do rio (um rio de largura constante, visto do alto, parecia uma estrada) e abre na foz.
@@ -195,8 +226,14 @@ namespace Terrain
 			// 2. Os encontros com os rios já traçados (mais largos): a ponta que cai na água de outro termina dentro
 			// dela, no nível dele, um pouco abaixo, para a água maior cobrir a emenda. Uma ponta solta (uma nascente,
 			// ou um córrego que some) afina até nada.
-			const auto Junction = [&Paths, &Params](const FRiverSample& End, double& OutLevel, int& OutPath)
+			const auto Junction = [&Paths, &Params, &Field](const FRiverSample& End, double& OutLevel, int& OutPath)
 			{
+				// Um encontro fora do relevo não vale: lá o nível do outro rio não foi medido (ele subia rio acima e
+				// deixava a água de um córrego que sai do mapa 10 m acima do vale). Para o relevo, o rio sai pela borda.
+				if (!Field.Contains(End.X, End.Y))
+				{
+					return false;
+				}
 				double Best = 1e30;
 				for (size_t P = 0; P < Paths.size(); ++P)
 				{

@@ -203,3 +203,40 @@ OV_TEST(RiversLetTheSeaUpTheEstuary)
 	OV_CHECK(Shore.Sample(-900.0, 0.0) < -400.0);  // rio acima: terra (o rio tem a água dele)
 	OV_CHECK(Levels.Sample(-900.0, 0.0) > 6.5);
 }
+
+OV_TEST(RiversLeavingTheFieldKeepTheirOwnLevel)
+{
+	// Um vale de 10 m de fundo em x = 0, num relevo de 400 × 400 m (de −200 a 200) com as bordas a 40 m. Um córrego
+	// desce o vale para o norte e sai do relevo; fora dele, encontra um rio largo que corre de leste a oeste, em y = −400.
+	// Antes, o nível do rio de fora (medido na borda, 40 m) subia pelo córrego, e a água dele ficava 30 m acima do vale.
+	FHeightfield Field(81, 81, 5.0, -200.0, -200.0);
+	for (int Row = 0; Row < 81; ++Row)
+	{
+		for (int Column = 0; Column < 81; ++Column)
+		{
+			const double X = -200.0 + Column * 5.0;
+			Field.Set(Column, Row, static_cast<float>(10.0 + std::min(30.0, std::abs(X) * 0.3)));
+		}
+	}
+	std::vector<FRiver> Rivers(2);
+	Rivers[0].Kind = "river";
+	Rivers[0].Width = 25.0;
+	Rivers[0].X = {-600.0, 600.0};
+	Rivers[0].Y = {-400.0, -400.0};
+	Rivers[1].Kind = "stream";
+	Rivers[1].Width = 6.0;
+	Rivers[1].X = {0.0, 0.0};
+	Rivers[1].Y = {150.0, -400.0};
+	FRiverCarve Carve;
+	Carve.SeaWater = -100.0;
+	const std::vector<FRiverPath> Paths = CarveRivers(Field, Rivers, Carve);
+	OV_CHECK(Paths.size() == 2);
+	OV_CHECK(Paths[1].JoinEnd == -1);  // o encontro fora do relevo não vale
+	for (const FRiverSample& S : Paths[1].Samples)
+	{
+		if (Field.Contains(S.X, S.Y))
+		{
+			OV_CHECK(S.Level < 11.0);  // a água no fundo do vale (10 m), e não na borda (40 m)
+		}
+	}
+}

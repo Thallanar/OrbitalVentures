@@ -46,6 +46,7 @@ namespace
 	constexpr double SeaMiddleEdge = 30000.0;       // m: as linhas de fora, cada vez mais largas, até a borda
 	constexpr double SeaFarEdge = 60000.0;
 	constexpr double SeaHalfSize = 150000.0;        // m: o plano do mar passa do horizonte em qualquer vista da base (com 40 km, a borda dele aparecia)
+	constexpr int32 HabitatMapSize = 1024;          // px do mapa de ambientes da vegetação: uns 5 m por pixel no mapa de 5 km
 	constexpr double SeaAboveSurface = 0.1;         // m acima da superfície do mar do relevo: um mar só, dentro e fora do mapa
 	// A distância à costa do mar vivo e da beira d'água: o entorno inteiro (20 km) em 2048 células de ~10 m. Até 3 km
 	// mar adentro: além disso, o mar é só mar aberto. Na borda do mapa, a do mapa se mistura com a do entorno.
@@ -271,8 +272,20 @@ ABaseTerrainActor::FRiverWater ABaseTerrainActor::BuildRiverWater(const Terrain:
 	Tangents.Init(FProcMeshTangent(1.0f, 0.0f, 0.0f), Positions.Num());
 	Water.Surface = NewObject<UProceduralMeshComponent>(this);
 	Water.Surface->SetupAttachment(RootComponent);
-	Water.Surface->CreateMeshSection(0, Positions, Indices, Normals, UVs, TArray<FColor>(), Tangents, false);
-	Water.Surface->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// A água do mapa tem colisão só para consultas no canal de visibilidade: o raio da câmera da base (FBaseCamera::
+	// GroundHeight) para na superfície, e não no fundo do leito, 2 a 4 m abaixo; sem isso, a câmera despencava ao passar
+	// sobre um rio, como no furo do pátio. A do entorno, fora da área da câmera, fica sem colisão.
+	Water.Surface->CreateMeshSection(0, Positions, Indices, Normals, UVs, TArray<FColor>(), Tangents, bVisible);
+	if (bVisible)
+	{
+		Water.Surface->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		Water.Surface->SetCollisionResponseToAllChannels(ECR_Ignore);
+		Water.Surface->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	}
+	else
+	{
+		Water.Surface->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
 	Water.Surface->SetCastShadow(false);
 	Water.Surface->SetAffectDynamicIndirectLighting(false);
 	Water.Surface->SetAffectDistanceFieldLighting(false);
@@ -582,6 +595,26 @@ void ABaseTerrainActor::ApplySurroundingsPhoto(UTexture* Photo, UTexture* Classe
 	{
 		Chunk->SetMaterial(0, SurroundingsMaterial);
 	}
+}
+
+Terrain::FHabitatMap ABaseTerrainActor::BuildHabitats(const Terrain::FBiomeSet& Biomes, const std::vector<uint8_t>& ClassMap,
+	int32 MapSize, const FBox2D& MapArea) const
+{
+	Terrain::FHabitatInputs Inputs;
+	Inputs.Field = &Field;
+	Inputs.Shore = MapShore.IsEmpty() ? nullptr : &MapShore;
+	Inputs.RiverBanks = RiverFields.IsEmpty() ? nullptr : &RiverFields.Banks;
+	Inputs.WaterLevel = SeaLevel + SeaAboveSurface;
+	Inputs.Classes = &ClassMap;
+	Inputs.ClassSize = MapSize;
+	Inputs.MinX = MapArea.Min.X;
+	Inputs.MinY = MapArea.Min.Y;
+	Inputs.Extent = FMath::Max(MapArea.GetSize().X, MapArea.GetSize().Y);
+	const Terrain::FRowRunner Parallel = [](int Count, const std::function<void(int)>& Body)
+	{
+		ParallelFor(Count, [&Body](int32 Index) { Body(Index); });
+	};
+	return Terrain::BuildHabitatMap(Biomes, Inputs, HabitatMapSize, Parallel);
 }
 
 std::vector<uint8_t> ABaseTerrainActor::BuildRuleGround(const TArray<FBox2D>& Clearings, int32& OutMapSize)
