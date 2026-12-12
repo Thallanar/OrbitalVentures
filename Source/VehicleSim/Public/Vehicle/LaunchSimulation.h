@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Weather/Weather.h"
 #include <cstdint>
 #include <vector>
 
@@ -105,6 +106,10 @@ namespace Vehicle
 
 		void ScheduleEngineFailure(const FEngineFailure& Failure);
 
+		/** O vento do dia, por altitude (Weather::FWindProfile). Sem chamar, o ar só gira com a Terra. */
+		void SetWind(const Weather::FWindProfile& InWind) { Wind = InWind; }
+		const Weather::FWindProfile& GetWind() const { return Wind; }
+
 		/**
 		 * Avança um intervalo de tempo real (já multiplicado pelo time warp). Retorna os passos executados. Para no
 		 * passo em que o voo termina, guardando o resto do intervalo para a próxima chamada.
@@ -156,6 +161,7 @@ namespace Vehicle
 		double TargetRadius = 0.0;
 		double LaunchHeading = 0.0; // rad a partir do norte, na Terra que gira
 
+		Weather::FWindProfile Wind;
 		Orbital::FStateVector State;
 		double Time = 0.0;
 		int64_t StepCount = 0;

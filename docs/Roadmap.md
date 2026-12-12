@@ -776,7 +776,8 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 6. ✅ **4f · O chão por regras e os rios:** o tipo de chão de cada ponto sai do relevo, e não da foto de satélite, e os rios reais do sítio correm no mapa.
 7. ✅ **4g · A superfície do chão:** texturas de Alcântara, mato verde e capim seco, mistura pela altura e manchas em todas as distâncias.
 8. ✅ **4h · O gerador de biomas e as espécies:** o mapa vira um mosaico de ambientes (mata ciliar, babaçual, capoeira, campo sujo), decidido por regras que servem a qualquer sítio, com sete espécies novas de Alcântara.
-9. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
+9. ✅ **4i · O clima e o tempo:** a partida ganha uma data; o clima do sítio traz as estações e o tempo de cada dia, que aparece na vista da base e decide se um lançamento sai.
+10. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
 
 #### 4a · O relevo ✅
 
@@ -1239,9 +1240,65 @@ A correção usa `asuint`, que lê os bits do inteiro sem converter o valor. O m
 
 **O que fica para depois:**
 
-- **O clima e o tempo,** num PR próprio: o calendário, as estações (o verdor e o ipê florido na estiagem), o tempo de cada dia e o efeito dele nos lançamentos.
+- **O clima e o tempo,** num PR próprio: o calendário, as estações (o verdor e o ipê florido na estiagem), o tempo de cada dia e o efeito dele nos lançamentos. Feito no 4i.
 - **A embaúba ainda é um pouco mais clara** que o resto da capoeira.
 - **A espécie de embaúba de Alcântara** e os arbustos das capoeiras de lá não foram achados nas fontes: as medidas são de *Cecropia pachystachya*, e o arbusto é genérico.
+
+#### 4i · O clima e o tempo ✅
+
+**O que entrega:** o jogo passa a ter uma data, e Alcântara, um clima.
+
+- **O calendário:** a partida começa em 01/01/2026, e um dia dura 30 s na velocidade 1×. A data e o tempo do dia aparecem no alto da tela. P pausa; 1, 2 e 3 escolhem 1×, 2× e 4×. O relógio para na contagem e no voo, que têm o próprio tempo.
+- **As estações:** o capim seca na estiagem, de julho a dezembro, e reverdece nas chuvas, de janeiro a junho. Os ipês florescem de agosto a outubro.
+- **O tempo de cada dia,** visível: céu limpo com sombras de nuvens correndo pelo chão, céu fechado com a luz difusa e sem sombras, chuva com riscos perto da câmera e o chão molhado, e relâmpagos nos temporais.
+- **O tempo decide os lançamentos.** O pré-voo mostra a chance de lançar hoje e nos três dias seguintes. Com o tempo do dia fora dos limites, a confirmação adia o lançamento para o dia seguinte e diz o motivo. O vento do dia entra na simulação do voo.
+
+**Por que agora:** o gerador de biomas (4h) pediu um clima para escolher a vegetação de cada sítio, e o GDD já previa o tempo como a causa natural de uma contagem parada. O usuário quis tudo junto, num PR só, com um dia de 30 s e uma previsão com probabilidades.
+
+**A ideia em palavras simples:**
+
+- **O clima é um dado do sítio.** `Data/Sites/Alcantara/clima.txt` traz as médias de cada mês: a chuva, os dias de chuva, a temperatura, a nebulosidade, os dias de trovoada e o vento na superfície e a 12 km. Os números são as normais do INMET de São Luís (1991–2020), arredondados.
+- **O tempo de cada dia é sorteado do clima** (`Weather::FWeatherGenerator`, em C++ puro, no módulo `VehicleSim`). O sorteio é uma cadeia: um dia de chuva puxa outro, e mesmo assim, ao longo dos anos, a fração de dias de chuva de cada mês é a do clima. A mesma semente dá sempre o mesmo tempo, dia a dia.
+- **A previsão perde certeza com a antecedência.** No dia, ela quase acerta; a cada 2,5 dias, perde metade da habilidade e pende para a média do mês, e a margem do vento cresce. A chance de lançar junta as regras de tempo do veículo como chances: vento, rajadas, vento em altitude, trovoada, teto e chuva forte.
+- **O vento entra no voo.** A velocidade em relação ao ar, que já descontava a rotação da Terra, desconta também o vento do dia na altitude do foguete. Ele vale o da superfície até 1 km, sobe até o de altitude a 12 km e some acima de 25 km. Sem vento, o voo é o mesmo de antes, bit a bit.
+- **O tempo na tela vem quase de graça:**
+  - **sombras das nuvens:** desenhadas no próprio material do chão, com a textura de ruído das manchas, levada pelo vento;
+  - **céu fechado:** a luz direta do Sol cai a 3%, e a do céu sobe na mesma medida, então a cena fica difusa sem escurecer de mais;
+  - **chuva:** uma caixa de riscos que segue a câmera e desce com a chuva;
+  - **estações:** o verdor do mês soma-se ao do chão, e as camadas do `biomas.txt` ganharam `meses=`, o que troca o ipê com folhas pelo florido.
+
+![Quatro vistas do mesmo trecho em dias diferentes: um céu limpo com sombras de nuvens soltas, um dia nublado de luz difusa, a estiagem com o capim seco e um ipê florido, e um dia de chuva de perto, com o chão molhado](img/m25-clima-tempo.jpg)
+
+*O mesmo trecho de capoeira em quatro dias da mesma partida: 12 de abril, com o céu limpo e sombras de nuvens soltas; 11 de fevereiro, nublado, com a luz difusa; 9 de outubro, na estiagem, com o capim seco e um ipê florido; 8 de janeiro, com chuva e o chão molhado.*
+
+**Como sabemos que funciona:**
+
+- **Os 134 testes passam,** e 9 deles são novos:
+  - **o calendário;**
+  - **a leitura do clima;**
+  - **o sorteio:** em 30 anos, os dias de chuva de cada mês batem com o clima, e chove mais depois de um dia de chuva;
+  - **a previsão:** no dia, acerta mais de 90% das vezes, e de longe fica perto da média do mês;
+  - **as regras e a chance de lançar:** maior na estiagem que nas chuvas;
+  - **o perfil de vento;**
+  - **as estações;**
+  - **o painel do pré-voo;**
+  - **o voo com vento:** o vento contra aumenta o Max-Q, e o a favor diminui.
+- **Os eventos do voo dentro do jogo saem iguais aos do `LaunchSim`** sem vento (`-AutoLaunch`) e com o vento de um dia (`-AutoLaunchWeather`, comparado com `LaunchSim --wind`).
+- **O desempenho,** em 1920 × 1080 na câmera da base, no percurso do 4f: 10,5 ms de GPU a 400 m num dia limpo e 10,4 ms num de chuva, contra 11,2 ms antes do tempo. A diferença está dentro do ruído da medida.
+- **O usuário jogou** e aprovou o começo. A chuva ainda vai ser refinada.
+
+**Defeitos achados no caminho:**
+
+- **As sombras das nuvens custavam 4,7 ms.** A primeira versão era uma função de luz no Sol, que escurecia também as árvores. A Unreal a desenha como uma passada pela tela inteira; o atlas de funções de luz, que a deixaria barata, só serve às luzes locais. Ela foi para o material do chão.
+- **A chuva não aparecia.** As gotas, animadas pelo deslocamento de vértices do material, ficavam paradas no topo da caixa, acima da câmera. O sorteio de cada gota no material (`PerInstanceRandom`, depois `PerInstanceCustomData`) não compilava no material translúcido, e a Unreal o trocava pelo material padrão. A versão final não depende de nenhum dos dois.
+- **Um dia de chuva parecia um de sol.** O céu da Unreal é iluminado pelo próprio Sol: com o Sol mais fraco, a luz do céu caía junto, e a exposição automática devolvia o dia claro, com as sombras nítidas. Daí a luz do céu subir quando a do Sol cai.
+- **Os riscos de chuva saíam brancos.** A luz própria deles não depende da cena, e a exposição automática, num jogo com o Sol a 10 lux, a amplia muito. O tom foi achado pela imagem.
+
+**O que fica para depois:**
+
+- **Refinar a chuva:** ela ainda parece uma caixa de riscos perto da câmera.
+- **O dia e a noite:** o Sol continua fixo. Com 30 s por dia, o ciclo seria um piscar; ele precisa de um ritmo próprio.
+- **A previsão usa o voo calmo:** o perfil sugerido e a previsão do pré-voo não consideram o vento do dia, só o voo.
 
 ## M2.6 · Falhas visíveis
 

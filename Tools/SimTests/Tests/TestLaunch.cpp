@@ -324,3 +324,34 @@ OV_TEST(TheFirstStageTipsOverGently)
 	const FFlightEvent* Pitchover = FindEvent(Sim, EFlightEventType::PitchoverStart);
 	OV_CHECK(Pitchover && Pitchover->Time < 15.0);
 }
+
+OV_TEST(WindChangesTheAirLoadsButStillReachesOrbit)
+{
+	// Um lançamento para leste com vento de leste em altitude (contra) e de oeste (a favor): o ar contra o foguete
+	// aumenta a pressão dinâmica no Max-Q, o a favor diminui, e os dois ainda chegam à órbita.
+	const auto Fly = [](double FromDeg)
+	{
+		FLaunchSimulation Sim(ReferenceVehicles::MakeKestrel9(10000.0), ReferenceVehicles::MakeAlcantara(), MakeProfile(2.3));
+		Weather::FWindProfile Wind;
+		Wind.SurfaceMs = 5.0;
+		Wind.SurfaceFromDeg = FromDeg;
+		Wind.UpperMs = 25.0;
+		Wind.UpperFromDeg = FromDeg;
+		Sim.SetWind(Wind);
+		Sim.RunToCompletion();
+		return Sim;
+	};
+	const FLaunchSimulation Head = Fly(90.0), Tail = Fly(270.0);
+	FLaunchSimulation Calm(ReferenceVehicles::MakeKestrel9(10000.0), ReferenceVehicles::MakeAlcantara(), MakeProfile(2.3));
+	Calm.RunToCompletion();
+	const FFlightEvent* QHead = FindEvent(Head, EFlightEventType::MaxQ);
+	const FFlightEvent* QTail = FindEvent(Tail, EFlightEventType::MaxQ);
+	const FFlightEvent* QCalm = FindEvent(Calm, EFlightEventType::MaxQ);
+	OV_CHECK(QHead && QTail && QCalm);
+	if (QHead && QTail && QCalm)
+	{
+		OV_CHECK(QHead->Value > QCalm->Value + 1000.0);
+		OV_CHECK(QTail->Value < QCalm->Value - 1000.0);
+	}
+	OV_CHECK(Head.GetOutcome() == EFlightOutcome::OrbitAchieved && Tail.GetOutcome() == EFlightOutcome::OrbitAchieved);
+}

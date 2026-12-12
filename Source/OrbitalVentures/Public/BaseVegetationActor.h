@@ -41,7 +41,13 @@ public:
 	 * da plataforma). Falso se faltar um modelo.
 	 */
 	bool Setup(const Terrain::FHeightfield& Field, double SeaLevel, const Terrain::FBiomeSet& Biomes,
-		const Terrain::FHabitatMap& Habitats, const TArray<FBox2D>& Exclusions);
+		const Terrain::FHabitatMap& Habitats, const TArray<FBox2D>& Exclusions, int32 Month = -1);
+
+	/**
+	 * A estação: só as camadas do mês (0 = janeiro; −1 = todas) ficam no mapa. Se a troca muda as árvores (o ipê florido
+	 * de agosto a outubro), elas são sorteadas de novo em segundo plano e trocadas quando ficam prontas.
+	 */
+	void SetMonth(int32 Month);
 
 	virtual void Tick(float DeltaSeconds) override;
 
@@ -55,6 +61,7 @@ private:
 		Terrain::FScatterLayer Layer;
 		int32 Channel = 0;
 		bool bNearCamera = true;
+		uint16 Months = 0x0FFF; // os meses em que a camada existe (bit 0 = janeiro)
 	};
 
 	/** Os dados de que as tarefas em segundo plano precisam: só leitura, divididos entre elas. */
@@ -62,6 +69,7 @@ private:
 	{
 		Terrain::FHeightfield Field;
 		std::vector<Terrain::FDensityMap> Densities;  // um por ambiente
+		int32 Month = -1;  // o mês das camadas (−1: todas)
 		double SeaLevel = 0.0;
 		std::vector<Terrain::FTerrainRect> NearExclusions;  // as miúdas: o pátio e uma margem curta
 		std::vector<Terrain::FTerrainRect> TreeExclusions;  // as árvores: uma margem maior, que deixa a plataforma à vista
@@ -90,13 +98,20 @@ private:
 	double DistanceToCell(const FVector& EyeMeters, const FIntPoint& Key) const;
 	UInstancedStaticMeshComponent* MakeComponent(int32 Mesh, const TArray<FTransform>& Transforms);
 
-	/** As árvores do mapa inteiro, quando as tarefas terminam. */
+	/** As árvores do mapa inteiro, quando as tarefas terminam (troca as da estação anterior). */
 	void BuildTrees();
+	/** Lança as tarefas das árvores do mapa inteiro, com os dados atuais. */
+	void LaunchTrees();
+	/** O conjunto de camadas de árvore ativas no mês (um bit por camada), para saber se a troca muda alguma coisa. */
+	uint64 ActiveTreeLayers(int32 Month) const;
 
 	TSharedPtr<const FScatterData> Data;
 	TMap<FIntPoint, FCell> Cells;
 	TArray<UE::Tasks::TTask<FCellTransforms>> TreeTasks;
 	bool bTreesBuilt = false;
+	int32 TreeMonth = -1;  // o mês do último sorteio das árvores
+	UPROPERTY()
+	TArray<TObjectPtr<UInstancedStaticMeshComponent>> TreeComponents;
 	double TreeStartTime = 0.0;
 
 	UPROPERTY()

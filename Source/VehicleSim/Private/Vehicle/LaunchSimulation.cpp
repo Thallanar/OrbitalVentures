@@ -41,9 +41,23 @@ namespace Vehicle
 				|| FlightPhase == EFlightPhase::GravityTurn || FlightPhase == EFlightPhase::ClosedLoop;
 		}
 
-		Orbital::FVec3 AirRelativeVelocity(const Orbital::FStateVector& S)
+		/**
+		 * A velocidade em relação ao ar: o ar gira com a Terra e, com o tempo do dia, ainda corre com o vento daquela
+		 * altitude (Weather::FWindProfile, em m/s para o leste e para o norte locais). Sem vento, o perfil é zero.
+		 */
+		Orbital::FVec3 AirRelativeVelocity(const Orbital::FStateVector& S, const Weather::FWindProfile& Wind)
 		{
-			return S.Velocity - Orbital::Cross(EarthAngularVelocity, S.Position);
+			Orbital::FVec3 Air = S.Velocity - Orbital::Cross(EarthAngularVelocity, S.Position);
+			if (!Wind.IsCalm())
+			{
+				const Orbital::FVec3 Up = Orbital::GeodeticUp(S.Position);
+				const Orbital::FVec3 East = Orbital::Normalized(Orbital::Cross(Orbital::FVec3(0.0, 0.0, 1.0), Up));
+				const Orbital::FVec3 North = Orbital::Cross(Up, East);
+				double WindEast = 0.0, WindNorth = 0.0;
+				Wind.At(Orbital::GeodeticHeight(S.Position), WindEast, WindNorth);
+				Air = Air - East * WindEast - North * WindNorth;
+			}
+			return Air;
 		}
 
 		double AscentCorridorMinFlightPath(double Altitude)
@@ -56,7 +70,7 @@ namespace Vehicle
 			return LaunchCorridorMaxAngle * std::max(0.0, Fraction);
 		}
 
-		Orbital::FVec3 AerodynamicDrag(const Orbital::FStateVector& S, double Area)
+		Orbital::FVec3 AerodynamicDrag(const Orbital::FStateVector& S, double Area, const Weather::FWindProfile& Wind)
 		{
 			const double Altitude = Orbital::GeodeticHeight(S.Position);
 			if (Altitude >= LaunchDragCutoffAltitude)
@@ -64,7 +78,7 @@ namespace Vehicle
 				return {};
 			}
 			const Orbital::FAtmosphereSample Air = Orbital::SampleEarthAtmosphere(std::max(0.0, Altitude));
-			const Orbital::FVec3 AirVelocity = AirRelativeVelocity(S);
+			const Orbital::FVec3 AirVelocity = AirRelativeVelocity(S, Wind);
 			const double Airspeed = Orbital::Length(AirVelocity);
 			if (Airspeed <= 0.0 || Air.Density <= 0.0)
 			{
@@ -239,7 +253,7 @@ namespace Vehicle
 			{
 				Accel += ThrustDirection * (Thrust / MassNow);
 			}
-			Accel += AerodynamicDrag(S, DragArea) / MassNow;
+			Accel += AerodynamicDrag(S, DragArea, Wind) / MassNow;
 			return Accel;
 		};
 		State = Orbital::StepRK4(State, StartTime, Dt, Acceleration);
@@ -276,7 +290,7 @@ namespace Vehicle
 			// Giro gravitacional: empuxo alinhado à velocidade relativa ao ar, com ângulo de ataque nulo. O corredor
 			// impede que um veículo com pouco empuxo, como um que perdeu motor na decolagem, deite no ar denso.
 			const Orbital::FVec3 Up = Orbital::GeodeticUp(State.Position);
-			const Orbital::FVec3 AirVelocity = AirRelativeVelocity(State);
+			const Orbital::FVec3 AirVelocity = AirRelativeVelocity(State, Wind);
 			const double MinFlightPath = AscentCorridorMinFlightPath(Orbital::GeodeticHeight(State.Position));
 			if (AirFlightPathAngle() >= MinFlightPath)
 			{
@@ -332,7 +346,7 @@ namespace Vehicle
 			return;
 		}
 
-		const double Airspeed = Orbital::Length(AirRelativeVelocity(State));
+		const double Airspeed = Orbital::Length(AirRelativeVelocity(State, Wind));
 		const double DynamicPressure = 0.5 * Orbital::SampleEarthAtmosphere(Altitude).Density * Airspeed * Airspeed;
 		if (Definition.MaxDynamicPressure > 0.0 && DynamicPressure > Definition.MaxDynamicPressure)
 		{
@@ -509,7 +523,7 @@ namespace Vehicle
 
 	double FLaunchSimulation::AirFlightPathAngle() const
 	{
-		const Orbital::FVec3 AirVelocity = AirRelativeVelocity(State);
+		const Orbital::FVec3 AirVelocity = AirRelativeVelocity(State, Wind);
 		const double Airspeed = Orbital::Length(AirVelocity);
 		if (Airspeed <= 0.0)
 		{
@@ -535,7 +549,7 @@ namespace Vehicle
 		Out.ActiveEngines = StageEngines[StageIndex];
 		Out.Altitude = Orbital::GeodeticHeight(State.Position);
 		Out.InertialSpeed = Orbital::Length(State.Velocity);
-		Out.Airspeed = Orbital::Length(AirRelativeVelocity(State));
+		Out.Airspeed = Orbital::Length(AirRelativeVelocity(State, Wind));
 
 		const Orbital::FAtmosphereSample Air = Orbital::SampleEarthAtmosphere(std::max(0.0, Out.Altitude));
 		Out.Mach = Out.Airspeed / Air.SpeedOfSound;

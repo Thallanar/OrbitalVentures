@@ -65,6 +65,14 @@ void UFlightSimulationSubsystem::PrepareFlight(
 	UE_LOG(LogFlight, Display, TEXT("Voo preparado: %s em %s"), UTF8_TO_TCHAR(Definition.Name.c_str()), UTF8_TO_TCHAR(Site.Name.c_str()));
 }
 
+void UFlightSimulationSubsystem::SetWind(const Weather::FWindProfile& Wind)
+{
+	if (Simulation && !bLaunched)
+	{
+		Simulation->SetWind(Wind);
+	}
+}
+
 void UFlightSimulationSubsystem::Launch()
 {
 	if (!Simulation || bLaunched)

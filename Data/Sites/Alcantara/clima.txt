@@ -1,0 +1,22 @@
+# O clima de Alcântara: as médias de cada mês, lidas por Weather::LoadClimate (Source/VehicleSim/Public/Weather/Weather.h).
+# Uma linha por mês:
+#   mes <1-12> chuva=<mm> dias=<dias com chuva> temp=<°C> nuvens=<0 a 1> vento=<m/s> de=<graus de onde vem>
+#              trovoada=<dias com trovoada> alto=<vento a 12 km, m/s> alto_de=<graus>
+#
+# Fonte: as Normais Climatológicas do INMET (1991-2020) da estação de São Luís (82280), a uns 22 km de Alcântara, do
+# outro lado da baía de São Marcos. Os valores são aproximados e arredondados: só a chuva de agosto (22,5 mm) foi
+# conferida num boletim do INMET. Os ventos em altitude (os alísios de leste, mais fortes na estiagem) são estimativa
+# nossa. O clima é tropical, com as chuvas de janeiro a junho e a estiagem de julho a dezembro; os alísios sopram de
+# leste e nordeste, mais fortes na estiagem.
+mes 1  chuva=245 dias=17 temp=26.9 nuvens=0.70 vento=3.0 de=75 trovoada=5 alto=10 alto_de=90
+mes 2  chuva=345 dias=21 temp=26.5 nuvens=0.78 vento=2.6 de=70 trovoada=6 alto=9  alto_de=90
+mes 3  chuva=435 dias=25 temp=26.4 nuvens=0.82 vento=2.4 de=70 trovoada=7 alto=8  alto_de=90
+mes 4  chuva=445 dias=25 temp=26.5 nuvens=0.82 vento=2.3 de=80 trovoada=7 alto=8  alto_de=90
+mes 5  chuva=300 dias=22 temp=26.8 nuvens=0.74 vento=2.5 de=90 trovoada=5 alto=10 alto_de=95
+mes 6  chuva=165 dias=17 temp=26.7 nuvens=0.62 vento=3.0 de=95 trovoada=2 alto=12 alto_de=95
+mes 7  chuva=105 dias=12 temp=26.5 nuvens=0.52 vento=3.6 de=95 trovoada=1 alto=14 alto_de=95
+mes 8  chuva=22.5 dias=5 temp=26.9 nuvens=0.42 vento=4.4 de=90 trovoada=0.3 alto=16 alto_de=90
+mes 9  chuva=15  dias=3  temp=27.3 nuvens=0.38 vento=5.0 de=85 trovoada=0.2 alto=17 alto_de=90
+mes 10 chuva=12  dias=2  temp=27.6 nuvens=0.38 vento=5.0 de=80 trovoada=0.2 alto=16 alto_de=90
+mes 11 chuva=18  dias=3  temp=27.8 nuvens=0.42 vento=4.6 de=75 trovoada=0.5 alto=14 alto_de=90
+mes 12 chuva=70  dias=8  temp=27.6 nuvens=0.55 vento=3.8 de=75 trovoada=2 alto=12 alto_de=90

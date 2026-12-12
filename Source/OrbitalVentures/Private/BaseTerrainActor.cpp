@@ -707,8 +707,43 @@ void ABaseTerrainActor::SetOutsideDim(float Amount)
 	{
 		SeaMaterial->SetScalarParameterValue(TEXT("Dim"), Amount);
 	}
+	UpdateFog();
+}
+
+void ABaseTerrainActor::SetWeather(float SeasonLush, float Wetness, float Haze)
+{
+	for (UMaterialInstanceDynamic* Material : {GroundMaterial.Get(), SurroundingsMaterial.Get()})
+	{
+		if (Material)
+		{
+			Material->SetScalarParameterValue(TEXT("SeasonLush"), SeasonLush);
+			Material->SetScalarParameterValue(TEXT("Wetness"), Wetness);
+		}
+	}
+	WeatherHaze = FMath::Max(Haze, 0.0f);
+	UpdateFog();
+}
+
+void ABaseTerrainActor::SetClouds(float Coverage, float Darkness, float WindX, float WindY, float Time)
+{
+	for (UMaterialInstanceDynamic* Material : {GroundMaterial.Get(), SurroundingsMaterial.Get()})
+	{
+		if (Material)
+		{
+			Material->SetScalarParameterValue(TEXT("Coverage"), Coverage);
+			Material->SetScalarParameterValue(TEXT("CloudDarkness"), Darkness);
+			Material->SetScalarParameterValue(TEXT("WindX"), WindX);
+			Material->SetScalarParameterValue(TEXT("WindY"), WindY);
+			Material->SetScalarParameterValue(TEXT("CloudTime"), Time);
+		}
+	}
+}
+
+void ABaseTerrainActor::UpdateFog()
+{
+	// A névoa do tempo (a chuva, o céu fechado) soma à de sempre; o modo mapa tira as duas.
 	if (Fog)
 	{
-		Fog->GetComponent()->SetFogDensity(FogDensity * (1.0f - Amount));
+		Fog->GetComponent()->SetFogDensity(FogDensity * (1.0f + WeatherHaze) * (1.0f - OutsideDim));
 	}
 }

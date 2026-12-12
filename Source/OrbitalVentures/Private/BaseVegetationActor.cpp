@@ -61,7 +61,7 @@ ABaseVegetationActor::ABaseVegetationActor()
 }
 
 bool ABaseVegetationActor::Setup(const Terrain::FHeightfield& Field, double SeaLevel, const Terrain::FBiomeSet& Biomes,
-	const Terrain::FHabitatMap& Habitats, const TArray<FBox2D>& Exclusions)
+	const Terrain::FHabitatMap& Habitats, const TArray<FBox2D>& Exclusions, int32 Month)
 {
 	// As camadas vêm do biomas.txt do sítio (veja a seção Cenário do contrato de modelagem); cada modelo vira um índice
 	// na lista de modelos, que as camadas usam.
@@ -75,7 +75,7 @@ bool ABaseVegetationActor::Setup(const Terrain::FHeightfield& Field, double SeaL
 			Layer.Variants.push_back({Catalog.Mesh(UTF8_TO_TCHAR(Model.Path.c_str()), Model.bCastShadow), Model.Weight,
 				Model.MinScale, Model.MaxScale});
 		}
-		NewData->Layers.push_back({Layer, Source.HabitatIndex, Source.bNearCamera});
+		NewData->Layers.push_back({Layer, Source.HabitatIndex, Source.bNearCamera, Source.Months});
 	}
 	for (const FVegetationMesh& Entry : Catalog.Meshes)
 	{
@@ -103,8 +103,52 @@ bool ABaseVegetationActor::Setup(const Terrain::FHeightfield& Field, double SeaL
 			Box.Max.X + VegetationTreeMargin, Box.Max.Y + VegetationTreeMargin});
 	}
 	NewData->MeshCount = Meshes.Num();
+	NewData->Month = Month;
 	Data = NewData;
+	LaunchTrees();
+	UE_LOG(LogFlight, Display, TEXT("Vegetacao: %d modelos em %d camadas; miudas em blocos de %.0f m ate %.0f m da camera, arvores no mapa inteiro"),
+		Meshes.Num(), static_cast<int32>(Data->Layers.size()), VegetationCellSize, VegetationRange);
+	return true;
+}
 
+uint64 ABaseVegetationActor::ActiveTreeLayers(int32 Month) const
+{
+	uint64 Mask = 0;
+	for (size_t Index = 0; Data && Index < Data->Layers.size() && Index < 64; ++Index)
+	{
+		const FLayerSetup& Setup = Data->Layers[Index];
+		if (!Setup.bNearCamera && (Month < 0 || (Setup.Months & (1u << Month))))
+		{
+			Mask |= 1ull << Index;
+		}
+	}
+	return Mask;
+}
+
+void ABaseVegetationActor::SetMonth(int32 Month)
+{
+	if (!Data || Month == Data->Month)
+	{
+		return;
+	}
+	const bool bTreesChange = ActiveTreeLayers(Month) != ActiveTreeLayers(Data->Month);
+	// Os dados são divididos com as tarefas em andamento: a estação nova vai numa cópia.
+	TSharedPtr<FScatterData> NewData = MakeShared<FScatterData>(*Data);
+	NewData->Month = Month;
+	Data = NewData;
+	// Com um sorteio em andamento, a troca espera ele acabar (veja BuildTrees).
+	if (bTreesChange && TreeTasks.IsEmpty())
+	{
+		UE_LOG(LogFlight, Display, TEXT("Vegetacao: estacao nova (mes %d), arvores sorteadas de novo"), Month + 1);
+		bTreesBuilt = false;
+		LaunchTrees();
+	}
+}
+
+void ABaseVegetationActor::LaunchTrees()
+{
+	const Terrain::FHeightfield& Field = Data->Field;
+	TreeMonth = Data->Month;
 	// As árvores do mapa inteiro, em quadrados de 500 m, cada um numa tarefa.
 	TreeStartTime = FPlatformTime::Seconds();
 	const int32 FirstX = FMath::FloorToInt32(Field.GetOriginX() / VegetationTreeChunk);
@@ -122,9 +166,6 @@ bool ABaseVegetationActor::Setup(const Terrain::FHeightfield& Field, double SeaL
 			}));
 		}
 	}
-	UE_LOG(LogFlight, Display, TEXT("Vegetacao: %d modelos em %d camadas; miudas em blocos de %.0f m ate %.0f m da camera, arvores no mapa inteiro"),
-		Meshes.Num(), static_cast<int32>(Data->Layers.size()), VegetationCellSize, VegetationRange);
-	return true;
 }
 
 ABaseVegetationActor::FCellTransforms ABaseVegetationActor::ScatterSquare(const FScatterData& Data, bool bNearCamera,
@@ -134,7 +175,7 @@ ABaseVegetationActor::FCellTransforms ABaseVegetationActor::ScatterSquare(const 
 	Transforms.SetNum(Data.MeshCount * FadeGroups);
 	for (const FLayerSetup& Setup : Data.Layers)
 	{
-		if (Setup.bNearCamera != bNearCamera)
+		if (Setup.bNearCamera != bNearCamera || (Data.Month >= 0 && !(Setup.Months & (1u << Data.Month))))
 		{
 			continue;
 		}
@@ -201,12 +242,22 @@ void ABaseVegetationActor::BuildTrees()
 		}
 	}
 	TreeTasks.Reset();
+	// As árvores da estação anterior saem quando as novas estão prontas: o mapa não fica pelado no meio da troca.
+	for (UInstancedStaticMeshComponent* Old : TreeComponents)
+	{
+		if (Old)
+		{
+			InstanceCount -= Old->GetInstanceCount();
+			Old->DestroyComponent();
+		}
+	}
+	TreeComponents.Reset();
 	int64 Trees = 0;
 	for (int32 Mesh = 0; Mesh < PerMesh.Num(); ++Mesh)
 	{
 		if (!PerMesh[Mesh].IsEmpty())
 		{
-			MakeComponent(Mesh, PerMesh[Mesh]);
+			TreeComponents.Add(MakeComponent(Mesh, PerMesh[Mesh]));
 			Trees += PerMesh[Mesh].Num();
 		}
 	}
@@ -214,6 +265,12 @@ void ABaseVegetationActor::BuildTrees()
 	bTreesBuilt = true;
 	UE_LOG(LogFlight, Display, TEXT("Vegetacao: %lld arvores no mapa inteiro; sorteio %.2f s em segundo plano, entrega %.2f s"),
 		Trees, ScatterTime, FPlatformTime::Seconds() - StartTime);
+	// O mês mudou durante o sorteio, e as árvores dele são outras: sorteia de novo.
+	if (ActiveTreeLayers(Data->Month) != ActiveTreeLayers(TreeMonth))
+	{
+		bTreesBuilt = false;
+		LaunchTrees();
+	}
 }
 
 void ABaseVegetationActor::UpdateCells(const FVector& Eye)

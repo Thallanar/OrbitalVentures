@@ -85,6 +85,18 @@ public:
 	 */
 	void SetOutsideDim(float Amount);
 
+	/**
+	 * O tempo no chão: o verdor da estação (somado ao das regras, Weather::SeasonalLush), o chão molhado (0 a 1) e a
+	 * névoa a mais do dia (0 = a de sempre; 2 = o triplo).
+	 */
+	void SetWeather(float SeasonLush, float Wetness, float Haze);
+
+	/**
+	 * As sombras das nuvens no chão: a cobertura (a nebulosidade do dia, 0 a 1), quanto a sombra escurece, o vento que
+	 * as leva (m/s para o leste e para o sul, os eixos do mundo) e o relógio delas (s).
+	 */
+	void SetClouds(float Coverage, float Darkness, float WindX, float WindY, float Time);
+
 	/** A altura do mar, em metros: a parte mais baixa e plana do relevo amostrado. */
 	double GetSeaLevel() const { return SeaLevel; }
 
@@ -119,6 +131,8 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<AExponentialHeightFog> Fog;
+	float WeatherHaze = 0.0f;
+	void UpdateFog();
 
 	/**
 	 * A distância à costa (m, positiva no mar) que Terrain::ShapeCoast usou no mapa e no entorno, juntadas numa textura

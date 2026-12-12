@@ -16,10 +16,11 @@ endif()
 add_compile_options(-Wall -Wextra -Wshadow -Werror)
 
 set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../Source)
-# Só as pastas Private/Orbital, Private/Vehicle e Private/Terrain: os arquivos de módulo do UE dependem do motor.
+# Só as pastas Private/Orbital, Private/Vehicle, Private/Weather e Private/Terrain: os arquivos de módulo do UE dependem do motor.
 file(GLOB SIM_CORE_SOURCES CONFIGURE_DEPENDS
 	${SOURCE_DIR}/OrbitalCore/Private/Orbital/*.cpp
 	${SOURCE_DIR}/VehicleSim/Private/Vehicle/*.cpp
+	${SOURCE_DIR}/VehicleSim/Private/Weather/*.cpp
 	${SOURCE_DIR}/BaseBuilding/Private/Terrain/*.cpp)
 
 add_library(SimCore STATIC ${SIM_CORE_SOURCES})
