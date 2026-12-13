@@ -92,6 +92,13 @@ public:
 	void SetWeather(float SeasonLush, float Wetness, float Haze);
 
 	/**
+	 * A neblina da chuva: Rain de 0 a 1 (a intensidade da chuva na tela) e a distância do olho ao ponto olhado (m). Com
+	 * chuva, a névoa começa logo depois do ponto olhado, mais densa e mais alta: de longe, quando as gotas já sumiram, a
+	 * chuva aparece como neblina. FogBank (0 a 1) é o nevoeiro do dia: denso desde perto, em qualquer zoom.
+	 */
+	void SetRainFog(float Rain, float FogBank, float ViewDistanceMeters);
+
+	/**
 	 * As sombras das nuvens no chão: a cobertura (a nebulosidade do dia, 0 a 1), quanto a sombra escurece, o vento que
 	 * as leva (m/s para o leste e para o sul, os eixos do mundo) e o relógio delas (s).
 	 */
@@ -132,6 +139,9 @@ private:
 	UPROPERTY()
 	TObjectPtr<AExponentialHeightFog> Fog;
 	float WeatherHaze = 0.0f;
+	float RainFog = 0.0f;
+	float FogBankAmount = 0.0f;
+	float RainFogViewDistance = 0.0f;  // m
 	void UpdateFog();
 
 	/**

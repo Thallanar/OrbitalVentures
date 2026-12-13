@@ -196,3 +196,85 @@ OV_TEST(WeatherPanelForThePreflightScreen)
 	OV_CHECK(Panel.Lines[0].Value.back() == '%' && Panel.Lines[0].Fraction >= 0.0 && Panel.Lines[0].Fraction <= 1.0);
 	OV_CHECK(DescribeDay(Generator.Day(280)).rfind("08/10 · ", 0) == 0);
 }
+
+OV_TEST(WeatherRainLookStormMuchHeavier)
+{
+	FDailyWeather Dry;
+	OV_CHECK(RainAtGround(Dry).Intensity == 0.0);
+	FDailyWeather Rain;
+	Rain.RainMm = 15.0;
+	Rain.WindMs = 4.0;
+	Rain.GustMs = 6.0;
+	Rain.WindFromDeg = 90.0;  // de leste: a chuva vai para o oeste
+	FDailyWeather Storm = Rain;
+	Storm.RainMm = 40.0;
+	Storm.bThunder = true;
+	Storm.GustMs = 16.0;
+	const FRainLook R = RainAtGround(Rain), S = RainAtGround(Storm);
+	OV_CHECK(R.Intensity > 0.2 && R.Intensity < 0.4);
+	OV_CHECK(S.Intensity > 0.9 && S.Intensity <= 1.0);
+	// Mesmo a chuva mais forte sem trovoada fica abaixo do temporal mais fraco.
+	FDailyWeather Flood = Rain;
+	Flood.RainMm = 500.0;
+	FDailyWeather Weak = Storm;
+	Weak.RainMm = 1.0;
+	OV_CHECK(RainAtGround(Flood).Intensity < RainAtGround(Weak).Intensity);
+	// As gotas do temporal caem mais rápido, e o vento dele (com as rajadas) é mais forte.
+	OV_CHECK(S.FallMs > R.FallMs && R.FallMs > 5.0 && S.FallMs < 10.0);
+	OV_CHECK(R.WindEastMs < -3.0 && std::abs(R.WindNorthMs) < 1e-9);
+	OV_CHECK(S.WindEastMs < -9.0);
+}
+
+OV_TEST(WeatherFogOnlyWhereTheClimateHasIt)
+{
+	// Alcântara não tem nevoeiro nos dados: em dez anos, nenhum dia de nevoeiro.
+	const FSiteClimate C = Alcantara();
+	FWeatherGenerator Dry(C, 5);
+	int AlcantaraFog = 0;
+	for (int D = 0; D < 3650; ++D)
+	{
+		AlcantaraFog += Dry.Day(D).Sky == ESky::Fog ? 1 : 0;
+	}
+	OV_CHECK(AlcantaraFog == 0 && MakeForecast(Dry, 100, 101).FogChance == 0.0);
+
+	// Um sítio com 6 dias de nevoeiro por mês: a frequência bate, e o dia de nevoeiro tem o teto no chão e pouco vento.
+	FSiteClimate Foggy = C;
+	for (FMonthClimate& M : Foggy.Months)
+	{
+		M.FogDays = 6.0;
+	}
+	FWeatherGenerator Generator(Foggy, 5);
+	int FogDays = 0;
+	bool bLowCeiling = true;
+	for (int D = 0; D < 3650; ++D)
+	{
+		const FDailyWeather& W = Generator.Day(D);
+		if (W.Sky == ESky::Fog)
+		{
+			++FogDays;
+			bLowCeiling = bLowCeiling && W.CeilingM <= 200.0 && W.RainMm < 1.0;
+		}
+	}
+	const double PerMonth = FogDays / 120.0;
+	OV_CHECK(PerMonth > 5.0 && PerMonth < 7.0 && bLowCeiling);
+	// Ele impede o lançamento pelo teto, e a previsão do dia o vê.
+	int Day = 0;
+	while (Generator.Day(Day).Sky != ESky::Fog)
+	{
+		++Day;
+	}
+	const FLaunchWeatherVerdict V = EvaluateLaunchWeather(Generator.Day(Day), FLaunchWeatherLimits());
+	OV_CHECK(!V.bGo && V.Reasons[0].rfind("Teto baixo", 0) == 0);
+	OV_CHECK(MakeForecast(Generator, Day, Day).FogChance > 0.7);
+	OV_CHECK(std::string(SkyName(ESky::Fog)) == "Nevoeiro");
+	// O arquivo aceita a chave opcional.
+	FSiteClimate Parsed;
+	std::string Text;
+	for (int M = 1; M <= 12; ++M)
+	{
+		Text += "mes " + std::to_string(M) + " chuva=10 dias=2 temp=20 nuvens=0.5 vento=3 de=90 trovoada=0 alto=10 alto_de=90"
+			+ (M == 7 ? " nevoeiro=8" : "") + "\n";
+	}
+	std::string Error;
+	OV_CHECK(ParseClimate(Text, Parsed, &Error) && Parsed.Months[6].FogDays == 8.0 && Parsed.Months[0].FogDays == 0.0);
+}

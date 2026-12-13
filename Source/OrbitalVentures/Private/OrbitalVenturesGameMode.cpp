@@ -1882,7 +1882,7 @@ void AOrbitalVenturesGameMode::InitClock()
 		TEXT("A velocidade do relógio: ov.TimeSpeed <0 pausa|1|2|3> (1×, 2× e 4×)."),
 		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandleSpeedCommand));
 	WeatherCommand = IConsoleManager::Get().RegisterConsoleCommand(TEXT("ov.Weather"),
-		TEXT("Forca o tempo de hoje, para testar: ov.Weather <limpo|nuvens|nublado|chuva|temporal> ou ov.Weather auto (volta ao sorteado)."),
+		TEXT("Forca o tempo, para testar (vale nos dias seguintes): ov.Weather <limpo|nuvens|nublado|chuva|temporal|nevoeiro> ou ov.Weather auto (volta ao sorteado)."),
 		FConsoleCommandWithArgsDelegate::CreateUObject(this, &AOrbitalVenturesGameMode::HandleWeatherCommand));
 	// -Weather=<limpo|nuvens|nublado|chuva|temporal> força o tempo do primeiro dia, para as capturas.
 	FString ForcedSky;
@@ -1893,17 +1893,35 @@ void AOrbitalVenturesGameMode::InitClock()
 	Rain = GetWorld()->SpawnActor<ARainActor>();
 	if (Rain && !Rain->Build())
 	{
-		UE_LOG(LogFlight, Warning, TEXT("Chuva: falta o material M_Rain ou a malha"));
+		UE_LOG(LogFlight, Warning, TEXT("Chuva: falta o material M_Rain, o M_RainSplash ou uma malha"));
 		Rain->Destroy();
 		Rain = nullptr;
+	}
+	if (Rain)
+	{
+		// Os respingos pousam no chão como a câmera da base o mede: o pátio da plataforma e a água dos rios contam.
+		Rain->SetGroundQuery([this](const FVector2D& Point) { return BaseCamera ? BaseCamera->GroundHeight(*GetWorld(), Point) : 0.0; });
 	}
 	// O tempo do primeiro dia já aparece pronto, sem a transição.
 	const Weather::FDailyWeather& Today = Clock.Today();
 	ShownCloud = Today.Cloud;
-	ShownRain = Today.RainMm >= 1.0 ? FMath::Clamp(0.25 + Today.RainMm / 30.0, 0.0, 1.0) : 0.0f;
+	ShownRain = static_cast<float>(Weather::RainAtGround(Today).Intensity);
+	ShownRainVelocity = RainVelocity(Today);
 	ShownWet = ShownRain > 0.0f ? 1.0f : 0.0f;
+	ShownFog = Today.Sky == Weather::ESky::Fog ? 1.0f : 0.0f;
 	UE_LOG(LogFlight, Display, TEXT("Relogio: %s, %s; um dia a cada %.0f s"), UTF8_TO_TCHAR(Clock.GetDate().ToString().c_str()),
 		UTF8_TO_TCHAR(Weather::DescribeDay(Today).c_str()), FGameClock::SecondsPerDay);
+}
+
+FVector AOrbitalVenturesGameMode::RainVelocity(const Weather::FDailyWeather& Day)
+{
+	// As gotas caem e o vento as leva: no mundo, X aponta para o leste e Y para o sul, em cm/s.
+	const Weather::FRainLook Look = Weather::RainAtGround(Day);
+	if (Look.Intensity <= 0.0)
+	{
+		return FVector(0.0, 0.0, -900.0);
+	}
+	return FVector(100.0 * Look.WindEastMs, -100.0 * Look.WindNorthMs, -100.0 * Look.FallMs);
 }
 
 void AOrbitalVenturesGameMode::UpdateClock(const UFlightSimulationSubsystem& Flight, float DeltaSeconds)
@@ -1938,9 +1956,15 @@ void AOrbitalVenturesGameMode::UpdateWeatherVisuals(float DeltaSeconds)
 	}
 	const Weather::FDailyWeather& Today = Clock.Today();
 	// O tempo visível anda até o do dia em alguns segundos: a troca de um dia para o outro não é um corte.
-	const float TargetRain = Today.RainMm >= 1.0 ? FMath::Clamp(0.25 + Today.RainMm / 30.0, 0.0, 1.0) : 0.0f;
+	// Uma chuva comum fica bem abaixo de um temporal: nele cai muito mais água (Weather::RainAtGround).
+	const float TargetRain = static_cast<float>(Weather::RainAtGround(Today).Intensity);
 	ShownCloud = FMath::FInterpTo(ShownCloud, static_cast<float>(Today.Cloud), DeltaSeconds, 0.6f);
 	ShownRain = FMath::FInterpTo(ShownRain, TargetRain, DeltaSeconds, 0.6f);
+	ShownFog = FMath::FInterpTo(ShownFog, Today.Sky == Weather::ESky::Fog ? 1.0f : 0.0f, DeltaSeconds, 0.6f);
+	if (TargetRain > 0.0f)
+	{
+		ShownRainVelocity = FMath::VInterpTo(ShownRainVelocity, RainVelocity(Today), DeltaSeconds, 0.6f);
+	}
 	// O chão molha logo com a chuva e seca devagar depois dela.
 	ShownWet = TargetRain > 0.0f ? FMath::FInterpTo(ShownWet, 1.0f, DeltaSeconds, 0.8f) : FMath::FInterpTo(ShownWet, 0.0f, DeltaSeconds, 0.08f);
 
@@ -1990,12 +2014,19 @@ void AOrbitalVenturesGameMode::UpdateWeatherVisuals(float DeltaSeconds)
 		BaseTerrain->SetWeather(static_cast<float>(Weather::SeasonalLush(Clock.GetClimate(), Clock.GetDate())), ShownWet,
 			1.5f * ShownRain + 0.5f * ShownCloud);
 	}
-	// A chuva segue a câmera que a tela usa (a do controlador, como a vegetação), já movida neste quadro (veja Tick).
+	// Na vista da base, a chuva fica sobre o ponto que a câmera olha, do tamanho do zoom; nas outras, segue a câmera
+	// que a tela usa (a do controlador, como a vegetação), já movida neste quadro (veja Tick).
 	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
 	if (Rain && Controller && Controller->PlayerCameraManager)
 	{
-		Rain->SetIntensity(ShownRain);
-		Rain->Follow(Controller->PlayerCameraManager->GetCameraLocation(), DeltaSeconds);
+		const bool bBaseView = ShownCamera == EFlightCameraMode::Base && BaseCamera;
+		const FVector Eye = Controller->PlayerCameraManager->GetCameraLocation();
+		Rain->SetRain(ShownRain, ShownRainVelocity);
+		Rain->Follow(Eye, bBaseView ? BaseCamera->GetViewTarget() : Eye, bBaseView ? BaseCamera->GetViewDistance() : 0.0, bBaseView, DeltaSeconds);
+	}
+	if (BaseTerrain)
+	{
+		BaseTerrain->SetRainFog(ShownRain, ShownFog, BaseCamera ? static_cast<float>(BaseCamera->GetViewDistance()) : 0.0f);
 	}
 	if (DateBar)
 	{
@@ -2102,10 +2133,12 @@ void AOrbitalVenturesGameMode::HandleWeatherCommand(const TArray<FString>& Args)
 		{TEXT("overcast"), Weather::ESky::Overcast},
 		{TEXT("chuva"), Weather::ESky::Rain}, {TEXT("chuvoso"), Weather::ESky::Rain}, {TEXT("rain"), Weather::ESky::Rain},
 		{TEXT("raining"), Weather::ESky::Rain},
-		{TEXT("temporal"), Weather::ESky::Storm}, {TEXT("tempestade"), Weather::ESky::Storm}, {TEXT("storm"), Weather::ESky::Storm}};
+		{TEXT("temporal"), Weather::ESky::Storm}, {TEXT("tempestade"), Weather::ESky::Storm}, {TEXT("storm"), Weather::ESky::Storm},
+		{TEXT("nevoeiro"), Weather::ESky::Fog}, {TEXT("neblina"), Weather::ESky::Fog}, {TEXT("fog"), Weather::ESky::Fog},
+		{TEXT("mist"), Weather::ESky::Fog}};
 	if (!Clock.IsReady() || Args.Num() != 1)
 	{
-		UE_LOG(LogFlight, Display, TEXT("Uso: ov.Weather <limpo|nuvens|nublado|chuva|temporal|auto>"));
+		UE_LOG(LogFlight, Display, TEXT("Uso: ov.Weather <limpo|nuvens|nublado|chuva|temporal|nevoeiro|auto>"));
 		return;
 	}
 	if (Args[0].Equals(TEXT("auto"), ESearchCase::IgnoreCase))
@@ -2119,7 +2152,7 @@ void AOrbitalVenturesGameMode::HandleWeatherCommand(const TArray<FString>& Args)
 		if (Args[0].Equals(Name.Key, ESearchCase::IgnoreCase))
 		{
 			Clock.ForceWeather(Name.Value);
-			UE_LOG(LogFlight, Display, TEXT("ov.Weather: %s (ate o fim do dia)"), Name.Key);
+			UE_LOG(LogFlight, Display, TEXT("ov.Weather: %s (ate ov.Weather auto)"), Name.Key);
 			return;
 		}
 	}

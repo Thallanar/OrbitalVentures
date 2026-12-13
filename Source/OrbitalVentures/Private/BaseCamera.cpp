@@ -208,6 +208,8 @@ void FBaseCamera::Update(UWorld& World, const APlayerController* Controller, flo
 
 	const double Ground = GroundHeight(World, ViewFocus);
 	const FVector Target(ViewFocus, Ground);
+	ViewTarget = Target;
+	ViewDistanceMeters = ViewDistance;
 	const double PitchRad = FMath::DegreesToRadians(ViewPitch);
 	const double YawRad = FMath::DegreesToRadians(ViewYaw);
 	FVector Eye = Target + FVector(FMath::Cos(YawRad) * FMath::Cos(PitchRad), -FMath::Sin(YawRad) * FMath::Cos(PitchRad), FMath::Sin(PitchRad)) * (ViewDistance * 100.0);

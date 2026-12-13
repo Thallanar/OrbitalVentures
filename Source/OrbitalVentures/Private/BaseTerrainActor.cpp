@@ -64,6 +64,29 @@ namespace
 	constexpr float FogStartDistance = 4000.0f;     // m: só a distância fica enevoada; a névoa densa da primeira versão tomava o horizonte
 	constexpr float FogDensity = 0.02f;
 	constexpr float FogHeightFalloff = 0.2f;
+	// A neblina da chuva (SetRainFog): numa camada de uns 100 m sobre o chão, com o cinza da chuva, desde a câmera. A
+	// densidade cai com a distância do olho ao ponto olhado: o caminho até o chão atravessa a mesma "espessura" de
+	// neblina em qualquer zoom (com uma densidade fixa, de 2 km a tela ficava toda cinza), e de perto ela é leve. A
+	// primeira versão começava a névoa a uma distância da câmera, e de longe a borda dela virava um semicírculo no chão.
+	constexpr float RainFogThickness = 18.0f;    // densidade × m: no temporal, o ponto olhado fica bem enevoado
+	constexpr float RainFogNearDistance = 300.0f;  // m: mais perto que isso, a densidade não sobe mais...
+	constexpr float RainFogFarDistance = 8000.0f;  // ...e mais longe, não cai mais: no modo mapa, a neblina sumia
+	constexpr float RainFogHeightFalloff = 0.1f;
+	// No modo mapa, visto quase de cima, a câmera atravessava pouco da camada baixa, e a neblina sumia: lá ela é mais
+	// alta. Com 0,02, o mapa (já com a exposição mais baixa) ficava quase preto no temporal.
+	constexpr float RainFogMapDensity = 0.006f;
+	constexpr float RainFogMapHeightFalloff = 0.03f;
+	const FLinearColor RainFogColor(0.42f, 0.45f, 0.48f);
+	// O nevoeiro (SetRainFog, FogBank): a nuvem no chão, densa desde perto e em qualquer zoom, mais clara que a chuva.
+	// De perto, a densidade sobe com o inverso da distância (com 0,04 fixo, a 60 m de altura a plataforma ficava nítida);
+	// de longe, ela fica em FogBankDensity, e o mapa aparece como sob um lençol.
+	constexpr float FogBankThickness = 40.0f;  // densidade × m
+	constexpr float FogBankDensity = 0.04f;
+	constexpr float FogBankMaxDensity = 0.3f;
+	constexpr float FogBankMapDensity = 0.005f;
+	constexpr float FogBankHeightFalloff = 0.08f;
+	const FLinearColor FogBankColor(1.5f, 1.53f, 1.58f);  // acima de 1: com 0,85, o nevoeiro saía cinza, como fumaça
+	const FLinearColor ClearFogColor(0.447f, 0.638f, 1.0f);  // o padrão da Unreal
 	// Cor provisória, até o material do passo 4c: um verde-oliva fosco, perto do mato seco do platô.
 	const FLinearColor TerrainPlaceholderColor(0.16f, 0.18f, 0.10f);
 }
@@ -739,11 +762,34 @@ void ABaseTerrainActor::SetClouds(float Coverage, float Darkness, float WindX, f
 	}
 }
 
+void ABaseTerrainActor::SetRainFog(float Rain, float FogBank, float ViewDistanceMeters)
+{
+	RainFog = FMath::Clamp(Rain, 0.0f, 1.0f);
+	FogBankAmount = FMath::Clamp(FogBank, 0.0f, 1.0f);
+	RainFogViewDistance = ViewDistanceMeters;
+	UpdateFog();
+}
+
 void ABaseTerrainActor::UpdateFog()
 {
-	// A névoa do tempo (a chuva, o céu fechado) soma à de sempre; o modo mapa tira as duas.
+	// A névoa do tempo (o céu fechado) soma à de sempre, e o modo mapa tira as duas. A da chuva fica também no modo mapa:
+	// é ela que diz, de longe, que está chovendo.
 	if (Fog)
 	{
-		Fog->GetComponent()->SetFogDensity(FogDensity * (1.0f + WeatherHaze) * (1.0f - OutsideDim));
+		UExponentialHeightFogComponent* Component = Fog->GetComponent();
+		const float Start = FMath::Lerp(FogStartDistance, 0.0f, FMath::Max(FMath::Min(1.0f, 3.0f * RainFog), FogBankAmount));
+		Component->SetStartDistance(Start * TerrainMetersToCentimeters);
+		// Com chuva, a névoa de sempre dá lugar à da chuva: as duas juntas, desde perto, tomavam a tela.
+		const float Raining = FMath::Min(1.0f, 3.0f * RainFog);
+		const float ClearDensity = FogDensity * (1.0f + WeatherHaze) * (1.0f - OutsideDim);
+		const float RainDensity = FMath::Lerp(RainFogThickness / FMath::Clamp(RainFogViewDistance, RainFogNearDistance, RainFogFarDistance),
+			RainFogMapDensity, OutsideDim) * RainFog;
+		// O nevoeiro toma o lugar das duas na medida dele.
+		const float NearBank = FMath::Clamp(FogBankThickness / FMath::Max(RainFogViewDistance, 1.0f), FogBankDensity, FogBankMaxDensity);
+		const float BankDensity = FMath::Lerp(NearBank, FogBankMapDensity, OutsideDim);
+		Component->SetFogDensity(FMath::Lerp(FMath::Lerp(ClearDensity, RainDensity, Raining), BankDensity, FogBankAmount));
+		const float RainFalloff = FMath::Lerp(FogHeightFalloff, FMath::Lerp(RainFogHeightFalloff, RainFogMapHeightFalloff, OutsideDim), Raining);
+		Component->SetFogHeightFalloff(FMath::Lerp(RainFalloff, FMath::Lerp(FogBankHeightFalloff, RainFogMapHeightFalloff, OutsideDim), FogBankAmount));
+		Component->SetFogInscatteringColor(FMath::Lerp(FMath::Lerp(ClearFogColor, RainFogColor, Raining), FogBankColor, FogBankAmount));
 	}
 }

@@ -1804,27 +1804,169 @@ return 1.0 - Darkness * Cloud;
 
 
 # A chuva (M_Rain): riscos em volta da câmera (ARainActor, um cubo esticado por gota, instanciado, numa caixa que desce
-# com a chuva). Um material simples, sem iluminação, translúcido e claro: quantas gotas aparecem é o ator que decide.
-# As versões anteriores escolhiam as gotas no material, pelo sorteio de cada instância (PerInstanceRandom e depois
-# PerInstanceCustomData), mas o nó não compilava neste material ("missing input"), e a Unreal trocava a chuva pelo
-# material padrão: barras cinza e opacas.
+# com a chuva, inclinada pelo vento). Um material simples, sem iluminação e translúcido: quantas gotas aparecem é o ator
+# que decide. As versões anteriores escolhiam as gotas no material, pelo sorteio de cada instância (PerInstanceRandom e
+# depois PerInstanceCustomData), mas o nó não compilava neste material ("missing input"), e a Unreal trocava a chuva
+# pelo material padrão: barras cinza e opacas.
+RAIN_HLSL = r"""
+// Um risco de chuva: o cubo de 1 m da Unreal (de -50 a +50 cm na instância) esticado ao longo da queda. A opacidade
+// some nas duas pontas, e o risco fica um borrão curto, e não uma barra de pontas retas que parece contínua. Nos
+// primeiros metros da câmera, a gota some: de tão perto, ela virava uma barra que cortava a tela. Ao fundo, ela
+// esmaece (a cada FarHalf, 60 m de perto, a opacidade cai pela metade), e a chuva ganha profundidade: perto, gotas nítidas; longe, um
+// véu. Fade (do ARainActor) apaga tudo ao afastar o zoom.
+float T = abs(PixelLocal.z) / 50.0;
+float Near = saturate((Depth - NearFade) / (2.0 * NearFade));
+float Far = exp2(-Depth / FarHalf);
+// Só as gotas cuja ordem fica abaixo da intensidade (Shown, do ARainActor) aparecem: as gotas nunca são refeitas.
+float Visible = Order < Shown ? 1.0 : 0.0;
+return Strength * Fade * Visible * saturate(1.0 - T * T) * Near * Far;
+"""
+
+
 def rain_material():
     m, path = fresh_material("M_Rain")
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property("used_with_instanced_static_meshes", True)
-    color = mel.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -400, 0)
-    # A luz da gota não depende da cena. O Sol do jogo é fraco (10 lux) e a exposição automática amplia muito a imagem:
-    # com 0,55 e com 0,05, os riscos ainda saíam brancos. Este tom, achado pela imagem, fica um pouco acima do chão
-    # molhado sob o céu fechado.
-    color.set_editor_property("constant", unreal.LinearColor(0.005, 0.0055, 0.006, 1.0))
-    mel.connect_material_property(color, "", MP.MP_EMISSIVE_COLOR)
-    opacity = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 200)
-    opacity.set_editor_property("r", 0.15)
-    mel.connect_material_property(opacity, "", MP.MP_OPACITY)
+    # O anti-serrilhado temporal (TSR) não sabia que os riscos se movem e os misturava aos quadros anteriores: em
+    # movimento, eles saíam apagados e borrados. Com a velocidade do translúcido e o "responsive AA", ficam nítidos.
+    m.set_editor_property("enable_responsive_aa", True)
+    m.set_editor_property("output_translucent_velocity", True)
+    color = mel.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -700, -100)
+    # A gota tem o mesmo brilho na tela em qualquer luz: um cinza azulado claro (ela reflete o céu), dividido pela
+    # exposição da câmera. Com um tom fixo, a exposição automática decidia: com 0,55 e 0,05, os riscos saíam brancos
+    # num dia; com 0,006, escuros sobre a plataforma no outro.
+    color.set_editor_property("constant", unreal.LinearColor(0.34, 0.45, 0.66, 1.0))
+    eye = mel.create_material_expression(m, unreal.MaterialExpressionEyeAdaptation, -700, 0)
+    emissive = mel.create_material_expression(m, unreal.MaterialExpressionDivide, -550, 0)
+    mel.connect_material_expressions(color, "", emissive, "A")
+    mel.connect_material_expressions(eye, "", emissive, "B")
+    # O brilho de cada gota (PerInstanceCustomData 0, do ARainActor): umas pegam mais luz que outras.
+    brightness = mel.create_material_expression(m, unreal.MaterialExpressionPerInstanceCustomData, -700, 100)
+    brightness.set_editor_property("data_index", 0)
+    lit = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -400, 0)
+    mel.connect_material_expressions(emissive, "", lit, "A")
+    mel.connect_material_expressions(brightness, "", lit, "B")
+    mel.connect_material_property(lit, "", MP.MP_EMISSIVE_COLOR)
+    node = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -400, 200)
+    node.set_editor_property("code", RAIN_HLSL)
+    node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    node.set_editor_property("description", "Rain")
+    inputs = []
+    for name in ("PixelLocal", "Strength", "Depth", "NearFade", "Fade", "Order", "Shown", "FarHalf"):
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        inputs.append(item)
+    node.set_editor_property("inputs", inputs)
+    mel.connect_material_expressions(mel.create_material_expression(m, unreal.MaterialExpressionLocalPosition, -700, 150), "", node, "PixelLocal")
+    strength = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -700, 300)
+    strength.set_editor_property("r", 0.55)
+    mel.connect_material_expressions(strength, "", node, "Strength")
+    mel.connect_material_expressions(mel.create_material_expression(m, unreal.MaterialExpressionPixelDepth, -700, 400), "", node, "Depth")
+    near = mel.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -700, 500)
+    near.set_editor_property("parameter_name", "NearFade")
+    near.set_editor_property("default_value", 700.0)
+    mel.connect_material_expressions(near, "", node, "NearFade")
+    fade = mel.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -700, 600)
+    fade.set_editor_property("parameter_name", "Fade")
+    fade.set_editor_property("default_value", 1.0)
+    mel.connect_material_expressions(fade, "", node, "Fade")
+    order = mel.create_material_expression(m, unreal.MaterialExpressionPerInstanceCustomData, -700, 700)
+    order.set_editor_property("data_index", 1)
+    mel.connect_material_expressions(order, "", node, "Order")
+    shown = mel.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -700, 800)
+    shown.set_editor_property("parameter_name", "Shown")
+    shown.set_editor_property("default_value", 0.0)
+    mel.connect_material_expressions(shown, "", node, "Shown")
+    far = mel.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -700, 900)
+    far.set_editor_property("parameter_name", "FarHalf")
+    far.set_editor_property("default_value", 6000.0)
+    mel.connect_material_expressions(far, "", node, "FarHalf")
+    mel.connect_material_property(node, "", MP.MP_OPACITY)
     mel.recompile_material(m)
     eal.save_asset(path, only_if_is_dirty=False)
     log("M_Rain salvo em", path)
+
+
+# Os respingos da chuva (M_RainSplash): quadrados de 1 m deitados no chão (ARainActor), cada um com três números por
+# instância: o instante no ciclo, o período (s) e uma semente. A cada ciclo, o respingo nasce num ponto sorteado do
+# quadrado: um pingo claro que estoura e um anel que se abre e some. O relógio (RainTime) vem do ator, e não do nó
+# Time: nos vídeos, o tempo do jogo anda em passos fixos.
+RAIN_SPLASH_HLSL = r"""
+float2 P = PixelLocal.xy / 50.0;
+float T = RainTime / max(Period, 0.1) + Phase;
+float Cycle = floor(T);
+float F = frac(T);
+float3 H = frac(float3(Cycle, Seed, Cycle + Seed) * float3(0.1031, 0.1030, 0.0973));
+H += dot(H, H.yzx + 33.33);
+float2 Center = (frac(float2((H.x + H.y) * H.z, (H.x + H.z) * H.y)) - 0.5);
+float D = length(P - Center);
+// O respingo vive o primeiro terço do ciclo; o resto é a espera até o próximo.
+float Life = saturate(F / 0.33);
+float Alive = F < 0.33 ? 1.0 : 0.0;
+float Radius = 0.06 + 0.42 * Life;
+float Ring = exp(-pow((D - Radius) / 0.05, 2.0)) * (1.0 - Life) * (1.0 - Life);
+float Pop = exp(-pow(D / 0.07, 2.0)) * saturate(1.0 - Life * 3.0);
+// De perto, o respingo é nítido; a partir de 25 m, ele esmaece, e some a uns 70 m: um anel de 25 cm não se vê de longe.
+float Far = 1.0 - smoothstep(2500.0, 7000.0, Depth);
+float Visible = Order < Shown ? 1.0 : 0.0;
+return Strength * Fade * Visible * Far * Alive * saturate(0.8 * Ring + Pop);
+"""
+
+
+def rain_splash_material():
+    m, path = fresh_material("M_RainSplash")
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("used_with_instanced_static_meshes", True)
+    m.set_editor_property("enable_responsive_aa", True)
+
+    def expr(cls, x, y):
+        return mel.create_material_expression(m, cls, x, y)
+
+    # A mesma cor das gotas, um pouco mais clara, dividida pela exposição da câmera (veja M_Rain).
+    color = expr(unreal.MaterialExpressionConstant3Vector, -700, -100)
+    color.set_editor_property("constant", unreal.LinearColor(0.45, 0.55, 0.72, 1.0))
+    emissive = expr(unreal.MaterialExpressionDivide, -400, 0)
+    mel.connect_material_expressions(color, "", emissive, "A")
+    mel.connect_material_expressions(expr(unreal.MaterialExpressionEyeAdaptation, -700, 0), "", emissive, "B")
+    mel.connect_material_property(emissive, "", MP.MP_EMISSIVE_COLOR)
+
+    node = expr(unreal.MaterialExpressionCustom, -400, 200)
+    node.set_editor_property("code", RAIN_SPLASH_HLSL)
+    node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    node.set_editor_property("description", "RainSplash")
+    names = ("PixelLocal", "RainTime", "Phase", "Period", "Seed", "Strength", "Depth", "Fade", "Order", "Shown")
+    inputs = []
+    for name in names:
+        item = unreal.CustomInput()
+        item.set_editor_property("input_name", name)
+        inputs.append(item)
+    node.set_editor_property("inputs", inputs)
+    mel.connect_material_expressions(expr(unreal.MaterialExpressionLocalPosition, -900, 100), "", node, "PixelLocal")
+    time = expr(unreal.MaterialExpressionScalarParameter, -900, 200)
+    time.set_editor_property("parameter_name", "RainTime")
+    mel.connect_material_expressions(time, "", node, "RainTime")
+    for index, name in enumerate(("Phase", "Period", "Seed", "Order")):
+        data = expr(unreal.MaterialExpressionPerInstanceCustomData, -900, 300 + 100 * index)
+        data.set_editor_property("data_index", index)
+        mel.connect_material_expressions(data, "", node, name)
+    strength = expr(unreal.MaterialExpressionConstant, -900, 600)
+    strength.set_editor_property("r", 0.9)
+    mel.connect_material_expressions(strength, "", node, "Strength")
+    mel.connect_material_expressions(expr(unreal.MaterialExpressionPixelDepth, -900, 700), "", node, "Depth")
+    fade = expr(unreal.MaterialExpressionScalarParameter, -900, 800)
+    fade.set_editor_property("parameter_name", "Fade")
+    fade.set_editor_property("default_value", 1.0)
+    mel.connect_material_expressions(fade, "", node, "Fade")
+    shown = expr(unreal.MaterialExpressionScalarParameter, -900, 900)
+    shown.set_editor_property("parameter_name", "Shown")
+    shown.set_editor_property("default_value", 0.0)
+    mel.connect_material_expressions(shown, "", node, "Shown")
+    mel.connect_material_property(node, "", MP.MP_OPACITY)
+    mel.recompile_material(m)
+    eal.save_asset(path, only_if_is_dirty=False)
+    log("M_RainSplash salvo em", path)
 
 
 try:
@@ -1835,6 +1977,7 @@ try:
     sea_material()
     river_material()
     rain_material()
+    rain_splash_material()
     log("EFEITOS: OK")
 except Exception:
     log(traceback.format_exc())

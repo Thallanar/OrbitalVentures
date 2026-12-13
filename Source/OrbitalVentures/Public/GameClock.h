@@ -39,12 +39,13 @@ public:
 	const Weather::FSiteClimate& GetClimate() const { return Generator->GetClimate(); }
 
 	/**
-	 * Força o tempo do dia atual (ov.Weather, para testar): um céu com valores típicos dele, mantendo o vento do dia
-	 * sorteado. Vale até a troca de dia ou até ClearForcedWeather.
+	 * Força o tempo (ov.Weather, para testar): um céu com valores típicos dele, mantendo a data e o vento do dia
+	 * sorteado. Vale de um dia para o outro, até ClearForcedWeather ou um lançamento adiado (SkipToNextDay): com ele
+	 * valendo só até o fim do dia, o tempo sorteado voltava em 30 s, no meio da análise de quem testava.
 	 */
 	void ForceWeather(Weather::ESky Sky);
 	void ClearForcedWeather() { bForced = false; }
-	bool IsWeatherForced() const { return bForced && ForcedDay == GetDay(); }
+	bool IsWeatherForced() const { return bForced; }
 
 	/** Verdadeiro uma vez a cada troca de dia (ou de mês), para quem precisa reagir: o tempo visível, a vegetação. */
 	bool ConsumeDayChanged();
