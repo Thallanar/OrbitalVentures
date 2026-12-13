@@ -1985,6 +1985,11 @@ void AOrbitalVenturesGameMode::UpdateWeatherVisuals(float DeltaSeconds)
 		// sombras somem. Com a luz direta a 10%, a exposição automática a compensava, e as sombras continuavam nítidas.
 		const float Overcast = FMath::SmoothStep(0.3f, 0.95f, ShownCloud);
 		SunLight->SetIntensity(SunBaseIntensity * FMath::Lerp(1.0f, 0.03f, Overcast) * (1.0f - 0.5f * ShownRain) + 25.0f * LightningFlash);
+		// Mesmo assim, a sombra continuava marcada: a luz do céu é captada do próprio céu, que escurece junto com o Sol, e
+		// a proporção entre os dois não caía o bastante. Sob as nuvens, o Sol vira o céu inteiro: a sombra quase some e a
+		// borda dela se espalha (o disco do Sol cresce de 0,5° para 5°). Com poucas nuvens, a sombra continua nítida.
+		SunLight->SetShadowAmount(FMath::Lerp(1.0f, 0.1f, Overcast));
+		SunLight->SetLightSourceAngle(FMath::Lerp(0.5357f, 5.0f, Overcast));
 	}
 	WeatherExposureBias = -0.3f * ShownCloud - 0.2f * ShownRain;
 	if (SkyLight)

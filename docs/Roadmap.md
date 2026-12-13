@@ -1348,13 +1348,13 @@ A correção usa `asuint`, que lê os bits do inteiro sem converter o valor. O m
 - **O brilho das gotas dependia do dia.** Um tom fixo saía branco num dia e escuro sobre a plataforma no outro, por causa da exposição automática. A cor agora é dividida pela exposição da câmera (o nó `EyeAdaptation`).
 - **O semicírculo no modo mapa.** A primeira neblina começava a uma distância fixa da câmera, e de longe essa borda virava um arco escuro no chão. A névoa agora começa na câmera.
 - **De longe, a tela ficava toda cinza.** Com uma densidade fixa, o caminho até o chão de 2 km atravessava neblina demais. A densidade passou a cair com a distância, e no modo mapa ganhou um valor próprio.
+- **O temporal tinha sombras nítidas.** O 4i baixava o Sol a 3% e subia a luz do céu, mas ela é captada do próprio céu, que escurece junto com o Sol, e a proporção entre os dois não caía o bastante. Sob as nuvens, agora a sombra cai a 10% (`ShadowAmount`) e o disco do Sol cresce de 0,5° para 5° (`LightSourceAngle`), o que espalha a borda dela; com poucas nuvens, a sombra continua nítida.
 - **A primeira chuva da partida dava um quadro de 82 ms.** Os 6.000 raios contra o chão dos respingos saíam de uma vez. Agora saem 600 por quadro.
 
 **O que fica para depois:**
 
 - **A neve:** pede o chão coberto e a vegetação com neve, além das gotas lentas.
 - **A chuva nas outras câmeras:** no voo, as gotas ainda seguem o olho, como antes, e os respingos só existem na vista da base.
-- **O temporal ainda tem sombras nítidas** em parte das vistas: a luz do céu fechado do 4i não apaga de todo o Sol.
 
 ## M2.6 · Falhas visíveis
 
