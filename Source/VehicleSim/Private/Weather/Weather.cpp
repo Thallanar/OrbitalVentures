@@ -127,6 +127,7 @@ namespace Weather
 		Out.RainMm = Mix(A.RainMm / DaysA, B.RainMm / DaysB) * DaysA;
 		Out.RainDays = Mix(A.RainDays / DaysA, B.RainDays / DaysB) * DaysA;
 		Out.ThunderDays = Mix(A.ThunderDays / DaysA, B.ThunderDays / DaysB) * DaysA;
+		Out.FogDays = Mix(A.FogDays / DaysA, B.FogDays / DaysB) * DaysA;
 		Out.TempC = Mix(A.TempC, B.TempC);
 		Out.Cloud = Mix(A.Cloud, B.Cloud);
 		Out.WindMs = Mix(A.WindMs, B.WindMs);
@@ -177,24 +178,28 @@ namespace Weather
 			const std::map<std::string, double*> Keys = {{"chuva", &M.RainMm}, {"dias", &M.RainDays}, {"temp", &M.TempC},
 				{"nuvens", &M.Cloud}, {"vento", &M.WindMs}, {"de", &M.WindFromDeg}, {"trovoada", &M.ThunderDays},
 				{"alto", &M.UpperWindMs}, {"alto_de", &M.UpperFromDeg}};
+			// As chaves que um sítio pode omitir: sem nevoeiro=, o sítio não tem nevoeiro.
+			const std::map<std::string, double*> Optional = {{"nevoeiro", &M.FogDays}};
 			std::string Token;
 			size_t Found = 0;
 			while (Words >> Token)
 			{
 				const size_t Equal = Token.find('=');
-				const auto Key = Equal == std::string::npos ? Keys.end() : Keys.find(Token.substr(0, Equal));
-				if (Key == Keys.end())
+				const std::string Name = Equal == std::string::npos ? std::string() : Token.substr(0, Equal);
+				const auto Key = Keys.find(Name);
+				const auto Extra = Optional.find(Name);
+				if (Key == Keys.end() && Extra == Optional.end())
 				{
 					return Fail("chave desconhecida: " + Token);
 				}
 				char* End = nullptr;
 				const std::string Value = Token.substr(Equal + 1);
-				*Key->second = std::strtod(Value.c_str(), &End);
+				*(Key != Keys.end() ? Key->second : Extra->second) = std::strtod(Value.c_str(), &End);
 				if (Value.empty() || *End != '\0')
 				{
 					return Fail("número inválido: " + Token);
 				}
-				++Found;
+				Found += Key != Keys.end() ? 1 : 0;
 			}
 			if (Found != Keys.size())
 			{
@@ -295,6 +300,18 @@ namespace Weather
 			const double U = R(11);
 			W.CeilingM = W.Sky == ESky::Storm ? 300.0 + 600.0 * U : W.Sky == ESky::Rain ? 400.0 + 1000.0 * U
 				: W.Sky == ESky::Overcast ? 900.0 + 1800.0 * U : W.Sky == ESky::PartlyCloudy ? 1500.0 + 2500.0 * U : 10000.0;
+
+			// O nevoeiro: num dia sem chuva, na fração do clima (os dias de nevoeiro entre os dias secos do mês). Ele vem
+			// com o ar parado: o teto vai ao chão e o vento cai. Os canais 12 e 13 são só dele, e um sítio sem nevoeiro
+			// sorteia os mesmos dias de antes.
+			if (!bRain && M.FogDays > 0.0 && R(12) < std::clamp(M.FogDays / std::max(MonthLength - M.RainDays, 1.0), 0.0, 1.0))
+			{
+				W.Sky = ESky::Fog;
+				W.Cloud = std::max(W.Cloud, 0.9);
+				W.CeilingM = 30.0 + 170.0 * R(13);
+				W.WindMs *= 0.4;
+				W.GustMs *= 0.4;
+			}
 			Days.push_back(W);
 		}
 		return Days[static_cast<size_t>(DayIndex)];
@@ -316,10 +333,14 @@ namespace Weather
 		const double ClimateThunder = std::clamp(M.ThunderDays / MonthLength, 0.0, 1.0);
 		const double TruthRain = Truth.RainMm >= 1.0 ? 1.0 : 0.0;
 		const double TruthThunder = Truth.bThunder ? 1.0 : 0.0;
+		const double ClimateFog = std::clamp(M.FogDays / MonthLength, 0.0, 1.0);
+		const double TruthFog = Truth.Sky == ESky::Fog ? 1.0 : 0.0;
 		// Mesmo no dia, a previsão não é perfeita: 90% de habilidade, no máximo.
 		const double S = 0.9 * Skill;
 		F.RainChance = std::clamp(S * TruthRain + (1.0 - S) * ClimateRain + 0.3 * (1.0 - S) * Noise(1), 0.02, 0.98);
 		F.ThunderChance = std::clamp(S * TruthThunder + (1.0 - S) * ClimateThunder + 0.2 * (1.0 - S) * Noise(2), 0.0, 0.95);
+		F.FogChance = ClimateFog <= 0.0 && TruthFog <= 0.0 ? 0.0
+			: std::clamp(S * TruthFog + (1.0 - S) * ClimateFog + 0.2 * (1.0 - S) * Noise(6), 0.0, 0.95);
 		F.WindSpreadMs = 0.8 + 1.2 * F.LeadDays;
 		F.WindMs = std::max(0.0, S * Truth.WindMs + (1.0 - S) * M.WindMs + F.WindSpreadMs * Noise(3));
 		F.GustMs = F.WindMs * 1.5 + 8.0 * F.ThunderChance;
@@ -370,11 +391,11 @@ namespace Weather
 	double LaunchChance(const FForecast& F, const FLaunchWeatherLimits& L)
 	{
 		// As regras como chances independentes: o vento pela margem da previsão (uma normal), a chuva e a trovoada
-		// pelas chances delas (um dia de chuva quase sempre tem o teto abaixo do mínimo).
+		// pelas chances delas (um dia de chuva quase sempre tem o teto abaixo do mínimo, e um de nevoeiro, sempre).
 		const double WindOk = NormalCdf((L.MaxSurfaceWindMs - F.WindMs) / std::max(F.WindSpreadMs, 0.1));
 		const double GustOk = NormalCdf((L.MaxGustMs - F.GustMs) / std::max(1.5 * F.WindSpreadMs, 0.1));
 		const double UpperOk = NormalCdf((L.MaxUpperWindMs - F.UpperWindMs) / std::max(F.UpperSpreadMs, 0.1));
-		const double SkyOk = (1.0 - 0.85 * F.RainChance) * (L.bNoThunder ? 1.0 - F.ThunderChance : 1.0);
+		const double SkyOk = (1.0 - 0.85 * F.RainChance) * (L.bNoThunder ? 1.0 - F.ThunderChance : 1.0) * (1.0 - F.FogChance);
 		return std::clamp(WindOk * GustOk * UpperOk * SkyOk, 0.0, 1.0);
 	}
 
@@ -416,6 +437,25 @@ namespace Weather
 		return std::clamp(0.3 * (Recent / AnnualMonthly - 1.0), -0.4, 0.25);
 	}
 
+	FRainLook RainAtGround(const FDailyWeather& W)
+	{
+		FRainLook Look;
+		if (W.RainMm < 1.0)
+		{
+			return Look;
+		}
+		// 15 mm de chuva comum dão 0,29; 40 mm de temporal, 0,97.
+		Look.Intensity = W.bThunder ? std::clamp(0.7 + W.RainMm / 150.0, 0.7, 1.0) : std::clamp(0.04 + W.RainMm / 60.0, 0.04, 0.6);
+		Look.FallMs = 5.0 + 4.5 * Look.Intensity;
+		FWindProfile Profile = FWindProfile::FromWeather(W);
+		if (W.bThunder)
+		{
+			Profile.SurfaceMs = 0.5 * (W.WindMs + std::max(W.GustMs, W.WindMs));
+		}
+		Profile.At(10.0, Look.WindEastMs, Look.WindNorthMs);
+		return Look;
+	}
+
 	const char* SkyName(ESky Sky)
 	{
 		switch (Sky)
@@ -425,6 +465,7 @@ namespace Weather
 		case ESky::Overcast: return "Nublado";
 		case ESky::Rain: return "Chuva";
 		case ESky::Storm: return "Temporal";
+		case ESky::Fog: return "Nevoeiro";
 		}
 		return "";
 	}

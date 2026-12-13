@@ -42,6 +42,7 @@ namespace Weather
 		double ThunderDays = 0.0;     // dias com trovoada
 		double UpperWindMs = 10.0;    // vento médio a 12 km (m/s)
 		double UpperFromDeg = 90.0;
+		double FogDays = 0.0;         // dias de nevoeiro (opcional no arquivo; zero onde não há, como em Alcântara)
 	};
 
 	/** O clima de um sítio: as médias dos doze meses (Data/Sites/<sítio>/clima.txt). */
@@ -63,6 +64,7 @@ namespace Weather
 		Overcast,     // nublado
 		Rain,         // chuva
 		Storm,        // temporal, com trovoada
+		Fog,          // nevoeiro: o teto no chão, pouco vento
 	};
 
 	/** O tempo de um dia no sítio. */
@@ -112,6 +114,7 @@ namespace Weather
 		int LeadDays = 0;
 		double RainChance = 0.0;      // chance de chuva (0 a 1)
 		double ThunderChance = 0.0;   // chance de trovoada
+		double FogChance = 0.0;       // chance de nevoeiro
 		double WindMs = 0.0;          // vento previsto (m/s) e a margem para cada lado
 		double WindSpreadMs = 0.0;
 		double GustMs = 0.0;
@@ -165,6 +168,21 @@ namespace Weather
 		/** O vento a uma altitude (m): East e North em m/s, para onde o ar vai. */
 		void At(double Altitude, double& East, double& North) const;
 	};
+
+	/**
+	 * A chuva como se vê no chão: quanto chove na tela (0 a 1), a que velocidade as gotas caem e o vento que as
+	 * inclina. Uma chuva comum fica entre 0,04 (garoa) e 0,6; um temporal, de 0,7 a 1: cai muito mais água nele. As
+	 * gotas miúdas da garoa caem devagar (uns 5 m/s), e as grossas do temporal, a uns 9 m/s; o vento de um temporal é a
+	 * média do vento e das rajadas.
+	 */
+	struct FRainLook
+	{
+		double Intensity = 0.0;
+		double FallMs = 0.0;
+		double WindEastMs = 0.0;   // para onde o ar vai, a 10 m do chão
+		double WindNorthMs = 0.0;
+	};
+	VEHICLESIM_API FRainLook RainAtGround(const FDailyWeather& Weather);
 
 	/** O nome do céu para o jogador ("Céu limpo", "Chuva"...). */
 	VEHICLESIM_API const char* SkyName(ESky Sky);

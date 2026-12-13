@@ -777,7 +777,8 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 7. ✅ **4g · A superfície do chão:** texturas de Alcântara, mato verde e capim seco, mistura pela altura e manchas em todas as distâncias.
 8. ✅ **4h · O gerador de biomas e as espécies:** o mapa vira um mosaico de ambientes (mata ciliar, babaçual, capoeira, campo sujo), decidido por regras que servem a qualquer sítio, com sete espécies novas de Alcântara.
 9. ✅ **4i · O clima e o tempo:** a partida ganha uma data; o clima do sítio traz as estações e o tempo de cada dia, que aparece na vista da base e decide se um lançamento sai.
-10. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
+10. ✅ **4j · A chuva de verdade e o nevoeiro:** chuva comum e temporal bem diferentes, gotas finas no tamanho real que respingam no chão, neblina de chuva de longe e o nevoeiro como mais um céu do sorteio.
+11. **4e · Medida:** o percurso da base de novo, comparando com o Cesium puro.
 
 #### 4a · O relevo ✅
 
@@ -1296,9 +1297,64 @@ A correção usa `asuint`, que lê os bits do inteiro sem converter o valor. O m
 
 **O que fica para depois:**
 
-- **Refinar a chuva:** ela ainda parece uma caixa de riscos perto da câmera.
+- **Refinar a chuva:** ela ainda parece uma caixa de riscos perto da câmera. Feito no 4j.
 - **O dia e a noite:** o Sol continua fixo. Com 30 s por dia, o ciclo seria um piscar; ele precisa de um ritmo próprio.
 - **A previsão usa o voo calmo:** o perfil sugerido e a previsão do pré-voo não consideram o vento do dia, só o voo.
+
+#### 4j · A chuva de verdade e o nevoeiro ✅
+
+**O que entrega:** a chuva da vista da base deixa de parecer uma caixa de riscos colada na câmera e o sistema de tempo ganha o nevoeiro.
+
+- **Chuva comum e temporal diferentes:** num temporal cai muito mais água, e a tela mostra isso. A chuva comum é rala e quase reta. O temporal é denso, com gotas mais rápidas e inclinadas pelo vento e pelas rajadas.
+- **Gotas finas e azuladas,** do tamanho real, que a perspectiva diminui com a distância. Elas esmaecem ao fundo, e cada uma tem o seu brilho. Ao bater no chão, respingam: um pingo claro que estoura e um anel que se abre, na plataforma e na água dos rios.
+- **A chuva no mundo, e não na tela:** ela fica sobre o ponto que a câmera olha, do chão para cima, e cai na diagonal do vento do dia.
+- **De longe, neblina:** ao afastar o zoom, os respingos somem primeiro, depois as gotas, e a chuva vira uma neblina cinza sobre o chão, densa no temporal e leve na chuva comum. No modo mapa ela fica como um véu, e o mapa continua legível.
+- **O nevoeiro** é mais um céu do sorteio. Cada sítio diz quantos dias de nevoeiro tem por mês; Alcântara tem zero, porque lá o mar é quente e o nevoeiro é raro. Ele fica para os sítios futuros. A neve vem depois, porque pede mudanças no chão.
+- **Para testar:** `ov.Weather <céu>` agora vale nos dias seguintes, até `ov.Weather auto`. Antes, o tempo sorteado voltava em 30 s, no meio da análise.
+
+**Por que agora:** o 4i deixou a chuva como uma primeira versão, e o usuário pediu para refiná-la antes de seguir.
+
+**A ideia em palavras simples:**
+
+- **Quanto chove na tela é uma conta testada:** `Weather::RainAtGround`, em C++ puro, dá a intensidade, a velocidade de queda e o vento das gotas. A chuva comum vai de 0,04 (garoa) a 0,6; o temporal, de 0,7 a 1. Antes, 15 mm de chuva davam 0,75 e um temporal, 1: quase a mesma coisa.
+- **As gotas são montadas uma vez só,** ao abrir o jogo: até 80 mil riscos finos, com 160 mil números por instância, e nunca refeitos.
+  - **Quantidade:** cada gota tem um número de ordem, e o material desenha só as que ficam abaixo da intensidade.
+  - **Vento:** a caixa inteira gira para a direção da queda.
+  - **Velocidade:** a caixa estica, e os riscos ficam mais longos.
+  - Refazer as gotas na troca do tempo travava a tela.
+- **A caixa fica assentada no chão,** sob o ponto que a câmera olha. Até 60 m de distância, ela e as gotas têm o tamanho real; além disso, crescem com o zoom e continuam ocupando cerca de um pixel na tela. Entre 150 e 500 m de distância, as gotas somem aos poucos.
+- **Os respingos** são quadrados de 50 cm deitados no chão, cada um com um instante, um período e uma semente próprios: o pingo nasce num ponto sorteado a cada ciclo, e juntos fervem sem ritmo visível. Eles pousam no chão pelo mesmo raio da câmera da base, alguns por quadro, e só aparecem de perto.
+- **A neblina é a névoa do terreno da base:** com chuva, ela começa junto da câmera, numa camada baixa e cinza, e a densidade cai com a distância. Assim o caminho até o chão atravessa a mesma espessura de neblina em qualquer zoom. O nevoeiro usa a mesma névoa, mais clara e mais densa de perto.
+- **O nevoeiro no sorteio:** a chave opcional `nevoeiro=<dias>` no `clima.txt` diz quantos dias de nevoeiro o mês tem. Ele só cai em dia sem chuva, com o teto entre 30 e 200 m e o vento a 40%. A regra de teto já adia o lançamento, e a previsão do pré-voo o considera. O sorteio dele usa números separados: um sítio sem nevoeiro sorteia os mesmos dias de antes.
+
+![Quatro vistas da plataforma: uma chuva comum de perto, com gotas ralas; um temporal de perto, com gotas densas e inclinadas pelo vento; o temporal visto de 1 km, como neblina sobre a mata e a costa; e um dia de nevoeiro visto de 250 m, com o fundo sumindo num véu claro](img/m25-chuva-nevoeiro.jpg)
+
+*A plataforma em quatro tempos: chuva comum de perto (15 mm, vento de 2 m/s); temporal de perto (40 mm, as gotas inclinadas pela média do vento e das rajadas); o temporal de 1 km, onde as gotas já sumiram e a chuva é neblina; e o nevoeiro, que fica para os sítios que o têm (aqui forçado com `ov.Weather nevoeiro`).*
+
+**Como sabemos que funciona:**
+
+- **Os 136 testes passam,** e 2 deles são novos:
+  - **a intensidade da chuva:** o temporal mais fraco fica acima da chuva mais forte sem trovoada, e as gotas do temporal caem mais rápido;
+  - **o nevoeiro:** Alcântara não tem nenhum dia dele em dez anos; um sítio com 6 dias por mês tem entre 5 e 7, sempre com o teto baixo, e o lançamento é adiado pelo teto.
+- **Os eventos do voo dentro do jogo saem iguais aos do `LaunchSim`.**
+- **A troca do tempo não trava:** com o relógio a 4×, em nove dias de temporal, chuva e céu limpo, o pior quadro de cada troca ficou entre 27 e 48 ms. Antes, a chuva era refeita até 16 vezes por segundo na troca.
+- **O desempenho,** em 1920 × 1080 na câmera da base, a 400 m e a 40 m, numa medida curta que inclui o carregamento: 15,3 ms de GPU no temporal contra 15,9 ms no céu limpo, e 1,8 ms a mais na thread de desenho (13,6 contra 11,8 ms).
+- **O usuário jogou** e aprovou a chuva e o nevoeiro, depois de cinco rodadas.
+
+**Defeitos achados no caminho:**
+
+- **A chuva parecia uma sobreposição da tela.** A caixa de gotas seguia o olho e sumia acima de 250 m. A segunda versão a pôs no chão, mas cresceu as gotas com o zoom até o tamanho de qualquer distância ser o mesmo, e os respingos se viam de longe. A versão final usa o tamanho real de perto, e de longe a neblina.
+- **O anti-serrilhado temporal (TSR) apagava os riscos em movimento.** Ele não sabia que as gotas translúcidas se mexem e as misturava aos quadros anteriores. O material ganhou a velocidade do translúcido e o "responsive AA".
+- **O brilho das gotas dependia do dia.** Um tom fixo saía branco num dia e escuro sobre a plataforma no outro, por causa da exposição automática. A cor agora é dividida pela exposição da câmera (o nó `EyeAdaptation`).
+- **O semicírculo no modo mapa.** A primeira neblina começava a uma distância fixa da câmera, e de longe essa borda virava um arco escuro no chão. A névoa agora começa na câmera.
+- **De longe, a tela ficava toda cinza.** Com uma densidade fixa, o caminho até o chão de 2 km atravessava neblina demais. A densidade passou a cair com a distância, e no modo mapa ganhou um valor próprio.
+- **A primeira chuva da partida dava um quadro de 82 ms.** Os 6.000 raios contra o chão dos respingos saíam de uma vez. Agora saem 600 por quadro.
+
+**O que fica para depois:**
+
+- **A neve:** pede o chão coberto e a vegetação com neve, além das gotas lentas.
+- **A chuva nas outras câmeras:** no voo, as gotas ainda seguem o olho, como antes, e os respingos só existem na vista da base.
+- **O temporal ainda tem sombras nítidas** em parte das vistas: a luz do céu fechado do 4i não apaga de todo o Sol.
 
 ## M2.6 · Falhas visíveis
 

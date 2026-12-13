@@ -26,6 +26,13 @@ public:
 	/** A roda do mouse: positivo aproxima. */
 	void Zoom(int32 Steps);
 
+	/** O ponto no chão que a câmera olhou no último Update (cm, no mundo, com a altura do chão). */
+	const FVector& GetViewTarget() const { return ViewTarget; }
+	/** A distância do olho ao ponto olhado no último Update (m), já com a transição do modo mapa. */
+	double GetViewDistance() const { return ViewDistanceMeters; }
+	/** A altura do chão (cm, no Z do mundo) sob um ponto (cm), como a câmera a mede: o pátio da plataforma e a água contam. */
+	double GroundHeight(UWorld& World, const FVector2D& Point) const;
+
 	/** A altura do olho acima do chão no ponto olhado (m), que muda com a distância e a inclinação. */
 	double GetHeight() const;
 
@@ -68,8 +75,6 @@ public:
 
 private:
 	void UpdateSurvey(UWorld& World, float DeltaSeconds);
-	/** A altura do chão (cm, no Z do mundo) sob um ponto, por um raio contra o terreno; sem chão, zero (o pátio). */
-	double GroundHeight(UWorld& World, const FVector2D& Point) const;
 	/** A inclinação típica de uma câmera de RTS para a altura: mais deitada perto do chão, mais de cima no alto. */
 	static double DefaultPitch(double HeightMeters);
 	/** A mesma inclinação típica, a partir da distância ao ponto olhado, para o zoom do jogador. */
@@ -78,6 +83,8 @@ private:
 	void SetSurveyHeight(double HeightMeters);
 
 	FVector2D Focus = FVector2D::ZeroVector; // cm, o ponto no chão que a câmera olha
+	FVector ViewTarget = FVector::ZeroVector;
+	double ViewDistanceMeters = 420.0;
 	// O zoom é a distância do olho ao ponto olhado: inclinar gira em volta do ponto sem mudar a distância, e só a roda
 	// aproxima e afasta. A primeira versão guardava a altura, e inclinar para a visão plana afastava a câmera.
 	double Distance = 420.0;                 // m do olho ao ponto olhado

@@ -291,6 +291,13 @@ namespace Vehicle
 			}
 			FReadoutLine Line;
 			Line.Label = Label;
+			// O nevoeiro só aparece onde ele é provável: num sítio sem nevoeiro, a linha fica como antes.
+			if (F.FogChance >= 0.1)
+			{
+				char Fog[32];
+				std::snprintf(Fog, sizeof(Fog), " · nevoeiro %.0f%%", 100.0 * F.FogChance);
+				Line.Label += Fog;
+			}
 			Line.Value = Value;
 			Line.Unit = "";
 			Line.Status = Chance >= 0.7 ? EReadoutStatus::Nominal : Chance >= 0.4 ? EReadoutStatus::Caution : EReadoutStatus::Warning;

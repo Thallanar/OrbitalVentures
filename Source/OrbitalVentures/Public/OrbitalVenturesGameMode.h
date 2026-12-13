@@ -228,6 +228,8 @@ private:
 	TObjectPtr<class ARainActor> Rain;
 	float ShownCloud = 0.0f;
 	float ShownRain = 0.0f;
+	float ShownFog = 0.0f;  // 0 a 1: o nevoeiro do dia na tela
+	FVector ShownRainVelocity = FVector(0.0, 0.0, -900.0);  // cm/s, das gotas (a queda e o vento)
 	float ShownWet = 0.0f;
 	double CloudClock = 0.0;
 	double LightningTimer = 0.0;
@@ -236,6 +238,8 @@ private:
 	void InitClock();
 	void UpdateClock(const class UFlightSimulationSubsystem& Flight, float DeltaSeconds);
 	void UpdateWeatherVisuals(float DeltaSeconds);
+	/** A velocidade das gotas de chuva de um dia (cm/s, no mundo): a queda e o vento. */
+	static FVector RainVelocity(const Weather::FDailyWeather& Day);
 	void ShowDateBar();
 	void SetClockSpeed(int32 Index);
 	void ToggleClockPause();

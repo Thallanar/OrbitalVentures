@@ -23,6 +23,8 @@ void FGameClock::Advance(double RealSeconds)
 
 void FGameClock::SkipToNextDay()
 {
+	// Um lançamento adiado espera o tempo de verdade: com o tempo forçado, um temporal o adiaria para sempre.
+	bForced = false;
 	DayTime = FMath::FloorToDouble(DayTime) + 1.0;
 }
 
@@ -33,7 +35,12 @@ void FGameClock::SetDay(int32 Day)
 
 const Weather::FDailyWeather& FGameClock::Today()
 {
-	return IsWeatherForced() ? Forced : Generator->Day(GetDay());
+	if (bForced && ForcedDay != GetDay())
+	{
+		// O tempo forçado continua no dia seguinte, com a data e o vento dele.
+		ForceWeather(Forced.Sky);
+	}
+	return bForced ? Forced : Generator->Day(GetDay());
 }
 
 void FGameClock::ForceWeather(Weather::ESky Sky)
@@ -49,6 +56,8 @@ void FGameClock::ForceWeather(Weather::ESky Sky)
 	case Weather::ESky::Rain:         Forced.Cloud = 0.95; Forced.RainMm = 15.0; Forced.bThunder = false; Forced.CeilingM = 800.0;   break;
 	case Weather::ESky::Storm:        Forced.Cloud = 1.0;  Forced.RainMm = 40.0; Forced.bThunder = true;  Forced.CeilingM = 500.0;
 		Forced.GustMs = FMath::Max(Forced.GustMs, Forced.WindMs + 12.0); break;
+	case Weather::ESky::Fog:          Forced.Cloud = 0.95; Forced.RainMm = 0.0;  Forced.bThunder = false; Forced.CeilingM = 80.0;
+		Forced.WindMs *= 0.4; Forced.GustMs *= 0.4; break;
 	}
 	bForced = true;
 	ForcedDay = GetDay();
