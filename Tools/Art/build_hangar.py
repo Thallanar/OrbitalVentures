@@ -709,10 +709,9 @@ def review_scene(objs, sun_yaw=-125.0):
 
 def review(objs):
     shoot = review_scene(objs)
-    from build_mirante1 import place  # noqa: PLC0415
     lay_kestrel(H.MAIN_HALL.bays[0])
+    # sem place(): ele faz uma cópia que continua visível, e cada nível aparecia por cima do seguinte
     for o in objs:
-        place(o, Matrix())
         o.hide_render = False
         for lvl in H.LEVELS:
             if o.name == H.asset(lvl):

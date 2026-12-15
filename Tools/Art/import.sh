@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Gera os modelos (Kestrel 9, Mirante-1, a plataforma, o galpão de integração, a fábrica e a vegetação) no Blender e importa na Unreal, com a verificação do contrato.
+# Gera os modelos (Kestrel 9, Mirante-1, a plataforma, o galpão de integração, a fábrica, a bancada de teste e a vegetação) no Blender e importa na Unreal, com a verificação do contrato.
 #   Tools/Art/import.sh            FBX + importação + verificação
 #   Tools/Art/import.sh --review   também renderiza Intermediate/Art/review*.png
+#   Tools/Art/import.sh --only teststand   só uma construção (hangar, factory ou teststand); os outros assets ficam como estão
 # Precisa de BLENDER (caminho do executável) e UE_ROOT/UE_DDC_PATH em Tools/local.env.
 set -euo pipefail
 
@@ -13,13 +14,26 @@ source "$PROJECT_DIR/Tools/local.env"
 
 mkdir -p "$PROJECT_DIR/Intermediate/Art"
 BLENDER_ARGS=()
-[[ "${1:-}" == "--review" ]] && BLENDER_ARGS=(-- --review)
-"$BLENDER" -b --factory-startup -P "$PROJECT_DIR/Tools/Art/build_kestrel9.py" "${BLENDER_ARGS[@]}"
-"$BLENDER" -b --factory-startup -P "$PROJECT_DIR/Tools/Art/build_mirante1.py" "${BLENDER_ARGS[@]}"
-"$BLENDER" -b --factory-startup -P "$PROJECT_DIR/Tools/Art/build_launchpad.py" "${BLENDER_ARGS[@]}"
-"$BLENDER" -b --factory-startup -P "$PROJECT_DIR/Tools/Art/build_hangar.py" "${BLENDER_ARGS[@]}"
-"$BLENDER" -b --factory-startup -P "$PROJECT_DIR/Tools/Art/build_factory.py" "${BLENDER_ARGS[@]}"
-"$BLENDER" -b --factory-startup -P "$PROJECT_DIR/Tools/Art/build_flora.py" "${BLENDER_ARGS[@]}"
+ONLY=""
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		--review) BLENDER_ARGS=(-- --review) ;;
+		--only) ONLY="${2:?--only precisa do nome do gerador, como teststand}"; shift ;;
+		*) echo "opção desconhecida: $1" >&2; exit 2 ;;
+	esac
+	shift
+done
+# o prefixo dos assets de cada construção, para o --only
+declare -A PREFIX=([hangar]=SM_IntegrationHangar [factory]=SM_Factory [teststand]=SM_TestStand)
+if [[ -n "$ONLY" && -z "${PREFIX[$ONLY]:-}" ]]; then
+	echo "--only aceita: ${!PREFIX[*]}" >&2
+	exit 2
+fi
+for MODEL in kestrel9 mirante1 launchpad hangar factory teststand flora; do
+	[[ -n "$ONLY" && "$MODEL" != "$ONLY" ]] && continue
+	"$BLENDER" -b --factory-startup -P "$PROJECT_DIR/Tools/Art/build_$MODEL.py" "${BLENDER_ARGS[@]}"
+done
+export ART_ONLY="${ONLY:+${PREFIX[$ONLY]}}"
 
 LOG="$PROJECT_DIR/Intermediate/Art/import.log"
 "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" "$PROJECT_DIR/OrbitalVentures.uproject" \

@@ -277,6 +277,41 @@ A laje cobre tudo com 6 m de folga e vai até x = 45 m na frente. Com o talude, 
 - **Slots:** os do galpão de integração, mais `Lamp`, nas luzes de obstáculo das torres (níveis 2 e 3).
 - **Verificação da fábrica:** a mesma do galpão, no gerador (o estágio passa pelo portão com 1 m de folga, cabe na nave e nada entra no casco), nas medidas (nenhum prédio ou pátio ocupa o lugar de outro) e na importação (limites, altura, sockets e slots).
 
+## Bancada de teste
+
+Onde motores e estágios são acesos presos ao chão, antes de voar. As medidas estão em `Tools/Art/teststand_params.py`, e o gerador é o `Tools/Art/build_teststand.py`. É a primeira construção em que **cada nível é outra geração de tecnologia**, como pede o GDD: o que já existe fica no lugar e é reformado. Por isso, ao contrário do galpão e da fábrica, um nível **não** contém todas as peças do anterior.
+
+- **Pivô (0, 0, 0):** no chão do sítio, no eixo da torre do nível 2. O piso fica em z = 0,15 m, com a laje e o talude das outras construções. Nada é escavado: os jatos saem por cima do piso, entre paredes.
+- **Eixos:** +X é a frente, por onde chegam os estágios, em trilhos. Todos os jatos saem para −X, então esse lado deve ficar livre no mapa.
+
+| Nível | A ideia | O que entra | O que é reformado |
+|---|---|---|---|
+| 1 | Improviso | Banco horizontal para um motor: bloco de empuxo de concreto, rampa que desvia o jato, toldo de lona, contêineres de controle, tanques sobre uma carreta, barreiras de concreto | |
+| 2 | Industrial | Torre de treliça de 42 m para o 2º estágio em pé, com defletor de aço e monovia; caixa-d'água; parque de tanques; casamata de controle com fresta de vidro | O banco vira uma célula de concreto, com um silenciador de 31 m e chaminé. Saem o toldo, a rampa, a carreta, as barreiras e os contêineres |
+| 3 | Ponta | Bancada dupla de concreto, de 100 m, com um vão para o núcleo pesado e outro para o 1º estágio do Kestrel 9; guindaste giratório; dilúvio com dois reservatórios e bacia de reúso; esferas criogênicas; centro de operações de vidro, em balanço | A torre é fechada com painéis e ganha um difusor de vácuo com ejetores de vapor, no lugar do defletor: o motor de vácuo é testado como se estivesse no espaço. Entra a usina de vapor |
+
+| Nível | Laje, sem o talude | Ponto mais alto |
+|---|---|---|
+| 1 | x de −40 a 45, y de 40 a 84 | 14 m (postes de luz) |
+| 2 | x de −70 a 66, y de −42 a 84 | 58 m (para-raios) |
+| 3 | x de −124 a 106, y de −136 a 84 | 128 m (para-raios) |
+
+| Asset | Caminho na Unreal | Sockets |
+|---|---|---|
+| Nível 1 | `/Game/Buildings/TestStand/SM_TestStand_N1` | `Stand_1`, `Logo_Bloco` |
+| Nível 2 | `/Game/Buildings/TestStand/SM_TestStand_N2` | os do nível 1, mais `Stand_2` e `Logo_Caixa` |
+| Nível 3 | `/Game/Buildings/TestStand/SM_TestStand_N3` | os do nível 2, mais `Stand_3A`, `Stand_3B` e `Logo_Dupla` |
+
+- **`Stand_1`:** o gimbal do motor deitado, em (0, 60, 2,55), com o bocal para −X: o +Z do motor aponta para o +X da bancada.
+- **`Stand_2`:** a origem do 2º estágio em pé (o plano de separação), em (0, 0, 20). O bocal do motor de vácuo desce 5,5 m abaixo dela.
+- **`Stand_3A` e `Stand_3B`:** o plano dos bocais do núcleo pesado (até 60 m, 5,2 m de diâmetro), em (0, −111, 28), e do 1º estágio do Kestrel 9, em (0, −89, 28).
+- A rotação dos sockets é zero. Os estágios ficam em pé, como na plataforma; só o motor do `Stand_1` é girado pelo código.
+- **Slots:** os das construções, mais `Lamp` nos para-raios (níveis 2 e 3). A água da bacia usa o `Glass`.
+- **Verificação da bancada:**
+  - nas medidas: nada ocupa o lugar de outra coisa no mesmo nível, e tudo cabe na laje;
+  - no gerador: nenhum vértice entra no motor, nos estágios nem nos bocais (os anéis de fixação ficam a 2 cm do casco), e a frente de cada posição fica livre para o estágio entrar;
+  - na importação: limites, altura, sockets e slots, como nas outras construções.
+
 ## O que o código usa hoje
 
 Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só está preparado. O código atualiza a tabela a cada passo do [roadmap](../Roadmap.md).
@@ -306,6 +341,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | Pedras, cerca, postes, placas, biruta, luz de obstáculo, contêineres e `Light_NN` dos postes | Ainda não usados: entram com os prédios da base, e as luzes dos postes, com a noite no jogo. | — |
 | `SM_IntegrationHangar_N1`, `_N2` e `_N3`, com os sockets `Bay_*` e `Logo_*` | Ainda não usados: o galpão ainda não está no mapa da base, e as cores da empresa (`Livery`, `Livery2` e `Accent`) ainda não são trocadas. | — |
 | `SM_Factory_N1`, `_N2` e `_N3`, com os sockets `Line_*` e `Logo_*` | Ainda não usados: a fábrica ainda não está no mapa da base. | — |
+| `SM_TestStand_N1`, `_N2` e `_N3`, com os sockets `Stand_*` e `Logo_*` | Ainda não usados: a bancada ainda não está no mapa da base. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -831,6 +867,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - **O que não muda:** o pivô na dobradiça, a pose recolhida (90° em torno do X do socket) e a aberta (rotação zero). Recolhida, a haste precisa caber no envelope da carenagem, como o resto do satélite.
 - **Para o código: o galpão de integração no mapa da base.** Os três níveis estão prontos (veja Galpão de integração). O pedido: pôr um dos níveis no mapa, perto da plataforma, com os trilhos (+X) virados para ela, recortar o terreno sob a laje como na plataforma e, quando houver a escolha das cores da empresa, preencher `Livery`, `Livery2` e `Accent` nas construções, como o `Livery` no foguete. Os sockets `Bay_*` recebem o foguete deitado quando houver a montagem.
 - **Para o código: a fábrica no mapa da base.** O mesmo pedido do galpão de integração, com os três níveis prontos (veja Fábrica): recortar o terreno sob a laje, que no nível 3 tem 277 × 250 m com o talude, e preencher as cores da empresa. Os sockets `Line_*` recebem o estágio pronto quando houver a fabricação. As duas construções são irmãs: os trilhos saem por +X nas duas.
+- **Para o código: a bancada de teste no mapa da base.** O mesmo pedido das outras construções, com dois cuidados: o lado −X fica livre, porque é para lá que saem os jatos, e a bancada fica longe dos outros prédios. Trocar de nível é trocar o modelo inteiro, porque há peças que saem. Quando houver o teste estático, a pluma e a fumaça do voo servem aqui, a partir dos sockets `Stand_*`.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -978,3 +1015,9 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - O trabalho em andamento (tanques, anéis e domos) faz parte do modelo; o estágio pronto, não: o berço fica vazio, com o socket `Line_*`.
   - Os tanques do jogo saem de soldas a cada 2,6 m, o mesmo passo dos anéis do casco do Kestrel 9.
   - A `artlib.py` monta as caixas e as transformações direto nos vértices, e não por `bmesh.ops`, que percorre a malha inteira a cada chamada: a geração da fábrica caiu de 6 minutos para 6 segundos. Os outros 128 modelos foram comparados com os de antes, face a face: iguais, com diferenças de arredondamento de até 2 mm.
+- 2026-12-15: bancada de teste nos três níveis, gerada por `Tools/Art/build_teststand.py`. Escolhas:
+  - **Cada nível é outra geração de tecnologia**, por decisão do usuário: no galpão e na fábrica, o nível seguinte parecia só uma versão maior do anterior. As peças antigas são reformadas ou saem. A regra vale para as próximas construções e está no GDD.
+  - O difusor de vácuo do nível 3 existe nas bancadas reais de motores de vácuo: sem ele, o bocal grande do Harrier-1 Vac não funcionaria direito ao nível do mar.
+  - A bancada dupla tem um vão para cada diâmetro, porque o anel de fixação encosta no casco.
+  - O `import.sh` ganhou `--only <gerador>` (`hangar`, `factory` ou `teststand`), que gera, importa e salva só uma construção; a verificação continua completa.
+  - Nas imagens de revisão das construções, uma cópia de cada nível continuava visível por cima do seguinte. Só as imagens eram afetadas, e os três geradores foram corrigidos.
