@@ -1442,6 +1442,34 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#bancada-de-teste).
 
 **O que fica para depois:** pôr a bancada no mapa, já pedido ao código no contrato, e acender os motores nela, quando houver o teste estático.
 
+### Arte · O depósito de propelente ✅ modelo pronto
+
+**O que entrega:** a quarta construção da base, onde o combustível e o oxigênio do foguete chegam, são guardados e seguem para a plataforma:
+
+- **nível 1:** um caminhão-tanque, tanques em armação de contêiner e mangueiras pelo chão;
+- **nível 2:** um parque de tanques, com posto de descarga, oxigênio em vasos de 15 m, querosene, hélio e nitrogênio, e uma tubulação elevada que segue para a plataforma;
+- **nível 3:** uma planta que tira o oxigênio do ar, com uma torre de 54 m, e tanques de cúpula para oxigênio e metano.
+
+![O depósito de propelente nos três níveis: em cima, o nível 3, com a torre que separa o ar e os tanques de cúpula; embaixo, o nível 1, com o caminhão, e o nível 2, com o parque de tanques](img/m25-deposito.jpg)
+
+*Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
+
+**Por que agora:** a maior parte do peso de um foguete na decolagem é propelente. A bancada e a plataforma precisam dele, e a distância até o depósito é uma das regras do terreno: perto é eficiente, e longe é seguro.
+
+**A ideia em palavras simples:** a evolução é a da logística. Uma empresa pequena compra o oxigênio líquido e o recebe de caminhão. Uma média constrói tanques e canos. Uma grande faz o próprio oxigênio: puxa o ar, comprime e esfria até ele virar líquido, e separa o oxigênio do nitrogênio na torre fria, porque cada um ferve numa temperatura. Ela ainda esfria o propelente abaixo do normal, porque mais frio ele encolhe, e cabe mais no mesmo tanque do foguete.
+
+**Como sabemos que funciona:**
+
+- **O caminhão cabe:** o gerador confere cada vaga e o caminho dela até a borda do terreno.
+- **Nada se sobrepõe:** as medidas recusam duas coisas no mesmo lugar e um mastro encostado em alguma coisa.
+- **A importação na Unreal** confere os limites, a altura, os pontos de encaixe e os materiais.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#depósito-de-propelente).
+
+**Defeitos achados no caminho:** o primeiro caminhão era feito só de caixas e destoava de tudo. Um prédio aceita formas simples, mas todo mundo sabe como é um caminhão, e ele foi refeito com cabine arredondada, rodas de verdade e o gabinete de válvulas aberto. E um poste de luz do nível 1 ficava em cima da mureta dos tanques do nível 2. Estava bem na borda, e a conferência só olhava dentro. Agora ela exige 1 m de folga.
+
+**O que fica para depois:** pôr o depósito no mapa e levar a tubulação até a plataforma, já pedidos ao código no contrato.
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:

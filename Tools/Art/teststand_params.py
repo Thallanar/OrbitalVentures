@@ -16,6 +16,7 @@ chão do sítio, no eixo da torre do nível 2. Nada fica abaixo do piso além do
 """
 
 import kestrel9_params as K
+import layout
 from hangar_params import DECK_Z, SKIRT_DEPTH, Bay, Rocket  # noqa: F401
 
 D = DECK_Z
@@ -114,20 +115,7 @@ def logo_sockets(level):
 
 
 def check():
-    """Nada ocupa o lugar de outra coisa, e tudo cabe na laje do nível em que aparece."""
-    items = list(SOLIDS.items())
-    for i, (na, a) in enumerate(items):
-        f = FOOTPRINTS[a[0]]
-        if a[2] < f[0] or a[3] > f[1] or a[4] < f[2] or a[5] > f[3]:
-            raise ValueError(f"teststand_params: {na} fora da laje do nível {a[0]}")
-        for nb, b in items[i + 1:]:
-            same_time = max(a[0], b[0]) <= min(a[1], b[1])
-            if same_time and min(a[3], b[3]) - max(a[2], b[2]) > 1e-6 and min(a[5], b[5]) - max(a[4], b[4]) > 1e-6:
-                raise ValueError(f"teststand_params: {na} e {nb} ocupam o mesmo lugar")
-        for lvl in range(a[0], a[1] + 1):
-            for x, y, _ in masts(lvl):
-                if a[2] < x < a[3] and a[4] < y < a[5]:
-                    raise ValueError(f"teststand_params: mastro em ({x}, {y}) dentro de {na}")
+    layout.check("teststand_params", SOLIDS, FOOTPRINTS, masts)
     if K.HARRIER1_VAC.exit_z + TOWER[2] < TOWER_PIER:
         raise ValueError("teststand_params: o bocal do motor de vácuo entra nos pilares da torre")
 
