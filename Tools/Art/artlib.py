@@ -20,7 +20,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark", "Foil", "Solar", "Concrete", "Lamp", "Bark", "Leaf", "Fruit", "Stone", "Wood", "Wire",
-         "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow", "Cloth")
+         "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow", "Cloth", "Livery2", "Accent", "Glass")
 # Foil e Solar: satélites. Concrete e Lamp: plataforma. Bark, Leaf e Fruit: vegetação, num material
 # próprio (M_Vegetation), em que o canal R mistura a cor viva com a cor seca, em vez de mudar a rugosidade.
 # Stone, Wood e Wire: pedras e objetos do cenário, com a mesma regra de cor num material de um lado só
@@ -28,7 +28,8 @@ SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark", "Foil", "Solar", "Concrete
 # pré-moldado), Ceramic (porcelana vidrada) e Paint (pintura, fibra e polímero): postes e objetos.
 # Lens: a lente das luminárias e dos projetores, escura, com os LEDs claros no R (sem emissão: a
 # luz é do código). Sign e SignYellow: as películas das placas (branco e vermelho no R; amarelo), com o
-# preto no G. Cloth: tecido (a biruta), de dois lados, no M_Vegetation.
+# preto no G. Cloth: tecido (a biruta), de dois lados, no M_Vegetation. Livery2 e Accent: a segunda cor
+# e a cor de destaque da empresa, nas construções (Livery é a primária). Glass: vidro opaco das janelas.
 PANEL_VARIATION = 0.10  # mesmo valor inicial do parâmetro PanelVariation na Unreal
 
 # Cores só para a imagem de revisão: na Unreal o jogo preenche cada slot.
@@ -55,6 +56,9 @@ _PREVIEW = {
     "Sign": dict(color=(0.80, 0.80, 0.78), dry=(0.62, 0.02, 0.03), metallic=0.0, roughness=0.40),
     "SignYellow": dict(color=(0.80, 0.62, 0.0), dry=(0.45, 0.33, 0.05), metallic=0.0, roughness=0.40),
     "Cloth": dict(color=(0.85, 0.16, 0.02), dry=(0.82, 0.82, 0.80), metallic=0.0, roughness=0.80),
+    "Livery2": dict(color=(0.55, 0.57, 0.58), metallic=0.0, roughness=0.50),
+    "Accent": dict(color=(0.85, 0.42, 0.04), metallic=0.0, roughness=0.45),
+    "Glass": dict(color=(0.03, 0.05, 0.07), metallic=0.0, roughness=0.06),
 }
 
 

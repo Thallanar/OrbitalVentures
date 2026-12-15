@@ -8,6 +8,8 @@ O design completo do jogo (pilares, economia, campanha, arte) está no [document
 
 Você dirige uma empresa espacial: constrói a base, projeta foguetes e disputa contratos e marcos históricos com concorrentes. Os voos seguem uma simulação orbital fiel, com a Terra em escala real (1:1). O jogo é feito na Unreal Engine 5, com a lógica em C++.
 
+A base pode ficar em qualquer lugar da Terra, escolhido no começo da partida, como em Surviving Mars: a latitude, o mar na direção dos lançamentos, o clima e o terreno definem a dificuldade. Há também sítios prontos, nos centros de lançamento reais. **Alcântara, que aparece em quase tudo abaixo, é o sítio de referência:** é onde cada peça do jogo (o voo, o terreno, o mar, a vegetação) está sendo construída e testada, de um jeito que sirva para outros sítios depois.
+
 ## Visão geral
 
 | Marco | O que entrega | Situação |
@@ -1355,6 +1357,34 @@ A correção usa `asuint`, que lê os bits do inteiro sem converter o valor. O m
 
 - **A neve:** pede o chão coberto e a vegetação com neve, além das gotas lentas.
 - **A chuva nas outras câmeras:** no voo, as gotas ainda seguem o olho, como antes, e os respingos só existem na vista da base.
+
+### Arte · O galpão de integração ✅ modelo pronto
+
+**O que entrega:** a primeira construção da base, nos três níveis do GDD. É o galpão onde o foguete é montado deitado, como na SpaceX, antes de sair num berço sobre trilhos até a plataforma, onde é erguido. Cada nível é um modelo:
+
+- **nível 1:** um galpão de 42 m, com uma baia para lançadores pequenos, de uns 20 m;
+- **nível 2:** soma o galpão principal, de 96 × 44 m, com duas baias para o Kestrel 9 e uma ponte rolante, e um prédio de apoio nos fundos;
+- **nível 3:** soma o galpão pesado, de 150 × 54 m e 36 m de altura, para foguetes de três núcleos lado a lado, com uma passarela coberta até o principal.
+
+![O galpão de integração no nível 3: o galpão pequeno na frente, o principal e o pesado atrás, os portões abertos com as folhas na cor da empresa e os trilhos saindo para o pátio](img/m25-galpao-integracao.jpg)
+
+*O nível 3, numa renderização de revisão do Blender: os três galpões, os prédios de apoio e os trilhos que seguem para a plataforma.*
+
+**Por que agora:** o terreno, a vegetação, o mar e o tempo da base estão prontos, e a base ainda não tem nenhuma construção. O galpão de integração vem primeiro porque é o par da plataforma: é dele que o foguete sai para voar.
+
+**A ideia em palavras simples:** o complexo cresce no mesmo terreno, sem demolir nada. Um gerador monta os três níveis com as mesmas funções e o mesmo sorteio, então o galpão pequeno do nível 1 sai idêntico dentro do nível 3: trocar um modelo pelo do nível seguinte só acrescenta peças. As medidas partem do foguete, como na plataforma: o Kestrel 9 deitado, com o casco e o conduíte, define a altura do berço, a largura das baias e o tamanho do portão. As construções têm a cara da empresa do jogador, e não a de um centro real: materiais neutros e três cores que o jogo vai trocar (a primária nas folhas do portão e na faixa sob o beiral, a secundária no rodapé e nos prédios de apoio, a de destaque na ponte rolante e nos guarda-corpos), mais pontos de encaixe para o logotipo na fachada e no telhado. O portão fica sempre aberto, e o interior é modelado no que se vê por ele: os berços, as plataformas de trabalho, os pórticos de aço e a ponte rolante.
+
+**Como sabemos que funciona:**
+
+- **O foguete cabe:** o gerador confere, em cada baia, que o foguete passa pelo portão com folga de 1 m de cada lado e por cima, cabe no comprimento do galpão e não encosta em nada. As selas do berço ficam a 2 cm do casco.
+- **A importação na Unreal** confere os limites de cada nível, o fundo da laje, a altura máxima, a posição de cada ponto de encaixe (as baias e os logotipos) e os materiais.
+- **As imagens de revisão** mostram os três níveis do mesmo ponto de vista, o interior pelo portão, com o Kestrel 9 deitado numa baia, e a baia do galpão pequeno.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#galpão-de-integração).
+
+**Defeito achado no caminho:** na primeira imagem, as laterais dos galpões pareciam lisas, sem a telha e sem a faixa da empresa. O forro de dentro estava 20 cm para fora da parede, e não para dentro, e cobria tudo.
+
+**O que fica para depois:** pôr o galpão no mapa da base, perto da plataforma e com os trilhos até ela, e trocar as cores pelas da empresa. Os dois estão pedidos ao código no contrato. As luzes de dentro ficam para quando houver a noite.
 
 ## M2.6 · Falhas visíveis
 

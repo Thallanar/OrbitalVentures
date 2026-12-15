@@ -10,8 +10,8 @@ O modelo e o código são feitos em paralelo, por instâncias diferentes. Para n
 
 | Quem | Mexe em | Não mexe em |
 |---|---|---|
-| Arte | `Tools/Art/`, `Content/Vehicles/`, `Content/Sites/`, `Content/Environment/`, este documento (seção Pedidos e Registro) | `Source/`, `Config/`, `*.uproject`, `Tools/ue.sh`, `Tools/SimTests/` |
-| Código | `Source/`, `Config/`, o resto | `Content/Vehicles/`, `Content/Sites/`, `Content/Environment/` |
+| Arte | `Tools/Art/`, `Content/Vehicles/`, `Content/Sites/`, `Content/Buildings/`, `Content/Environment/`, este documento (seção Pedidos e Registro) | `Source/`, `Config/`, `*.uproject`, `Tools/ue.sh`, `Tools/SimTests/` |
+| Código | `Source/`, `Config/`, o resto | `Content/Vehicles/`, `Content/Sites/`, `Content/Buildings/`, `Content/Environment/` |
 
 - A arte trabalha numa branch própria, como `arte/kestrel9`, de preferência numa worktree separada.
 - `.uasset` é binário, vai pelo Git LFS e **não faz merge**: nunca duas branches mexem no mesmo asset.
@@ -196,6 +196,54 @@ O primeiro asset de cena: a plataforma onde o Kestrel 9 fica de pé antes do voo
   - na importação: os limites (a base e o pé do talude), a posição de cada socket, o pivô e o comprimento do braço, e a ponta de cada braço a até 20 cm do foguete, sem encostar;
   - além das regras comuns: Nanite, colisão, UV0 e slots da lista.
 
+## Galpão de integração
+
+A primeira construção da base: o galpão onde o foguete é montado deitado, como na SpaceX, antes de sair num berço sobre trilhos para ser erguido na plataforma. É também o primeiro modelo com os três níveis do GDD ("Construções e níveis"). As medidas estão em `Tools/Art/hangar_params.py`, o gerador é o `Tools/Art/build_hangar.py`, e o foguete de projeto do nível 2 vem de `kestrel9_params.py`.
+
+- **Um asset por nível, e cada nível contém o anterior.** O complexo cresce no mesmo terreno sem demolir nada: as mesmas funções, com as mesmas sementes de sorteio, montam o galpão pequeno igual nos três assets. Trocar o `_N1` pelo `_N2` no mesmo lugar acrescenta peças, e nada do que já existia muda de posição.
+- **Pivô (0, 0, 0):** no chão do sítio, no meio da linha das fachadas dos portões. O piso dos galpões e o pátio ficam em z = 0,15 m, como o pátio da plataforma, e a laje desce 3 m em talude 1:1 em volta, para entrar no terreno.
+- **Eixos:** +X é a frente, o lado dos portões e dos trilhos, que seguem para a plataforma. +Y e +Z como nos outros modelos. Nenhuma medida depende do sítio: o galpão serve a qualquer ponto do globo.
+
+| Nível | O que entra | Medidas |
+|---|---|---|
+| 1 | Galpão pequeno, uma baia para lançadores de uns 20 m (1,2 m de diâmetro), e o bloco de apoio de um andar ao lado | Galpão de 42 × 22 m (x de −42 a 0, y de 28 a 50), beiral a 11 m e cumeeira a 13,5 m. Portão de 12 × 9 m |
+| 2 | Galpão principal, com duas baias para o Kestrel 9 e ponte rolante, e o bloco de apoio de dois andares nos fundos | Galpão de 96 × 44 m (x de −96 a 0, y de −22 a 22), beiral a 20 m e cumeeira a 24,5 m. Portão de 32 × 16 m. Ponte rolante com o trilho a 16,5 m |
+| 3 | Galpão pesado, com uma baia larga para três núcleos de 5,2 m lado a lado e até 110 m, a passarela coberta até o principal e o bloco de apoio de três andares | Galpão de 150 × 54 m (x de −150 a 0, y de −86 a −32), beiral a 30 m e cumeeira a 36 m. Portão de 40 × 24 m. Ponte rolante com o trilho a 25,5 m |
+
+A laje de cada nível cobre os galpões e os blocos com 6 m de folga e vai até x = 45 m na frente. Com o talude, o nível 3 ocupa 225 × 162 m.
+
+| Parte | Como é |
+|---|---|
+| Paredes e telhado | Telha trapezoidal modelada (passo de 25 cm, onda de 4 cm), com variação de rugosidade por chapa de 1 m. Rodapé de 3 m na cor secundária, faixa de janelas altas, faixa da empresa (`Livery`) sob o beiral, calhas, descidas de água, telhas translúcidas e ventiladores na cumeeira |
+| Por dentro | Forro 20 cm para dentro da telha, nas paredes e no telhado, para o interior ser visto pelo portão aberto. Pórticos de aço (pilares, vigas do telhado, terças e contraventos) a cada 6, 8 ou 10 m |
+| Portão | Sempre aberto. Quatro folhas de correr na cor da empresa, com as bordas na cor de destaque, estacionadas dos dois lados do vão, sob uma viga na frente da fachada. Quando as folhas passam da largura do galpão, um pilar de apoio segura a ponta da viga |
+| Baias | Trilhos embutidos no piso, do fundo do galpão até a ponta do pátio. Um berço sobre os trilhos (longarinas, rodas e travessas) com selas em arco a cada 10 m, que ficam 2 cm por fora do casco. Plataformas de trabalho dos dois lados do foguete, com guarda-corpo e escada. Faixas no piso na cor de destaque |
+| Ponte rolante | Nos níveis 2 e 3: vigas de rolamento sobre consoles nos pilares, duas vigas-caixão na cor de destaque, cabeceiras com rodas, carro, cabos e o gancho, 2,5 m acima do topo do foguete |
+| Blocos de apoio | Escritórios, oficinas e vestiários: chapa na cor secundária, janelas em fita por andar, platibanda, aparelhos de ar no teto e a entrada com marquise |
+
+| Asset | Caminho na Unreal | Sockets |
+|---|---|---|
+| Nível 1 | `/Game/Buildings/IntegrationHangar/SM_IntegrationHangar_N1` | `Bay_1`, `Logo_Front_Pequeno` |
+| Nível 2 | `/Game/Buildings/IntegrationHangar/SM_IntegrationHangar_N2` | os do nível 1, mais `Bay_2A`, `Bay_2B`, `Logo_Front_Principal` e `Logo_Roof_Principal` |
+| Nível 3 | `/Game/Buildings/IntegrationHangar/SM_IntegrationHangar_N3` | os do nível 2, mais `Bay_3`, `Logo_Front_Pesado` e `Logo_Roof_Pesado` |
+
+- **`Bay_*`:** o ponto de referência do foguete deitado, isto é, o plano de saída dos bocais, no eixo do foguete (no pesado, o eixo do núcleo do meio). O foguete fica com os motores para o portão e o nariz para −X: o +Z do foguete aponta para o −X do galpão. A altura do eixo é a do berço: 1,80 m no nível 1, 3,35 m no 2 e 4,55 m no 3. A rotação do socket é zero, e o código gira o foguete.
+- **`Logo_Front_*`:** na fachada do portão de cada galpão, entre a viga do portão e o beiral, com o logotipo olhando para +X.
+- **`Logo_Roof_*`:** no meio da água −Y do telhado dos galpões grandes, logo acima da telha, com o logotipo deitado, olhando para +Z. Ali não há telha translúcida.
+- **Slots:** `Body` (telha e aço pintados), `Metal`, `Dark` e `Concrete`, como na plataforma, mais as três cores da empresa e o vidro:
+
+| Slot | Uso |
+|---|---|
+| `Livery` | A cor primária da empresa: folhas do portão, faixa sob o beiral, marquise da entrada |
+| `Livery2` | A cor secundária: rodapé das paredes, moldura e viga do portão, testeiras, blocos de apoio |
+| `Accent` | A cor de destaque: ponte rolante, guarda-corpos, bordas das folhas, faixas no piso |
+| `Glass` | Vidro das janelas, opaco e escuro, pouco rugoso |
+
+- **Verificação do galpão:**
+  - no gerador do Blender: o foguete de cada baia passa pelo portão com 1 m de folga de cada lado e por cima, cabe no comprimento do galpão, e nenhum vértice entra no casco deitado (as selas ficam a 2 cm);
+  - na importação: os limites (o pé do talude), o fundo da laje, a altura máxima (a cumeeira mais alta, mais os ventiladores), a posição de cada socket e os slots da lista;
+  - além das regras comuns: Nanite, colisão, UV0 e sockets com escala 1 e rotação zero.
+
 ## O que o código usa hoje
 
 Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só está preparado. O código atualiza a tabela a cada passo do [roadmap](../Roadmap.md).
@@ -223,6 +271,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | Vegetação (`Content/Environment/`): grama, babaçual, mata ciliar, manguezal e restinga | Desde o passo 4h, onde cada espécie nasce sai do gerador de biomas: os ambientes e as camadas de cada um estão em `Data/Sites/Alcantara/biomas.txt`, com os modelos pelo caminho (veja o passo 4h no [roadmap](../Roadmap.md)). Nenhuma planta nasce no leito dos rios nem a menos de 40 m do pátio. Antes, as camadas eram escritas no código, e espalhadas desde o M2.5, passo 4d, por bioma, pelo mapa de tipos de chão e pela altura acima do mar (veja o passo 4d no [roadmap](../Roadmap.md)): a grama (`Comum/Grama`), a salsa-da-praia e a tiririca só até 300 m da câmera; o babaçu, as três árvores do mangue com as raízes da siriúba, o cajueiro, o murici, o mandacaru e a carnaúba no mapa inteiro. Cada planta ganha giro aleatório e escala de 0,8 a 1,4, conforme o modelo. As árvores ficam em pé; a grama e a vegetação rasteira deitam com a encosta. Nenhum modelo tem colisão nem entra nos campos de distância do Lumen. | M2.5 passos 4d e 4h |
 | Cores de vértice da vegetação | Lidas pelo `M_Vegetation`: R a secura, G a sombra. Sem elas na importação, a planta fica preta (veja o Registro de 2026-12-09). | M2.5 passo 4d |
 | Pedras, cerca, postes, placas, biruta, luz de obstáculo, contêineres e `Light_NN` dos postes | Ainda não usados: entram com os prédios da base, e as luzes dos postes, com a noite no jogo. | — |
+| `SM_IntegrationHangar_N1`, `_N2` e `_N3`, com os sockets `Bay_*` e `Logo_*` | Ainda não usados: o galpão ainda não está no mapa da base, e as cores da empresa (`Livery`, `Livery2` e `Accent`) ainda não são trocadas. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -746,6 +795,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - **No `SM_Mirante1_Bus`:** a carcaça fixa do motor em cada socket `Wing_A/B`, um cilindro curto com o eixo no Y do socket, saindo da face lateral do corpo.
   - **No `SM_Mirante1_SolarWing`:** a parte que gira (o eixo de saída e a haste até o painel), centrada no Y local que passa pela origem da malha. Assim, girar em torno do Y do socket gira só o que deve girar, e a carcaça fica parada no corpo.
   - **O que não muda:** o pivô na dobradiça, a pose recolhida (90° em torno do X do socket) e a aberta (rotação zero). Recolhida, a haste precisa caber no envelope da carenagem, como o resto do satélite.
+- **Para o código: o galpão de integração no mapa da base.** Os três níveis estão prontos (veja Galpão de integração). O pedido: pôr um dos níveis no mapa, perto da plataforma, com os trilhos (+X) virados para ela, recortar o terreno sob a laje como na plataforma e, quando houver a escolha das cores da empresa, preencher `Livery`, `Livery2` e `Accent` nas construções, como o `Livery` no foguete. Os sockets `Bay_*` recebem o foguete deitado quando houver a montagem.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -882,3 +932,9 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
 - 2026-12-11 (código e arte): M2.5, passo 4h, o gerador de biomas e as espécies (veja "4h · O gerador de biomas e as espécies" no [roadmap](../Roadmap.md)). Onde cada planta nasce saiu do código para os dados: `Data/Sites/Alcantara/biomas.txt` lista os ambientes (mangue, restinga, mata ciliar, borda das clareiras, campo sujo, babaçual com 30% do interior e capoeira) e as camadas de cada um, e `Terrain::BuildHabitatMap` decide o ambiente de cada ponto. Sete espécies novas, geradas por `Tools/Art/build_flora.py` e importadas com a verificação passando: buriti e juçara (bioma novo, `MataCiliar`), tucum, embaúba, ipê-amarelo (florido e com folhas) e um arbusto de capoeira (no `Babacual`), além de duas pindobas e dois palmiteiros de babaçu, que atendem ao pedido de 2026-12-09. O gerador de flora ganhou a palmeira pinada de touceira (`pinnate_palm`), a folha palmada e a copa em candelabro (`candelabra`) da árvore, e a forma florida (`flowering`). O `M_Vegetation` ganhou o parâmetro `Specular`. **Pedidos novos para a arte**, sem pressa: a espécie de embaúba de Alcântara e os arbustos das capoeiras de lá, se uma fonte os nomear; e a folha composta do ipê, hoje simples.
 - 2026-12-12 (código): M2.5, passo 4i, o clima e o tempo (veja "4i · O clima e o tempo" no [roadmap](../Roadmap.md)). O material do chão (`M_BaseGround`) ganhou as estações (`SeasonLush`), o chão molhado (`Wetness`) e as sombras das nuvens (`Coverage`, `CloudDarkness`, `WindX`, `WindY` e `CloudTime`), todas desenhadas no próprio material. O `M_Rain`, novo, em `Content/Effects/`, é do código. As camadas do `biomas.txt` ganharam `meses=`: o ipê com folhas vale de novembro a julho, e o florido, de agosto a outubro. **Para a arte, sem pressa:** as copas das árvores não escurecem sob as sombras das nuvens (só o chão), e a chuva é um risco cinza; uma gota de chuva própria e um tom de folha molhada ajudariam no refinamento da chuva.
 - 2026-12-13 (código): M2.5, passo 4j, a chuva de verdade e o nevoeiro (veja "4j · A chuva de verdade e o nevoeiro" no [roadmap](../Roadmap.md)). O `M_Rain` foi refeito (cor dividida pela exposição, brilho e ordem por instância, esmaecimento com a distância), e o `M_RainSplash`, novo, desenha os respingos; os dois, em `Content/Effects/`, são do código. O `clima.txt` aceita a chave opcional `nevoeiro=<dias>`; Alcântara não a usa. A tabela [O que o código usa hoje](#o-que-o-código-usa-hoje) ganhou a linha da chuva e do nevoeiro. **Para a arte:** nada é pedido agora. A gota acabou não precisando de modelo (um risco fino no tamanho real lê melhor que uma malha de gota). O tom de folha molhada e as poças continuam como ideias para depois.
+- 2026-12-14: galpão de integração nos três níveis, gerado por `Tools/Art/build_hangar.py`, a primeira construção da base. Escolhas:
+  - Um asset por nível, cada um com tudo do anterior: o complexo cresce sem demolir, como pede o GDD ("subir de nível é uma obra que acrescenta peças ao que já existe"). O galpão pequeno do nível 1 continua nos níveis 2 e 3, para os lançadores pequenos.
+  - Montagem horizontal: o foguete fica deitado num berço sobre trilhos, com os motores para o portão, e sai pela frente (+X) até a plataforma. Os trilhos já seguem até a ponta do pátio.
+  - Portão sempre aberto, com o interior modelado só no que aparece por ele: piso, berços, plataformas, pórticos, ponte rolante e o forro. Sem mobília nem salas.
+  - Três slots novos para as cores da empresa e o vidro: `Livery2`, `Accent` e `Glass`, no mesmo material das peças (`M_VehicleSurface`). As cores iniciais são as da revisão: azul-petróleo, cinza e laranja.
+  - A pasta `Content/Buildings/` é nova e é da arte: as construções são da empresa e servem a qualquer sítio, e não só a Alcântara.

@@ -1,4 +1,4 @@
-"""Importa os FBX de Intermediate/Art/ para Content/Vehicles/ e Content/Sites/, aplica o contrato e
+"""Importa os FBX de Intermediate/Art/ para Content/Vehicles/, Content/Sites/ e Content/Buildings/, aplica o contrato e
 verifica as medidas.
 
 Roda dentro do editor completo, sem janela, por -ExecutePythonScript (veja Tools/Art/import.sh): no
@@ -6,8 +6,8 @@ commandlet -run=pythonscript o StaticMeshEditorSubsystem não existe. Só salva 
 passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o import.sh usa como
 resultado, porque o commandlet de Python não devolve código de saída.
 
-As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py e
-flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
+hangar_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -28,13 +28,15 @@ import kestrel9_params as P  # noqa: E402
 import mirante1_params as S  # noqa: E402
 import launchpad_params as L  # noqa: E402
 import flora_params as F  # noqa: E402
+import hangar_params as HG  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
 ROCKET_SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark")
 SATELLITE_SLOTS = ROCKET_SLOTS + ("Foil", "Solar")
 PAD_SLOTS = ("Body", "Livery", "Metal", "Dark", "Concrete", "Lamp")
-SLOTS = SATELLITE_SLOTS + ("Concrete", "Lamp")
+BUILDING_SLOTS = ("Body", "Livery", "Livery2", "Accent", "Metal", "Dark", "Concrete", "Glass")  # construções
+SLOTS = SATELLITE_SLOTS + ("Concrete", "Lamp", "Livery2", "Accent", "Glass")
 FLORA_SLOTS = ("Bark", "Leaf", "Fruit", "Cloth")  # dois lados, M_Vegetation (Cloth: o tecido da biruta)
 PROP_SLOTS = ("Stone", "Wood", "Wire", "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow")  # bioma Comum: um lado só, M_EnvSurface
 ENV_SLOTS = FLORA_SLOTS + PROP_SLOTS
@@ -46,6 +48,7 @@ ENGINES = "/Game/Vehicles/Engines"
 MATERIALS = "/Game/Vehicles/Materials"
 SATELLITE = "/Game/Vehicles/Satellites/Mirante1"
 LAUNCHPAD = "/Game/Sites/LaunchPad"
+HANGAR = "/Game/Buildings/IntegrationHangar"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -57,6 +60,7 @@ ASSETS = {
     "SM_Mirante1_SolarWing": SATELLITE,
     "SM_LaunchPad": LAUNCHPAD,
     "SM_LaunchPad_Arm": LAUNCHPAD,
+    **{HG.asset(n): HANGAR for n in HG.LEVELS},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -77,6 +81,10 @@ PAINT = {
     "Solar": ((0.02, 0.035, 0.10), 0.6, 0.15),
     "Concrete": ((0.30, 0.29, 0.27), 0.0, 0.88),
     "Lamp": ((0.60, 0.03, 0.02), 0.0, 0.30, (25.0, 1.2, 0.5)),  # o 4º valor é a emissão
+    # construções: a segunda cor e o destaque da empresa (o Livery é a primária) e o vidro das janelas
+    "Livery2": ((0.55, 0.57, 0.58), 0.0, 0.50),
+    "Accent": ((0.85, 0.42, 0.04), 0.0, 0.45),
+    "Glass": ((0.03, 0.05, 0.07), 0.0, 0.06),
 }
 
 # Vegetação e Comum: (cor viva, cor seca, rugosidade[, metálico]); o canal R da cor de vértice mistura as duas.
@@ -511,6 +519,8 @@ def verify(m):
 
     verify_satellite(check, m["SM_Mirante1_Bus"], m["SM_Mirante1_SolarWing"])
     verify_launchpad(check, m["SM_LaunchPad"], m["SM_LaunchPad_Arm"])
+    for n in HG.LEVELS:
+        verify_hangar(check, n, m[HG.asset(n)])
     verify_flora(check, m)
     return check.errors
 
@@ -633,6 +643,28 @@ def verify_launchpad(check, pad, arm):
         tip = -(p.x + ahi.x)  # distância da ponta ao eixo; o braço aponta para o foguete
         check(tip >= L.ROCKET_CLEAR * CM - TOL, f"{name}: ponta a {tip:.1f} cm do eixo (casco + conduíte {L.ROCKET_CLEAR * CM:.0f})")
         check(tip <= (L.ROCKET_CLEAR + 0.2) * CM, f"{name}: ponta a até 20 cm do foguete, para a mangueira alcançar ({tip:.1f} cm do eixo)")
+
+
+def verify_hangar(check, level, mesh):
+    """Galpão de integração: a laje com o talude nos limites, a cumeeira mais alta como topo e os sockets
+    das baias (o plano dos bocais, no eixo do foguete deitado) e dos logotipos no lugar."""
+    name = HG.asset(level)
+    bays = {f"Bay_{b.name}": (b.x_engines, b.y, b.rocket.axis_z) for b in HG.bays(level)}
+    logos = {k: loc for k, (loc, _) in HG.logo_sockets(level).items()}
+    check_common(check, name, mesh, list(bays) + list(logos), BUILDING_SLOTS)
+    lo, hi = bounds(mesh)
+    x0, x1, y0, y1 = HG.footprint(level)
+    s = HG.DECK_Z + HG.SKIRT_DEPTH
+    for axis, value, want in (("−X", lo.x, x0 - s), ("+X", hi.x, x1 + s), ("−Y", lo.y, y0 - s), ("+Y", hi.y, y1 + s)):
+        check.near(value, want * CM, f"{name} {axis} (pé do talude)")
+    check.near(lo.z, -HG.SKIRT_DEPTH * CM, f"{name} z mínimo (pé do talude)")
+    ridge = max(h.ridge for h in HG.halls(level))
+    check(ridge * CM <= hi.z <= (ridge + 1.5) * CM, f"{name} z máximo {hi.z:.0f} (cumeeira {ridge * CM:.0f} + ventiladores)")
+    for sock, (x, y, z) in {**bays, **logos}.items():
+        p = socket_location(mesh, sock)
+        if p is not None:
+            check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= TOL,
+                  f"{sock} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado ({x * CM:.0f}, {y * CM:.0f}, {z * CM:.0f})")
 
 
 def main():
