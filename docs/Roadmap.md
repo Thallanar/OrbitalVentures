@@ -1386,6 +1386,34 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#galpão-de-integra�
 
 **O que fica para depois:** pôr o galpão no mapa da base, perto da plataforma e com os trilhos até ela, e trocar as cores pelas da empresa. Os dois estão pedidos ao código no contrato. As luzes de dentro ficam para quando houver a noite.
 
+### Arte · A fábrica ✅ modelo pronto
+
+**O que entrega:** a segunda construção da base, nos três níveis do GDD. É onde os estágios do foguete são feitos, antes de seguirem para o galpão de integração:
+
+- **nível 1:** uma oficina de 48 m, que monta estágios pequenos com peças compradas, e o pátio onde elas chegam em contêineres;
+- **nível 2:** soma a fábrica de tanques, de 120 × 60 m, e uma torre de 46 m onde o tanque do Kestrel 9 é soldado em pé;
+- **nível 3:** soma a linha de produção, de 180 × 68 m, com robôs e estações em sequência, uma torre de 68 m para foguetes pesados e um almoxarifado.
+
+![A fábrica no nível 3: a oficina na frente, a fábrica de tanques e a linha de produção com o telhado em dente de serra, e as duas torres de solda](img/m25-fabrica.jpg)
+
+*O nível 3, numa renderização de revisão do Blender: a oficina na frente, os dois galpões em dente de serra e as torres de solda, com os portões abertos.*
+
+**Por que agora:** é o passo anterior ao galpão de integração na vida do foguete. Com as duas construções, o caminho fica completo no mapa: a fábrica faz os estágios, o galpão os junta, e a plataforma lança.
+
+**A ideia em palavras simples:** um tanque de foguete é uma pilha de anéis de alumínio soldados, com uma tampa abaulada em cada ponta. O modelo mostra esse caminho: as chapas chegam pelo pátio dos fundos, viram anéis, os anéis são soldados uns nos outros, deitados nos galpões ou em pé na torre, e o estágio pronto sai pela frente, sobre trilhos. O telhado em dente de serra é o das fábricas clássicas, com uma fileira de janelas em cada dente para a luz do dia entrar; no jogo, ele e as torres servem para reconhecer a fábrica de longe. Como no galpão, cada nível contém o anterior, e as cores são as da empresa do jogador.
+
+**Como sabemos que funciona:**
+
+- **O estágio cabe:** o gerador confere, em cada linha, que o estágio passa pelo portão com 1 m de folga e não encosta em nada. O tanque da torre do nível 2 tem as medidas do 1º estágio do Kestrel 9.
+- **Cada nível contém o anterior:** as peças de um nível foram procuradas, uma a uma, no nível seguinte.
+- **A importação na Unreal** confere os limites, a altura, os pontos de encaixe e os materiais.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#fábrica).
+
+**Defeito achado no caminho:** nas primeiras imagens, os tanques pareciam uma fila de bolhas, e os anéis abertos, esferas. O sombreamento suave atravessava as soldas e as bordas. Agora cada superfície é uma peça, e as quinas ficam duras.
+
+**O que fica para depois:** pôr a fábrica no mapa da base, já pedido ao código no contrato, e as luzes de dentro, com a noite.
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:

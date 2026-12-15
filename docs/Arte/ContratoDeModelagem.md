@@ -244,6 +244,39 @@ A laje de cada nível cobre os galpões e os blocos com 6 m de folga e vai até 
   - na importação: os limites (o pé do talude), o fundo da laje, a altura máxima (a cumeeira mais alta, mais os ventiladores), a posição de cada socket e os slots da lista;
   - além das regras comuns: Nanite, colisão, UV0 e sockets com escala 1 e rotação zero.
 
+## Fábrica
+
+Onde os estágios são construídos, antes de seguirem para o galpão de integração. As medidas estão em `Tools/Art/factory_params.py`, e o gerador é o `Tools/Art/build_factory.py`, que usa as paredes, os portões, as pontes rolantes, os berços e os blocos do `build_hangar.py`. O estágio de projeto do nível 2 vem de `kestrel9_params.py`.
+
+- **O que vale do galpão de integração:** um asset por nível, cada um com tudo do anterior; o pivô no chão do sítio, na linha das fachadas; +X como frente; o piso em z = 0,15 m e a laje com talude de 3 m; os slots e as cores da empresa.
+- **O fluxo:** a matéria-prima entra pelos fundos (−X), passa pelas estações e sai pela frente (+X) como estágio pronto, deitado num berço sobre trilhos.
+
+| Nível | O que entra | Medidas |
+|---|---|---|
+| 1 | Oficina, que monta estágios pequenos com peças compradas; escritório de um andar; pátio de contêineres | Galpão de 48 × 24 m (x de −48 a 0, y de 36 a 60), beiral a 10 m e cumeeira a 12,8 m. Portão de 12 × 7 m |
+| 2 | Fábrica de tanques, com duas naves sob telhado em dente de serra; torre de solda vertical; tanques de gás da solda; escritórios de três andares; pátio de chapas com pórtico rolante | Galpão de 120 × 60 m (y de −30 a 30), beiral a 18,5 m e dentes de 4,5 m. Dois portões de 14 × 10 m. Torre de 30 × 26 m e 46 m de altura, com portão de 10 × 37 m |
+| 3 | Linha de produção de núcleos pesados, com duas naves; torre grande; ligação coberta até a fábrica; almoxarifado; chaminés da pintura; escritórios de quatro andares; segundo pátio de chapas | Galpão de 180 × 68 m (y de −130 a −62), beiral a 24 m e dentes de 5,5 m. Dois portões de 17 × 13 m. Torre de 38 × 34 m e 68 m de altura, com portão de 13 × 56 m. Almoxarifado de 50 × 40 m |
+
+A laje cobre tudo com 6 m de folga e vai até x = 45 m na frente. Com o talude, o nível 3 ocupa 277 × 250 m. As torres têm, acima da altura da tabela, 1,5 m de platibanda e 4 m de mastro com a luz de obstáculo: o ponto mais alto fica a 51,5 m no nível 2 e a 73,5 m no 3.
+
+| Parte | Como é |
+|---|---|
+| Dente de serra | Cada dente (10 m no nível 2, 12 m no 3) sobe de −X para +X e termina num vidro vertical virado para a frente. É a silhueta que separa a fábrica do galpão de integração, vista de cima |
+| Torres | O tanque fica em pé numa mesa giratória, atrás do portão sempre aberto, com plataformas em ferradura a cada 6,5 m e uma ponte no alto. No nível 2, ele tem o diâmetro do Kestrel 9 e a altura dos tanques do 1º estágio (31,1 m); no 3, 5,2 m de diâmetro e 48 m de altura |
+| Estações | Do portão para os fundos: o berço vazio do estágio pronto, os tanques em solda orbital (um anel em volta do casco) e os anéis e domos que esperam. No nível 3, robôs dos dois lados. Os tanques, anéis e domos são do modelo: alumínio cru, sem pintura |
+| Pátios | Contêineres na oficina. Nos níveis 2 e 3, pilhas de chapas e anéis sob o pórtico rolante, na cor de destaque |
+
+| Asset | Caminho na Unreal | Sockets |
+|---|---|---|
+| Nível 1 | `/Game/Buildings/Factory/SM_Factory_N1` | `Line_1`, `Logo_Front_Oficina` |
+| Nível 2 | `/Game/Buildings/Factory/SM_Factory_N2` | os do nível 1, mais `Line_2A` (1º estágio do Kestrel 9), `Line_2B` (2º estágio), `Logo_Front_Tanques` e `Logo_TorreTanques` |
+| Nível 3 | `/Game/Buildings/Factory/SM_Factory_N3` | os do nível 2, mais `Line_3A` e `Line_3B` (núcleos pesados de até 60 m), `Logo_Front_Linha` e `Logo_TorreLinha` |
+
+- **`Line_*`:** como os `Bay_*` do galpão: a ponta de trás do estágio deitado (no 1º estágio, o plano dos bocais), no eixo dele, com o nariz para −X. O eixo fica a 1,80 m no nível 1, 3,35 m no 2 e 4,55 m no 3. O `Line_2B` é para o 2º estágio sem o motor, que passaria 5,5 m para fora do berço.
+- **`Logo_*`:** na fachada ou no alto da torre, olhando para +X. Não há logotipo no telhado, por causa dos dentes.
+- **Slots:** os do galpão de integração, mais `Lamp`, nas luzes de obstáculo das torres (níveis 2 e 3).
+- **Verificação da fábrica:** a mesma do galpão, no gerador (o estágio passa pelo portão com 1 m de folga, cabe na nave e nada entra no casco), nas medidas (nenhum prédio ou pátio ocupa o lugar de outro) e na importação (limites, altura, sockets e slots).
+
 ## O que o código usa hoje
 
 Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só está preparado. O código atualiza a tabela a cada passo do [roadmap](../Roadmap.md).
@@ -272,6 +305,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | Cores de vértice da vegetação | Lidas pelo `M_Vegetation`: R a secura, G a sombra. Sem elas na importação, a planta fica preta (veja o Registro de 2026-12-09). | M2.5 passo 4d |
 | Pedras, cerca, postes, placas, biruta, luz de obstáculo, contêineres e `Light_NN` dos postes | Ainda não usados: entram com os prédios da base, e as luzes dos postes, com a noite no jogo. | — |
 | `SM_IntegrationHangar_N1`, `_N2` e `_N3`, com os sockets `Bay_*` e `Logo_*` | Ainda não usados: o galpão ainda não está no mapa da base, e as cores da empresa (`Livery`, `Livery2` e `Accent`) ainda não são trocadas. | — |
+| `SM_Factory_N1`, `_N2` e `_N3`, com os sockets `Line_*` e `Logo_*` | Ainda não usados: a fábrica ainda não está no mapa da base. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -796,6 +830,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - **No `SM_Mirante1_SolarWing`:** a parte que gira (o eixo de saída e a haste até o painel), centrada no Y local que passa pela origem da malha. Assim, girar em torno do Y do socket gira só o que deve girar, e a carcaça fica parada no corpo.
   - **O que não muda:** o pivô na dobradiça, a pose recolhida (90° em torno do X do socket) e a aberta (rotação zero). Recolhida, a haste precisa caber no envelope da carenagem, como o resto do satélite.
 - **Para o código: o galpão de integração no mapa da base.** Os três níveis estão prontos (veja Galpão de integração). O pedido: pôr um dos níveis no mapa, perto da plataforma, com os trilhos (+X) virados para ela, recortar o terreno sob a laje como na plataforma e, quando houver a escolha das cores da empresa, preencher `Livery`, `Livery2` e `Accent` nas construções, como o `Livery` no foguete. Os sockets `Bay_*` recebem o foguete deitado quando houver a montagem.
+- **Para o código: a fábrica no mapa da base.** O mesmo pedido do galpão de integração, com os três níveis prontos (veja Fábrica): recortar o terreno sob a laje, que no nível 3 tem 277 × 250 m com o talude, e preencher as cores da empresa. Os sockets `Line_*` recebem o estágio pronto quando houver a fabricação. As duas construções são irmãs: os trilhos saem por +X nas duas.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -938,3 +973,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - Portão sempre aberto, com o interior modelado só no que aparece por ele: piso, berços, plataformas, pórticos, ponte rolante e o forro. Sem mobília nem salas.
   - Três slots novos para as cores da empresa e o vidro: `Livery2`, `Accent` e `Glass`, no mesmo material das peças (`M_VehicleSurface`). As cores iniciais são as da revisão: azul-petróleo, cinza e laranja.
   - A pasta `Content/Buildings/` é nova e é da arte: as construções são da empresa e servem a qualquer sítio, e não só a Alcântara.
+- 2026-12-15: fábrica nos três níveis, gerada por `Tools/Art/build_factory.py`. Escolhas:
+  - Telhado em dente de serra nos níveis 2 e 3 e torres de solda, para a fábrica não se confundir com o galpão de integração na vista de cima. A oficina do nível 1 fica com o telhado de duas águas.
+  - O trabalho em andamento (tanques, anéis e domos) faz parte do modelo; o estágio pronto, não: o berço fica vazio, com o socket `Line_*`.
+  - Os tanques do jogo saem de soldas a cada 2,6 m, o mesmo passo dos anéis do casco do Kestrel 9.
+  - A `artlib.py` monta as caixas e as transformações direto nos vértices, e não por `bmesh.ops`, que percorre a malha inteira a cada chamada: a geração da fábrica caiu de 6 minutos para 6 segundos. Os outros 128 modelos foram comparados com os de antes, face a face: iguais, com diferenças de arredondamento de até 2 mm.

@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -29,6 +29,7 @@ import mirante1_params as S  # noqa: E402
 import launchpad_params as L  # noqa: E402
 import flora_params as F  # noqa: E402
 import hangar_params as HG  # noqa: E402
+import factory_params as FC  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -49,6 +50,7 @@ MATERIALS = "/Game/Vehicles/Materials"
 SATELLITE = "/Game/Vehicles/Satellites/Mirante1"
 LAUNCHPAD = "/Game/Sites/LaunchPad"
 HANGAR = "/Game/Buildings/IntegrationHangar"
+FACTORY = "/Game/Buildings/Factory"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -61,6 +63,7 @@ ASSETS = {
     "SM_LaunchPad": LAUNCHPAD,
     "SM_LaunchPad_Arm": LAUNCHPAD,
     **{HG.asset(n): HANGAR for n in HG.LEVELS},
+    **{FC.asset(n): FACTORY for n in FC.LEVELS},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -520,7 +523,10 @@ def verify(m):
     verify_satellite(check, m["SM_Mirante1_Bus"], m["SM_Mirante1_SolarWing"])
     verify_launchpad(check, m["SM_LaunchPad"], m["SM_LaunchPad_Arm"])
     for n in HG.LEVELS:
-        verify_hangar(check, n, m[HG.asset(n)])
+        ridge = max(h.ridge for h in HG.halls(n))
+        verify_building(check, n, m[HG.asset(n)], HG, "Bay_", (ridge, ridge + 1.5))   # a cumeeira e os ventiladores
+    for n in FC.LEVELS:
+        verify_building(check, n, m[FC.asset(n)], FC, FC.SOCKET_PREFIX, (FC.top_z(n), FC.top_z(n)), BUILDING_SLOTS + ("Lamp",))
     verify_flora(check, m)
     return check.errors
 
@@ -645,21 +651,21 @@ def verify_launchpad(check, pad, arm):
         check(tip <= (L.ROCKET_CLEAR + 0.2) * CM, f"{name}: ponta a até 20 cm do foguete, para a mangueira alcançar ({tip:.1f} cm do eixo)")
 
 
-def verify_hangar(check, level, mesh):
-    """Galpão de integração: a laje com o talude nos limites, a cumeeira mais alta como topo e os sockets
-    das baias (o plano dos bocais, no eixo do foguete deitado) e dos logotipos no lugar."""
-    name = HG.asset(level)
-    bays = {f"Bay_{b.name}": (b.x_engines, b.y, b.rocket.axis_z) for b in HG.bays(level)}
-    logos = {k: loc for k, (loc, _) in HG.logo_sockets(level).items()}
-    check_common(check, name, mesh, list(bays) + list(logos), BUILDING_SLOTS)
+def verify_building(check, level, mesh, params, prefix, top, slots=BUILDING_SLOTS):
+    """Construção por nível (o galpão de integração, a fábrica): a laje com o talude nos limites, o topo
+    na faixa `top` e os sockets das baias (o plano dos bocais, no eixo do foguete ou estágio deitado) e
+    dos logotipos no lugar. `params` é o módulo de medidas."""
+    name = params.asset(level)
+    bays = {f"{prefix}{b.name}": (b.x_engines, b.y, b.rocket.axis_z) for b in params.bays(level)}
+    logos = {k: loc for k, (loc, _) in params.logo_sockets(level).items()}
+    check_common(check, name, mesh, list(bays) + list(logos), slots)
     lo, hi = bounds(mesh)
-    x0, x1, y0, y1 = HG.footprint(level)
-    s = HG.DECK_Z + HG.SKIRT_DEPTH
+    x0, x1, y0, y1 = params.footprint(level)
+    s = params.DECK_Z + params.SKIRT_DEPTH
     for axis, value, want in (("−X", lo.x, x0 - s), ("+X", hi.x, x1 + s), ("−Y", lo.y, y0 - s), ("+Y", hi.y, y1 + s)):
         check.near(value, want * CM, f"{name} {axis} (pé do talude)")
-    check.near(lo.z, -HG.SKIRT_DEPTH * CM, f"{name} z mínimo (pé do talude)")
-    ridge = max(h.ridge for h in HG.halls(level))
-    check(ridge * CM <= hi.z <= (ridge + 1.5) * CM, f"{name} z máximo {hi.z:.0f} (cumeeira {ridge * CM:.0f} + ventiladores)")
+    check.near(lo.z, -params.SKIRT_DEPTH * CM, f"{name} z mínimo (pé do talude)")
+    check(top[0] * CM - TOL <= hi.z <= top[1] * CM + TOL, f"{name} z máximo {hi.z:.0f} (entre {top[0] * CM:.0f} e {top[1] * CM:.0f})")
     for sock, (x, y, z) in {**bays, **logos}.items():
         p = socket_location(mesh, sock)
         if p is not None:

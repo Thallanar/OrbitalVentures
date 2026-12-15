@@ -121,12 +121,10 @@ CURB = 0.5            # mureta de concreto na base das paredes
 DADO = 3.15           # rodapé de telha na cor secundária, até 3 m acima do piso
 
 
-def hall_walls(part, h, rng):
-    hw = h.door_w / 2
-    gable = lambda y: roof_z(h, y)  # noqa: E731
+def side_walls(part, h, rng):
+    """As laterais (−Y e +Y) de um galpão: mureta, faixa de baixo com as portas, janelas, faixa de cima
+    com a pintura. A fábrica (build_factory.py) usa as mesmas."""
     zw0, zw1 = h.windows
-
-    # laterais (−Y e +Y): mureta, faixa de baixo com as portas, janelas, faixa de cima com a pintura
     for side, y in ((-1, h.y0), (+1, h.y1)):
         out = (0.0, float(side))
         doors = sorted(x for x, s in h.side_doors if s == side)
@@ -155,8 +153,25 @@ def hall_walls(part, h, rng):
         z0, z1 = h.eave - 2.6, h.eave - 0.8
         part.quad([(h.x0 + 0.3, yb, z0), (h.x1 - 0.3, yb, z0), (h.x1 - 0.3, yb, z1), (h.x0 + 0.3, yb, z1)],
                   "Livery", normal=(0, side, 0))
-        # mureta, calha e descidas de água
         part.box(((h.x0 + h.x1) / 2, y + side * 0.15, D + CURB / 2), (h.x1 - h.x0 + 0.3, 0.30, CURB), "Concrete")
+
+
+def side_liner(part, h):
+    """O forro por dentro das laterais, para quem olha pelo portão."""
+    zw0, zw1 = h.windows
+    for side, y in ((-1, h.y0), (+1, h.y1)):
+        inn = (0.0, float(-side))
+        wall(part, (h.x0, y), (h.x1, y), D, zw0, inn, "Body", corrugated=False, inset=-H.LINER_GAP)
+        wall(part, (h.x0, y), (h.x1, y), zw1, h.eave, inn, "Body", corrugated=False, inset=-H.LINER_GAP)
+
+
+def hall_walls(part, h, rng):
+    hw = h.door_w / 2
+    gable = lambda y: roof_z(h, y)  # noqa: E731
+
+    side_walls(part, h, rng)
+    for side, y in ((-1, h.y0), (+1, h.y1)):
+        # calha e descidas de água
         yg = y + side * (OVERHANG - 0.1)
         zg = roof_z(h, h.y0) - OVERHANG * (h.ridge - h.eave) / (h.width / 2) - 0.15
         part.box(((h.x0 + h.x1) / 2, yg, zg), (h.x1 - h.x0 + 2 * VERGE, 0.30, 0.25), "Metal")
@@ -187,10 +202,7 @@ def hall_walls(part, h, rng):
 
     # forro por dentro: as faces de dentro das paredes, para quem olha pelo portão
     g = H.LINER_GAP
-    for side, y in ((-1, h.y0), (+1, h.y1)):
-        inn = (0.0, float(-side))
-        wall(part, (h.x0, y), (h.x1, y), D, zw0, inn, "Body", corrugated=False, inset=-g)
-        wall(part, (h.x0, y), (h.x1, y), zw1, h.eave, inn, "Body", corrugated=False, inset=-g)
+    side_liner(part, h)
     lin = lambda y: roof_z(h, y) - 0.25  # noqa: E731
     wall(part, (h.x0, h.y0), (h.x0, h.y1), D, lambda u: lin(h.y0 + u), (1.0, 0.0), "Body", corrugated=False, inset=-g,
          extra=(h.yc - h.y0,))
@@ -284,7 +296,7 @@ def hall_structure(part, h):
         part.beam((x, h.yc, top(h.yc)), (x, c1, top(c1)), 0.35, "Body", height=0.9)
         if 0 < i < len(xs) - 1 and i % 3 == 1:
             # contravento em X no vão do pórtico, nas paredes laterais
-            xn = xs[i + 1]
+            xn = min(xs[i + 1], h.x1 - H.LINER_GAP - 0.3)   # sem furar a fachada
             for y in (c0, c1):
                 part.beam((x, y, D + 1.0), (xn, y, top(y) - 1.0), 0.12, "Metal")
                 part.beam((xn, y, D + 1.0), (x, y, top(y) - 1.0), 0.12, "Metal")
@@ -498,9 +510,10 @@ def block(part, b, attached, rng):
         part.lathe([(0.42, top + 1.11), (0.0, top + 1.11)], "Dark", 16, offset=(x, y))
 
 
-def attached_sides(b, level):
+def attached_sides(b, halls):
+    """As faces do bloco encostadas num galpão, que ficam sem janelas."""
     out = set()
-    for h in H.halls(level):
+    for h in halls:
         if abs(b.x1 - h.x0) < 1e-6 and b.y0 >= h.y0 - 1e-6 and b.y1 <= h.y1 + 1e-6:
             out.add("+X")
         if abs(b.y0 - h.y1) < 1e-6:
@@ -522,12 +535,12 @@ def walkway(part):
     part.box((x, (y0 + y1) / 2, D + (z - 0.4 - D) / 2), (1.0, 1.0, z - 0.4 - D), "Concrete")
 
 
-def slab(part, level, rng):
+def slab(part, footprint, seed):
     """Laje de concreto em placas, sob os galpões e no pátio da frente, com talude 1:1 em volta."""
-    x0, x1, y0, y1 = H.footprint(level)
+    x0, x1, y0, y1 = footprint
     t = H.SLAB_TILE
     nx, ny = math.ceil((x1 - x0) / t), math.ceil((y1 - y0) / t)
-    tiles = seeded(f"laje{level}")
+    tiles = seeded(seed)
     for i in range(nx):
         for j in range(ny):
             a, b = x0 + i * t, min(x0 + (i + 1) * t, x1)
@@ -549,7 +562,7 @@ def slab(part, level, rng):
 
 def build_level(level):
     part = artlib.Part(H.asset(level))
-    slab(part, level, None)
+    slab(part, H.footprint(level), f"laje{level}")
     for h in H.halls(level):
         rng = seeded(h.name)
         hall_walls(part, h, rng)
@@ -562,11 +575,11 @@ def build_level(level):
             bay_floor(part, h, bay, rng)
             bay_platforms(part, h, bay)
     for b in H.blocks(level):
-        block(part, b, attached_sides(b, level), seeded(b.name))
+        block(part, b, attached_sides(b, H.halls(level)), seeded(b.name))
     if level >= H.WALKWAY["level"]:
         walkway(part)
-    check_fit(level)
-    check_clearance(part, level)
+    check_fit(H.halls(level))
+    check_clearance(part, H.bays(level), level)
     m = K.FBX_MIRROR_Y
     obj = part.build(mirror_y=m)
     for bay in H.bays(level):
@@ -578,9 +591,9 @@ def build_level(level):
 
 # --- Verificação no Blender -----------------------------------------------------------------------
 
-def check_fit(level):
+def check_fit(halls):
     """O foguete de cada baia cabe no galpão e passa pelo portão."""
-    for h in H.halls(level):
+    for h in halls:
         for bay in h.bays:
             rk = bay.rocket
             lo, hi = bay.y - rk.half_width, bay.y + rk.half_width
@@ -589,10 +602,10 @@ def check_fit(level):
             assert bay.x_engines - rk.length - 3.0 >= h.x0, f"baia {bay.name} maior que o galpão"
 
 
-def check_clearance(part, level):
+def check_clearance(part, bays, level):
     """Nenhum vértice entra no casco deitado de nenhuma baia (as selas ficam 2 cm por fora)."""
     bad = []
-    cores = [(bay, bay.y + off) for bay in H.bays(level) for off in bay.rocket.core_offsets()]
+    cores = [(bay, bay.y + off) for bay in bays for off in bay.rocket.core_offsets()]
     for v in part.bm.verts:
         p = v.co
         for bay, yc in cores:
@@ -645,7 +658,8 @@ def lay_kestrel(bay):
                 place(eng, Matrix.Translation(s.matrix_world.translation) @ base.to_3x3().to_4x4() @ eng.matrix_world)
 
 
-def review(objs):
+def review_scene(objs, sun_yaw=-125.0):
+    """Chão, Sol, céu e câmera da revisão. Devolve shoot(arquivo, câmera, alvo, lente), em coordenadas da Unreal."""
     scene = bpy.context.scene
     for o in objs:
         o.hide_render = True
@@ -663,7 +677,7 @@ def review(objs):
     sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
     sun.data.energy = 4.0
     sun.data.angle = math.radians(1.5)
-    sun.rotation_euler = (math.radians(50), 0, math.radians(-125))
+    sun.rotation_euler = (math.radians(50), 0, math.radians(sun_yaw))
     scene.collection.objects.link(sun)
     world = bpy.data.worlds.new("World")
     world.use_nodes = True
@@ -678,7 +692,8 @@ def review(objs):
     scene.collection.objects.link(cam)
     scene.camera = cam
 
-    def shoot(path, location, target, lens):
+    def shoot(path, location, target, lens, exposure=0.0):
+        scene.view_settings.exposure = exposure   # o interior, sem luzes, precisa de mais
         cam.location = at(*location)
         cam.rotation_euler = (at(*target) - cam.location).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = lens
@@ -689,6 +704,11 @@ def review(objs):
         bpy.ops.render.render(write_still=True)
         print("revisão:", path)
 
+    return shoot
+
+
+def review(objs):
+    shoot = review_scene(objs)
     from build_mirante1 import place  # noqa: PLC0415
     lay_kestrel(H.MAIN_HALL.bays[0])
     for o in objs:
