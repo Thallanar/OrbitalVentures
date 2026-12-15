@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -32,6 +32,7 @@ import flora_params as F  # noqa: E402
 import hangar_params as HG  # noqa: E402
 import factory_params as FC  # noqa: E402
 import teststand_params as TS  # noqa: E402
+import depot_params as DP  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -54,6 +55,7 @@ LAUNCHPAD = "/Game/Sites/LaunchPad"
 HANGAR = "/Game/Buildings/IntegrationHangar"
 FACTORY = "/Game/Buildings/Factory"
 TESTSTAND = "/Game/Buildings/TestStand"
+DEPOT = "/Game/Buildings/PropellantDepot"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -68,6 +70,7 @@ ASSETS = {
     **{HG.asset(n): HANGAR for n in HG.LEVELS},
     **{FC.asset(n): FACTORY for n in FC.LEVELS},
     **{TS.asset(n): TESTSTAND for n in TS.LEVELS},
+    **{DP.asset(n): DEPOT for n in DP.LEVELS},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -533,6 +536,8 @@ def verify(m):
         verify_building(check, n, m[FC.asset(n)], FC, FC.SOCKET_PREFIX, (FC.top_z(n), FC.top_z(n)), BUILDING_SLOTS + ("Lamp",))
     for n in TS.LEVELS:
         verify_building(check, n, m[TS.asset(n)], TS, TS.SOCKET_PREFIX, (TS.top_z(n), TS.top_z(n)), BUILDING_SLOTS + ("Lamp",))
+    for n in DP.LEVELS:
+        verify_building(check, n, m[DP.asset(n)], DP, DP.SOCKET_PREFIX, (DP.top_z(n), DP.top_z(n)), BUILDING_SLOTS + ("Lamp", "Solar"))
     verify_flora(check, m)
     return check.errors
 

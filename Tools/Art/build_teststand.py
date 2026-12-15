@@ -758,9 +758,9 @@ def deluge_tanks(part):
                     (10.0 - k * 3.0, T.PYLONS[-1] + T.PYLON_W / 2 - 0.2, T.TWIN_BASE + 0.7)], 0.8, "Livery")
 
 
-def ops_center(part):
-    """Centro de operações: base de concreto e um volume de vidro em balanço, virado para as bancadas."""
-    x0, x1, y0, y1 = T.solid("Controle")
+def ops_center(part, bounds):
+    """Centro de operações: base de concreto e um volume de vidro em balanço, virado para −X."""
+    x0, x1, y0, y1 = bounds
     span(part, x0 + 7.0, x1 - 1.0, y0 + 3.0, y1 - 3.0, D, D + 5.0, "Livery2")
     for k in range(9):
         yy = y0 + 5.0 + (y1 - y0 - 10.0) * k / 8
@@ -815,7 +815,7 @@ def build_level(level):
         basin(part)
         spheres(part)
         deluge_tanks(part)
-        ops_center(part)
+        ops_center(part, T.solid("Controle"))
         for (_, y, _), g in ((T.TWIN_A, 7.0), (T.TWIN_B, 5.0)):
             carrier_rails(part, 18.0, 105.0, y, g)
         road(part, 99.0, 105.0, -78.0, 83.0)

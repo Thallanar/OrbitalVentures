@@ -312,6 +312,40 @@ Onde motores e estágios são acesos presos ao chão, antes de voar. As medidas 
   - no gerador: nenhum vértice entra no motor, nos estágios nem nos bocais (os anéis de fixação ficam a 2 cm do casco), e a frente de cada posição fica livre para o estágio entrar;
   - na importação: limites, altura, sockets e slots, como nas outras construções.
 
+## Depósito de propelente
+
+Onde o querosene, o oxigênio e os gases chegam, ficam guardados e seguem para a plataforma. As medidas estão em `Tools/Art/depot_params.py`, e o gerador é o `Tools/Art/build_depot.py`, com os tanques, tubos e mastros do `build_teststand.py`. Como na bancada, cada nível é outra geração de tecnologia, e um nível **não** contém todas as peças do anterior.
+
+- **Pivô (0, 0, 0):** no chão do sítio, no meio do pátio do nível 1. Piso, laje e talude como nas outras construções.
+- **Eixos:** +X é a frente, por onde a tubulação sai para a plataforma. Os caminhões entram e saem por −X.
+
+| Nível | A ideia | O que entra | O que é reformado ou sai |
+|---|---|---|---|
+| 1 | Improviso | Um caminhão-tanque, três tanques em armação de contêiner, um vaso criogênico, uma bomba sob lona, mangueiras pelo chão e um contêiner de escritório | |
+| 2 | Industrial | Posto de descarga coberto, com duas vagas e um caminhão; oito vasos de oxigênio em pé, em dique; quatro tanques de querosene deitados, sob telhado; hélio e nitrogênio em feixes de tubos de alta pressão; casa de bombas; água de incêndio, com canhões em torres; tubulação elevada de 106 m | Sai tudo do nível 1, menos os postes de luz |
+| 3 | Ponta | Planta de oxigênio: compressores, resfriamento e a torre fria, de 54 m, que separa o ar; tanque de oxigênio de 26 m de diâmetro; tanque de metano, de concreto, com 30 m; usina de sub-resfriamento; tocha; centro de operações | O posto ganha pilares em Y e teto solar; o querosene vai para um cofre blindado; os vasos ganham uma tela de lâminas; a casa de bombas é revestida; a tubulação vira uma ponte coberta de 166 m; sai a cabine |
+
+| Nível | Laje, sem o talude | Ponto mais alto |
+|---|---|---|
+| 1 | x de −26 a 24, y de −18 a 18 | 12 m (postes de luz) |
+| 2 | x de −64 a 64, y de −34 a 38 | 42 m (para-raios) |
+| 3 | x de −72 a 124, y de −48 a 112 | 84 m (para-raios) |
+
+| Asset | Caminho na Unreal | Sockets |
+|---|---|---|
+| Nível 1 | `/Game/Buildings/PropellantDepot/SM_PropellantDepot_N1` | `Dock_1`, `Logo_Escritorio` |
+| Nível 2 | `/Game/Buildings/PropellantDepot/SM_PropellantDepot_N2` | `Dock_2A`, `Dock_2B`, `Pipe_Out`, `Logo_Posto` |
+| Nível 3 | `/Game/Buildings/PropellantDepot/SM_PropellantDepot_N3` | os do nível 2, mais `Logo_Tanque` e `Logo_Torre` |
+
+- **`Dock_*`:** a vaga de um caminhão: o ponto do piso sob a válvula, na traseira da carreta, com a cabine para +X. O caminhão (`Tools/Art/truck.py`) tem 17,5 m. O do `Dock_1` e o do `Dock_2A` fazem parte do modelo; o `Dock_2B` e as duas vagas do nível 3 ficam livres.
+- **`Pipe_Out`:** o meio da boca da tubulação, a 7,15 m do chão, de onde o código pode continuá-la até a plataforma: em x = 62 m no nível 2 e 122 m no 3, sempre em y = 28 m.
+- `Logo_Escritorio` olha para −Y; os outros, para +X. A rotação dos sockets é zero.
+- **Slots:** os das construções, mais `Lamp` (níveis 2 e 3) e `Solar` (nível 3).
+- **Verificação do depósito:**
+  - nas medidas: nada ocupa o lugar de outra coisa, tudo cabe na laje e os mastros ficam a 1 m de tudo (`Tools/Art/layout.py`, o mesmo da bancada);
+  - no gerador: o caminhão cabe em cada vaga, e o caminho até a borda da laje está livre;
+  - na importação: limites, altura, sockets e slots.
+
 ## O que o código usa hoje
 
 Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só está preparado. O código atualiza a tabela a cada passo do [roadmap](../Roadmap.md).
@@ -342,6 +376,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_IntegrationHangar_N1`, `_N2` e `_N3`, com os sockets `Bay_*` e `Logo_*` | Ainda não usados: o galpão ainda não está no mapa da base, e as cores da empresa (`Livery`, `Livery2` e `Accent`) ainda não são trocadas. | — |
 | `SM_Factory_N1`, `_N2` e `_N3`, com os sockets `Line_*` e `Logo_*` | Ainda não usados: a fábrica ainda não está no mapa da base. | — |
 | `SM_TestStand_N1`, `_N2` e `_N3`, com os sockets `Stand_*` e `Logo_*` | Ainda não usados: a bancada ainda não está no mapa da base. | — |
+| `SM_PropellantDepot_N1`, `_N2` e `_N3`, com os sockets `Dock_*`, `Pipe_Out` e `Logo_*` | Ainda não usados: o depósito ainda não está no mapa da base. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -868,6 +903,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: o galpão de integração no mapa da base.** Os três níveis estão prontos (veja Galpão de integração). O pedido: pôr um dos níveis no mapa, perto da plataforma, com os trilhos (+X) virados para ela, recortar o terreno sob a laje como na plataforma e, quando houver a escolha das cores da empresa, preencher `Livery`, `Livery2` e `Accent` nas construções, como o `Livery` no foguete. Os sockets `Bay_*` recebem o foguete deitado quando houver a montagem.
 - **Para o código: a fábrica no mapa da base.** O mesmo pedido do galpão de integração, com os três níveis prontos (veja Fábrica): recortar o terreno sob a laje, que no nível 3 tem 277 × 250 m com o talude, e preencher as cores da empresa. Os sockets `Line_*` recebem o estágio pronto quando houver a fabricação. As duas construções são irmãs: os trilhos saem por +X nas duas.
 - **Para o código: a bancada de teste no mapa da base.** O mesmo pedido das outras construções, com dois cuidados: o lado −X fica livre, porque é para lá que saem os jatos, e a bancada fica longe dos outros prédios. Trocar de nível é trocar o modelo inteiro, porque há peças que saem. Quando houver o teste estático, a pluma e a fumaça do voo servem aqui, a partir dos sockets `Stand_*`.
+- **Para o código: o depósito de propelente no mapa da base.** O mesmo pedido das outras construções. A distância até a plataforma conta no jogo: perto é eficiente, e longe é seguro. A tubulação sai pelo `Pipe_Out`, e um trecho reto que se repita até a plataforma pode ser pedido à arte quando o código souber o caminho.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -1019,5 +1055,11 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Cada nível é outra geração de tecnologia**, por decisão do usuário: no galpão e na fábrica, o nível seguinte parecia só uma versão maior do anterior. As peças antigas são reformadas ou saem. A regra vale para as próximas construções e está no GDD.
   - O difusor de vácuo do nível 3 existe nas bancadas reais de motores de vácuo: sem ele, o bocal grande do Harrier-1 Vac não funcionaria direito ao nível do mar.
   - A bancada dupla tem um vão para cada diâmetro, porque o anel de fixação encosta no casco.
-  - O `import.sh` ganhou `--only <gerador>` (`hangar`, `factory` ou `teststand`), que gera, importa e salva só uma construção; a verificação continua completa.
+  - O `import.sh` ganhou `--only <gerador>` (`hangar`, `factory`, `teststand` ou `depot`), que gera, importa e salva só uma construção; a verificação continua completa.
   - Nas imagens de revisão das construções, uma cópia de cada nível continuava visível por cima do seguinte. Só as imagens eram afetadas, e os três geradores foram corrigidos.
+- 2026-12-15: depósito de propelente nos três níveis, gerado por `Tools/Art/build_depot.py`. Escolhas:
+  - A evolução é a da logística: no nível 1, o propelente chega e fica sobre rodas; no 2, é guardado em instalações fixas; no 3, o oxigênio é feito no local, a partir do ar.
+  - O tanque de metano já está no nível 3, embora nenhum motor do jogo o use: fica pronto para quando houver motores a metano, como prevê o GDD.
+  - O caminhão-tanque está em `Tools/Art/truck.py`, para servir a outras construções: cabine de cantos arredondados, rodados duplos, gabinete de válvulas, calços e cones. A primeira versão, só de caixas, foi recusada pelo usuário: um objeto que todo mundo conhece precisa de mais detalhe que um prédio, porque o olho compara.
+  - O querosene vai para um cofre de concreto, longe do oxigênio e dos caminhões, com os painéis solares em cima.
+  - A conferência da planta (sobreposição, laje e mastros) saiu da bancada para `Tools/Art/layout.py`, para servir a todas as próximas construções.
