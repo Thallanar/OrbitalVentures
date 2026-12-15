@@ -22,7 +22,7 @@ from mathutils import Matrix, Vector
 SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark", "Foil", "Solar", "Concrete", "Lamp", "Bark", "Leaf", "Fruit", "Stone", "Wood", "Wire",
          "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow", "Cloth", "Livery2", "Accent", "Glass",
          "Screen", "ScreenLine", "ScreenWarm", "LightPanel",
-         "GlossWhite", "GlossBlack", "GlossSilver", "GlossRed", "GlossBlue")
+         "GlossWhite", "GlossBlack", "GlossSilver", "GlossRed", "GlossBlue", "Oak", "Regolith")
 # Foil e Solar: satélites. Concrete e Lamp: plataforma. Bark, Leaf e Fruit: vegetação, num material
 # próprio (M_Vegetation), em que o canal R mistura a cor viva com a cor seca, em vez de mudar a rugosidade.
 # Stone, Wood e Wire: pedras e objetos do cenário, com a mesma regra de cor num material de um lado só
@@ -34,6 +34,7 @@ SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark", "Foil", "Solar", "Concrete
 # e a cor de destaque da empresa, nas construções (Livery é a primária). Glass: vidro opaco das janelas.
 # Screen, ScreenLine e ScreenWarm: telas acesas (o fundo, os traços frios e os quentes). LightPanel: luminárias acesas.
 # Gloss*: a pintura brilhante dos carros (o GlossRed serve também às lanternas).
+# Oak: madeira envernizada. Regolith: o solo avermelhado do pátio de Marte.
 PANEL_VARIATION = 0.10  # mesmo valor inicial do parâmetro PanelVariation na Unreal
 
 # Cores só para a imagem de revisão: na Unreal o jogo preenche cada slot.
@@ -72,6 +73,8 @@ _PREVIEW = {
     "GlossSilver": dict(color=(0.42, 0.43, 0.45), metallic=0.75, roughness=0.22),
     "GlossRed": dict(color=(0.42, 0.012, 0.015), metallic=0.0, roughness=0.10),
     "GlossBlue": dict(color=(0.02, 0.06, 0.20), metallic=0.2, roughness=0.12),
+    "Oak": dict(color=(0.33, 0.17, 0.07), metallic=0.0, roughness=0.42),
+    "Regolith": dict(color=(0.34, 0.11, 0.045), metallic=0.0, roughness=0.95),
 }
 
 

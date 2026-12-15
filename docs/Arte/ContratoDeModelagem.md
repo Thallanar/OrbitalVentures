@@ -393,6 +393,42 @@ De onde os lançamentos são acompanhados. As medidas estão em `Tools/Art/missi
   - no gerador: o ponto de vista de cada sala está livre, e dele se vê o meio do telão;
   - na importação: limites, altura, sockets e slots.
 
+## Centro de P&D
+
+Onde a empresa inventa: motores, materiais, robôs e protótipos. As medidas estão em `Tools/Art/research_params.py`, e o gerador é o `Tools/Art/build_research.py`. Os objetos de oficina e laboratório estão em `Tools/Art/lab_props.py`, para as próximas construções. Cada nível é outra geração, com uma peça fixa: **a garagem onde tudo começou fica nos três**, preservada.
+
+- **Pivô (0, 0, 0):** no chão do sítio, no meio da fachada dos laboratórios do nível 2. O nível 1 fica deslocado, em volta de (0, 46). Piso, laje e talude como nas outras construções.
+- **Eixos:** +X é a frente, para onde dão a garagem e as salas abertas.
+
+| Nível | A ideia | O que entra | O que é reformado ou sai |
+|---|---|---|---|
+| 1 | Improviso | Garagem de tábuas de 9 × 8 m, com um Harrier-1 no carrinho, outro desmontado na bancada, impressora 3D, ferramentas e computador; foguete de sondagem no trilho; túnel de vento de compensado; carro | |
+| 2 | Industrial | Bloco de 44 × 16 m, com cinco salas à vista (química, eletrônica, recepção, robótica e materiais) e dutos coloridos no teto; túnel de vento em circuito fechado de 6 m de diâmetro, com sala de jato livre; câmara de vácuo esférica de 15 m; jardim, estacionamento e torre de meteorologia de 26 m | A garagem vira memorial, num gramado com placa; sai o quintal |
+| 3 | Ponta | Três volumes de vidro de 38 × 16 m, empilhados e girados, com terraços plantados; pátio de Marte de 51 × 50 m, com dois jipes-robôs, cratera e passarela; cúpula geodésica de 32 m, com habitat e estufa; área de pouso, com um protótipo de 24 m; praça de exposição e bosque | Os laboratórios perdem os pórticos e os dutos e ganham pele de losangos, teto verde e painéis solares; o túnel e a câmara são pintados; a garagem ganha um abrigo de vidro; o estacionamento ganha teto solar; sai o jardim |
+
+| Nível | Laje, sem o talude | Ponto mais alto |
+|---|---|---|
+| 1 | x de −15 a 22, y de 34 a 62 | 6,6 m (cata-vento); as árvores vão a uns 8 m |
+| 2 | x de −72 a 50, y de −38 a 62 | 26 m (torre de meteorologia) |
+| 3 | x de −76 a 72, y de −96 a 84 | 47 m (antena da torre) |
+
+| Asset | Caminho na Unreal | Sockets |
+|---|---|---|
+| Nível 1 | `/Game/Buildings/ResearchCenter/SM_ResearchCenter_N1` | `Lab_1`, `Logo_Garagem` |
+| Nível 2 | `/Game/Buildings/ResearchCenter/SM_ResearchCenter_N2` | os do nível 1, mais `Lab_2` e `Logo_Laboratorios` |
+| Nível 3 | `/Game/Buildings/ResearchCenter/SM_ResearchCenter_N3` | os do nível 2, mais `Lab_3`, `Yard_Mars` e `Pad_Hopper` |
+
+- **`Lab_*`:** pontos de vista de fora para dentro, olhando para −X: o portão da garagem, a sala de eletrônica e o átrio da torre.
+- **`Yard_Mars` e `Pad_Hopper`:** o meio do pátio de Marte e o da área de pouso, se o código quiser pôr ali algo que se mexa. Os jipes-robôs e o protótipo de hoje fazem parte do modelo.
+- A rotação dos sockets é zero, e os logotipos olham para +X.
+- **Vidros:** como no controle de missão, os vãos das salas à vista só têm caixilhos.
+- **Slots novos:** `Oak` (madeira envernizada) e `Regolith` (o solo vermelho). Além deles, usa os slots das construções, das telas, da pintura dos carros e do jardim, mais `Nozzle`, `Foil` e `Stone`.
+- **Tamanho:** 114 mil, 828 mil e 1,6 milhão de triângulos, com Nanite.
+- **Verificação do P&D:**
+  - nas medidas: nada ocupa o lugar de outra coisa, e os mastros têm folga;
+  - no gerador: cada ponto de vista está livre, e dele se enxerga pelo menos 2 m para dentro;
+  - na importação: limites, altura, sockets e slots.
+
 ## O que o código usa hoje
 
 Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só está preparado. O código atualiza a tabela a cada passo do [roadmap](../Roadmap.md).
@@ -425,6 +461,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_TestStand_N1`, `_N2` e `_N3`, com os sockets `Stand_*` e `Logo_*` | Ainda não usados: a bancada ainda não está no mapa da base. | — |
 | `SM_PropellantDepot_N1`, `_N2` e `_N3`, com os sockets `Dock_*`, `Pipe_Out` e `Logo_*` | Ainda não usados: o depósito ainda não está no mapa da base. | — |
 | `SM_MissionControl_N1`, `_N2` e `_N3`, com os sockets `Room_*`, `Screen_*` e `Logo_*` | Ainda não usados: o controle ainda não está no mapa da base. | — |
+| `SM_ResearchCenter_N1`, `_N2` e `_N3`, com os sockets `Lab_*`, `Yard_Mars`, `Pad_Hopper` e `Logo_*` | Ainda não usados: o P&D ainda não está no mapa da base. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -956,6 +993,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - **conferir o brilho das telas e luminárias** (`Screen`, `ScreenLine`, `ScreenWarm` e `LightPanel`) no jogo, com a exposição automática. Os valores saíram de uma conta, e só foram vistos no Blender; eles estão em `PAINT`, no `import_to_unreal.py`;
   - sem pressa: um vidro transparente para os vãos das salas, que precisa ser uma malha separada, porque o Nanite não aceita material translúcido;
   - sem pressa: a telemetria do voo nos telões (`Screen_*`) e uma câmera dentro da sala (`Room_*`).
+- **Para o código: o centro de P&D no mapa da base.** O mesmo pedido das outras construções. Com ele, os prédios grandes somam vários milhões de triângulos: meça o desempenho com todos no mapa antes de decidir se algum precisa emagrecer.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -1107,7 +1145,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Cada nível é outra geração de tecnologia**, por decisão do usuário: no galpão e na fábrica, o nível seguinte parecia só uma versão maior do anterior. As peças antigas são reformadas ou saem. A regra vale para as próximas construções e está no GDD.
   - O difusor de vácuo do nível 3 existe nas bancadas reais de motores de vácuo: sem ele, o bocal grande do Harrier-1 Vac não funcionaria direito ao nível do mar.
   - A bancada dupla tem um vão para cada diâmetro, porque o anel de fixação encosta no casco.
-  - O `import.sh` ganhou `--only <gerador>` (`hangar`, `factory`, `teststand`, `depot` ou `mission`), que gera, importa e salva só uma construção; a verificação continua completa.
+  - O `import.sh` ganhou `--only <gerador>` (`hangar`, `factory`, `teststand`, `depot`, `mission` ou `research`), que gera, importa e salva só uma construção; a verificação continua completa.
   - Nas imagens de revisão das construções, uma cópia de cada nível continuava visível por cima do seguinte. Só as imagens eram afetadas, e os três geradores foram corrigidos.
 - 2026-12-15: depósito de propelente nos três níveis, gerado por `Tools/Art/build_depot.py`. Escolhas:
   - A evolução é a da logística: no nível 1, o propelente chega e fica sobre rodas; no 2, é guardado em instalações fixas; no 3, o oxigênio é feito no local, a partir do ar.
@@ -1122,3 +1160,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - Numa tela curva, os traços ficam 4 mm à frente da superfície, e a superfície precisa de trechos curtos: com trechos de 70 cm, as colunas do mapa sumiam atrás dela.
   - Os carros foram refeitos por pedido do usuário: os primeiros pareciam de massinha. O que faz um carro parecer carro são os vincos, as frestas entre as peças e o brilho da pintura. A lataria é calculada, com as caixas de roda recortadas, e os vidros, faróis, grades e frestas são projetados sobre ela com raios.
   - As árvores e o gramado são do modelo, porque são jardim e não vegetação do sítio: servem a qualquer lugar do globo.
+- 2026-12-15: centro de P&D nos três níveis, gerado por `Tools/Art/build_research.py`. Escolhas:
+  - A garagem fica nos três níveis, igual: a evolução se vê no que cresce em volta dela. É a única construção que o jogador nunca perde.
+  - O motor em exposição é o Harrier-1, com as medidas de `kestrel9_params.py` e mais detalhe que o do foguete (tubos de refrigeração, turbobomba e atuadores), porque aqui ele é visto de perto.
+  - Cada prédio grande do nível 3 tem uma silhueta própria (volumes girados, cúpula, esfera e protótipo), para o campus ser reconhecido de longe.

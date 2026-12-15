@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -34,6 +34,7 @@ import factory_params as FC  # noqa: E402
 import teststand_params as TS  # noqa: E402
 import depot_params as DP  # noqa: E402
 import mission_params as MC  # noqa: E402
+import research_params as RD  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -42,7 +43,8 @@ SATELLITE_SLOTS = ROCKET_SLOTS + ("Foil", "Solar")
 PAD_SLOTS = ("Body", "Livery", "Metal", "Dark", "Concrete", "Lamp")
 BUILDING_SLOTS = ("Body", "Livery", "Livery2", "Accent", "Metal", "Dark", "Concrete", "Glass")  # construções
 GLOSS = ("GlossWhite", "GlossBlack", "GlossSilver", "GlossRed", "GlossBlue")   # pintura dos carros
-SLOTS = SATELLITE_SLOTS + ("Concrete", "Lamp", "Livery2", "Accent", "Glass", "Screen", "ScreenLine", "ScreenWarm", "LightPanel", *GLOSS)
+GROUND = ("Oak", "Regolith")   # madeira envernizada e o solo do pátio de Marte
+SLOTS = SATELLITE_SLOTS + ("Concrete", "Lamp", "Livery2", "Accent", "Glass", "Screen", "ScreenLine", "ScreenWarm", "LightPanel", *GLOSS, *GROUND)
 FLORA_SLOTS = ("Bark", "Leaf", "Fruit", "Cloth")  # dois lados, M_Vegetation (Cloth: o tecido da biruta)
 PROP_SLOTS = ("Stone", "Wood", "Wire", "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow")  # bioma Comum: um lado só, M_EnvSurface
 ENV_SLOTS = FLORA_SLOTS + PROP_SLOTS
@@ -59,6 +61,7 @@ FACTORY = "/Game/Buildings/Factory"
 TESTSTAND = "/Game/Buildings/TestStand"
 DEPOT = "/Game/Buildings/PropellantDepot"
 MISSION = "/Game/Buildings/MissionControl"
+RESEARCH = "/Game/Buildings/ResearchCenter"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -75,6 +78,7 @@ ASSETS = {
     **{TS.asset(n): TESTSTAND for n in TS.LEVELS},
     **{DP.asset(n): DEPOT for n in DP.LEVELS},
     **{MC.asset(n): MISSION for n in MC.LEVELS},
+    **{RD.asset(n): RESEARCH for n in RD.LEVELS},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -109,6 +113,8 @@ PAINT = {
     "GlossSilver": ((0.42, 0.43, 0.45), 0.75, 0.22),
     "GlossRed": ((0.42, 0.012, 0.015), 0.0, 0.10),
     "GlossBlue": ((0.02, 0.06, 0.20), 0.2, 0.12),
+    "Oak": ((0.33, 0.17, 0.07), 0.0, 0.42),
+    "Regolith": ((0.34, 0.11, 0.045), 0.0, 0.95),
 }
 
 # Vegetação e Comum: (cor viva, cor seca, rugosidade[, metálico]); o canal R da cor de vértice mistura as duas.
@@ -559,6 +565,9 @@ def verify(m):
     life = ("Lamp", "Solar", "Screen", "ScreenLine", "ScreenWarm", "LightPanel", "Leaf", "Bark", "Wood", *GLOSS)   # telas acesas, jardim e madeira
     for n in MC.LEVELS:
         verify_building(check, n, m[MC.asset(n)], MC, MC.SOCKET_PREFIX, (MC.top_z(n), MC.top_z(n)), BUILDING_SLOTS + life)
+    for n in RD.LEVELS:         # no nível 1, as árvores passam do cata-vento
+        verify_building(check, n, m[RD.asset(n)], RD, RD.SOCKET_PREFIX, (RD.top_z(n), RD.top_z(n) + (2.5 if n == 1 else 0.0)),
+                        BUILDING_SLOTS + life + GROUND + ("Nozzle", "Foil", "Stone"))
     verify_flora(check, m)
     return check.errors
 

@@ -472,6 +472,11 @@ def wing(part, name, level, entrance):
             span(part, x1 - 0.9, x1 + 1.0 - k * 0.45, ye - 2.6, ye + 2.6, D + k * 0.1, D + (k + 1) * 0.1, "Concrete")
 
 
+def bounds_of(where):
+    """O retângulo de um nome das medidas, ou o próprio retângulo, para outras construções."""
+    return P.solid(where) if isinstance(where, str) else where
+
+
 def shrub(part, x, y, z, r, rng, count=420):
     """Arbusto redondo."""
     for _ in range(count):
@@ -489,7 +494,7 @@ def parked(part, spots, rng, canopy=False):
 
 def parking(part, name, rng, covered, vans=0):
     """Estacionamento com as vagas em 90°, de frente uma para a outra; `covered` põe uma cobertura solar."""
-    x0, x1, y0, y1 = P.solid(name)
+    x0, x1, y0, y1 = bounds_of(name)
     part.quad([(x0, y0, D + 0.006), (x1, y0, D + 0.006), (x1, y1, D + 0.006), (x0, y1, D + 0.006)], "Dark", normal=(0, 0, 1))
     n = int((x1 - x0 - 2.0) / 2.8)
     spots = []
@@ -822,11 +827,11 @@ def garden_modern(part, name, seed):
 
 def grove(part, name):
     """Bosque dos fundos, com um banco à sombra."""
-    rng = seeded(name)
-    x0, x1, y0, y1 = P.solid(name)
+    rng = seeded(str(name))
+    x0, x1, y0, y1 = bounds_of(name)
     R.lawn(part, x0, x1, y0, y1, D, rng, density=14.0)
     placed = []
-    while len(placed) < 10:
+    while len(placed) < round((x1 - x0) * (y1 - y0) / 87.4):
         x, y = rng.uniform(x0 + 2.5, x1 - 2.5), rng.uniform(y0 + 2.5, y1 - 2.5)
         if all(math.hypot(x - a, y - b) > 5.2 for a, b in placed):
             placed.append((x, y))
