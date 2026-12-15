@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -33,6 +33,7 @@ import hangar_params as HG  # noqa: E402
 import factory_params as FC  # noqa: E402
 import teststand_params as TS  # noqa: E402
 import depot_params as DP  # noqa: E402
+import mission_params as MC  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -40,7 +41,8 @@ ROCKET_SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark")
 SATELLITE_SLOTS = ROCKET_SLOTS + ("Foil", "Solar")
 PAD_SLOTS = ("Body", "Livery", "Metal", "Dark", "Concrete", "Lamp")
 BUILDING_SLOTS = ("Body", "Livery", "Livery2", "Accent", "Metal", "Dark", "Concrete", "Glass")  # construções
-SLOTS = SATELLITE_SLOTS + ("Concrete", "Lamp", "Livery2", "Accent", "Glass")
+GLOSS = ("GlossWhite", "GlossBlack", "GlossSilver", "GlossRed", "GlossBlue")   # pintura dos carros
+SLOTS = SATELLITE_SLOTS + ("Concrete", "Lamp", "Livery2", "Accent", "Glass", "Screen", "ScreenLine", "ScreenWarm", "LightPanel", *GLOSS)
 FLORA_SLOTS = ("Bark", "Leaf", "Fruit", "Cloth")  # dois lados, M_Vegetation (Cloth: o tecido da biruta)
 PROP_SLOTS = ("Stone", "Wood", "Wire", "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow")  # bioma Comum: um lado só, M_EnvSurface
 ENV_SLOTS = FLORA_SLOTS + PROP_SLOTS
@@ -56,6 +58,7 @@ HANGAR = "/Game/Buildings/IntegrationHangar"
 FACTORY = "/Game/Buildings/Factory"
 TESTSTAND = "/Game/Buildings/TestStand"
 DEPOT = "/Game/Buildings/PropellantDepot"
+MISSION = "/Game/Buildings/MissionControl"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -71,6 +74,7 @@ ASSETS = {
     **{FC.asset(n): FACTORY for n in FC.LEVELS},
     **{TS.asset(n): TESTSTAND for n in TS.LEVELS},
     **{DP.asset(n): DEPOT for n in DP.LEVELS},
+    **{MC.asset(n): MISSION for n in MC.LEVELS},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -95,6 +99,16 @@ PAINT = {
     "Livery2": ((0.55, 0.57, 0.58), 0.0, 0.50),
     "Accent": ((0.85, 0.42, 0.04), 0.0, 0.45),
     "Glass": ((0.03, 0.05, 0.07), 0.0, 0.06),
+    # telas e luminárias acesas: o 4º valor é a emissão, perto do brilho de uma parede branca ao Sol (10 lux no jogo)
+    "Screen": ((0.01, 0.02, 0.04), 0.0, 0.20, (0.026, 0.11, 0.26)),
+    "ScreenLine": ((0.02, 0.03, 0.04), 0.0, 0.20, (1.0, 2.3, 2.7)),
+    "ScreenWarm": ((0.04, 0.02, 0.01), 0.0, 0.20, (3.0, 1.3, 0.25)),
+    "LightPanel": ((0.80, 0.80, 0.78), 0.0, 0.50, (8.0, 7.5, 6.7)),
+    "GlossWhite": ((0.80, 0.80, 0.79), 0.0, 0.10),
+    "GlossBlack": ((0.012, 0.012, 0.014), 0.0, 0.08),
+    "GlossSilver": ((0.42, 0.43, 0.45), 0.75, 0.22),
+    "GlossRed": ((0.42, 0.012, 0.015), 0.0, 0.10),
+    "GlossBlue": ((0.02, 0.06, 0.20), 0.2, 0.12),
 }
 
 # Vegetação e Comum: (cor viva, cor seca, rugosidade[, metálico]); o canal R da cor de vértice mistura as duas.
@@ -210,12 +224,16 @@ def surface_material():
     return m
 
 
+CREATED = []
+
+
 def slot_material(slot, parent):
     name = f"MI_Vehicle{slot}"
     path = f"{MATERIALS}/{name}"
     if eal.does_asset_exist(path):
         return unreal.load_asset(path)
     mi = tools.create_asset(name, MATERIALS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    CREATED.append(path)        # com ART_ONLY, só os materiais novos são salvos
     mel.set_material_instance_parent(mi, parent)
     color, metallic, roughness, *emissive = PAINT[slot]
     mel.set_material_instance_vector_parameter_value(mi, "BaseColor", unreal.LinearColor(*color, 1.0))
@@ -538,6 +556,9 @@ def verify(m):
         verify_building(check, n, m[TS.asset(n)], TS, TS.SOCKET_PREFIX, (TS.top_z(n), TS.top_z(n)), BUILDING_SLOTS + ("Lamp",))
     for n in DP.LEVELS:
         verify_building(check, n, m[DP.asset(n)], DP, DP.SOCKET_PREFIX, (DP.top_z(n), DP.top_z(n)), BUILDING_SLOTS + ("Lamp", "Solar"))
+    life = ("Lamp", "Solar", "Screen", "ScreenLine", "ScreenWarm", "LightPanel", "Leaf", "Bark", "Wood", *GLOSS)   # telas acesas, jardim e madeira
+    for n in MC.LEVELS:
+        verify_building(check, n, m[MC.asset(n)], MC, MC.SOCKET_PREFIX, (MC.top_z(n), MC.top_z(n)), BUILDING_SLOTS + life)
     verify_flora(check, m)
     return check.errors
 
@@ -716,6 +737,8 @@ def main():
         for name, dest in ASSETS.items():
             if name.startswith(only):
                 eal.save_asset(f"{dest}/{name}", only_if_is_dirty=False)
+        for path in CREATED:
+            eal.save_asset(path, only_if_is_dirty=False)
         print("VERIFICACAO: OK")
         return
     for path in [f"{MATERIALS}/M_VehicleSurface"] + [f"{MATERIALS}/MI_Vehicle{s}" for s in SLOTS] + \
