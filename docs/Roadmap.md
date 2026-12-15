@@ -1502,6 +1502,38 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#controle-de-missão
 
 **O que fica para depois:** pôr o controle no mapa, conferir no jogo o brilho das telas e mostrar nelas a telemetria do voo de verdade. Os pedidos estão no contrato.
 
+### Arte · O centro de P&D ✅ modelo pronto
+
+**O que entrega:** a sexta construção da base, onde a empresa inventa o que vai voar:
+
+- **nível 1:** a garagem do inventor, com um motor desmontado na bancada, uma impressora 3D, um foguetinho no trilho e um túnel de vento de compensado;
+- **nível 2:** um bloco com cinco laboratórios à vista, um túnel de vento em circuito fechado e uma câmara de vácuo de 15 m;
+- **nível 3:** um campus, com uma torre de três volumes de vidro girados, um pátio de Marte com jipes-robôs, uma cúpula com um habitat e um protótipo que pousa em pé.
+
+![O centro de P&D nos três níveis: em cima, o campus do nível 3; embaixo, a garagem do nível 1 e os laboratórios do nível 2](img/m25-ped.jpg)
+
+*Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
+
+![O pátio de Marte: dois jipes-robôs no solo vermelho, a cratera e a passarela dos visitantes, com a garagem e a cúpula ao fundo](img/m25-ped-marte.jpg)
+
+*O pátio de Marte, onde os jipes-robôs são testados. Ao fundo, a garagem original, sob o abrigo de vidro.*
+
+**Por que agora:** pesquisar é o que destrava os próximos motores, materiais e foguetes. Este é o prédio que conta essa história.
+
+**A ideia em palavras simples:** muitas empresas de tecnologia gostam de lembrar que nasceram numa garagem, e esta também. A garagem do nível 1 nunca é demolida: no nível 2, vira memorial; no 3, fica sob um abrigo de vidro, ao lado do campus. O que muda é o que cresce em volta. O túnel de vento é um tubo fechado em que o ar dá voltas, para gastar menos energia, e sopra sobre uma maquete do Kestrel 9. A câmara de vácuo é uma esfera de onde se tira o ar, para testar as peças como no espaço; é redonda porque a pressão de fora empurra por igual.
+
+**Como sabemos que funciona:**
+
+- **O interior é visível:** o gerador olha de cada ponto de vista e confere que há pelo menos 2 m de sala à frente.
+- **Nada se sobrepõe:** a mesma conferência de planta das outras construções.
+- **A importação na Unreal** confere os limites, a altura, os pontos de encaixe e os materiais.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#centro-de-pd).
+
+**Defeitos achados no caminho:** a cratera do pátio de Marte era tão funda que o concreto aparecia no fundo, e a porta da câmara de vácuo estava enfiada na parede da esfera.
+
+**O que fica para depois:** pôr o P&D no mapa e medir o desempenho com todas as construções juntas. Os pedidos estão no contrato.
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:
