@@ -105,7 +105,8 @@ Tools/Terrain/rios.py -2.31770 -44.36779 10000 Data/Sites/Alcantara/rios.txt
   pgrep -af "UnrealEditor|ShaderCompileWorker|UnrealBuildTool|blender"
   ```
   Prefira `-nullrhi` quando a imagem não importa.
-- **GPU de 8 GB:** antes das capturas, confira `nvidia-smi`. Um jogo aberto pelo usuário já fez a Unreal cair por falta de memória de vídeo (`VulkanMemory.cpp ... Out Of Memory`). Nunca feche processos do usuário: peça.
+- **GPU:** RTX 5060 Ti de 16 GB, desde 14/12/2026. Antes, era uma RTX 3060 Ti de 8 GB, e um jogo aberto pelo usuário já fez a Unreal cair por falta de memória de vídeo (`VulkanMemory.cpp ... Out Of Memory`). Com 16 GB isso é menos provável, mas antes das capturas confira o `nvidia-smi` assim mesmo. Nunca feche processos do usuário: peça.
+- **Medidas de desempenho têm placa:** os números de quadros por segundo e de milissegundos no Roadmap e nas armadilhas abaixo, de antes de 14/12/2026, são da RTX 3060 Ti. Eles ficam como estão, como estatística daquela placa: não os apague nem os compare direto com medidas novas. Numa medida nova, diga a placa, e, para comparar as duas, meça o mesmo cenário na placa atual.
 - Se o `ue.sh` não achar a Unreal, confira se o disco do `UE_ROOT` está montado.
 
 ## Armadilhas conhecidas
