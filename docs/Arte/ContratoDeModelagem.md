@@ -346,6 +346,53 @@ Onde o querosene, o oxigênio e os gases chegam, ficam guardados e seguem para a
   - no gerador: o caminhão cabe em cada vaga, e o caminho até a borda da laje está livre;
   - na importação: limites, altura, sockets e slots.
 
+## Controle de missão
+
+De onde os lançamentos são acompanhados. As medidas estão em `Tools/Art/mission_params.py`, e o gerador é o `Tools/Art/build_mission.py`. Os objetos que dão vida (telas, consoles, cadeiras, letreiros, bandeiras, jardim) estão em `Tools/Art/props.py`, e os carros e a van, em `Tools/Art/car.py`, para servirem às próximas construções. Cada nível é outra geração, e um nível **não** contém todas as peças do anterior.
+
+- **Pivô (0, 0, 0):** no chão do sítio, no meio da fachada da sala do nível 2. Piso, laje e talude como nas outras construções.
+- **Eixos:** +X é a frente, para onde dão as janelas das salas. Os operadores olham para −X, para os telões, então quem está na frente do prédio vê as telas por trás deles.
+
+| Nível | A ideia | O que entra | O que é reformado ou sai |
+|---|---|---|---|
+| 1 | Improviso | Contêiner de 40 pés com a lateral aberta, quatro postos, quadro branco e dois telões; van de telemetria; antenas em tripés; gerador; toldo com café e varal de luzes; mastro de 12 m | |
+| 2 | Industrial | Sala de 28 × 20 m e 10,5 m de altura, com 32 consoles em degraus, três telões de 6 m de altura e os relógios; duas alas de escritórios de concreto, com brises; antena no teto; estacionamento, jardim e bandeiras; mastro de 34 m | Sai o acampamento; a van vai para o estacionamento |
+| 3 | Ponta | Duas salas redondas de 30 m de diâmetro, com telão curvo de 26 m; edifício em arco de quatro andares, que as une; torre de observação de 58 m; espelho d'água com um monumento; jardins e bosques; campo de seis antenas e duas parabólicas de 16 m; estacionamento com teto solar | O prédio do nível 2 fica no centro, com pele branca, lâminas de vidro, teto solar e consoles novos; saem o mastro, o jardim e o estacionamento antigos |
+
+| Nível | Laje, sem o talude | Ponto mais alto |
+|---|---|---|
+| 1 | x de −14 a 18, y de −15 a 15 | 12 m (mastro) |
+| 2 | x de −36 a 46, y de −38 a 38 | 34 m (mastro) |
+| 3 | x de −84 a 66, y de −96 a 96 | 58 m (torre) |
+
+| Asset | Caminho na Unreal | Sockets |
+|---|---|---|
+| Nível 1 | `/Game/Buildings/MissionControl/SM_MissionControl_N1` | `Room_1`, `Logo_Van` |
+| Nível 2 | `/Game/Buildings/MissionControl/SM_MissionControl_N2` | `Room_2`, `Screen_2`, `Logo_Sala` |
+| Nível 3 | `/Game/Buildings/MissionControl/SM_MissionControl_N3` | os do nível 2, mais `Room_3A`, `Room_3B`, `Screen_3A`, `Screen_3B` e `Logo_Torre` |
+
+- **`Room_*`:** o ponto de vista do diretor de voo, em pé, olhando para −X. Serve a uma câmera dentro da sala.
+- **`Screen_*`:** o meio do telão do centro, onde o código pode pôr a telemetria viva. No `Screen_2`, ele é plano, com 11,2 × 6 m; nos outros, curvo, com 12,9 m de raio, 13 m de arco e 7,4 m de altura.
+- `Logo_Van` olha para −Y; os outros, para +X. A rotação dos sockets é zero.
+- **Vidros:** o `Glass` é opaco. Para o interior ser visto de fora, os vãos das salas de controle só têm caixilhos e lâminas de vidro de lado, sem a placa. As outras janelas são opacas, como nas outras construções.
+- **Slots novos, acesos:** usam o mesmo material, com emissão, e a emissão inicial foi calculada para 10 lux de Sol.
+
+| Slot | Uso |
+|---|---|
+| `Screen` | O fundo azul das telas |
+| `ScreenLine` | Os traços e letras frios das telas |
+| `ScreenWarm` | Os traços de destaque das telas e os relógios |
+| `LightPanel` | Luminárias, lâmpadas, postes e a luz diurna dos carros |
+
+- **Pintura dos carros:** `GlossWhite`, `GlossBlack`, `GlossSilver`, `GlossRed` (também as lanternas) e `GlossBlue`, com rugosidade de 0,08 a 0,22. A pintura das paredes (0,45) deixava a lataria com cara de plástico.
+
+- **Outros slots:** os das construções, mais `Lamp`, `Solar` e, do cenário, `Leaf`, `Bark` e `Wood` (os materiais `MI_Env*`).
+- **Tamanho:** 90 mil, 570 mil e 1,5 milhão de triângulos, com Nanite. Boa parte é folha de árvore e carro (uns 32 mil cada).
+- **Verificação do controle:**
+  - nas medidas: nada ocupa o lugar de outra coisa, nem encosta no edifício em arco;
+  - no gerador: o ponto de vista de cada sala está livre, e dele se vê o meio do telão;
+  - na importação: limites, altura, sockets e slots.
+
 ## O que o código usa hoje
 
 Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só está preparado. O código atualiza a tabela a cada passo do [roadmap](../Roadmap.md).
@@ -377,6 +424,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Factory_N1`, `_N2` e `_N3`, com os sockets `Line_*` e `Logo_*` | Ainda não usados: a fábrica ainda não está no mapa da base. | — |
 | `SM_TestStand_N1`, `_N2` e `_N3`, com os sockets `Stand_*` e `Logo_*` | Ainda não usados: a bancada ainda não está no mapa da base. | — |
 | `SM_PropellantDepot_N1`, `_N2` e `_N3`, com os sockets `Dock_*`, `Pipe_Out` e `Logo_*` | Ainda não usados: o depósito ainda não está no mapa da base. | — |
+| `SM_MissionControl_N1`, `_N2` e `_N3`, com os sockets `Room_*`, `Screen_*` e `Logo_*` | Ainda não usados: o controle ainda não está no mapa da base. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -904,6 +952,10 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: a fábrica no mapa da base.** O mesmo pedido do galpão de integração, com os três níveis prontos (veja Fábrica): recortar o terreno sob a laje, que no nível 3 tem 277 × 250 m com o talude, e preencher as cores da empresa. Os sockets `Line_*` recebem o estágio pronto quando houver a fabricação. As duas construções são irmãs: os trilhos saem por +X nas duas.
 - **Para o código: a bancada de teste no mapa da base.** O mesmo pedido das outras construções, com dois cuidados: o lado −X fica livre, porque é para lá que saem os jatos, e a bancada fica longe dos outros prédios. Trocar de nível é trocar o modelo inteiro, porque há peças que saem. Quando houver o teste estático, a pluma e a fumaça do voo servem aqui, a partir dos sockets `Stand_*`.
 - **Para o código: o depósito de propelente no mapa da base.** O mesmo pedido das outras construções. A distância até a plataforma conta no jogo: perto é eficiente, e longe é seguro. A tubulação sai pelo `Pipe_Out`, e um trecho reto que se repita até a plataforma pode ser pedido à arte quando o código souber o caminho.
+- **Para o código: o controle de missão no mapa da base.** O mesmo pedido das outras construções, e mais três:
+  - **conferir o brilho das telas e luminárias** (`Screen`, `ScreenLine`, `ScreenWarm` e `LightPanel`) no jogo, com a exposição automática. Os valores saíram de uma conta, e só foram vistos no Blender; eles estão em `PAINT`, no `import_to_unreal.py`;
+  - sem pressa: um vidro transparente para os vãos das salas, que precisa ser uma malha separada, porque o Nanite não aceita material translúcido;
+  - sem pressa: a telemetria do voo nos telões (`Screen_*`) e uma câmera dentro da sala (`Room_*`).
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -1055,7 +1107,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Cada nível é outra geração de tecnologia**, por decisão do usuário: no galpão e na fábrica, o nível seguinte parecia só uma versão maior do anterior. As peças antigas são reformadas ou saem. A regra vale para as próximas construções e está no GDD.
   - O difusor de vácuo do nível 3 existe nas bancadas reais de motores de vácuo: sem ele, o bocal grande do Harrier-1 Vac não funcionaria direito ao nível do mar.
   - A bancada dupla tem um vão para cada diâmetro, porque o anel de fixação encosta no casco.
-  - O `import.sh` ganhou `--only <gerador>` (`hangar`, `factory`, `teststand` ou `depot`), que gera, importa e salva só uma construção; a verificação continua completa.
+  - O `import.sh` ganhou `--only <gerador>` (`hangar`, `factory`, `teststand`, `depot` ou `mission`), que gera, importa e salva só uma construção; a verificação continua completa.
   - Nas imagens de revisão das construções, uma cópia de cada nível continuava visível por cima do seguinte. Só as imagens eram afetadas, e os três geradores foram corrigidos.
 - 2026-12-15: depósito de propelente nos três níveis, gerado por `Tools/Art/build_depot.py`. Escolhas:
   - A evolução é a da logística: no nível 1, o propelente chega e fica sobre rodas; no 2, é guardado em instalações fixas; no 3, o oxigênio é feito no local, a partir do ar.
@@ -1063,3 +1115,10 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - O caminhão-tanque está em `Tools/Art/truck.py`, para servir a outras construções: cabine de cantos arredondados, rodados duplos, gabinete de válvulas, calços e cones. A primeira versão, só de caixas, foi recusada pelo usuário: um objeto que todo mundo conhece precisa de mais detalhe que um prédio, porque o olho compara.
   - O querosene vai para um cofre de concreto, longe do oxigênio e dos caminhões, com os painéis solares em cima.
   - A conferência da planta (sobreposição, laje e mastros) saiu da bancada para `Tools/Art/layout.py`, para servir a todas as próximas construções.
+- 2026-12-15: controle de missão nos três níveis, gerado por `Tools/Art/build_mission.py`. Escolhas:
+  - Mais detalhe que nas construções anteriores, por pedido do usuário: quem aproxima a câmera deve encontrar o que ver. Consoles, telas, canecas e carros são modelados, e não sugeridos.
+  - As telas são geometria com cor acesa, e não textura: o mapa-múndi é feito de pontos, testados contra contornos simplificados dos continentes.
+  - `u` cresce para −Y numa tela que olha para +X, porque o mundo da Unreal é de mão esquerda. Na primeira versão, o mapa saiu espelhado.
+  - Numa tela curva, os traços ficam 4 mm à frente da superfície, e a superfície precisa de trechos curtos: com trechos de 70 cm, as colunas do mapa sumiam atrás dela.
+  - Os carros foram refeitos por pedido do usuário: os primeiros pareciam de massinha. O que faz um carro parecer carro são os vincos, as frestas entre as peças e o brilho da pintura. A lataria é calculada, com as caixas de roda recortadas, e os vidros, faróis, grades e frestas são projetados sobre ela com raios.
+  - As árvores e o gramado são do modelo, porque são jardim e não vegetação do sítio: servem a qualquer lugar do globo.

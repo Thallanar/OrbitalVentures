@@ -1470,6 +1470,38 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#depósito-de-propel
 
 **O que fica para depois:** pôr o depósito no mapa e levar a tubulação até a plataforma, já pedidos ao código no contrato.
 
+### Arte · O controle de missão ✅ modelo pronto
+
+**O que entrega:** a quinta construção da base, de onde os lançamentos são acompanhados:
+
+- **nível 1:** um contêiner com a lateral aberta, quatro postos com monitores, a van de telemetria, antenas em tripés e um toldo com café;
+- **nível 2:** um prédio de concreto dos anos da corrida espacial, com uma sala de 32 consoles diante de três telões, atrás de uma janela de dois andares;
+- **nível 3:** três salas, para três missões ao mesmo tempo, duas delas redondas e com telão curvo, um edifício em arco, uma torre de observação e um campo de antenas.
+
+![O controle de missão nos três níveis: em cima, o nível 3, com as salas redondas, o edifício em arco e a torre; embaixo, o nível 1, com o contêiner e o toldo, e o nível 2, com o prédio de concreto](img/m25-controle.jpg)
+
+*Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
+
+![Uma das salas redondas do nível 3: o telão curvo com o foguete, o mapa-múndi e a órbita, e três fileiras de consoles em arco](img/m25-controle-sala.jpg)
+
+*Dentro de uma das salas redondas. As telas são modeladas e acesas; a exposição foi aumentada na renderização.*
+
+**Por que agora:** é o coração de um jogo de empresa espacial, e o prédio em que mais vale a pena aproximar a câmera.
+
+**A ideia em palavras simples:** de longe, é um prédio. De perto, dá para ver a sala pela janela: cada operador tem três monitores, teclado e cadeira, e alguns têm uma caneca. Os telões mostram o mapa-múndi com a trajetória, a curva de subida e a órbita. A câmera do jogador fica do lado da janela, atrás dos operadores, e por isso as telas estão sempre viradas para ela. Os objetos foram feitos como uma biblioteca, e os carros, as telas e as árvores vão aparecer também nas próximas construções.
+
+**Como sabemos que funciona:**
+
+- **A sala é visível:** o gerador traça uma linha do ponto de vista de cada sala até o telão e confere que nada atrapalha.
+- **Nada se sobrepõe:** nem com o edifício em arco, que não é um retângulo e tem conta própria.
+- **A importação na Unreal** confere os limites, a altura, os pontos de encaixe e os materiais.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#controle-de-missão).
+
+**Defeitos achados no caminho:** o primeiro mapa-múndi saiu espelhado, com as Américas à direita, porque o mundo da Unreal é de mão esquerda. Os relógios da sala marcavam horas como 82:08. E os primeiros carros pareciam de massinha: faltavam os vincos, as frestas entre as peças e o brilho da pintura, e foram refeitos.
+
+**O que fica para depois:** pôr o controle no mapa, conferir no jogo o brilho das telas e mostrar nelas a telemetria do voo de verdade. Os pedidos estão no contrato.
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:
