@@ -351,12 +351,17 @@ class Part:
         n0 = len(self.bm.verts)
         build()
         self.bm.verts.ensure_lookup_table()
-        bmesh.ops.transform(self.bm, matrix=matrix, verts=list(self.bm.verts)[n0:])
+        # vértice a vértice: cada chamada de bmesh.ops percorre a malha inteira, e numa construção, com
+        # milhares de peças, a geração levava minutos
+        for v in self.bm.verts[n0:]:
+            v.co = matrix @ v.co
 
     def box_matrix(self, m, slot, panel=0.0):
         mi = self.slot(slot)
-        geom = bmesh.ops.create_cube(self.bm, size=1.0, matrix=m, calc_uvs=False)
-        for f in {f for v in geom["verts"] for f in v.link_faces}:
+        v = [self.bm.verts.new(m @ Vector((x, y, z))) for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)]
+        for corners in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+            f = self.bm.faces.new([v[c] for c in corners])
+            f.normal_update()
             f.material_index = mi
             f.smooth = False
             n = f.normal
