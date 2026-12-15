@@ -630,7 +630,6 @@ def build_level(level):
 # --- Revisão ------------------------------------------------------------------------------------------------
 
 def review(objs):
-    from build_mirante1 import place  # noqa: PLC0415
     shoot = B.review_scene(objs, sun_yaw=-35.0)
     shots = {
         1: [("N1", (58.0, 118.0, 48.0), (-16.0, 48.0, 0.0), 28),
@@ -643,8 +642,8 @@ def review(objs):
             ("N3_fundos", (-310.0, 125.0, 105.0), (-105.0, -42.0, 5.0), 26),
             ("N3_cima", (-90.0, -48.0, 480.0), (-90.0, -47.9, 0.0), 34)],
     }
+    # sem place(): ele faz uma cópia que continua visível, e cada nível aparecia por cima do seguinte
     for o in objs:
-        place(o, Matrix())
         o.hide_render = False
         for level in P.LEVELS:
             if o.name == P.asset(level):

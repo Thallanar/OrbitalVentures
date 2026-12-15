@@ -1414,6 +1414,34 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#fábrica).
 
 **O que fica para depois:** pôr a fábrica no mapa da base, já pedido ao código no contrato, e as luzes de dentro, com a noite.
 
+### Arte · A bancada de teste ✅ modelo pronto
+
+**O que entrega:** a terceira construção da base, onde motores e estágios são acesos presos ao chão, antes de voar:
+
+- **nível 1:** um banco ao ar livre para um motor, com um bloco de concreto, um toldo, contêineres e tanques numa carreta;
+- **nível 2:** uma torre de aço de 42 m para o 2º estágio do Kestrel 9 em pé, com caixa-d'água, tanques e uma casamata de controle;
+- **nível 3:** uma bancada dupla de 100 m para estágios inteiros, com esferas de propelente, um sistema de água de alta vazão e um centro de operações de vidro.
+
+![A bancada de teste nos três níveis: em cima, o nível 3, com a bancada dupla e a torre fechada; embaixo, o nível 1, com o toldo e os contêineres, e o nível 2, com a torre de treliça](img/m25-bancada-teste.jpg)
+
+*Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
+
+**Por que agora:** completa o caminho do foguete. A fábrica faz o estágio, a bancada o testa, o galpão monta e a plataforma lança.
+
+**A ideia em palavras simples:** testar no chão é barato perto de perder um foguete. O motor é preso a algo que não se move, aceso, e o jato é desviado para onde não há nada. O que muda entre os níveis é a tecnologia, e não só o tamanho. A empresa começa improvisando; depois constrói uma instalação industrial, e o banco antigo vira uma célula de concreto com silenciador; por fim, chega à ponta, e a torre de aço é fechada e ganha um difusor de vácuo. Um motor feito para o espaço tem um bocal grande demais para o ar do nível do mar; o difusor tira o ar em volta dele e permite testá-lo no chão.
+
+**Como sabemos que funciona:**
+
+- **O foguete cabe:** o gerador confere que nada encosta no motor, nos estágios nem nos bocais, e que a frente de cada posição está livre para o estágio entrar. Nas imagens, os motores e os estágios do Kestrel 9 estão nos lugares deles.
+- **Nada se sobrepõe:** as medidas recusam duas coisas no mesmo lugar.
+- **A importação na Unreal** confere os limites, a altura, os pontos de encaixe e os materiais.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#bancada-de-teste).
+
+**Defeito achado no caminho:** nas primeiras imagens, o toldo e os contêineres do nível 1 apareciam nos níveis 2 e 3. O modelo estava certo: a cena de revisão deixava uma cópia de cada nível por cima do seguinte.
+
+**O que fica para depois:** pôr a bancada no mapa, já pedido ao código no contrato, e acender os motores nela, quando houver o teste estático.
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:

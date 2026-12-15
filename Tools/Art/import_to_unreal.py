@@ -7,11 +7,12 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
 import math
+import os
 import sys
 import traceback
 from pathlib import Path
@@ -30,6 +31,7 @@ import launchpad_params as L  # noqa: E402
 import flora_params as F  # noqa: E402
 import hangar_params as HG  # noqa: E402
 import factory_params as FC  # noqa: E402
+import teststand_params as TS  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -51,6 +53,7 @@ SATELLITE = "/Game/Vehicles/Satellites/Mirante1"
 LAUNCHPAD = "/Game/Sites/LaunchPad"
 HANGAR = "/Game/Buildings/IntegrationHangar"
 FACTORY = "/Game/Buildings/Factory"
+TESTSTAND = "/Game/Buildings/TestStand"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -64,6 +67,7 @@ ASSETS = {
     "SM_LaunchPad_Arm": LAUNCHPAD,
     **{HG.asset(n): HANGAR for n in HG.LEVELS},
     **{FC.asset(n): FACTORY for n in FC.LEVELS},
+    **{TS.asset(n): TESTSTAND for n in TS.LEVELS},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -527,6 +531,8 @@ def verify(m):
         verify_building(check, n, m[HG.asset(n)], HG, "Bay_", (ridge, ridge + 1.5))   # a cumeeira e os ventiladores
     for n in FC.LEVELS:
         verify_building(check, n, m[FC.asset(n)], FC, FC.SOCKET_PREFIX, (FC.top_z(n), FC.top_z(n)), BUILDING_SLOTS + ("Lamp",))
+    for n in TS.LEVELS:
+        verify_building(check, n, m[TS.asset(n)], TS, TS.SOCKET_PREFIX, (TS.top_z(n), TS.top_z(n)), BUILDING_SLOTS + ("Lamp",))
     verify_flora(check, m)
     return check.errors
 
@@ -683,8 +689,14 @@ def main():
     materials.update({slot: flora_material(slot, parents[slot]) for slot in ENV_SLOTS})
     per_species = {sp.folder: species_materials(sp, parents) for sp in F.SPECIES}
     per_variant = {v.name: variant_materials(sp, v, parents) for sp in F.SPECIES for v in sp.variants}
+    # ART_ONLY (import.sh --only): importa e salva só os assets com esse prefixo. Os outros são só lidos, para a
+    # verificação continuar completa.
+    only = os.environ.get("ART_ONLY", "")
     meshes = {}
     for name, dest in ASSETS.items():
+        if not name.startswith(only):
+            meshes[name] = unreal.load_asset(f"{dest}/{name}")
+            continue
         print(f"importando {name} -> {dest}")
         meshes[name] = import_mesh(name, dest)
         sp = SPECIES_OF.get(name)
@@ -694,6 +706,12 @@ def main():
     if errors:
         print(f"{len(errors)} erro(s); nada foi salvo.")
         print("VERIFICACAO: FALHOU")
+        return
+    if only:
+        for name, dest in ASSETS.items():
+            if name.startswith(only):
+                eal.save_asset(f"{dest}/{name}", only_if_is_dirty=False)
+        print("VERIFICACAO: OK")
         return
     for path in [f"{MATERIALS}/M_VehicleSurface"] + [f"{MATERIALS}/MI_Vehicle{s}" for s in SLOTS] + \
             [f"{ENV_MATERIALS}/M_Vegetation", f"{ENV_MATERIALS}/M_EnvSurface"] + \

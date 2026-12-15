@@ -82,6 +82,8 @@ Tools/Perf/gpu_profile.py Saved/Perf/Voo1080.log
 
 # Modelos: Blender, importação na Unreal e verificação; --review renderiza as imagens
 Tools/Art/import.sh --review
+# Só uma construção (hangar, factory ou teststand): os outros assets não são regravados
+Tools/Art/import.sh --review --only teststand
 
 # Rios de um sítio, do OpenStreetMap (licença ODbL): latitude, longitude, meia largura em m e o arquivo
 Tools/Terrain/rios.py -2.31770 -44.36779 10000 Data/Sites/Alcantara/rios.txt
