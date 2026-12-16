@@ -560,6 +560,37 @@ A cara da empresa para quem chega. As medidas estão em `Tools/Art/admin_params.
   - no gerador: de cada ponto de vista se enxerga o interior, e o móbile gira sem encostar em nada;
   - na importação: limites, altura, sockets, slots e o pivô do móbile.
 
+## Construções de apoio
+
+A portaria, a subestação elétrica e os bombeiros, de **nível único**. As medidas estão em `Tools/Art/support_params.py`, e o gerador é o `Tools/Art/build_support.py`; os veículos estão em `Tools/Art/fire_trucks.py`. Piso, laje e talude como nas outras construções.
+
+- **As cancelas e os veículos são peças separadas**, para o código poder abrir a portaria e mandar os bombeiros a um acidente.
+- **Eixos:** +X é a frente. Na portaria, +X é o lado de **fora** da base.
+
+| Asset, em `/Game/Buildings/Support/` | O que é | Laje, sem o talude | Ponto mais alto | Sockets |
+|---|---|---|---|---|
+| `SM_Support_Gatehouse` | Cobertura em asa sobre quatro faixas (duas entram, em y negativo, e duas saem); guarita; arco da trajetória, com um foguete no alto; casa de identificação; via de 15 m só para as cargas grandes, com portão; maquete de 15 m do Kestrel 9 e o muro com o nome | x de −32 a 36, y de −59 a 40 | 22,5 m | `View_Gate`, `View_Reception`, `Barrier_1` a `Barrier_4`, `Logo_Portico` |
+| `SM_Support_Substation` | Torre da linha, dois vãos de alta tensão completos (pórtico, para-raios, seccionadora, disjuntor e transformadores de medida), barramento, dois transformadores de potência, casa de controle, baterias e geradores | x de −46 a 38, y de −30 a 30 | 34 m | `View_Control`, `Logo_Controle` |
+| `SM_Support_FireStation` | Galpão de quatro baias, com os armários da equipe; ala com a sala de alarme e terraço; torre de treinamento de 18 m; pátio de treino com fogo; caixa d'água | x de −44 a 34, y de −38 a 38 | 25 m | `View_Hall`, `View_Watch`, `Truck_1` a `Truck_4`, `Logo_Quartel` |
+
+| Peça solta | Vai em | Pivô e movimento |
+|---|---|---|
+| `SM_Support_Barrier_Arm` | `Barrier_1` a `Barrier_4` | O eixo. Ela se estende em **+Y**, na horizontal. Para abrir, gira em torno do **X** do socket, levantando a ponta, até 85° (no FRotator da Unreal, roll **negativo**) |
+| `SM_Support_FireEngine` (autobomba com escada) | `Truck_1` | O chão, no meio do veículo, com a frente em +X |
+| `SM_Support_CrashTender` (caminhão de aeroporto 6 × 6) | `Truck_2` e `Truck_3` | Idem |
+| `SM_Support_Ambulance` | `Truck_4` | Idem |
+
+- **`Barrier_1` e `_2`** são das faixas de entrada; **`_3` e `_4`**, das de saída.
+- **`Truck_*`:** a vaga de cada veículo, já virado para a saída (+X). As rodas e as portas dos veículos não são peças separadas.
+- A rotação dos sockets é zero, e os logotipos olham para +X.
+- **As portas do quartel** estão recolhidas sob o teto, no modelo.
+- **Slots:** os das construções, das telas, da pintura brilhante e do jardim, mais `Oak`, `Nozzle` e `Stone`. Não há slot novo.
+- **Tamanho:** 398 mil (portaria), 413 mil (subestação) e 133 mil triângulos (bombeiros), com Nanite. Os veículos têm de 28 mil a 39 mil.
+- **Verificação das construções de apoio:**
+  - nas medidas: nada ocupa o lugar de outra coisa, os veículos cabem nas portas, e a via das cargas tem pelo menos 12 m;
+  - no gerador: as quatro cancelas sobem de 0 a 85° sem bater em nada, cada veículo sai da vaga até a rua com o caminho livre, e de cada ponto de vista se enxerga o interior;
+  - na importação: limites, altura, sockets, slots, o comprimento da cancela, e o tamanho e o pivô dos veículos.
+
 ## Pessoas (plano)
 
 Os prédios não têm pessoas. Por decisão do usuário, elas só entram no jogo quando houver a arte delas **com movimento**, e figuras paradas não servem de substituto. Este é o plano, num **pacote próprio**, depois que os prédios estiverem no mapa da base. Nada disto existe ainda no jogo.
@@ -609,6 +640,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_PayloadFacility_N1`, `_N2` e `_N3`, com os sockets `Clean_*`, `Carrier` e `Logo_*` | Ainda não usados: a preparação de cargas ainda não está no mapa da base. | — |
 | `SM_TrackingStation_N1`, `_N2` e `_N3`, com os sockets `View_*`, `Ant_*` e `Logo_*`, e as antenas `_Mount` e `_Dish` | Ainda não usados: a estação de rastreamento ainda não está no mapa da base. | — |
 | `SM_Administration_N1`, `_N2` e `_N3`, com os sockets `Hall_*`, `Logo_*`, `Screen_Publico` e `Planets`, e o `SM_Administration_Planets` | Ainda não usados: a administração ainda não está no mapa da base. | — |
+| `SM_Support_Gatehouse`, `_Substation` e `_FireStation`, com os sockets `View_*`, `Barrier_*`, `Truck_*` e `Logo_*`, e as peças `_Barrier_Arm`, `_FireEngine`, `_CrashTender` e `_Ambulance` | Ainda não usados: as construções de apoio ainda não estão no mapa da base. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1150,6 +1182,10 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - pôr o móbile no socket `Planets`, girando a uma volta a cada 90 s, como ponto de partida;
   - medir o desempenho antes: o nível 3 tem 2,74 milhões de triângulos. Se pesar, o parque dos fundos e o foguete do museu são os primeiros a emagrecer;
   - sem pressa: a transmissão do lançamento no telão da arquibancada (`Screen_Publico`).
+- **Para o código: as construções de apoio no mapa da base.** O mesmo pedido das outras construções, e mais:
+  - a portaria fica na borda da base, com o +X para fora, e a via das cargas alinhada com o caminho até a plataforma;
+  - montar as cancelas e os veículos nos sockets (veja Construções de apoio). Sem isso, as baias aparecem vazias;
+  - sem pressa: abrir a cancela quando algo chega, e mandar os caminhões de bombeiro ao local de uma falha (veja o M2.6 no [roadmap](../Roadmap.md)).
 - **Para a arte e o código, depois dos prédios no mapa: as pessoas com movimento.** O plano está em [Pessoas](#pessoas-plano).
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
@@ -1340,3 +1376,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - A torre é a construção mais alta da base, para ser o marco que se vê de longe. Ela torce porque as lâminas da fachada seguem o giro, e as que são da cor da empresa desenham uma espiral.
   - O museu tem um foguete de verdade, e não uma réplica: são as malhas de voo, abertas em partes.
   - Na primeira versão, as lajes dos andares cortavam as árvores dos jardins suspensos. Agora cada jardim tem três andares de altura livre.
+- 2026-12-16: construções de apoio (portaria, subestação e bombeiros), geradas por `Tools/Art/build_support.py`. Escolhas:
+  - Nível único: elas não contam a evolução da empresa, e sim que a base funciona.
+  - Cancelas e veículos em peças separadas, com a mesma ideia das antenas do rastreamento. O gerador ergue cada cancela e tira cada veículo da baia para conferir o caminho.
+  - A cabine da autobomba é a do caminhão da empresa, com as cores trocadas. O caminhão de aeroporto tem cabine própria.
+  - Na primeira versão, o portão das cargas especiais não levava a lugar nenhum: o arco, o jardim e o estacionamento fechavam o caminho. Ele ganhou uma via própria, que atravessa a portaria.

@@ -1649,6 +1649,39 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#administração).
 
 **O que fica para depois:** pôr a administração no mapa, medir o desempenho do nível 3, que é a maior malha das construções, e girar o móbile dos planetas do saguão.
 
+### Arte · Portaria, subestação e bombeiros ✅ modelo pronto
+
+**O que entrega:** as três construções de apoio, de nível único, que fazem a base parecer um lugar que funciona:
+
+- **portaria:** quatro faixas sob uma cobertura em asa, com uma guarita e um arco que desenha a subida de um foguete. Ao lado, uma via larga só para as cargas grandes;
+- **subestação:** a torre da linha, o pátio de alta tensão, os transformadores e a casa de controle;
+- **bombeiros:** o quartel de quatro baias, a torre de treinamento, o pátio de treino e três tipos de viatura.
+
+![A portaria: a cobertura em asa com o nome da empresa, o arco com um foguete no alto e, à direita, a via das cargas especiais](img/m25-portaria.jpg)
+
+*A portaria, a primeira coisa que se vê ao chegar. O arco é a trajetória de um lançamento: sobe reto e se deita no alto.*
+
+![O quartel dos bombeiros, com os caminhões nas baias e no pátio, e a subestação elétrica](img/m25-apoio.jpg)
+
+*Em cima, os bombeiros; embaixo, a subestação. Renderizações de revisão do Blender.*
+
+**Por que agora:** com as construções principais prontas, faltava o que as liga: por onde se entra, de onde vem a energia e quem aparece quando algo dá errado.
+
+**A ideia em palavras simples:** a energia chega de longe em tensão altíssima, porque assim se perde menos no caminho. A subestação é a porta de entrada dela: os transformadores a baixam para o que as máquinas usam, e os disjuntores a desligam em um instante se algo der errado. Os isoladores marrons, cheios de saias, existem para a eletricidade não escorrer pela superfície quando chove. Já os bombeiros de uma base de lançamento se parecem com os de um aeroporto: seus caminhões atiram espuma com canhões, porque combustível em chamas não se apaga só com água.
+
+**Como sabemos que funciona:**
+
+- **As cancelas abrem:** o gerador ergue cada uma até o alto e confere que ela não bate em nada.
+- **Os caminhões saem:** o gerador confere o caminho de cada viatura, da vaga até a rua.
+- **O interior é visível** de cinco pontos de vista, da guarita à sala de alarme.
+- **A importação na Unreal** confere os limites, a altura, os pontos de encaixe, os materiais e o tamanho das viaturas.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#construções-de-apoio).
+
+**Defeito achado no caminho:** o portão das cargas especiais não levava a lugar nenhum. A base do arco, um jardim e o estacionamento fechavam o caminho, e um estágio de foguete não passaria. Ele ganhou uma via própria, que atravessa a portaria de ponta a ponta.
+
+**O que fica para depois:** pôr as três no mapa, abrir as cancelas e mandar os caminhões ao local de um acidente. Esse último combina com o [M2.6](#m26--falhas-visíveis), em que as falhas passam a aparecer na tela.
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:
