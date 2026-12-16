@@ -467,6 +467,59 @@ Onde o satélite é testado e fechado na carenagem, antes de seguir para o galp�
   - no gerador: cada ponto de vista está livre, e dele se enxerga pelo menos 2 m para dentro;
   - na importação: limites, altura, sockets e slots.
 
+## Estação de rastreamento
+
+De onde a empresa ouve e enxerga o foguete. As medidas estão em `Tools/Art/tracking_params.py`; o gerador é o `Tools/Art/build_tracking.py`, e as antenas estão em `Tools/Art/antenna_props.py`. Cada nível é outra geração, e um nível **não** contém todas as peças do anterior.
+
+- **As antenas que apontam são peças separadas.** O prédio traz o pedestal e um socket `Ant_*`; a antena vem em duas malhas, para o código virá-la para o foguete.
+- **Pivô (0, 0, 0):** no chão do sítio, no meio da fachada do prédio do nível 2. O nível 1 fica em volta dele. Piso, laje e talude como nas outras construções.
+- **Eixos:** +X é a frente, para onde dão as salas à vista e as fendas das cúpulas.
+
+| Nível | A ideia | O que entra | O que é reformado ou sai |
+|---|---|---|---|
+| 1 | Improviso | Antena de tela de 7,3 m num reboque com sapatas; cabine de 20 pés com a lateral aberta, quatro bastidores e um posto; luneta de rastreio com assento, num tablado; van, gerador, vela de lona e mastro de 12 m | |
+| 2 | Industrial | Prédio de concreto de 30 × 22 m, com a sala de rastreio de dois andares à vista, 12 consoles e os gravadores de fita; torre do radar, com sala envidraçada; antena de 18 m; radome geodésico de 11 m; cúpula da luneta; geradores; estacionamento; mastro de 38 m | Sai o acampamento; a antena de 7 m vira monumento no jardim |
+| 3 | Ponta | Três antenas de 34 m sobre trilho circular; pirâmide de 26 m com três painéis de radar; sala de operações de 36 × 32 m sob um teto de madeira, com 36 consoles, paredão de telas e um globo de luz; três cúpulas; jardim com relógio de sol; bosque; mastro de 62 m | O prédio ganha pele branca, teto solar, bastidores e consoles novos; a torre, anéis em espiral; o radome e o pedestal são pintados; sai a cúpula de concreto |
+
+| Nível | Laje, sem o talude | Ponto mais alto, sem as antenas |
+|---|---|---|
+| 1 | x de −16 a 18, y de −16 a 16 | 12 m (mastro) |
+| 2 | x de −48 a 48, y de −46 a 46 | 38 m (mastro) |
+| 3 | x de −120 a 66, y de −100 a 100 | 62 m (mastro) |
+
+| Asset, em `/Game/Buildings/TrackingStation/` | Sockets |
+|---|---|
+| `SM_TrackingStation_N1` | `View_1`, `Ant_7`, `Logo_Cabine` |
+| `SM_TrackingStation_N2` | `View_2`, `Ant_Radar`, `Ant_18`, `Logo_Predio` |
+| `SM_TrackingStation_N3` | os do nível 2, mais `View_3`, `Ant_34A`, `Ant_34B`, `Ant_34C`, `Globe` e `Logo_Operacoes` |
+
+| Antena | Socket do prédio | Raio do prato | Eixo de elevação, sobre o socket |
+|---|---|---|---|
+| `SM_TrackingStation_Antenna7_Mount` e `_Dish` | `Ant_7` | 3,65 m | 2,6 m |
+| `SM_TrackingStation_Radar9_Mount` e `_Dish` | `Ant_Radar` | 4,5 m | 4,1 m |
+| `SM_TrackingStation_Antenna18_Mount` e `_Dish` | `Ant_18` | 9 m | 7,2 m |
+| `SM_TrackingStation_Antenna34_Mount` e `_Dish` | `Ant_34A`, `Ant_34B` e `Ant_34C` | 17 m | 19,6 m |
+
+- **Como montar uma antena:** a `_Mount` vai no socket `Ant_*`, e gira em torno do Z (o azimute). A `_Dish` vai no socket `Elev` da `_Mount`, e gira em torno do Y (a elevação). Com rotação zero, o prato aponta para **+X**, na horizontal: assim, o yaw da base é o azimute, e o pitch do prato é a elevação. O curso é de 0 a 90°.
+- **O globo de luz**, na sala de operações do nível 3, também são peças separadas, todas com o pivô no centro da esfera e postas no socket `Globe`. O globo tem o norte em +Z. Cada arco nasce deitado no plano XY, e os satélites são bolinhas presas a ele: girar o arco em torno do **Z local** os faz correr pela órbita, sem o arco sair do lugar.
+
+| Peça | Inclinação e nó | Rotação do arco na Unreal, antes do giro |
+|---|---|---|
+| `SM_TrackingStation_Globe` | — | zero |
+| `SM_TrackingStation_Orbit_A` | 28° e 10° | yaw 10, roll −28 |
+| `SM_TrackingStation_Orbit_B` | 63° e 80° | yaw 80, roll −63 |
+| `SM_TrackingStation_Orbit_C` | 97° e 150° (quase polar) | yaw 150, roll −97 |
+
+- **`View_*`:** pontos de vista de fora para dentro, olhando para −X: a cabine, a sala de rastreio e a sala de operações.
+- A rotação dos sockets é zero, e os logotipos olham para +X.
+- **O que não se mexe:** a pirâmide e o radome (na vida real, o feixe da pirâmide é apontado sem mover nada), as lunetas, as cúpulas e a antena do monumento.
+- **Slots:** os das construções, das telas, da pintura brilhante e do jardim, mais `Oak`. Não há slot novo.
+- **Tamanho:** 86 mil, 628 mil e 1,44 milhão de triângulos, com Nanite. Cada antena tem de 18 mil a 43 mil.
+- **Verificação do rastreamento:**
+  - nas medidas: nada ocupa o lugar de outra coisa, nenhum prato raspa no chão, e duas antenas não se alcançam em nenhuma posição;
+  - no gerador: cada prato percorre de 0 a 90° sem bater na própria base, o giro dele não encontra o prédio, e de cada ponto de vista se enxerga o interior;
+  - na importação: limites, altura, sockets, slots, o pivô das duas peças de cada antena e o raio do prato.
+
 ## Pessoas (plano)
 
 Os prédios não têm pessoas. Por decisão do usuário, elas só entram no jogo quando houver a arte delas **com movimento**, e figuras paradas não servem de substituto. Este é o plano, num **pacote próprio**, depois que os prédios estiverem no mapa da base. Nada disto existe ainda no jogo.
@@ -514,6 +567,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_MissionControl_N1`, `_N2` e `_N3`, com os sockets `Room_*`, `Screen_*` e `Logo_*` | Ainda não usados: o controle ainda não está no mapa da base. | — |
 | `SM_ResearchCenter_N1`, `_N2` e `_N3`, com os sockets `Lab_*`, `Yard_Mars`, `Pad_Hopper` e `Logo_*` | Ainda não usados: o P&D ainda não está no mapa da base. | — |
 | `SM_PayloadFacility_N1`, `_N2` e `_N3`, com os sockets `Clean_*`, `Carrier` e `Logo_*` | Ainda não usados: a preparação de cargas ainda não está no mapa da base. | — |
+| `SM_TrackingStation_N1`, `_N2` e `_N3`, com os sockets `View_*`, `Ant_*` e `Logo_*`, e as antenas `_Mount` e `_Dish` | Ainda não usados: a estação de rastreamento ainda não está no mapa da base. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1047,6 +1101,10 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - sem pressa: a telemetria do voo nos telões (`Screen_*`) e uma câmera dentro da sala (`Room_*`).
 - **Para o código: o centro de P&D no mapa da base.** O mesmo pedido das outras construções. Com ele, os prédios grandes somam vários milhões de triângulos: meça o desempenho com todos no mapa antes de decidir se algum precisa emagrecer.
 - **Para o código: a preparação de cargas no mapa da base.** O mesmo pedido das outras construções. Ela fica bem perto do galpão de integração, para onde segue a carga encapsulada. A frente (+X) e os fundos (−X, com a comporta de carga) precisam de acesso.
+- **Para o código: a estação de rastreamento no mapa da base.** O mesmo pedido das outras construções, e mais dois:
+  - **montar as antenas** nos sockets `Ant_*` (veja Estação de rastreamento). Sem isso, o prédio aparece só com os pedestais;
+  - **apontá-las para o foguete** durante o voo, com velocidade limitada: perto da plataforma, uma antena de 34 m não acompanha. Como referência, até 0,5°/s na de 34 m, 5°/s na de 18 m, 15°/s na de 7 m e 30°/s no radar. São valores de aparência, propostos pela arte. Fora do voo, elas podem ficar paradas ou seguir um satélite.
+- **Para o código: o globo de luz girando.** Montar o globo e os três arcos no socket `Globe` (veja Estação de rastreamento). O globo gira em torno do Z, com o yaw **diminuindo**, que é o sentido da Terra; os arcos, em torno do Z local, no mesmo sentido. Como ponto de partida: uma volta do globo por minuto, e 12, 16 e 20 s por volta nos arcos A, B e C. Sem pressa, e para quando houver vários satélites em voo: trocar os arcos pelas **órbitas reais** do jogador, com a inclinação e o nó de cada uma.
 - **Para a arte e o código, depois dos prédios no mapa: as pessoas com movimento.** O plano está em [Pessoas](#pessoas-plano).
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
@@ -1224,3 +1282,11 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - Na revisão, os fundos da sala limpa eram uma parede lisa, e a câmera da base gira: entraram a comporta, a escada e as utilidades. O bosque do nível 3 recuou 8 m, porque fechava a passagem.
   - O vestiário mostra a ordem de se vestir, com o banco de transpor que separa o lado da rua do lado limpo.
   - A evolução é a do controle do ambiente: uma tenda dentro de um barracão, uma sala inteira limpa e, por fim, robôs, que sujam menos que gente.
+- 2026-12-16: estação de rastreamento nos três níveis, gerada por `Tools/Art/build_tracking.py`. Escolhas:
+  - As antenas são peças separadas, em duas malhas cada uma. Uma antena colada no prédio nunca poderia acompanhar o foguete, que é a razão de ela existir.
+  - A evolução é a do modo de apontar: uma antena num reboque; antenas que giram sobre torres; e, por fim, um radar que aponta sem se mexer, ao lado das gigantes que escutam longe.
+  - O globo de luz e os arcos dele viraram peças separadas depois que o usuário perguntou se eles girariam.
+  - A primeira antena fica no jardim nos níveis 2 e 3, como a garagem do P&D.
+  - O gerador move cada prato de 10 em 10 graus contra a própria base. Na primeira versão, o contrapeso batia no quadro de comando, um reforço e os cabos ficavam no caminho dele, e o prato do radar encostava na passarela.
+  - Na primeira importação, três das quatro bases chegaram sem o socket `Elev`: o Blender não repete nomes, e, com todas na cena, ele virava `Elev.001`. O gerador agora exporta uma antena de cada vez, e foi a verificação que pegou.
+  - As cúpulas estavam em fila ao longo do X, e a fenda de uma olhava para a outra. Agora estão lado a lado.
