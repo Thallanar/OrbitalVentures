@@ -429,6 +429,57 @@ Onde a empresa inventa: motores, materiais, robôs e protótipos. As medidas est
   - no gerador: cada ponto de vista está livre, e dele se enxerga pelo menos 2 m para dentro;
   - na importação: limites, altura, sockets e slots.
 
+## Preparação de cargas
+
+Onde o satélite é testado e fechado na carenagem, antes de seguir para o galpão de integração. As medidas estão em `Tools/Art/payload_params.py`, e o gerador é o `Tools/Art/build_payload.py`. Cada nível é outra geração, e um nível **não** contém todas as peças do anterior.
+
+- **As peças de voo são as mesmas do jogo:** o Mirante-1, as asas solares e as metades da carenagem do Kestrel 9 são copiados dos geradores deles por `Tools/Art/payload_props.py`. Se uma delas mudar, basta gerar este prédio de novo. As cargas pesadas do nível 3 são essas peças ampliadas (1,42× na carenagem, com 5,2 m de diâmetro, como o núcleo pesado).
+- **Pivô (0, 0, 0):** no chão do sítio, no meio da fachada da sala do nível 2. O nível 1 fica em volta de (0, 47). Piso, laje e talude como nas outras construções.
+- **Eixos:** +X é a frente, para onde dão as salas e por onde saem as cargas.
+
+| Nível | A ideia | O que entra | O que é reformado ou sai |
+|---|---|---|---|
+| 1 | Improviso | Barracão de chapa em arco, de 21 × 12,4 m, com uma tenda limpa inflável dentro, filtros com dutos sanfonados e o satélite no carrinho; caminhão com contêiner climatizado; empilhadeira | |
+| 2 | Industrial | Sala limpa de 30 × 28 m e 22 m de altura, com ponte rolante, o satélite com uma asa em teste e as metades da carenagem em pé; central de ar; vestiário com chuveiro de ar; jardim e estacionamento | O barracão é pintado e vira recebimento, com prateleiras; sai a tenda |
+| 3 | Ponta | Duas linhas robotizadas sob um teto em ondas de 58 × 54 m, com a galeria de visitantes entre elas; câmara acústica com cunhas de espuma; cilindro de vácuo térmico; transportador com a carga encapsulada em pé; bosque | A sala ganha lâminas e teto solar; o vestiário, brises novos; o estacionamento, cobertura solar |
+
+| Nível | Laje, sem o talude | Ponto mais alto |
+|---|---|---|
+| 1 | x de −28 a 30, y de 34 a 66 | 10 m (poste de luz) |
+| 2 | x de −42 a 48, y de −36 a 66 | 31 m (para-raios) |
+| 3 | x de −66 a 56, y de −130 a 66 | 31 m (para-raios) |
+
+| Asset | Caminho na Unreal | Sockets |
+|---|---|---|
+| Nível 1 | `/Game/Buildings/PayloadFacility/SM_PayloadFacility_N1` | `Clean_1`, `Logo_Barracao` |
+| Nível 2 | `/Game/Buildings/PayloadFacility/SM_PayloadFacility_N2` | os do nível 1, mais `Clean_2` e `Logo_Sala` |
+| Nível 3 | `/Game/Buildings/PayloadFacility/SM_PayloadFacility_N3` | os do nível 2, mais `Clean_3A`, `Clean_3B`, `Clean_3C`, `Logo_Linhas` e `Carrier` |
+
+- **`Clean_*`:** pontos de vista de fora para dentro, olhando para −X: o barracão, a sala limpa, as duas linhas e a câmara acústica.
+- **`Carrier`:** o chão sob o meio do transportador, que anda ao longo de X. Ele faz parte do modelo.
+- A rotação dos sockets é zero, e os logotipos olham para +X.
+- **Fundos da sala limpa (níveis 2 e 3):** a comporta de carga, de 9,2 × 9 m, alinhada com a que se vê por dentro (entre as duas fica a antecâmara), a escada de emergência até a cobertura, as venezianas da casa de máquinas, as utilidades e o transformador. A faixa de 8 m atrás da sala fica livre para o caminhão; no nível 3, o bosque começa depois dela.
+- **Gente:** nenhuma. As pessoas só entram quando houver a arte delas com movimento: veja [Pessoas](#pessoas-plano).
+- **Vidros:** como nas outras, os vãos das salas à vista só têm caixilhos. Os slots são os do centro de P&D.
+- **Tamanho:** 172 mil, 700 mil e 1,24 milhão de triângulos, com Nanite.
+- **Verificação da preparação de cargas:**
+  - nas medidas: nada ocupa o lugar de outra coisa, e a carenagem em pé cabe sob a ponte rolante;
+  - no gerador: cada ponto de vista está livre, e dele se enxerga pelo menos 2 m para dentro;
+  - na importação: limites, altura, sockets e slots.
+
+## Pessoas (plano)
+
+Os prédios não têm pessoas. Por decisão do usuário, elas só entram no jogo quando houver a arte delas **com movimento**, e figuras paradas não servem de substituto. Este é o plano, num **pacote próprio**, depois que os prédios estiverem no mapa da base. Nada disto existe ainda no jogo.
+
+- **Para quem serve:** a base inteira, e não só este prédio: técnicos, operários, motoristas e visitantes.
+- **O que a arte faz:**
+  - um modelo por tipo de pessoa, fora dos prédios, com esqueleto, pivô no chão entre os pés e frente para +X. Há dois estudos para começar, sem esqueleto, em `payload_props.py`: o técnico de sala limpa (`technician`), de macacão, capuz e óculos, e o operário de pátio (`worker`), de capacete e colete. Nenhum mostra a pele, o que dispensa expressão e cabelo;
+  - poucas animações: parado, andando, trabalhando com as mãos, olhando o tablet e apontando;
+  - nos prédios, um socket para cada lugar de pessoa, `Person_<Tipo>_<Pose>_<n>`. A rotação do socket dá a direção do olhar; hoje os sockets têm rotação zero, e a verificação precisa aceitar esta exceção.
+- **O que o código faz:** põe uma pessoa em cada socket e, numa segunda etapa, faz as pessoas andarem entre eles.
+- **Desempenho:** a câmera da base vê muita gente pequena. A proposta é animar quem está longe no próprio material (as poses gravadas em textura) e usar o esqueleto só perto da câmera. Isso ainda precisa ser medido, porque o deslocamento de vértices custa mais no Nanite e nas sombras virtuais.
+- **Regra de roupa:** o macacão é só dos ambientes limpos e do vestiário; no pátio e no recebimento, capacete e colete.
+
 ## O que o código usa hoje
 
 Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só está preparado. O código atualiza a tabela a cada passo do [roadmap](../Roadmap.md).
@@ -462,6 +513,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_PropellantDepot_N1`, `_N2` e `_N3`, com os sockets `Dock_*`, `Pipe_Out` e `Logo_*` | Ainda não usados: o depósito ainda não está no mapa da base. | — |
 | `SM_MissionControl_N1`, `_N2` e `_N3`, com os sockets `Room_*`, `Screen_*` e `Logo_*` | Ainda não usados: o controle ainda não está no mapa da base. | — |
 | `SM_ResearchCenter_N1`, `_N2` e `_N3`, com os sockets `Lab_*`, `Yard_Mars`, `Pad_Hopper` e `Logo_*` | Ainda não usados: o P&D ainda não está no mapa da base. | — |
+| `SM_PayloadFacility_N1`, `_N2` e `_N3`, com os sockets `Clean_*`, `Carrier` e `Logo_*` | Ainda não usados: a preparação de cargas ainda não está no mapa da base. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -994,6 +1046,8 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - sem pressa: um vidro transparente para os vãos das salas, que precisa ser uma malha separada, porque o Nanite não aceita material translúcido;
   - sem pressa: a telemetria do voo nos telões (`Screen_*`) e uma câmera dentro da sala (`Room_*`).
 - **Para o código: o centro de P&D no mapa da base.** O mesmo pedido das outras construções. Com ele, os prédios grandes somam vários milhões de triângulos: meça o desempenho com todos no mapa antes de decidir se algum precisa emagrecer.
+- **Para o código: a preparação de cargas no mapa da base.** O mesmo pedido das outras construções. Ela fica bem perto do galpão de integração, para onde segue a carga encapsulada. A frente (+X) e os fundos (−X, com a comporta de carga) precisam de acesso.
+- **Para a arte e o código, depois dos prédios no mapa: as pessoas com movimento.** O plano está em [Pessoas](#pessoas-plano).
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -1145,7 +1199,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Cada nível é outra geração de tecnologia**, por decisão do usuário: no galpão e na fábrica, o nível seguinte parecia só uma versão maior do anterior. As peças antigas são reformadas ou saem. A regra vale para as próximas construções e está no GDD.
   - O difusor de vácuo do nível 3 existe nas bancadas reais de motores de vácuo: sem ele, o bocal grande do Harrier-1 Vac não funcionaria direito ao nível do mar.
   - A bancada dupla tem um vão para cada diâmetro, porque o anel de fixação encosta no casco.
-  - O `import.sh` ganhou `--only <gerador>` (`hangar`, `factory`, `teststand`, `depot`, `mission` ou `research`), que gera, importa e salva só uma construção; a verificação continua completa.
+  - O `import.sh` ganhou `--only <gerador>` (`hangar`, `factory`, `teststand`, `depot`, `mission`, `research` ou `payload`), que gera, importa e salva só uma construção; a verificação continua completa.
   - Nas imagens de revisão das construções, uma cópia de cada nível continuava visível por cima do seguinte. Só as imagens eram afetadas, e os três geradores foram corrigidos.
 - 2026-12-15: depósito de propelente nos três níveis, gerado por `Tools/Art/build_depot.py`. Escolhas:
   - A evolução é a da logística: no nível 1, o propelente chega e fica sobre rodas; no 2, é guardado em instalações fixas; no 3, o oxigênio é feito no local, a partir do ar.
@@ -1164,3 +1218,9 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - A garagem fica nos três níveis, igual: a evolução se vê no que cresce em volta dela. É a única construção que o jogador nunca perde.
   - O motor em exposição é o Harrier-1, com as medidas de `kestrel9_params.py` e mais detalhe que o do foguete (tubos de refrigeração, turbobomba e atuadores), porque aqui ele é visto de perto.
   - Cada prédio grande do nível 3 tem uma silhueta própria (volumes girados, cúpula, esfera e protótipo), para o campus ser reconhecido de longe.
+- 2026-12-15: preparação de cargas nos três níveis, gerada por `Tools/Art/build_payload.py`. Escolhas:
+  - O satélite e a carenagem são as malhas de voo, e não cópias redesenhadas: o que o jogador vê sendo montado é o que ele vê voar.
+  - Uma versão de teste tinha técnicos e operários parados. Eles saíram por decisão do usuário: pessoas só com movimento (veja [Pessoas](#pessoas-plano)).
+  - Na revisão, os fundos da sala limpa eram uma parede lisa, e a câmera da base gira: entraram a comporta, a escada e as utilidades. O bosque do nível 3 recuou 8 m, porque fechava a passagem.
+  - O vestiário mostra a ordem de se vestir, com o banco de transpor que separa o lado da rua do lado limpo.
+  - A evolução é a do controle do ambiente: uma tenda dentro de um barracão, uma sala inteira limpa e, por fim, robôs, que sujam menos que gente.

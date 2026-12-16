@@ -1534,6 +1534,48 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#centro-de-pd).
 
 **O que fica para depois:** pôr o P&D no mapa e medir o desempenho com todas as construções juntas. Os pedidos estão no contrato.
 
+### Arte · A preparação de cargas ✅ modelo pronto
+
+**O que entrega:** a sétima construção da base, onde o satélite é testado e fechado na carenagem antes de voar:
+
+- **nível 1:** um barracão de chapa em arco, com uma tenda limpa inflável dentro;
+- **nível 2:** uma sala limpa de 22 m de altura, com ponte rolante e as duas metades da carenagem prontas para fechar;
+- **nível 3:** duas linhas robotizadas sob um teto em ondas, uma galeria de visitantes entre elas e um bloco de testes.
+
+![A preparação de cargas nos três níveis: em cima, o nível 3, com o teto em ondas e o transportador; embaixo, o barracão do nível 1 e a sala limpa do nível 2](img/m25-cargas.jpg)
+
+*Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
+
+![A sala limpa do nível 2: o Mirante-1 com uma asa solar aberta em teste, técnicos de macacão em volta e, ao fundo, uma metade da carenagem](img/m25-cargas-satelite.jpg)
+
+*O Mirante-1 em teste na sala limpa. É o mesmo modelo que o Kestrel 9 leva para a órbita. Os técnicos são um estudo: saíram do modelo até terem movimento.*
+
+**Por que agora:** com ela, o caminho da carga fica completo: o satélite é preparado aqui, encontra o foguete no galpão de integração e voa.
+
+**A ideia em palavras simples:** um grão de poeira pode estragar um telescópio espacial, e ninguém conserta nada em órbita. Por isso o satélite é montado numa sala em que o ar é filtrado o tempo todo e as pessoas usam macacão, capuz e luvas: não para se proteger, e sim para proteger o satélite delas. Na hora de voar, as duas metades da carenagem, o nariz do foguete, se fecham em volta dele. Antes, ele passa por dois castigos. Na câmara acústica, cornetas enormes fazem o barulho de um lançamento. No cilindro de vácuo, lâmpadas imitam o Sol sem ar em volta.
+
+**Como sabemos que funciona:**
+
+- **As peças são as de voo:** o satélite e a carenagem vêm dos mesmos geradores que fazem os do jogo.
+- **A carenagem cabe:** as medidas conferem que ela, em pé, passa sob a ponte rolante.
+- **O interior é visível:** o gerador olha de cada ponto de vista e confere que há sala à frente.
+- **A importação na Unreal** confere os limites, a altura, os pontos de encaixe e os materiais.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#preparação-de-cargas).
+
+**Defeito achado no caminho:** os telões grandes saíam pretos. A moldura e a tela estavam exatamente no mesmo plano, e a moldura ganhava.
+
+**Corrigido na revisão:**
+
+- **Os fundos da sala limpa eram uma parede lisa.** A câmera da base gira em volta dos prédios, então não existe lado de trás. Agora há uma comporta de carga de 9 m, uma escada de emergência e as máquinas do ar.
+- **Os técnicos pareciam de plástico.** O macacão usava a mesma pintura brilhante dos carros. Ele ficou fosco e ganhou dobras, costuras e luvas com dedos.
+- **Havia gente de macacão limpo no pátio,** o que desfaz a razão do macacão. Lá fora, agora trabalham operários de capacete e colete.
+
+**O que fica para depois:**
+
+- **Pôr a preparação de cargas no mapa,** já pedido ao código no contrato.
+- **Dar movimento às pessoas.** Os técnicos e os operários das imagens são um estudo, e por enquanto ficam fora dos prédios: paradas, as pessoas seriam estátuas. Para andar, cada uma precisa virar um modelo separado, com esqueleto. Será um pacote próprio, depois dos prédios no mapa, porque as mesmas pessoas vão servir à base inteira. O plano está no [contrato](Arte/ContratoDeModelagem.md#pessoas-plano).
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:
