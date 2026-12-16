@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -37,6 +37,7 @@ import mission_params as MC  # noqa: E402
 import research_params as RD  # noqa: E402
 import payload_params as PF  # noqa: E402
 import tracking_params as TK  # noqa: E402
+import admin_params as AD  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -66,6 +67,7 @@ MISSION = "/Game/Buildings/MissionControl"
 RESEARCH = "/Game/Buildings/ResearchCenter"
 PAYLOAD = "/Game/Buildings/PayloadFacility"
 TRACKING = "/Game/Buildings/TrackingStation"
+ADMIN = "/Game/Buildings/Administration"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -87,6 +89,8 @@ ASSETS = {
     **{TK.asset(n): TRACKING for n in TK.LEVELS},
     **{n: TRACKING for a in TK.ANTENNAS.values() for n in (a.mount, a.dish)},
     **{n: TRACKING for n in (TK.GLOBE_ASSET, *TK.ORBITS)},
+    **{AD.asset(n): ADMIN for n in AD.LEVELS},
+    AD.PLANETS_ASSET: ADMIN,
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -589,6 +593,11 @@ def verify(m):
         reach = TK.GLOBE[2] * r * CM
         check(max(-lo.x, hi.x, -lo.y, hi.y) <= reach + TOL and min(-lo.x, hi.x, -lo.y, hi.y) >= 0.9 * reach, f"{n} centrado no pivô (raio até {reach:.0f} cm)")
         check.near(lo.z + hi.z, 0.0, f"{n} centrado em Z")
+    for n in AD.LEVELS:
+        verify_building(check, n, m[AD.asset(n)], AD, AD.SOCKET_PREFIX, (AD.top_z(n), AD.top_z(n)), BUILDING_SLOTS + life + GROUND + ("Nozzle", "Foil"))
+    check_common(check, AD.PLANETS_ASSET, m[AD.PLANETS_ASSET], [], BUILDING_SLOTS + life + GROUND)
+    _, hi = bounds(m[AD.PLANETS_ASSET])
+    check.near(hi.z, 0.0, f"{AD.PLANETS_ASSET}, z máximo (o ponto de fixação)")
     verify_flora(check, m)
     return check.errors
 

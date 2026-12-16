@@ -520,6 +520,46 @@ De onde a empresa ouve e enxerga o foguete. As medidas estão em `Tools/Art/trac
   - no gerador: cada prato percorre de 0 a 90° sem bater na própria base, o giro dele não encontra o prédio, e de cada ponto de vista se enxerga o interior;
   - na importação: limites, altura, sockets, slots, o pivô das duas peças de cada antena e o raio do prato.
 
+## Administração
+
+A cara da empresa para quem chega. As medidas estão em `Tools/Art/admin_params.py`, e o gerador é o `Tools/Art/build_admin.py`. Cada nível é outra geração, com uma peça fixa: **o módulo do começo fica nos três**, primeiro como escritório e depois como café.
+
+- **Pivô (0, 0, 0):** no chão do sítio, no meio da fachada da sede do nível 2. O nível 1 fica deslocado, em volta de (0, 57). Piso, laje e talude como nas outras construções.
+- **Eixos:** +X é a frente, para onde dão as entradas e os interiores à vista.
+
+| Nível | A ideia | O que entra | O que é reformado ou sai |
+|---|---|---|---|
+| 1 | Improviso | Escritório de 12 × 7 m, de dois módulos pré-fabricados, aberto para um deque com pergolado; duas mesas, o quadro de planos, uma maquete e o canto do café; carros e bicicletas | |
+| 2 | Industrial | Sede de concreto de 52 × 18 m e seis andares, com fachada em grelha, saguão de 6 m de altura, sala do conselho em balanço no último andar e marquise; auditório redondo de 22 m; fonte com uma escultura de órbitas; jardim, estacionamento e bandeiras | O módulo vira café |
+| 3 | Ponta | Torre de 24 andares que torce 80° até o alto, com três jardins suspensos e a agulha a 122 m; passarela até a sede; centro de visitantes de 84 m, com um Kestrel 9 inteiro; planetário de 22 m com um anel; arquibancada com telão; parquinho; parques | A sede fica branca, com jardineiras e teto solar; o auditório ganha ripas de madeira; o estacionamento, cobertura solar |
+
+| Nível | Laje, sem o talude | Ponto mais alto |
+|---|---|---|
+| 1 | x de −18 a 18, y de 42 a 72 | 9 m (antena) |
+| 2 | x de −40 a 50, y de −58 a 72 | 36 m (antena) |
+| 3 | x de −112 a 64, y de −154 a 126 | 122 m (agulha da torre) |
+
+| Asset, em `/Game/Buildings/Administration/` | Sockets |
+|---|---|
+| `SM_Administration_N1` | `Hall_1`, `Logo_Modulo` |
+| `SM_Administration_N2` | os do nível 1, mais `Hall_2`, `Hall_2B` e `Logo_Sede` |
+| `SM_Administration_N3` | os do nível 2, mais `Hall_3A`, `Hall_3B`, `Logo_Torre`, `Logo_Museu`, `Screen_Publico` e `Planets` |
+| `SM_Administration_Planets` | — |
+
+- **O foguete do museu é o de voo:** os dois estágios, os motores, as metades da carenagem e o Mirante-1 são copiados dos geradores deles, em tamanho real e afastados entre si, para mostrar o que há dentro. Se um deles mudar, basta gerar este prédio de novo.
+- **`SM_Administration_Planets`:** o móbile do saguão da torre, uma peça separada para girar inteira, devagar, em torno do Z. O pivô é o ponto de fixação, no alto, e vai no socket `Planets`.
+- **`Screen_Publico`:** o meio do telão da arquibancada, que olha para **−X**, com 18 × 9,4 m. Serve para a transmissão do lançamento.
+- **`Hall_*`:** pontos de vista de fora para dentro, olhando para −X: o módulo, o saguão da sede, a sala do conselho (`2B`), o saguão da torre e o museu.
+- A rotação dos sockets é zero, e os logotipos olham para +X.
+- **O nome na fachada:** "ORBITAL VENTURES" está modelado nos letreiros. Quando o jogador puder dar nome à empresa, eles precisam virar texto do código.
+- **Gente:** nenhuma, como nas outras (veja [Pessoas](#pessoas-plano)).
+- **Slots:** os das construções, das telas, da pintura brilhante e do jardim, mais `Oak`, `Regolith`, `Nozzle` e `Foil`. Não há slot novo.
+- **Tamanho:** 133 mil, 730 mil e 2,74 milhões de triângulos, com Nanite. O nível 3 é a maior malha das construções.
+- **Verificação da administração:**
+  - nas medidas: nada ocupa o lugar de outra coisa, o foguete aberto cabe no museu, e o planetário fica longe da torre;
+  - no gerador: de cada ponto de vista se enxerga o interior, e o móbile gira sem encostar em nada;
+  - na importação: limites, altura, sockets, slots e o pivô do móbile.
+
 ## Pessoas (plano)
 
 Os prédios não têm pessoas. Por decisão do usuário, elas só entram no jogo quando houver a arte delas **com movimento**, e figuras paradas não servem de substituto. Este é o plano, num **pacote próprio**, depois que os prédios estiverem no mapa da base. Nada disto existe ainda no jogo.
@@ -568,6 +608,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_ResearchCenter_N1`, `_N2` e `_N3`, com os sockets `Lab_*`, `Yard_Mars`, `Pad_Hopper` e `Logo_*` | Ainda não usados: o P&D ainda não está no mapa da base. | — |
 | `SM_PayloadFacility_N1`, `_N2` e `_N3`, com os sockets `Clean_*`, `Carrier` e `Logo_*` | Ainda não usados: a preparação de cargas ainda não está no mapa da base. | — |
 | `SM_TrackingStation_N1`, `_N2` e `_N3`, com os sockets `View_*`, `Ant_*` e `Logo_*`, e as antenas `_Mount` e `_Dish` | Ainda não usados: a estação de rastreamento ainda não está no mapa da base. | — |
+| `SM_Administration_N1`, `_N2` e `_N3`, com os sockets `Hall_*`, `Logo_*`, `Screen_Publico` e `Planets`, e o `SM_Administration_Planets` | Ainda não usados: a administração ainda não está no mapa da base. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1105,6 +1146,10 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - **montar as antenas** nos sockets `Ant_*` (veja Estação de rastreamento). Sem isso, o prédio aparece só com os pedestais;
   - **apontá-las para o foguete** durante o voo, com velocidade limitada: perto da plataforma, uma antena de 34 m não acompanha. Como referência, até 0,5°/s na de 34 m, 5°/s na de 18 m, 15°/s na de 7 m e 30°/s no radar. São valores de aparência, propostos pela arte. Fora do voo, elas podem ficar paradas ou seguir um satélite.
 - **Para o código: o globo de luz girando.** Montar o globo e os três arcos no socket `Globe` (veja Estação de rastreamento). O globo gira em torno do Z, com o yaw **diminuindo**, que é o sentido da Terra; os arcos, em torno do Z local, no mesmo sentido. Como ponto de partida: uma volta do globo por minuto, e 12, 16 e 20 s por volta nos arcos A, B e C. Sem pressa, e para quando houver vários satélites em voo: trocar os arcos pelas **órbitas reais** do jogador, com a inclinação e o nó de cada uma.
+- **Para o código: a administração no mapa da base.** O mesmo pedido das outras construções, e mais:
+  - pôr o móbile no socket `Planets`, girando a uma volta a cada 90 s, como ponto de partida;
+  - medir o desempenho antes: o nível 3 tem 2,74 milhões de triângulos. Se pesar, o parque dos fundos e o foguete do museu são os primeiros a emagrecer;
+  - sem pressa: a transmissão do lançamento no telão da arquibancada (`Screen_Publico`).
 - **Para a arte e o código, depois dos prédios no mapa: as pessoas com movimento.** O plano está em [Pessoas](#pessoas-plano).
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
@@ -1290,3 +1335,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - O gerador move cada prato de 10 em 10 graus contra a própria base. Na primeira versão, o contrapeso batia no quadro de comando, um reforço e os cabos ficavam no caminho dele, e o prato do radar encostava na passarela.
   - Na primeira importação, três das quatro bases chegaram sem o socket `Elev`: o Blender não repete nomes, e, com todas na cena, ele virava `Elev.001`. O gerador agora exporta uma antena de cada vez, e foi a verificação que pegou.
   - As cúpulas estavam em fila ao longo do X, e a fenda de uma olhava para a outra. Agora estão lado a lado.
+- 2026-12-16: administração nos três níveis, gerada por `Tools/Art/build_admin.py`. Escolhas:
+  - O módulo do começo nunca sai: vira o café do jardim, como a garagem do P&D e a primeira antena do rastreamento.
+  - A torre é a construção mais alta da base, para ser o marco que se vê de longe. Ela torce porque as lâminas da fachada seguem o giro, e as que são da cor da empresa desenham uma espiral.
+  - O museu tem um foguete de verdade, e não uma réplica: são as malhas de voo, abertas em partes.
+  - Na primeira versão, as lajes dos andares cortavam as árvores dos jardins suspensos. Agora cada jardim tem três andares de altura livre.
