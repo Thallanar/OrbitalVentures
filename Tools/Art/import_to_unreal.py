@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -36,6 +36,7 @@ import depot_params as DP  # noqa: E402
 import mission_params as MC  # noqa: E402
 import research_params as RD  # noqa: E402
 import payload_params as PF  # noqa: E402
+import tracking_params as TK  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -64,6 +65,7 @@ DEPOT = "/Game/Buildings/PropellantDepot"
 MISSION = "/Game/Buildings/MissionControl"
 RESEARCH = "/Game/Buildings/ResearchCenter"
 PAYLOAD = "/Game/Buildings/PayloadFacility"
+TRACKING = "/Game/Buildings/TrackingStation"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -82,6 +84,9 @@ ASSETS = {
     **{MC.asset(n): MISSION for n in MC.LEVELS},
     **{RD.asset(n): RESEARCH for n in RD.LEVELS},
     **{PF.asset(n): PAYLOAD for n in PF.LEVELS},
+    **{TK.asset(n): TRACKING for n in TK.LEVELS},
+    **{n: TRACKING for a in TK.ANTENNAS.values() for n in (a.mount, a.dish)},
+    **{n: TRACKING for n in (TK.GLOBE_ASSET, *TK.ORBITS)},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -573,6 +578,17 @@ def verify(m):
                         BUILDING_SLOTS + life + GROUND + ("Nozzle", "Foil", "Stone"))
     for n in PF.LEVELS:
         verify_building(check, n, m[PF.asset(n)], PF, PF.SOCKET_PREFIX, (PF.top_z(n), PF.top_z(n)), BUILDING_SLOTS + life + GROUND + ("Nozzle", "Foil"))
+    for n in TK.LEVELS:
+        verify_building(check, n, m[TK.asset(n)], TK, TK.SOCKET_PREFIX, (TK.top_z(n), TK.top_z(n)), BUILDING_SLOTS + life + GROUND)
+    for a in TK.ANTENNAS.values():
+        verify_antenna(check, a, m[a.mount], m[a.dish])
+    screens = ("Screen", "ScreenLine", "ScreenWarm")
+    for n, r in [(TK.GLOBE_ASSET, 1.0)] + [(k, v[0] + 0.045) for k, v in TK.ORBITS.items()]:     # pivô no centro, para girar no lugar
+        check_common(check, n, m[n], [], screens)
+        lo, hi = bounds(m[n])
+        reach = TK.GLOBE[2] * r * CM
+        check(max(-lo.x, hi.x, -lo.y, hi.y) <= reach + TOL and min(-lo.x, hi.x, -lo.y, hi.y) >= 0.9 * reach, f"{n} centrado no pivô (raio até {reach:.0f} cm)")
+        check.near(lo.z + hi.z, 0.0, f"{n} centrado em Z")
     verify_flora(check, m)
     return check.errors
 
@@ -717,6 +733,23 @@ def verify_building(check, level, mesh, params, prefix, top, slots=BUILDING_SLOT
         if p is not None:
             check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= TOL,
                   f"{sock} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado ({x * CM:.0f}, {y * CM:.0f}, {z * CM:.0f})")
+
+
+def verify_antenna(check, a, mount, dish):
+    """Antena que aponta: a base assenta no rolamento de azimute e leva o socket Elev no eixo de elevação; o prato tem o
+    pivô nesse eixo e aponta para +X. O curso de elevação sem bater é conferido no gerador do Blender."""
+    slots = BUILDING_SLOTS + GLOSS
+    check_common(check, a.mount, mount, ["Elev"], slots)
+    lo, hi = bounds(mount)
+    check.near(lo.z, 0.0, f"{a.mount} z mínimo (o rolamento de azimute)")
+    p = socket_location(mount, "Elev")
+    if p is not None:
+        check(math.dist((p.x, p.y, p.z), (0, 0, a.axis * CM)) <= TOL, f"Elev em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado (0, 0, {a.axis * CM:.0f})")
+    check_common(check, a.dish, dish, [], slots)
+    lo, hi = bounds(dish)
+    for axis, value in (("−Y", -lo.y), ("+Y", hi.y), ("−Z", -lo.z), ("+Z", hi.z)):
+        check(a.radius * CM - TOL <= value <= a.radius * CM * 1.01 + TOL, f"{a.dish} {axis}: {value:.0f} cm (raio {a.radius * CM:.0f})")
+    check(hi.x > a.rim * CM and hi.x > -lo.x, f"{a.dish} aponta para +X ({lo.x:.0f} a {hi.x:.0f} cm)")
 
 
 def main():

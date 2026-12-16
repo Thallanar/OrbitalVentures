@@ -1576,6 +1576,47 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#preparação-de-car
 - **Pôr a preparação de cargas no mapa,** já pedido ao código no contrato.
 - **Dar movimento às pessoas.** Os técnicos e os operários das imagens são um estudo, e por enquanto ficam fora dos prédios: paradas, as pessoas seriam estátuas. Para andar, cada uma precisa virar um modelo separado, com esqueleto. Será um pacote próprio, depois dos prédios no mapa, porque as mesmas pessoas vão servir à base inteira. O plano está no [contrato](Arte/ContratoDeModelagem.md#pessoas-plano).
 
+### Arte · A estação de rastreamento ✅ modelo pronto
+
+**O que entrega:** a oitava construção da base, de onde a empresa ouve e enxerga o foguete:
+
+- **nível 1:** uma antena de 7 m num reboque, uma cabine de equipamentos e uma luneta com assento;
+- **nível 2:** um prédio de concreto com a torre do radar, uma antena de 18 m, um radar dentro de uma esfera e uma cúpula. A primeira antena vira monumento no jardim;
+- **nível 3:** três antenas de 34 m sobre trilhos, uma pirâmide que é um radar, três cúpulas e uma sala de operações sob um teto de madeira.
+
+![A estação de rastreamento nos três níveis: em cima, o nível 3, com as três antenas gigantes ao fundo e a pirâmide do radar; embaixo, o acampamento do nível 1 e o prédio do nível 2](img/m25-rastreio.jpg)
+
+*Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
+
+![As três antenas de 34 m apontadas para o mesmo ponto do céu, com a mais próxima sobre o trilho circular](img/m25-rastreio-antenas.jpg)
+
+*As antenas de 34 m giram sobre um trilho circular, em quatro carros com rodas, e o prato sobe e desce por uma roda dentada.*
+
+**Por que agora:** o controle de missão já tem as telas, e faltava de onde vêm os dados que aparecem nelas. Com o rastreamento, a base tem o caminho inteiro: o foguete transmite, a antena escuta e a sala mostra.
+
+**A ideia em palavras simples:** um foguete em voo fala por rádio o tempo todo, mas fala baixo, e cada vez mais longe. Uma antena parabólica funciona como a mão em concha atrás da orelha: quanto maior o prato, mais fraco o som que ela consegue ouvir. O preço é que ela só ouve na direção para onde aponta, e por isso precisa seguir o foguete pelo céu. O radar faz o contrário: em vez de escutar, ele grita e mede o eco, e assim sabe onde o foguete está mesmo que o rádio dele se cale. Na pirâmide do nível 3, centenas de pequenas antenas fixas gritam com pequenos atrasos entre si, e o feixe muda de direção sem nada se mexer.
+
+**Como sabemos que funciona:**
+
+- **As antenas se movem de verdade:** cada uma são duas peças, uma que gira e outra que sobe e desce. O gerador leva cada prato do horizonte até o alto e confere que ele não bate na própria base.
+- **Nada no caminho:** o giro de cada antena é conferido contra o prédio, e duas antenas não se alcançam em nenhuma posição.
+- **O interior é visível:** o gerador olha de cada ponto de vista e confere que há sala à frente.
+- **A importação na Unreal** confere os limites, a altura, os pontos de encaixe, os materiais e o eixo de cada antena.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#estação-de-rastreamento).
+
+**Defeito achado no caminho:** a conferência do movimento pagou o próprio custo na primeira execução. O contrapeso da antena pequena atravessava o quadro de comando, e o prato do radar raspava na passarela. Parado, o modelo parecia perfeito.
+
+![O globo de luz da sala de operações, com os continentes em pontos e três órbitas em volta](img/m25-rastreio-globo.jpg)
+
+*O globo da sala de operações. Ele e os arcos são peças soltas, para girarem no jogo, com os satélites correndo pelas órbitas.*
+
+**O que fica para depois**, já pedido ao código no contrato:
+
+- pôr a estação no mapa;
+- fazer as antenas seguirem o foguete durante o voo;
+- girar o globo e os arcos e, mais adiante, mostrar neles as órbitas dos satélites que o jogador lançou.
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:
