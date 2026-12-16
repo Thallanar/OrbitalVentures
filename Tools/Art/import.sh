@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Gera os modelos (Kestrel 9, Mirante-1, a plataforma, o galpão de integração, a fábrica, a bancada de teste, o depósito de propelente, o controle de missão, o centro de P&D, a preparação de cargas, a estação de rastreamento e a vegetação) no Blender e importa na Unreal, com a verificação do contrato.
+# Gera os modelos (Kestrel 9, Mirante-1, a plataforma, o galpão de integração, a fábrica, a bancada de teste, o depósito de propelente, o controle de missão, o centro de P&D, a preparação de cargas, a estação de rastreamento, a administração e a vegetação) no Blender e importa na Unreal, com a verificação do contrato.
 #   Tools/Art/import.sh            FBX + importação + verificação
 #   Tools/Art/import.sh --review   também renderiza Intermediate/Art/review*.png
-#   Tools/Art/import.sh --only teststand   só uma construção (hangar, factory, teststand, depot, mission, research, payload ou tracking); os outros assets ficam como estão
+#   Tools/Art/import.sh --only teststand   só uma construção (hangar, factory, teststand, depot, mission, research, payload, tracking ou admin); os outros assets ficam como estão
 # Precisa de BLENDER (caminho do executável) e UE_ROOT/UE_DDC_PATH em Tools/local.env.
 set -euo pipefail
 
@@ -24,12 +24,12 @@ while [[ $# -gt 0 ]]; do
 	shift
 done
 # o prefixo dos assets de cada construção, para o --only
-declare -A PREFIX=([hangar]=SM_IntegrationHangar [factory]=SM_Factory [teststand]=SM_TestStand [depot]=SM_PropellantDepot [mission]=SM_MissionControl [research]=SM_ResearchCenter [payload]=SM_PayloadFacility [tracking]=SM_TrackingStation)
+declare -A PREFIX=([hangar]=SM_IntegrationHangar [factory]=SM_Factory [teststand]=SM_TestStand [depot]=SM_PropellantDepot [mission]=SM_MissionControl [research]=SM_ResearchCenter [payload]=SM_PayloadFacility [tracking]=SM_TrackingStation [admin]=SM_Administration)
 if [[ -n "$ONLY" && -z "${PREFIX[$ONLY]:-}" ]]; then
 	echo "--only aceita: ${!PREFIX[*]}" >&2
 	exit 2
 fi
-for MODEL in kestrel9 mirante1 launchpad hangar factory teststand depot mission research payload tracking flora; do
+for MODEL in kestrel9 mirante1 launchpad hangar factory teststand depot mission research payload tracking admin flora; do
 	[[ -n "$ONLY" && "$MODEL" != "$ONLY" ]] && continue
 	"$BLENDER" -b --factory-startup -P "$PROJECT_DIR/Tools/Art/build_$MODEL.py" "${BLENDER_ARGS[@]}"
 done

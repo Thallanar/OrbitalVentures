@@ -1617,6 +1617,38 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#estação-de-rastre
 - fazer as antenas seguirem o foguete durante o voo;
 - girar o globo e os arcos e, mais adiante, mostrar neles as órbitas dos satélites que o jogador lançou.
 
+### Arte · A administração ✅ modelo pronto
+
+**O que entrega:** a nona construção da base, a cara da empresa para quem chega:
+
+- **nível 1:** um escritório de dois módulos pré-fabricados, com um deque de madeira;
+- **nível 2:** a sede de concreto, com um saguão alto, a sala do conselho avançando da fachada e um auditório. O módulo vira o café do jardim;
+- **nível 3:** uma torre que torce até 122 m de altura, com jardins suspensos, e um centro de visitantes com planetário, parquinho e uma arquibancada para ver os lançamentos.
+
+![A administração nos três níveis: em cima, o nível 3, com a torre, o museu do foguete e o planetário; embaixo, o escritório modular do nível 1 e a sede de concreto do nível 2](img/m25-administracao.jpg)
+
+*Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
+
+![Dentro do museu, visto do mezanino: o Kestrel 9 deitado e aberto em partes, com o satélite dourado entre as metades da carenagem](img/m25-administracao-museu.jpg)
+
+*O Kestrel 9 do museu, em tamanho real e aberto em partes. São as mesmas malhas que voam no jogo.*
+
+**Por que agora:** é a última das construções de três níveis fora a plataforma, e a que mais mostra a empresa crescendo. Quem começa num escritório alugado termina recebendo visitantes.
+
+**A ideia em palavras simples:** uma empresa espacial não vive só de foguetes. Ela precisa de gente que acredite nela: clientes, investidores e o público. Por isso os grandes centros espaciais têm museus, com foguetes de verdade deitados em salões enormes. No nosso, o visitante anda ao lado do foguete inteiro, 67 m de comprimento, e vê o que fica escondido durante o voo: os nove motores, o motor do segundo estágio e o satélite dentro da carenagem.
+
+**Como sabemos que funciona:**
+
+- **O foguete é o de voo:** as peças vêm dos mesmos geradores que fazem as do jogo, e as medidas conferem que ele cabe no salão.
+- **O interior é visível:** o gerador olha de cinco pontos de vista e confere que há sala à frente.
+- **A importação na Unreal** confere os limites, a altura, os pontos de encaixe e os materiais.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#administração).
+
+**Defeito achado no caminho:** as árvores dos jardins suspensos atravessavam as lajes dos andares de cima. As lajes passaram a recuar, e cada jardim ganhou três andares de altura livre.
+
+**O que fica para depois:** pôr a administração no mapa, medir o desempenho do nível 3, que é a maior malha das construções, e girar o móbile dos planetas do saguão.
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:
