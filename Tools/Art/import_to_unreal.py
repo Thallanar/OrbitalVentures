@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -35,6 +35,7 @@ import teststand_params as TS  # noqa: E402
 import depot_params as DP  # noqa: E402
 import mission_params as MC  # noqa: E402
 import research_params as RD  # noqa: E402
+import payload_params as PF  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -62,6 +63,7 @@ TESTSTAND = "/Game/Buildings/TestStand"
 DEPOT = "/Game/Buildings/PropellantDepot"
 MISSION = "/Game/Buildings/MissionControl"
 RESEARCH = "/Game/Buildings/ResearchCenter"
+PAYLOAD = "/Game/Buildings/PayloadFacility"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -79,6 +81,7 @@ ASSETS = {
     **{DP.asset(n): DEPOT for n in DP.LEVELS},
     **{MC.asset(n): MISSION for n in MC.LEVELS},
     **{RD.asset(n): RESEARCH for n in RD.LEVELS},
+    **{PF.asset(n): PAYLOAD for n in PF.LEVELS},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -568,6 +571,8 @@ def verify(m):
     for n in RD.LEVELS:         # no nível 1, as árvores passam do cata-vento
         verify_building(check, n, m[RD.asset(n)], RD, RD.SOCKET_PREFIX, (RD.top_z(n), RD.top_z(n) + (2.5 if n == 1 else 0.0)),
                         BUILDING_SLOTS + life + GROUND + ("Nozzle", "Foil", "Stone"))
+    for n in PF.LEVELS:
+        verify_building(check, n, m[PF.asset(n)], PF, PF.SOCKET_PREFIX, (PF.top_z(n), PF.top_z(n)), BUILDING_SLOTS + life + GROUND + ("Nozzle", "Foil"))
     verify_flora(check, m)
     return check.errors
 
