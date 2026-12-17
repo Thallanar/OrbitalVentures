@@ -1384,6 +1384,22 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#galpão-de-integra�
 
 **Defeito achado no caminho:** na primeira imagem, as laterais dos galpões pareciam lisas, sem a telha e sem a faixa da empresa. O forro de dentro estava 20 cm para fora da parede, e não para dentro, e cobria tudo.
 
+**Refeito por geração (17/12/2026):** na primeira versão, cada nível era o anterior com mais galpões. Depois da bancada de teste, as construções passaram a mudar de cara a cada nível, e o galpão foi refeito assim:
+
+- **nível 1:** uma tenda de lona apoiada em contêineres empilhados, que também são as oficinas;
+- **nível 2:** os galpões de aço, agora com dutos, oficinas, motores à espera e uma cabine de controle suspensa;
+- **nível 3:** cascas brancas com arcos de luz, fachada de vidro, robôs em volta do foguete e um átrio com jardim.
+
+![O galpão de nível 1: a tenda em arcos sobre os contêineres, com a boca aberta e os trilhos saindo](img/m25-galpao-n1.jpg)
+
+*O nível 1, onde o primeiro foguete da empresa é montado.*
+
+![O galpão de nível 3 por dentro: o foguete pesado de três núcleos sob os arcos de luz, com os pórticos de inspeção e os robôs](img/m25-galpao-n3-dentro.jpg)
+
+*O nível 3 por dentro, com a maquete do foguete pesado.*
+
+As baias e os trilhos ficam no mesmo lugar nos três níveis, então o foguete não muda de posição quando o galpão sobe de nível. Uma conferência nova garante que nada fica no caminho dele até a ponta do pátio.
+
 **O que fica para depois:** pôr o galpão no mapa da base, perto da plataforma e com os trilhos até ela, e trocar as cores pelas da empresa. Os dois estão pedidos ao código no contrato. As luzes de dentro ficam para quando houver a noite.
 
 ### Arte · A fábrica ✅ modelo pronto

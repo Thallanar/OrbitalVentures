@@ -237,23 +237,23 @@ Os dois têm o mesmo pivô e os mesmos eixos do nível 2: a origem é o plano de
 
 ## Galpão de integração
 
-A primeira construção da base: o galpão onde o foguete é montado deitado, como na SpaceX, antes de sair num berço sobre trilhos para ser erguido na plataforma. É também o primeiro modelo com os três níveis do GDD ("Construções e níveis"). As medidas estão em `Tools/Art/hangar_params.py`, o gerador é o `Tools/Art/build_hangar.py`, e o foguete de projeto do nível 2 vem de `kestrel9_params.py`.
+A primeira construção da base: o galpão onde o foguete é montado deitado, como na SpaceX, antes de sair num berço sobre trilhos para ser erguido na plataforma. É também o primeiro modelo com os três níveis do GDD ("Construções e níveis"). As medidas estão em `Tools/Art/hangar_params.py`; o gerador é o `Tools/Art/build_hangar.py`, que chama um arquivo por nível (`hangar_n1.py`, `hangar_n2.py` e `hangar_n3.py`); e o foguete de projeto do nível 2 vem de `kestrel9_params.py`.
 
-- **Um asset por nível, e cada nível contém o anterior.** O complexo cresce no mesmo terreno sem demolir nada: as mesmas funções, com as mesmas sementes de sorteio, montam o galpão pequeno igual nos três assets. Trocar o `_N1` pelo `_N2` no mesmo lugar acrescenta peças, e nada do que já existia muda de posição.
+- **Um asset por nível, e cada nível é outra geração.** As baias, os trilhos, os portões, as lajes e os sockets ficam no mesmo lugar nos três assets: trocar o `_N1` pelo `_N2` no mesmo terreno não tira o foguete do lugar. O que muda é a construção em volta. No nível 1, o galpão pequeno é uma tenda; no 2, ele vira um galpão de aço, e entra o principal; no 3, os três são refeitos como cascas brancas. Até 17/12/2026, cada nível era o anterior com mais peças; foi refeito para seguir a regra das outras construções.
 - **Pivô (0, 0, 0):** no chão do sítio, no meio da linha das fachadas dos portões. O piso dos galpões e o pátio ficam em z = 0,15 m, como o pátio da plataforma, e a laje desce 3 m em talude 1:1 em volta, para entrar no terreno.
 - **Eixos:** +X é a frente, o lado dos portões e dos trilhos, que seguem para a plataforma. +Y e +Z como nos outros modelos. Nenhuma medida depende do sítio: o galpão serve a qualquer ponto do globo.
 
 | Nível | O que entra | Medidas |
 |---|---|---|
-| 1 | Galpão pequeno, uma baia para lançadores de uns 20 m (1,2 m de diâmetro), e o bloco de apoio de um andar ao lado | Galpão de 42 × 22 m (x de −42 a 0, y de 28 a 50), beiral a 11 m e cumeeira a 13,5 m. Portão de 12 × 9 m |
-| 2 | Galpão principal, com duas baias para o Kestrel 9 e ponte rolante, e o bloco de apoio de dois andares nos fundos | Galpão de 96 × 44 m (x de −96 a 0, y de −22 a 22), beiral a 20 m e cumeeira a 24,5 m. Portão de 32 × 16 m. Ponte rolante com o trilho a 16,5 m |
-| 3 | Galpão pesado, com uma baia larga para três núcleos de 5,2 m lado a lado e até 110 m, a passarela coberta até o principal e o bloco de apoio de três andares | Galpão de 150 × 54 m (x de −150 a 0, y de −86 a −32), beiral a 30 m e cumeeira a 36 m. Portão de 40 × 24 m. Ponte rolante com o trilho a 25,5 m |
+| 1 | Tenda de lona em oito arcos de treliça, sobre duas fileiras de contêineres empilhados (três abertos para dentro, como oficinas), com uma baia para lançadores de uns 20 m (1,2 m de diâmetro). Trilhos sobre dormentes, carrinhos com selas, andaimes de rodinha e um pórtico de oficina. Do lado de fora, escritórios em contêiner com deque | Na planta do galpão pequeno (x de −42 a 0, y de 28 a 50), com o alto do arco a 13,5 m. Boca de 12 × 9 m. Antena a 16 m |
+| 2 | A tenda vira o galpão pequeno de aço. Entra o principal, com duas baias para o Kestrel 9, ponte rolante, dutos de ar, cabine de controle suspensa no fundo, oficinas nas paredes e motores à espera no corredor do meio; o bloco de apoio de dois andares nos fundos; casas de ar e transformadores do lado de fora, e o rebocador do berço na frente | Galpão de 96 × 44 m (x de −96 a 0, y de −22 a 22), beiral a 20 m e cumeeira a 24,5 m. Portão de 32 × 16 m. Ponte rolante com o trilho a 16,5 m |
+| 3 | Os três galpões refeitos como cascas brancas de painéis lisos (seção de cantos redondos), com arcos de luz por dentro, teto solar, fachada de vidro e portões que sobem em lâminas. O galpão pesado tem uma baia larga para três núcleos de 5,2 m e até 110 m. Piso branco, berços autopropelidos, pórticos de inspeção e robôs em trilhos; a sala de controle de vidro e o telão no fundo de cada nave. Um átrio com jardim liga o pesado ao principal; os blocos de apoio viram prédios de vidro com teto solar | Galpão de 150 × 54 m (x de −150 a 0, y de −86 a −32). Altura das cascas: 15 m (pequeno), 26 m (principal) e 38 m (pesado). Portão de 40 × 24 m. Para-raios a 41 m |
 
-A laje de cada nível cobre os galpões e os blocos com 6 m de folga e vai até x = 45 m na frente. Com o talude, o nível 3 ocupa 225 × 162 m.
+A laje de cada nível cobre os galpões e os blocos com 6 m de folga e vai até x = 45 m na frente. Com o talude, o nível 3 ocupa 225 × 162 m. No nível 2, o ponto mais alto são os para-raios da cumeeira, a 27,5 m.
 
 | Parte | Como é |
 |---|---|
-| Paredes e telhado | Telha trapezoidal modelada (passo de 25 cm, onda de 4 cm), com variação de rugosidade por chapa de 1 m. Rodapé de 3 m na cor secundária, faixa de janelas altas, faixa da empresa (`Livery`) sob o beiral, calhas, descidas de água, telhas translúcidas e ventiladores na cumeeira |
+| Paredes e telhado (níveis 2) | Telha trapezoidal modelada (passo de 25 cm, onda de 4 cm), com variação de rugosidade por chapa de 1 m. Rodapé de 3 m na cor secundária, faixa de janelas altas, faixa da empresa (`Livery`) sob o beiral, calhas, descidas de água, telhas translúcidas e ventiladores na cumeeira |
 | Por dentro | Forro 20 cm para dentro da telha, nas paredes e no telhado, para o interior ser visto pelo portão aberto. Pórticos de aço (pilares, vigas do telhado, terças e contraventos) a cada 6, 8 ou 10 m |
 | Portão | Sempre aberto. Quatro folhas de correr na cor da empresa, com as bordas na cor de destaque, estacionadas dos dois lados do vão, sob uma viga na frente da fachada. Quando as folhas passam da largura do galpão, um pilar de apoio segura a ponta da viga |
 | Baias | Trilhos embutidos no piso, do fundo do galpão até a ponta do pátio. Um berço sobre os trilhos (longarinas, rodas e travessas) com selas em arco a cada 10 m, que ficam 2 cm por fora do casco. Plataformas de trabalho dos dois lados do foguete, com guarda-corpo e escada. Faixas no piso na cor de destaque |
@@ -268,8 +268,8 @@ A laje de cada nível cobre os galpões e os blocos com 6 m de folga e vai até 
 
 - **`Bay_*`:** o ponto de referência do foguete deitado, isto é, o plano de saída dos bocais, no eixo do foguete (no pesado, o eixo do núcleo do meio). O foguete fica com os motores para o portão e o nariz para −X: o +Z do foguete aponta para o −X do galpão. A altura do eixo é a do berço: 1,80 m no nível 1, 3,35 m no 2 e 4,55 m no 3. A rotação do socket é zero, e o código gira o foguete.
 - **`Logo_Front_*`:** na fachada do portão de cada galpão, entre a viga do portão e o beiral, com o logotipo olhando para +X.
-- **`Logo_Roof_*`:** no meio da água −Y do telhado dos galpões grandes, logo acima da telha, com o logotipo deitado, olhando para +Z. Ali não há telha translúcida.
-- **Slots:** `Body` (telha e aço pintados), `Metal`, `Dark` e `Concrete`, como na plataforma, mais as três cores da empresa e o vidro:
+- **`Logo_Roof_*`:** no meio da água −Y do telhado dos galpões grandes, logo acima da telha, com o logotipo deitado, olhando para +Z. Ali não há telha translúcida. No nível 3, o socket fica sobre a casca (outra altura), e o teto solar fica na metade +Y.
+- **Slots:** `Body` (telha e aço pintados), `Metal`, `Dark` e `Concrete`, como na plataforma, mais as três cores da empresa e o vidro. Os níveis novos usam também os slots de detalhe das outras construções (`GlossWhite` no piso e nas peças do nível 3, `LightPanel`, `Screen*`, `Solar`, `Oak`, `Wood`, `Leaf` e `Bark`):
 
 | Slot | Uso |
 |---|---|
@@ -279,8 +279,8 @@ A laje de cada nível cobre os galpões e os blocos com 6 m de folga e vai até 
 | `Glass` | Vidro das janelas, opaco e escuro, pouco rugoso |
 
 - **Verificação do galpão:**
-  - no gerador do Blender: o foguete de cada baia passa pelo portão com 1 m de folga de cada lado e por cima, cabe no comprimento do galpão, e nenhum vértice entra no casco deitado (as selas ficam a 2 cm);
-  - na importação: os limites (o pé do talude), o fundo da laje, a altura máxima (a cumeeira mais alta, mais os ventiladores), a posição de cada socket e os slots da lista;
+  - no gerador do Blender: o foguete de cada baia passa pelo portão com 1 m de folga de cada lado e por cima, cabe no comprimento do galpão, nenhum vértice entra no casco deitado (as selas ficam a 2 cm), e nada fica no caminho dele até a ponta do pátio;
+  - na importação: os limites (o pé do talude), o fundo da laje, a altura máxima de cada nível, a posição de cada socket e os slots da lista;
   - além das regras comuns: Nanite, colisão, UV0 e sockets com escala 1 e rotação zero.
 
 ## Fábrica
@@ -1428,3 +1428,9 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - Mastro, braços, passarela e guindaste são peças separadas, para o código mover.
   - Defeito antigo achado: no fim do giro, os braços do nível 2 raspavam nas diagonais e numa viga da torre. Elas recuaram 18 cm. A primeira conferência media a distância pelo centro das faces e errava nas vigas compridas; agora mede o ponto em que as faces se cruzam.
   - Sem pessoas, como nas outras construções.
+- 2026-12-17: galpão de integração refeito por geração, como as outras construções. Escolhas:
+  - As baias, os trilhos, os portões, as lajes e os sockets não mudam: o foguete fica no mesmo lugar nos três níveis.
+  - Nível 1: tenda de lona sobre contêineres, com os escritórios também em contêiner. Nível 2: os galpões de aço de antes, agora com o que faz deles um lugar de trabalho. Nível 3: cascas brancas com arcos de luz, robôs e um átrio com jardim.
+  - As funções de `build_hangar.py` continuam as mesmas, porque a fábrica e outras construções as usam.
+  - Conferência nova: nada fica no caminho do foguete, da baia até a ponta do pátio.
+  - O foguete pequeno e o pesado das imagens de revisão são as maquetes da plataforma: não são exportados.

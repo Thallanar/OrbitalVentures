@@ -561,24 +561,13 @@ def slab(part, footprint, seed):
 # --- Montagem por nível ---------------------------------------------------------------------------
 
 def build_level(level):
+    """Cada nível é outra geração: hangar_n1.py (a tenda), hangar_n2.py (os galpões de aço, com as funções deste arquivo) e hangar_n3.py (as cascas
+    brancas). As funções daqui também servem à fábrica e a outras construções."""
+    import hangar_n1, hangar_n2, hangar_n3  # noqa: E401, PLC0415
     part = artlib.Part(H.asset(level))
-    slab(part, H.footprint(level), f"laje{level}")
-    for h in H.halls(level):
-        rng = seeded(h.name)
-        hall_walls(part, h, rng)
-        hall_roof(part, h, rng)
-        hall_structure(part, h)
-        hall_door(part, h)
-        top = max(b.rocket.axis_z + b.rocket.radius for b in h.bays)
-        hall_crane(part, h, top + 2.5)
-        for bay in h.bays:
-            bay_floor(part, h, bay, rng)
-            bay_platforms(part, h, bay)
-    for b in H.blocks(level):
-        block(part, b, attached_sides(b, H.halls(level)), seeded(b.name))
-    if level >= H.WALKWAY["level"]:
-        walkway(part)
+    {1: hangar_n1, 2: hangar_n2, 3: hangar_n3}[level].build(part)
     check_fit(H.halls(level))
+    check_exit(part, H.bays(level), level)
     check_clearance(part, H.bays(level), level)
     m = K.FBX_MIRROR_Y
     obj = part.build(mirror_y=m)
@@ -600,6 +589,19 @@ def check_fit(halls):
             assert h.yc - h.door_w / 2 + 1.0 <= lo and hi <= h.yc + h.door_w / 2 - 1.0, f"baia {bay.name} fora do portão"
             assert rk.axis_z + rk.radius + 1.0 <= D + h.door_h, f"baia {bay.name} mais alta que o portão"
             assert bay.x_engines - rk.length - 3.0 >= h.x0, f"baia {bay.name} maior que o galpão"
+
+
+def check_exit(part, bays, level):
+    """O foguete sai: nada fica no caminho dele, do plano dos bocais até a ponta do pátio, a não ser o próprio berço e os trilhos (abaixo da barriga)."""
+    for bay in bays:
+        rk = bay.rocket
+        lo, hi = bay.y - rk.half_width - 0.3, bay.y + rk.half_width + 0.3
+        floor_z = rk.axis_z - rk.radius - 0.05
+        for v in part.bm.verts:
+            p = v.co
+            if bay.x_engines + 2.2 < p.x < H.FRONT_APRON and lo < p.y < hi and floor_z < p.z < rk.axis_z + rk.radius + 0.3:
+                raise SystemExit(f"N{level}: a saída da baia {bay.name} está obstruída em ({p.x:.2f}, {p.y:.2f}, {p.z:.2f})")
+    print(f"N{level}: as baias saem livres até a ponta do pátio")
 
 
 def check_clearance(part, bays, level):
@@ -707,22 +709,37 @@ def review_scene(objs, sun_yaw=-125.0):
     return shoot
 
 
+def lay_mock(bay):
+    """O foguete de projeto das baias dos níveis 1 e 3, deitado: uma maquete só para as imagens, como na plataforma."""
+    import launchpad_n1, launchpad_n3  # noqa: E401, PLC0415
+    mod = launchpad_n1 if bay.rocket is H.SMALL else launchpad_n3
+    obj = mod.mock_rocket(artlib.Part(f"Maquete_{bay.name}")).build(mirror_y=K.FBX_MIRROR_Y)
+    z0 = mod.P.rest if bay.rocket is H.SMALL else 0.0
+    obj.matrix_world = Matrix.Translation(at(bay.x_engines, bay.y, bay.rocket.axis_z)) @ Matrix.Rotation(math.radians(-90), 4, "Y")
+    return obj
+
+
 def review(objs):
+    import hangar_n1, hangar_n2, hangar_n3  # noqa: E401, PLC0415
+    shots = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
     shoot = review_scene(objs)
-    lay_kestrel(H.MAIN_HALL.bays[0])
+    heavy = [lay_mock(b) for b in H.HEAVY_HALL.bays]
+    before = set(bpy.data.objects)
+    for b in H.MAIN_HALL.bays:
+        lay_kestrel(b)
+    kestrel = [o for o in bpy.data.objects if o not in before and not o.hide_render]
+    lay_mock(H.SMALL_HALL.bays[0])
     # sem place(): ele faz uma cópia que continua visível, e cada nível aparecia por cima do seguinte
     for o in objs:
+        level = next(n for n in H.LEVELS if o.name == H.asset(n))
         o.hide_render = False
-        for lvl in H.LEVELS:
-            if o.name == H.asset(lvl):
-                shoot(OUT / f"review_hangar_N{lvl}.png", (120.0, 175.0, 120.0), (-62.0, -18.0, 0.0), 22)
-        if o.name == H.asset(2):
-            shoot(OUT / "review_hangar_N2_portao.png", (34.0, 2.0, 7.0), (-40.0, -1.0, 5.0), 20)
-            shoot(OUT / "review_hangar_N2_dentro.png", (-4.0, 0.5, 13.0), (-60.0, -9.0, 3.0), 18)
-            shoot(OUT / "review_hangar_N1_baia.png", (14.0, 39.0, 4.5), (-30.0, 39.0, 2.0), 24)
-        if o.name == H.asset(3):
-            shoot(OUT / "review_hangar_N3_fundos.png", (-250.0, 130.0, 85.0), (-70.0, -25.0, 5.0), 24)
-            shoot(OUT / "review_hangar_N3_cima.png", (-60.0, -15.0, 360.0), (-60.0, -14.0, 0.0), 30)
+        for q in heavy:                 # cada foguete só aparece no nível que tem a baia dele
+            q.hide_render = level < 3
+        for q in kestrel:
+            q.hide_render = level < 2
+        for name, *view in {1: hangar_n1, 2: hangar_n2, 3: hangar_n3}[level].SHOTS:
+            if not shots or name in shots:
+                shoot(OUT / f"review_hangar_{name}.png", *view)
         o.hide_render = True
 
 
@@ -731,7 +748,10 @@ def main():
     artlib.reset_scene()
     OUT.mkdir(parents=True, exist_ok=True)
     built = []
+    only = next((a.split("=")[1].split(",") for a in args if a.startswith("--nivel=")), None)
     for level in H.LEVELS:
+        if only and str(level) not in only:
+            continue
         obj = build_level(level)
         built.append(obj)
         lo = Vector([min(v.co[i] for v in obj.data.vertices) for i in range(3)])
