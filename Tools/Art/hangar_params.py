@@ -149,6 +149,16 @@ DOOR_LEAF_GAP = 0.55          # distância em X entre as folhas empilhadas
 DOOR_RAIL_DEPTH = 1.4         # a viga do portão avança até aqui na frente da fachada
 
 
+# Cada nível é outra geração (docs/Arte/ContratoDeModelagem.md, "Galpão de integração"): as baias, os portões e as lajes são os mesmos, e o que
+# muda é o que está em volta. No nível 1, o galpão pequeno é uma tenda; no 2, galpões de aço; no 3, cascas brancas, com estas alturas.
+N3_HEIGHT = {"Pequeno": 15.0, "Principal": 26.0, "Pesado": 38.0}
+TOP = {1: 16.0, 2: 27.5, 3: 41.0}       # o ponto mais alto de cada nível: a antena da tenda e os para-raios
+
+
+def top_z(level):
+    return TOP[level]
+
+
 def halls(level):
     return [h for h in HALLS if h.level <= level]
 
@@ -181,9 +191,12 @@ def logo_sockets(level):
         top = h.door_h + (h.eave - h.door_h) / 2 + 1.0
         out[f"Logo_Front_{h.name}"] = ((h.x1 + 0.12, h.yc, top), "+X")
         if h.level >= 2:
-            # meio da água −Y, logo acima do telhado
+            # meio da água −Y, logo acima do telhado; no nível 3, sobre a casca
             t = 0.5
             y = h.y0 + (h.yc - h.y0) * t
             z = h.eave + (h.ridge - h.eave) * t + 0.15
+            if level == 3:
+                u = 0.5 ** (1 / 0.4)        # o expoente da seção da casca, em hangar_n3.py
+                z = DECK_Z + (N3_HEIGHT[h.name] - DECK_Z) * (1 - u) ** 0.4 + 0.15
             out[f"Logo_Roof_{h.name}"] = (((h.x0 + h.x1) / 2, y, z), "+Z")
     return out

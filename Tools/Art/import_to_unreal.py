@@ -574,8 +574,7 @@ def verify(m):
     verify_pad_level(check, LL.N1_ASSET, LL.N1, m)
     verify_pad_level(check, LL.N3_ASSET, LL.N3, m)
     for n in HG.LEVELS:
-        ridge = max(h.ridge for h in HG.halls(n))
-        verify_building(check, n, m[HG.asset(n)], HG, "Bay_", (ridge, ridge + 1.5))   # a cumeeira e os ventiladores
+        verify_building(check, n, m[HG.asset(n)], HG, "Bay_", (HG.top_z(n), HG.top_z(n)), PAD_SLOTS + ("Leaf", "Bark", "Wood", "Oak"))
     for n in FC.LEVELS:
         verify_building(check, n, m[FC.asset(n)], FC, FC.SOCKET_PREFIX, (FC.top_z(n), FC.top_z(n)), BUILDING_SLOTS + ("Lamp",))
     for n in TS.LEVELS:
