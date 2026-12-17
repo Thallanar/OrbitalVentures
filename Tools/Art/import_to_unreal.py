@@ -28,6 +28,7 @@ sys.path.insert(0, str(ART))
 import kestrel9_params as P  # noqa: E402
 import mirante1_params as S  # noqa: E402
 import launchpad_params as L  # noqa: E402
+import launchpad_levels_params as LL  # noqa: E402
 import flora_params as F  # noqa: E402
 import hangar_params as HG  # noqa: E402
 import factory_params as FC  # noqa: E402
@@ -44,10 +45,10 @@ ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
 ROCKET_SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark")
 SATELLITE_SLOTS = ROCKET_SLOTS + ("Foil", "Solar")
-PAD_SLOTS = ("Body", "Livery", "Metal", "Dark", "Concrete", "Lamp")
 BUILDING_SLOTS = ("Body", "Livery", "Livery2", "Accent", "Metal", "Dark", "Concrete", "Glass")  # construções
 GLOSS = ("GlossWhite", "GlossBlack", "GlossSilver", "GlossRed", "GlossBlue")   # pintura dos carros
 GROUND = ("Oak", "Regolith")   # madeira envernizada e o solo do pátio de Marte
+PAD_SLOTS = BUILDING_SLOTS + GLOSS + ("Lamp", "LightPanel", "Nozzle", "Solar", "Screen", "ScreenLine", "ScreenWarm", "Oak", "Wood")
 SLOTS = SATELLITE_SLOTS + ("Concrete", "Lamp", "Livery2", "Accent", "Glass", "Screen", "ScreenLine", "ScreenWarm", "LightPanel", *GLOSS, *GROUND)
 FLORA_SLOTS = ("Bark", "Leaf", "Fruit", "Cloth")  # dois lados, M_Vegetation (Cloth: o tecido da biruta)
 PROP_SLOTS = ("Stone", "Wood", "Wire", "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow")  # bioma Comum: um lado só, M_EnvSurface
@@ -81,6 +82,7 @@ ASSETS = {
     "SM_Mirante1_SolarWing": SATELLITE,
     "SM_LaunchPad": LAUNCHPAD,
     "SM_LaunchPad_Arm": LAUNCHPAD,
+    **{n: LAUNCHPAD for n in (LL.N1_ASSET, *LL.N1.pieces, LL.N3_ASSET, *LL.N3.pieces)},
     **{HG.asset(n): HANGAR for n in HG.LEVELS},
     **{FC.asset(n): FACTORY for n in FC.LEVELS},
     **{TS.asset(n): TESTSTAND for n in TS.LEVELS},
@@ -569,6 +571,8 @@ def verify(m):
 
     verify_satellite(check, m["SM_Mirante1_Bus"], m["SM_Mirante1_SolarWing"])
     verify_launchpad(check, m["SM_LaunchPad"], m["SM_LaunchPad_Arm"])
+    verify_pad_level(check, LL.N1_ASSET, LL.N1, m)
+    verify_pad_level(check, LL.N3_ASSET, LL.N3, m)
     for n in HG.LEVELS:
         ridge = max(h.ridge for h in HG.halls(n))
         verify_building(check, n, m[HG.asset(n)], HG, "Bay_", (ridge, ridge + 1.5))   # a cumeeira e os ventiladores
@@ -735,6 +739,29 @@ def verify_launchpad(check, pad, arm):
         tip = -(p.x + ahi.x)  # distância da ponta ao eixo; o braço aponta para o foguete
         check(tip >= L.ROCKET_CLEAR * CM - TOL, f"{name}: ponta a {tip:.1f} cm do eixo (casco + conduíte {L.ROCKET_CLEAR * CM:.0f})")
         check(tip <= (L.ROCKET_CLEAR + 0.2) * CM, f"{name}: ponta a até 20 cm do foguete, para a mangueira alcançar ({tip:.1f} cm do eixo)")
+
+
+def verify_pad_level(check, name, n, m):
+    """Plataforma nos níveis 1 e 3: o mesmo pivô da do nível 2 (o plano dos bocais), os limites do pátio, os sockets e as peças móveis,
+    com o pivô na dobradiça. As folgas, com cada peça no curso inteiro, são conferidas no gerador do Blender."""
+    mesh = m[name]
+    check_common(check, name, mesh, list(n.sockets), PAD_SLOTS)
+    lo, hi = bounds(mesh)
+    x0, x1, y0, y1 = n.foot
+    for axis, value, want in (("−X", lo.x, x0 - n.skirt), ("+X", hi.x, x1 + n.skirt), ("−Y", lo.y, y0 - n.skirt), ("+Y", hi.y, y1 + n.skirt),
+                              ("z mínimo", lo.z, LL.D - n.skirt), ("z máximo", hi.z, n.top)):
+        check.near(value, want * CM, f"{name} {axis}")
+    for sock, (x, y, z) in n.sockets.items():
+        p = socket_location(mesh, sock)
+        if p is not None:
+            check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= TOL, f"{sock} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado ({x * CM:.0f}, {y * CM:.0f}, {z * CM:.0f})")
+    for piece, sock in n.pieces.items():
+        check_common(check, piece, m[piece], [], PAD_SLOTS)
+        lo, hi = bounds(m[piece])
+        if sock.startswith("Arm_"):         # a ponta chega a menos de 20 cm do foguete, sem encostar
+            tip = -(n.sockets[sock][0] * CM + hi.x)
+            check(n.clear * CM - TOL <= tip <= (n.clear + 0.2) * CM, f"{piece}: ponta a {tip:.1f} cm do eixo (casco + conduíte {n.clear * CM:.0f})")
+            check(lo.x >= -50.0, f"{piece} com o pivô na dobradiça (x mínimo {lo.x:.1f})")
 
 
 def verify_building(check, level, mesh, params, prefix, top, slots=BUILDING_SLOTS):

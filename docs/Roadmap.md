@@ -1682,6 +1682,43 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#construções-de-ap
 
 **O que fica para depois:** pôr as três no mapa, abrir as cancelas e mandar os caminhões ao local de um acidente. Esse último combina com o [M2.6](#m26--falhas-visíveis), em que as falhas passam a aparecer na tela.
 
+### Arte · A plataforma nos três níveis ✅ modelo pronto
+
+**O que entrega:** a plataforma de lançamento para cada classe de foguete. A do Kestrel 9, que já estava no jogo, virou o nível 2 e ganhou detalhes; as outras duas são novas:
+
+- **nível 1, improvisada:** uma mesa de aço sobre um rasgo raso no chão. Tudo o mais tem rodas: a carreta de oxigênio, os tanques em contêiner, as torres de luz. Um mastro ergue o foguete e se deita antes do voo;
+- **nível 2, industrial:** a torre de treliça, agora com elevador, escadas, cabos e guarda-corpos, e a água que protege a mesa do jato;
+- **nível 3, de ponta:** uma torre de 128 m fechada por duas cascas brancas, com elevadores de vidro, passarela para a tripulação e guindaste. O jato se divide em duas valas, e a água vem de um reservatório de 72 m.
+
+![A plataforma de nível 3: o foguete pesado de três núcleos junto da torre branca, com o reservatório de água à esquerda](img/m25-plataforma-n3.jpg)
+
+*O nível 3, com uma maquete do foguete pesado. Renderização de revisão do Blender.*
+
+![A plataforma de nível 1: um foguete pequeno ao lado do mastro de treliça, cercado pela carreta e pelos tanques](img/m25-plataforma-n1.jpg)
+
+*O nível 1, onde quase tudo chegou de caminhão.*
+
+![A plataforma de nível 2 dentro do jogo, na contagem final, com o Kestrel 9 e o mar ao fundo](img/m25-plataforma-n2-jogo.jpg)
+
+*O nível 2 dentro do jogo, na contagem final.*
+
+**Por que agora:** era a última construção da lista sem os três níveis, e é a que o jogador mais vai olhar.
+
+**A ideia em palavras simples:** uma plataforma resolve três problemas. O primeiro é **segurar** o foguete em pé e soltá-lo no instante certo: é o trabalho das garras. O segundo é **alimentá-lo** até o fim, porque o oxigênio líquido ferve e precisa ser reposto: por isso há braços ligados a ele, que se afastam pouco antes da decolagem. O terceiro é **sobreviver** ao jato. Um defletor curvo o desvia para uma vala, e uma enxurrada de água absorve o calor e, principalmente, o som, que sem ela voltaria do chão e poderia danificar a carga. Quanto maior o foguete, maior cada uma dessas respostas.
+
+**Como sabemos que funciona:**
+
+- **O foguete cabe:** o gerador confere que nada invade o casco nem o espaço dos bocais.
+- **As peças se movem:** o mastro deita, os braços recolhem e o guindaste dá a volta inteira sem bater em nada.
+- **O voo não mudou:** com a plataforma detalhada, os eventos do voo dentro da Unreal são iguais aos do `LaunchSim`.
+- **A importação na Unreal** confere os limites, a altura, os pontos de encaixe e os materiais.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#níveis-1-e-3-da-plataforma).
+
+**Defeito achado no caminho:** os braços da plataforma antiga raspavam na torre no fim do giro, uns 10 cm, desde que entraram no jogo. Ninguém tinha visto. A conferência nova, que gira cada peça e procura o ponto exato em que duas superfícies se cruzam, mostrou o contato, e as vigas recuaram.
+
+**O que fica para depois:** escolher o nível da plataforma dentro do jogo, que vem com a construção da base no [M4](#m4--base-rts-e-economia), e os foguetes pequeno e pesado, que ainda são só maquetes.
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:

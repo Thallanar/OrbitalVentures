@@ -82,7 +82,7 @@ Tools/Perf/gpu_profile.py Saved/Perf/Voo1080.log
 
 # Modelos: Blender, importação na Unreal e verificação; --review renderiza as imagens
 Tools/Art/import.sh --review
-# Só uma construção (hangar, factory, teststand, depot, mission, research, payload, tracking, admin ou support): os outros assets não são regravados
+# Só uma construção (launchpad, hangar, factory, teststand, depot, mission, research, payload, tracking, admin ou support): os outros assets não são regravados
 Tools/Art/import.sh --review --only teststand
 
 # Rios de um sítio, do OpenStreetMap (licença ODbL): latitude, longitude, meia largura em m e o arquivo
