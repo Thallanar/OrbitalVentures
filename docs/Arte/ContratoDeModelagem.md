@@ -155,7 +155,17 @@ A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameM
 
 ## Plataforma de lançamento
 
-O primeiro asset de cena: a plataforma onde o Kestrel 9 fica de pé antes do voo. É fictícia e genérica, sem copiar o Centro de Lançamento de Alcântara nem outro sítio real. No M4, o jogador vai construir plataformas na própria base. As medidas estão em `Tools/Art/launchpad_params.py`, e as folgas vêm de `kestrel9_params.py`.
+O primeiro asset de cena: a plataforma onde o foguete fica de pé antes do voo. É fictícia e genérica, sem copiar o Centro de Lançamento de Alcântara nem outro sítio real. No M4, o jogador vai construir plataformas na própria base.
+
+Ela tem três níveis, pela classe do foguete, e cada um é outra geração de tecnologia:
+
+| Nível | Geração | Foguete | Asset |
+|---|---|---|---|
+| 1 | Improvisada | Pequeno, 20 m | `SM_LaunchPad_N1` ([medidas](#níveis-1-e-3-da-plataforma)) |
+| 2 | Industrial | Kestrel 9, 66,9 m | `SM_LaunchPad`, a que o jogo usa hoje, descrita aqui |
+| 3 | Ponta | Pesado de três núcleos, 110 m | `SM_LaunchPad_N3` ([medidas](#níveis-1-e-3-da-plataforma)) |
+
+O nível 2 mantém o nome antigo porque o código o acha por ele. As medidas dele estão em `Tools/Art/launchpad_params.py`, e as folgas vêm de `kestrel9_params.py`.
 
 - **Pivô (0, 0, 0):** o ponto de referência do foguete, isto é, o plano de saída dos bocais do estágio 1 no eixo. Ele coincide com a origem do mundo. O foguete se apoia nas garras pela placa térmica, em z = 2,2 m.
 - **Eixos:** os do mundo. +X é leste, +Y é sul e +Z é para cima. A torre fica a oeste (−X), do lado do conduíte do foguete. A vala de chamas leva o jato para leste (+X), longe da torre.
@@ -172,6 +182,7 @@ O primeiro asset de cena: a plataforma onde o Kestrel 9 fica de pé antes do voo
 | Torre umbilical | 8 × 8 m, centrada em x = −14 m, com 72 m de altura e para-raios até 82 m. Treliça de 12 níveis, poço do elevador e painéis da empresa (`Livery`) de 63 a 69 m |
 | Braços umbilicais | Dois, na face leste da torre (x = −10 m): estágio 2 em z = 46 m, carenagem em z = 60 m. A placa da ponta fica a 1,98 m do eixo, 5 cm além do conduíte |
 | Para-raios | Quatro mastros de 95 m, em (−34, ±29) e (44, ±29), com cabos em catenária entre os topos |
+| Detalhes (`launchpad_n2.py`) | Elevador com cabine, escada em zigue-zague no lado sul, pisos com guarda-corpo, leitos de cabos e guincho na torre; canhões e coletor do dilúvio na mesa; duas adutoras vindas do norte; trilhos embutidos no pátio, do sul até a mesa, com 5 m de bitola, como os do galpão; casa elétrica; seis postes de projetores de 24 m. Nada disso muda as medidas acima |
 | Propelentes | Esfera de oxigênio líquido (4,5 m de raio) em (−29, 17) e dois tanques de querosene em (−28, −15) e (−28, −21), com linhas pelo pátio que sobem pela face leste da torre |
 
 | Asset | Caminho na Unreal | Sockets |
@@ -184,7 +195,7 @@ O primeiro asset de cena: a plataforma onde o Kestrel 9 fica de pé antes do voo
 - **`Plume`:** o ponto onde o eixo do foguete encontra o defletor (z = −7,9 m). É ali que o jato bate e o vapor sobe.
 - **`Trench_Exit`:** a saída da vala, na borda leste do pátio. É de onde a nuvem de exaustão sai.
 - **`Camera_*`:** pontos para as câmeras do código, cada um com um abrigo pequeno. `Deck_A` e `Deck_B` ficam no pátio, do outro lado da vala, a sudeste e a nordeste. `Table` fica no canto da mesa, olhando os motores de baixo. `Tower` fica no topo da torre, olhando o nariz. A rotação é zero, e o código aponta a câmera.
-- **Slots:** os do foguete (`Body` para o aço pintado, `Metal`, `Dark` e `Livery`), mais dois de cenário:
+- **Slots:** os do foguete (`Body` para o aço pintado, `Metal`, `Dark` e `Livery`), os das construções (`Livery2`, `Accent`, `Glass`, `LightPanel` e os `Gloss*`) e dois de cenário:
 
 | Slot | Uso |
 |---|---|
@@ -193,8 +204,36 @@ O primeiro asset de cena: a plataforma onde o Kestrel 9 fica de pé antes do voo
 
 - **Verificação da plataforma:**
   - no gerador do Blender: nenhum vértice da plataforma nem dos braços conectados entra no casco acima da placa térmica (raio de 1,93 m, com o conduíte) nem no espaço dos bocais abaixo dela (raio de 1,98 m, com 25 cm de folga para o gimbal);
+  - no gerador: cada braço gira de 0 a 70° sem tocar em nada da torre;
   - na importação: os limites (a base e o pé do talude), a posição de cada socket, o pivô e o comprimento do braço, e a ponta de cada braço a até 20 cm do foguete, sem encostar;
   - além das regras comuns: Nanite, colisão, UV0 e slots da lista.
+
+### Níveis 1 e 3 da plataforma
+
+Os dois têm o mesmo pivô e os mesmos eixos do nível 2: a origem é o plano de saída dos bocais, o serviço fica em −X e o pátio, em z = 0,15 m. As medidas estão em `Tools/Art/launchpad_levels_params.py`, os geradores são `launchpad_n1.py` e `launchpad_n3.py`, e os foguetes de projeto são o pequeno e o pesado do galpão de integração (`hangar_params.py`). Nenhum dos dois foguetes existe como modelo: os das imagens de revisão são maquetes e não são exportados.
+
+| Parte | Nível 1 | Nível 3 |
+|---|---|---|
+| Pátio | x de −26 a 24, y de −21 a 21; o talude desce 6 m | x de −70 a 62, y de −82 a 82; o talude desce 20 m |
+| Fosso | Rasgo de 3,2 m de largura e 2,45 m abaixo do chão, com a saída em x = 15 m | Duas valas de 16 m de largura, para +Y e −Y, divididas por uma cunha de aço: crista em z = −5,5 m, fundo em −14 m e saídas em y = ±66 m |
+| Mesa | 4,4 × 4,4 m, topo em 1,05 m, apoio do foguete em 1,20 m | 26 × 28 m, topo em 2,6 m, apoio em 3,0 m; um furo só para os três núcleos, que ficam em y = −5,8, 0 e 5,8 m |
+| Serviço | Mastro de treliça de 18,5 m, que ergue o foguete e deita para −X antes do voo | Torre de 128 m fechada por duas cascas brancas, com dois elevadores nas costas; a casca sul chega a 135 m |
+| Água | Dez tanques de mil litros e uma motobomba | Reservatório de 72 m em (34, 42), quatro adutoras de 1,4 m e uma bacia que recolhe a água |
+| Propelentes | Carreta de oxigênio, dois tanques em contêiner e cestos de gás | Duas esferas de 7 m de raio e a ponte de tubos que chega do depósito por −X, a 7,15 m do pátio |
+| Fuga da tripulação | — | Quatro cestas em cabos, do nível de 100 m até um abrigo em (−43, −76) |
+| Ponto mais alto | 32 m (para-raios) | 165 m (para-raios) |
+
+| Peça móvel | Socket | Pivô e movimento |
+|---|---|---|
+| `SM_LaunchPad_N1_Mast` | `Mast`, em (−2,9; 0; 1,25) | Em pé com rotação zero. Para deitar, gira 89,5° em torno do **Y** do socket, com o topo indo para −X, até o cavalete (no FRotator da Unreal, pitch **positivo**). As garras são abertas para +X e soltam o foguete de ré |
+| `SM_LaunchPad_N3_Arm`, usado duas vezes | `Arm_S2` (z = 78 m) e `Arm_Fairing` (z = 94 m) | Como o braço do nível 2: ligado com rotação zero, recolhe 70° para o −Y |
+| `SM_LaunchPad_N3_CrewArm` | `Arm_Crew` (z = 101 m) | Idem. É a passarela da tripulação, com a sala branca na ponta. Serve quando houver cápsula; sem tripulação, fica recolhida |
+| `SM_LaunchPad_N3_Crane` | `Crane`, em (−24; 0; 139) | Lança em +X, giro livre de 360° em torno do Z. No lançamento, deve ficar virada para −X (180°), longe do foguete |
+
+- **Sockets comuns:** `Vehicle`, `Plume`, `Trench_Exit` e os quatro `Camera_*`, com os mesmos nomes do nível 2. O nível 3 tem ainda `Trench_Exit_B`, a outra vala, `Logo_Torre` (na casca sul, olhando para +Y) e `Logo_Agua` (no reservatório, também para +Y). O nível 1 tem `Logo_Conteiner` (para −Y).
+- **Chegada do foguete:** no nível 3, por +X, em trilhos de 12 m de bitola. No 2, por +Y. No 1, o foguete vem deitado no próprio mastro.
+- **Verificação no gerador:** nada invade o casco nem o espaço dos bocais, e cada peça móvel percorre o curso inteiro sem bater. O ponto de contato é o cruzamento exato das faces.
+- **Verificação na importação:** limites, altura, posição de cada socket e, nos braços, o pivô e a folga de até 20 cm até o foguete.
 
 ## Galpão de integração
 
@@ -622,6 +661,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | Câmera de bordo | Fica no lado **+X** do 2º estágio, 1,5 m acima do plano de separação e 0,4 m para fora do casco, olhando para trás. Detalhe de casco nesse trecho aparece em close. | M2 passo 6 |
 | `SM_LaunchPad` | Na origem do mundo, girada 90° (yaw): o +X da plataforma aponta para o sul e a torre fica ao norte. O pátio (x de −40 a 50 m e y de −35 a 35 m, nos eixos da plataforma) é recortado do terreno do Cesium, girado junto. | M2, depois do passo 6 |
 | `SM_LaunchPad_Arm` em `Arm_Fairing` e `Arm_S2` | Ligados até a contagem final. Na contagem, giram 70° em torno do Z do socket, para o −Y (o leste, com a plataforma girada): o da carenagem de T−10 a T−6 s, o do 2º estágio de T−6 a T−2 s. | M2, depois do passo 6 |
+| `SM_LaunchPad_N1` e `SM_LaunchPad_N3`, com as peças `_N1_Mast`, `_N3_Arm`, `_N3_CrewArm` e `_N3_Crane` | Ainda não usados: o jogo só tem a plataforma de nível 2. | — |
 | `Vehicle` | O foguete fica na origem, que coincide com o socket, com o +X alinhado ao +X da plataforma: o sul, a orientação do voo. Não há rolamento: o +X continua para o sul até a órbita. | M2, depois do passo 6 |
 | `Plume` | Onde o jato bate no defletor: o centro do vapor que transborda em volta da mesa na decolagem, e o ponto de onde a vala parte. | Efeitos do M2 |
 | `Trench_Exit` | A saída da vala: a nuvem de exaustão sai daqui, rápida e rente ao chão, na direção de `Plume` para `Trench_Exit` (o sul, com a plataforma girada). | Efeitos do M2 |
@@ -1151,6 +1191,7 @@ A vegetação já está no mapa da base (passo 4d da etapa M2.5 do [roadmap](../
 
 Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa lê esta seção e responde aqui.
 
+- **Para o código: a plataforma por nível.** Quando o jogador puder escolher o nível (M4), o `ALaunchPadActor` precisa de três coisas que hoje são fixas: o nome do asset, o retângulo do pátio (o do nível 3 tem 132 × 164 m, e o furo do terreno acompanha) e a lista de peças móveis com o eixo e o ângulo de cada uma. A fumaça do nível 3 sai por duas valas (`Trench_Exit` e `Trench_Exit_B`).
 - ~~**`BLENDER` no `Tools/local.env.example`**~~ e ~~**comando de importação na Divisão do trabalho**~~: atendidos em 2026-11-30.
 - ~~**Para a arte — transformação dos sockets**~~: atendido em 2026-11-30. A exportação agora usa `bake_space_transform`, e todos os sockets chegam com escala 1 e rotação zero, exceto o yaw de 180° da `Wing_B` do Mirante-1. A verificação passou a conferir a escala e a rotação completa de cada socket. O código já pode usar a transformação inteira do socket.
 - **Medidas do satélite nos dados:** o simulador só conhece a massa da carga (`PayloadMass`). O tamanho do Mirante-1 está só no `mirante1_params.py`. Quando houver contratos com cargas diferentes, as dimensões e o envelope de cada carga precisam entrar nos dados. A câmera livre também precisa delas: hoje, ela trata o satélite como um objeto de 15 m, um número escrito no código.
@@ -1381,3 +1422,9 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - Cancelas e veículos em peças separadas, com a mesma ideia das antenas do rastreamento. O gerador ergue cada cancela e tira cada veículo da baia para conferir o caminho.
   - A cabine da autobomba é a do caminhão da empresa, com as cores trocadas. O caminhão de aeroporto tem cabine própria.
   - Na primeira versão, o portão das cargas especiais não levava a lugar nenhum: o arco, o jardim e o estacionamento fechavam o caminho. Ele ganhou uma via própria, que atravessa a portaria.
+- 2026-12-17: plataforma de lançamento nos níveis 1 e 3, e o nível 2 detalhado. Escolhas:
+  - O nível 2 continua `SM_LaunchPad`, com os mesmos limites, sockets e medidas. Os eventos do voo no jogo saem iguais aos do `LaunchSim`.
+  - No nível 3, o jato se divide para os dois lados em vez de sair por uma vala só: assim a torre ocupa um lado e o foguete chega pelo outro.
+  - Mastro, braços, passarela e guindaste são peças separadas, para o código mover.
+  - Defeito antigo achado: no fim do giro, os braços do nível 2 raspavam nas diagonais e numa viga da torre. Elas recuaram 18 cm. A primeira conferência media a distância pelo centro das faces e errava nas vigas compridas; agora mede o ponto em que as faces se cruzam.
+  - Sem pessoas, como nas outras construções.

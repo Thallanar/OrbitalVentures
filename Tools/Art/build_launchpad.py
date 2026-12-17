@@ -1,8 +1,9 @@
-"""Gera a plataforma de lançamento (pátio, fosso, mesa, torre, para-raios e propelentes) e o braço
-umbilical, e exporta um FBX por asset em Intermediate/Art/.
+"""Gera a plataforma de lançamento nos três níveis e exporta um FBX por asset em Intermediate/Art/. Aqui fica a estrutura do nível 2, a
+plataforma do Kestrel 9 (pátio, fosso, mesa, torre, para-raios, propelentes e o braço umbilical); os detalhes dela estão em
+launchpad_n2.py, e os níveis 1 e 3, em launchpad_n1.py e launchpad_n3.py.
 
     blender -b -P Tools/Art/build_launchpad.py               # só os FBX
-    blender -b -P Tools/Art/build_launchpad.py -- --review   # FBX e Intermediate/Art/review_pad*.png
+    blender -b -P Tools/Art/build_launchpad.py -- --review   # FBX e Intermediate/Art/review_pad*.png e review_launchpad*.png
 
 A revisão põe o Kestrel 9 na mesa, então rode build_kestrel9.py antes.
 Medidas em launchpad_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Plataforma.
@@ -18,7 +19,11 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import artlib  # noqa: E402
+import build_hangar as B  # noqa: E402
 import kestrel9_params as K  # noqa: E402
+import launchpad_n1  # noqa: E402
+import launchpad_n2 as N2  # noqa: E402
+import launchpad_n3  # noqa: E402
 import launchpad_params as P  # noqa: E402
 from build_kestrel9 import export  # noqa: E402
 
@@ -188,6 +193,8 @@ def tower(part):
         zc = min(z, z1 - P.TOWER_BEAM / 2) if k == P.TOWER_LEVELS else z
         for i in range(4):
             a, b = Vector((*corners[i], zc)), Vector((*corners[(i + 1) % 4], zc))
+            if i == 1:  # recuada, como as diagonais dessa face: o braço da carenagem gira rente a ela
+                a, b = a - Vector((0.18, 0, 0)), b - Vector((0.18, 0, 0))
             part.beam(a, b, P.TOWER_BEAM, "Body")
         if k % 2 == 0 and k > 0:  # piso de grade a cada dois níveis
             part.box((cx, 0, zc + P.TOWER_BEAM / 2 + 0.05), (2 * inset, 2 * inset, 0.10), "Metal")
@@ -196,10 +203,10 @@ def tower(part):
         za, zb = levels[k], levels[k + 1]
         for i in range(4):
             a, b = corners[i], corners[(i + 1) % 4]
+            if i == 1:  # a face leste recua 18 cm: no fim do giro, o braço raspava nas diagonais
+                a, b = (a[0] - 0.18, a[1]), (b[0] - 0.18, b[1])
             part.beam((*a, za), (*b, zb), P.TOWER_BRACE, "Body")
             part.beam((*b, za), (*a, zb), P.TOWER_BRACE, "Body")
-    # poço do elevador
-    part.box((cx, 0, (base + z1) / 2), (P.TOWER_CORE, P.TOWER_CORE, z1 - base), "Dark")
     # teto, painéis da empresa e para-raios
     part.box((cx, 0, z1 + 0.15), (2 * hh, 2 * hh, 0.3), "Metal")
     za, zb = P.TOWER_SIGN
@@ -318,7 +325,7 @@ def cameras(part):
             part.tube((x, y, P.TABLE_TOP_Z), (x, y, z - 0.14), 0.06, "Metal", 8)
 
 
-def build_pad():
+def pad_part():
     part = artlib.Part("SM_LaunchPad")
     rng = random.Random(17)
     apron(part, rng)
@@ -326,7 +333,11 @@ def build_pad():
     tower(part)
     lightning(part)
     propellants(part)
-    cameras(part)
+    N2.detail(part)
+    return part
+
+
+def finish_pad(part):
     obj = part.build(mirror_y=K.FBX_MIRROR_Y)
     m = K.FBX_MIRROR_Y
     artlib.socket(obj, "Vehicle", (0.0, 0.0, 0.0), m)
@@ -339,7 +350,7 @@ def build_pad():
     return obj
 
 
-def build_arm():
+def arm_part():
     """Braço umbilical: treliça em caixa, do pivô (x = 0, na dobradiça) até a placa em x = ARM_LENGTH."""
     part = artlib.Part("SM_LaunchPad_Arm")
     L, hw, hh = P.ARM_LENGTH, P.ARM_WIDTH / 2, P.ARM_HEIGHT / 2
@@ -370,7 +381,8 @@ def build_arm():
         part.tube((x0, y, 0.25), (x1, y, 0.25), 0.09, "Dark", 12)
     part.box((L - 0.2, 0, 0.1), (0.40, 1.2, 1.4), "Metal")
     part.box((L - 0.03, 0, 0.1), (0.06, 0.9, 1.1), "Dark")
-    return part.build(mirror_y=K.FBX_MIRROR_Y)
+    N2.arm_detail(part, xs)
+    return part
 
 
 # --- Verificação no Blender -----------------------------------------------------------------------
@@ -398,7 +410,7 @@ def clearance(pad, arm):
 
 # --- Revisão --------------------------------------------------------------------------------------
 
-def review(pad, arm):
+def review(pad, arm, shots=()):
     scene = bpy.context.scene
     from build_mirante1 import place  # noqa: PLC0415
 
@@ -474,6 +486,8 @@ def review(pad, arm):
     scene.camera = cam
 
     def shoot(path, location, target, lens):
+        if shots and path.stem.replace("review_pad", "N2") not in shots:
+            return
         cam.location = at(*location)
         cam.rotation_euler = (at(*target) - cam.location).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = lens
@@ -485,32 +499,84 @@ def review(pad, arm):
         print("revisão:", path)
 
     shoot(OUT / "review_pad_wide.png", (95.0, 80.0, 45.0), (-2.0, 0.0, 22.0), 24)
-    shoot(OUT / "review_pad_table.png", (13.0, 9.0, 4.0), (0.0, 0.0, 2.5), 24)
+    shoot(OUT / "review_pad_table.png", (13.0, 9.0, 5.0), (0.0, 0.0, 2.5), 24)
     shoot(OUT / "review_pad_arms.png", (6.0, 22.0, 58.0), (-5.0, 0.0, 52.0), 30)
     shoot(OUT / "review_pad_top.png", (60.0, -35.0, 140.0), (5.0, 0.0, -2.0), 26)
-    shoot(OUT / "review_pad_trench.png", (40.0, 3.0, 6.0), (0.0, 0.0, -4.0), 24)
+    shoot(OUT / "review_pad_trench.png", (44.0, 3.0, 5.0), (0.0, 0.0, -3.0), 26)
+    shoot(OUT / "review_pad_tanks.png", (-56.0, -38.0, 17.0), (-25.0, -3.0, 4.0), 26)
+    shoot(OUT / "review_pad_tower.png", (0.0, 27.0, 5.0), (-13.0, 4.0, 13.0), 22)
+    shoot(OUT / "review_pad_roof.png", (10.0, -18.0, 84.0), (-14.0, 0.0, 70.0), 26)
+
+
+def report(obj, export_it):
+    lo = [min(v.co[i] for v in obj.data.vertices) for i in range(3)]
+    hi = [max(v.co[i] for v in obj.data.vertices) for i in range(3)]
+    print(f"{obj.name:24s} tri={artlib.triangle_count(obj):8d}  min={[round(c, 3) for c in lo]} max={[round(c, 3) for c in hi]}  slots={[m.name for m in obj.data.materials]}")
+    if export_it:
+        print("  ->", export(obj))
+    for child in obj.children:
+        child.name = f"{obj.name}:{child.name}"
+    return obj
+
+
+def build_other(mod, export_it):
+    """Os níveis 1 e 3: a parte fixa com os sockets e as peças móveis, conferidas uma contra a outra antes de exportar."""
+    part = mod.build()
+    pieces = {name: make() for name, make in mod.PIECES.items()}
+    mod.check(part, pieces)
+    m = K.FBX_MIRROR_Y
+    obj = part.build(mirror_y=m)
+    for name, loc in mod.P.sockets.items():
+        artlib.socket(obj, name, loc, m)
+    return report(obj, export_it), {name: report(q.build(mirror_y=m), export_it) for name, q in pieces.items()}
+
+
+def review_other(mod, obj, pieces, shots):
+    """As peças nos sockets e o foguete de projeto em pé, uma maquete só para as imagens."""
+    shoot = B.review_scene([obj, *pieces.values()], sun_yaw=-40.0)
+    x0, x1, y0, y1 = mod.P.foot         # o chão da cena, vazado sob o pátio, para não tampar o fosso
+    ground, far = bpy.data.objects["Ground"], 2000.0
+    mesh = bpy.data.meshes.new("Vazado")
+    verts = [B.at(x, y, 0.0) for ax, bx, ay, by in ((-far, far, -far, y0), (-far, far, y1, far), (-far, x0, y0, y1), (x1, far, y0, y1)) for x, y in ((ax, ay), (bx, ay), (bx, by), (ax, by))]
+    mesh.from_pydata(verts, [], [tuple(range(4 * k, 4 * k + 4)) for k in range(4)])
+    mesh.materials.append(ground.data.materials[0])
+    ground.data = mesh
+    mock = mod.mock_rocket(artlib.Part("Maquete")).build(mirror_y=K.FBX_MIRROR_Y)
+    obj.hide_render = False
+    posted = []
+    for sock, name, turn in mod.POSTED:
+        o = bpy.data.objects.new(f"Posto_{sock}", pieces[name].data)
+        o.matrix_world = Matrix.Translation(B.at(*mod.P.sockets[sock])) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+        bpy.context.scene.collection.objects.link(o)
+        posted.append(o)
+    for name, *view in mod.SHOTS:
+        if not shots or name in shots:
+            shoot(OUT / f"review_launchpad_{name}.png", *view)
+    for o in [obj, mock, *posted]:
+        o.hide_render = True
 
 
 def main():
+    """`--nivel=1,3` gera só esses níveis; `--shots=N1,N3_mesa` renderiza só essas imagens."""
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    artlib.reset_scene()
+    opt = lambda key: [v for a in args if a.startswith(key) for v in a[len(key):].split(",")]  # noqa: E731
+    levels, shots = opt("--nivel=") or ["1", "2", "3"], opt("--shots=")
+    export_it = "--no-export" not in args
     OUT.mkdir(parents=True, exist_ok=True)
-    built = []
-    for make in (build_pad, build_arm):
-        obj = make()
-        built.append(obj)
-        lo = Vector([min(v.co[i] for v in obj.data.vertices) for i in range(3)])
-        hi = Vector([max(v.co[i] for v in obj.data.vertices) for i in range(3)])
-        print(f"{obj.name:24s} tri={artlib.triangle_count(obj):7d}  slots={[m.name for m in obj.data.materials]}"
-              f"  min=({lo.x:.3f}, {lo.y:.3f}, {lo.z:.3f}) max=({hi.x:.3f}, {hi.y:.3f}, {hi.z:.3f})")
-        if "--no-export" not in args:
-            print("  ->", export(obj))
-        for child in obj.children:
-            child.name = f"{obj.name}:{child.name}"
-
-    clearance(*built)
-    if "--review" in args:
-        review(*built)
+    for level in levels:
+        artlib.reset_scene()
+        if level == "2":
+            parts = (pad_part(), arm_part())
+            N2.check(*parts)
+            built = [report(o, export_it) for o in (finish_pad(parts[0]), parts[1].build(mirror_y=K.FBX_MIRROR_Y))]
+            clearance(*built)
+            if "--review" in args:
+                review(*built, shots)
+            continue
+        mod = {"1": launchpad_n1, "3": launchpad_n3}[level]
+        obj, pieces = build_other(mod, export_it)
+        if "--review" in args:
+            review_other(mod, obj, pieces, shots)
 
 
 if __name__ == "__main__":
