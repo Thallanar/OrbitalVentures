@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -38,6 +38,7 @@ import research_params as RD  # noqa: E402
 import payload_params as PF  # noqa: E402
 import tracking_params as TK  # noqa: E402
 import admin_params as AD  # noqa: E402
+import support_params as SP  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -68,6 +69,7 @@ RESEARCH = "/Game/Buildings/ResearchCenter"
 PAYLOAD = "/Game/Buildings/PayloadFacility"
 TRACKING = "/Game/Buildings/TrackingStation"
 ADMIN = "/Game/Buildings/Administration"
+SUPPORT = "/Game/Buildings/Support"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -91,6 +93,8 @@ ASSETS = {
     **{n: TRACKING for n in (TK.GLOBE_ASSET, *TK.ORBITS)},
     **{AD.asset(n): ADMIN for n in AD.LEVELS},
     AD.PLANETS_ASSET: ADMIN,
+    **{SP.asset(n): SUPPORT for n in SP.LEVELS},
+    **{n: SUPPORT for n in (SP.BARRIER_ASSET, *SP.VEHICLES)},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -598,6 +602,17 @@ def verify(m):
     check_common(check, AD.PLANETS_ASSET, m[AD.PLANETS_ASSET], [], BUILDING_SLOTS + life + GROUND)
     _, hi = bounds(m[AD.PLANETS_ASSET])
     check.near(hi.z, 0.0, f"{AD.PLANETS_ASSET}, z máximo (o ponto de fixação)")
+    for n in SP.LEVELS:
+        verify_building(check, n, m[SP.asset(n)], SP, SP.SOCKET_PREFIX, (SP.top_z(n), SP.top_z(n)), BUILDING_SLOTS + life + GROUND + ("Nozzle", "Stone"))
+    check_common(check, SP.BARRIER_ASSET, m[SP.BARRIER_ASSET], [], BUILDING_SLOTS + life)
+    _, hi = bounds(m[SP.BARRIER_ASSET])
+    check.near(hi.y, SP.BARRIER_LENGTH * CM, f"{SP.BARRIER_ASSET}, comprimento em +Y")
+    for n, (length, width, height) in SP.VEHICLES.items():      # pivô no chão, no meio, e as medidas com que a baia foi conferida
+        check_common(check, n, m[n], [], BUILDING_SLOTS + life)
+        lo, hi = bounds(m[n])
+        check(-10.0 <= lo.z <= TOL, f"{n} com as rodas no chão (z mínimo {lo.z:.1f})")
+        check(hi.x - lo.x <= length * CM and hi.y - lo.y <= width * CM and hi.z <= height * CM, f"{n} até {length} x {width} x {height} m")
+        check(abs(hi.x + lo.x) <= 0.1 * length * CM and abs(hi.y + lo.y) <= 5.0, f"{n} com o pivô no meio ({(hi.x + lo.x) / 2:.0f}, {(hi.y + lo.y) / 2:.0f})")
     verify_flora(check, m)
     return check.errors
 
