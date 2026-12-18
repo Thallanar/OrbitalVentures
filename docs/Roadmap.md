@@ -1767,6 +1767,29 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#níveis-1-e-3-da-pl
 
 **O que fica para depois:** tocar o vídeo na abertura e montar o menu com o globo. Para tocar mp4 no Linux, a Unreal precisa do plugin Electra Player, e isso está pedido ao código no [contrato](Arte/ContratoDeModelagem.md#pedidos).
 
+### Arte · A fila dos próximos prédios
+
+Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empresa completa"), a base vai ganhar prédios que não servem para lançar, mas rendem e contam a história da empresa. Esta é a fila, combinada em 17/12/2026. Cada prédio vai sair nos três níveis, como os outros, e o que destrava cada um vai ser definido com a economia do M4.
+
+**Prédios de renda:**
+
+| Prédio | Como rende |
+|---|---|
+| Museu de foguetes e satélites | Ingressos; o acervo cresce com os marcos da empresa. **Estacionado:** depende dos próximos foguetes, que ainda não foram definidos (o primeiro modelo está no branch `arte/museu`) |
+| Arquibancada de lançamento | Ingressos para ver os voos, com mais público nos lançamentos marcantes |
+| Hotel e resort | Turistas, imprensa e equipes de clientes; depois, os turistas espaciais |
+| Loja da empresa | Vendas para os visitantes |
+| Centro de dados de satélites | Venda das imagens e dos dados dos satélites da própria empresa |
+| Aluguel de bancada e laboratório | Outras empresas pagam para testar motores e cargas |
+| Centro de treinamento de astronautas | Treina as tripulações de clientes |
+| Fábrica de satélites | Satélites prontos, vendidos ou lançados pela própria empresa |
+| Recuperação de estágios | Barateia cada voo e vende peças revisadas |
+| Universidade | Mensalidades e contratos de pesquisa; acelera o P&D |
+| Centro de controle para clientes | Opera satélites de terceiros por contrato |
+| Porto espacial comercial | Voos de passageiros, no fim do jogo |
+
+**Energia:** a fazenda solar e o parque eólico, para a base não depender só da linha que chega à subestação.
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:
