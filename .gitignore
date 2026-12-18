@@ -27,3 +27,4 @@ Tools/local.env
 
 # Cache de requisições do Cesium for Unreal
 cesium-request-cache.sqlite*
+*.blend1

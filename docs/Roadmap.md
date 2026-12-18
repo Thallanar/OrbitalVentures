@@ -1735,6 +1735,24 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#níveis-1-e-3-da-pl
 
 **O que fica para depois:** escolher o nível da plataforma dentro do jogo, que vem com a construção da base no [M4](#m4--base-rts-e-economia), e os foguetes pequeno e pesado, que ainda são só maquetes.
 
+### Arte · A identidade visual ✅ preparada
+
+**O que entrega:** o logotipo animado do jogo, feito pelo dono do projeto com o ChatGPT: o globo de pixels da estação de rastreamento, com as três órbitas, sobre um céu estrelado com o nome do jogo. Ele entra no projeto como vídeo de abertura de 60 s, um ciclo que emenda quando se repete, como a cena original do Blender e como peças prontas na Unreal: o fundo, a fonte de mídia do vídeo e os materiais de holograma do globo.
+
+![O logotipo do jogo: o globo de pixels azul com uma órbita âmbar e duas ciano, sobre o céu estrelado, com o nome Orbital Ventures embaixo](img/identidade-logotipo.jpg)
+
+*Um quadro do vídeo de abertura.*
+
+**Por que agora:** o jogo ganhou uma cara, e ela precisa estar no projeto, num lugar e num formato que o menu e a abertura possam usar sem refazer nada.
+
+**A ideia em palavras simples:** o logotipo reaproveita o globo de luz da sala de operações da estação de rastreamento, só trocando as cores por um brilho de holograma. As cores e a velocidade de cada órbita foram lidas da cena original e guardadas num arquivo só, para que o globo possa ser montado ao vivo no jogo, igual ao vídeo, ou mudado num lugar só.
+
+**Como sabemos que funciona:** a preparação confere o tamanho da imagem, o caminho do vídeo e os modelos do globo, e falha se algum material não compilar na placa de vídeo. Ela pegou um erro assim no primeiro material do oceano, que passaria em silêncio numa preparação sem a placa.
+
+**Ajustes:** no vídeo original, de 8 s, o globo girava só 60° e saltava ao se repetir. Ele virou um ciclo de 60 s no ritmo do globo da estação: uma volta do globo e 5, 4 e 3 voltas dos arcos. E os dois satélites de cada arco ficaram em lados opostos, como numa constelação, na estação e no vídeo.
+
+**O que fica para depois:** tocar o vídeo na abertura e montar o menu com o globo. Para tocar mp4 no Linux, a Unreal precisa do plugin Electra Player, e isso está pedido ao código no [contrato](Arte/ContratoDeModelagem.md#pedidos).
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:
