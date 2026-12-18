@@ -660,7 +660,7 @@
     <section id="loop">
       <div class="sec-head"><span class="n">01</span><h2>Loop principal</h2></div>
       <ol class="steps">
-        <li><div><span class="t">Contrato</span><br><span class="d">Chega um pedido &mdash; satélite de telecom para GEO, cubesat para órbita heliossíncrona, sonda lunar, tripulação &mdash; com prazo, massa de carga, órbita-alvo e pagamento.</span></div></li>
+        <li><div><span class="t">Contrato ou missão própria</span><br><span class="d">Chega um pedido &mdash; satélite de telecom para GEO, cubesat para órbita heliossíncrona, sonda lunar, tripulação &mdash; com prazo, massa de carga, órbita-alvo e pagamento. Com o tempo, a própria empresa passa a decidir o que lançar: os seus satélites, as suas tripulações, os seus destinos (veja &ldquo;Da prestadora à empresa completa&rdquo;).</span></div></li>
         <li><div><span class="t">P&amp;D</span><br><span class="d">Desbloqueia tecnologias: motores, materiais, reutilização, propelentes criogênicos, suporte de vida.</span></div></li>
         <li><div><span class="t">Projeto</span><br><span class="d">O foguete é montado no editor; o jogo calcula massa, Δv, empuxo sobre peso, custo e a faixa de confiabilidade estimada.</span></div></li>
         <li><div><span class="t">Produção e testes</span><br><span class="d">Fábricas, bancadas de teste estático, logística de propelente. Testar custa tempo e dinheiro, e é o que compra informação.</span></div></li>
@@ -792,6 +792,22 @@
       <div class="sec-head"><span class="n">04</span><h2>Empresa e economia</h2></div>
       <p class="lead">A empresa cresce por fases: sobreviver de contratos avulsos, depois construir receita própria, depois responder a acionistas. Cada fase troca o tipo de pressão, não só o tamanho dos números.</p>
 
+      <h3 class="sub">Da prestadora à empresa completa</h3>
+      <p>A meta de longo prazo da empresa é <strong>deixar de trabalhar para os outros</strong>. Ela começa levando a carga de clientes e termina com tudo próprio: os satélites que lança, os astronautas que voa, as estações e as bases para onde vai. Os contratos nunca somem, mas deixam de ser a única razão para lançar: viram uma escolha, ao lado das missões que a própria empresa decide fazer.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Etapa</th><th>O que a empresa passa a ter</th><th>De onde vem o dinheiro</th><th>Construções que destrava</th></tr></thead>
+          <tbody>
+            <tr><td><strong>1. Prestadora</strong></td><td>Foguetes e uma base de lançamento.</td><td>Contratos: leva a carga do cliente para a órbita pedida.</td><td>As construções de hoje: plataforma, galpão, fábrica, bancada e o resto da base.</td></tr>
+            <tr><td><strong>2. Dona das cargas</strong></td><td>Satélites próprios, projetados e fabricados em casa, e a constelação no ar.</td><td>Serviços vendidos do espaço: comunicação, imagens, dados.</td><td>Fábrica de satélites e centro de dados.</td></tr>
+            <tr><td><strong>3. Dona das tripulações</strong></td><td>Corpo de astronautas próprio, com nome e carreira, e missões tripuladas sem cliente.</td><td>Turismo, treinamento de tripulações de terceiros, voos para estações.</td><td>Centro de treinamento de astronautas e hotel.</td></tr>
+            <tr><td><strong>4. Dona dos destinos</strong></td><td>Estação própria, bases na Lua e em Marte, logística entre elas.</td><td>Aluguel de módulos, pesquisa, recursos extraídos fora da Terra.</td><td>Os módulos da estação e das bases (seção Base, &ldquo;Fora da Terra&rdquo;).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Cada etapa troca o tipo de risco. Com a carga do cliente, uma falha custa o contrato; com a carga própria, custa o investimento inteiro, porque não há cliente nem seguro dele pagando a conta. Com a tripulação própria, custa vidas que o jogador conhece pelo nome. <strong>Ser autossuficiente é mais lucrativo e mais exposto</strong>: ninguém divide o prejuízo.</p>
+      <p>A independência também tem um rosto na base: prédios que não servem para lançar, mas rendem e contam a história da empresa. O primeiro em estudo é um <strong>museu de foguetes</strong>, cujo acervo cresce com os marcos do próprio jogador: o primeiro motor, o primeiro estágio recuperado, a primeira cápsula tripulada.</p>
+
       <h3 class="sub">Pessoas: nome onde há drama, número no resto</h3>
       <p><strong>Astronautas e especialistas-chave têm nome</strong>, histórico de voos e carreira &mdash; perder uma tripulação precisa doer, e só dói se você souber quem estava a bordo. <strong>Engenheiros, técnicos e chão de fábrica são equipes</strong> com nível, tamanho e carga de trabalho.</p>
       <p>As equipes não são um número decorativo: elas entram direto nas camadas de risco do sistema de confiabilidade.</p>
@@ -839,6 +855,8 @@
           <li class="q"><input type="checkbox" id="q-valuation"><label for="q-valuation">O valor de mercado vira a pontuação da partida depois do IPO?</label></li>
           <li class="q"><input type="checkbox" id="q-rotatividade"><label for="q-rotatividade">Salários e rotatividade: as concorrentes roubam suas equipes?</label></li>
           <li class="q"><input type="checkbox" id="q-astronautas"><label for="q-astronautas">Como astronautas são recrutados e treinados, e o que a experiência deles muda em voo.</label></li>
+          <li class="q"><input type="checkbox" id="q-etapas"><label for="q-etapas">O que marca a passagem de uma etapa da empresa para a seguinte: marcos alcançados, receita própria, ou uma escolha do jogador?</label></li>
+          <li class="q"><input type="checkbox" id="q-predios-renda"><label for="q-predios-renda">A lista dos prédios de renda (museu, centro de dados, treinamento de astronautas, hotel, fábrica de satélites e outros), o que destrava cada um e quanto rende.</label></li>
         </ul>
       </div>
     </section>
