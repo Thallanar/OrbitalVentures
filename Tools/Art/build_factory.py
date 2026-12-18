@@ -4,7 +4,7 @@ Intermediate/Art/.
     blender -b -P Tools/Art/build_factory.py               # só os FBX
     blender -b -P Tools/Art/build_factory.py -- --review   # FBX e Intermediate/Art/review_factory*.png
 
-Cada nível é o anterior mais peças, com as mesmas sementes. As paredes, os portões, as pontes rolantes,
+Cada nível é outra geração, num arquivo próprio (factory_n1.py, factory_n2.py e factory_n3.py). As paredes, os portões, as pontes rolantes,
 os berços, os blocos e a laje são os do galpão de integração (build_hangar.py); aqui ficam o telhado em
 dente de serra, as torres de solda, as estações de trabalho e os pátios. Medidas em factory_params.py;
 regras em docs/Arte/ContratoDeModelagem.md, seção Fábrica.
@@ -598,26 +598,14 @@ def stacks(part):
 # --- Montagem por nível ---------------------------------------------------------------------------------
 
 def build_level(level):
+    """Cada nível é outra geração: factory_n1.py (o barracão de fundo de quintal), factory_n2.py (a fábrica industrial, com as funções deste arquivo)
+    e factory_n3.py (a robotizada). As funções daqui também servem a outras construções."""
+    import factory_n1, factory_n2, factory_n3  # noqa: E401, PLC0415
     part = artlib.Part(P.asset(level))
-    B.slab(part, P.footprint(level), f"fabrica{level}")
-    workshop(part)
-    for h in P.saw_halls(level):
-        saw_hall(part, h)
-    for t in P.towers(level):
-        tower(part, t)
-    attach = [P.WORKSHOP] + P.saw_halls(level)
-    for b in P.blocks(level):
-        B.block(part, b, B.attached_sides(b, attach), B.seeded(b.name))
-    for y in P.yards(level):
-        (plate_yard if y.gantry else container_yard)(part, y)
-    if level >= P.GAS_FARM["level"]:
-        gas_farm(part)
-    if level >= P.LINK["level"]:
-        link(part)
-        warehouse(part)
-        stacks(part)
+    {1: factory_n1, 2: factory_n2, 3: factory_n3}[level].build(part)
     B.check_fit(P.door_halls(level))
     B.check_clearance(part, P.bays(level), level)
+    B.check_exit(part, P.bays(level), level)
     m = K.FBX_MIRROR_Y
     obj = part.build(mirror_y=m)
     for bay in P.bays(level):
@@ -630,25 +618,16 @@ def build_level(level):
 # --- Revisão ------------------------------------------------------------------------------------------------
 
 def review(objs):
+    import factory_n1, factory_n2, factory_n3  # noqa: E401, PLC0415
+    only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
     shoot = B.review_scene(objs, sun_yaw=-35.0)
-    shots = {
-        1: [("N1", (58.0, 118.0, 48.0), (-16.0, 48.0, 0.0), 28),
-            ("N1_portao", (22.0, 46.0, 5.0), (-30.0, 48.5, 3.0), 22, 1.5)],
-        2: [("N2", (105.0, 140.0, 95.0), (-48.0, -6.0, 6.0), 28),
-            ("N2_torre", (52.0, -34.0, 9.0), (-15.0, -39.0, 22.0), 20, 0.8),
-            ("N2_dentro", (-26.0, -24.0, 9.0), (-84.0, -12.0, 2.5), 20, 3.2)],
-        3: [("N3", (140.0, 160.0, 125.0), (-72.0, -50.0, 5.0), 26),
-            ("N3_linha", (-60.0, -101.0, 12.0), (-120.0, -114.0, 3.0), 18, 3.2),
-            ("N3_fundos", (-310.0, 125.0, 105.0), (-105.0, -42.0, 5.0), 26),
-            ("N3_cima", (-90.0, -48.0, 480.0), (-90.0, -47.9, 0.0), 34)],
-    }
     # sem place(): ele faz uma cópia que continua visível, e cada nível aparecia por cima do seguinte
     for o in objs:
         o.hide_render = False
-        for level in P.LEVELS:
-            if o.name == P.asset(level):
-                for name, *view in shots[level]:
-                    shoot(OUT / f"review_factory_{name}.png", *view)
+        level = next(n for n in P.LEVELS if o.name == P.asset(n))
+        for name, *view in {1: factory_n1, 2: factory_n2, 3: factory_n3}[level].SHOTS:
+            if not only or name in only:
+                shoot(OUT / f"review_factory_{name}.png", *view)
         o.hide_render = True
 
 
@@ -657,7 +636,10 @@ def main():
     artlib.reset_scene()
     OUT.mkdir(parents=True, exist_ok=True)
     built = []
+    pick = next((a.split("=")[1].split(",") for a in args if a.startswith("--nivel=")), None)
     for level in P.LEVELS:
+        if pick and str(level) not in pick:
+            continue
         obj = build_level(level)
         built.append(obj)
         lo = [min(v.co[i] for v in obj.data.vertices) for i in range(3)]

@@ -301,18 +301,18 @@ A laje de cada nível cobre os galpões e os blocos com 6 m de folga e vai até 
 
 ## Fábrica
 
-Onde os estágios são construídos, antes de seguirem para o galpão de integração. As medidas estão em `Tools/Art/factory_params.py`, e o gerador é o `Tools/Art/build_factory.py`, que usa as paredes, os portões, as pontes rolantes, os berços e os blocos do `build_hangar.py`. O estágio de projeto do nível 2 vem de `kestrel9_params.py`.
+Onde os estágios são construídos, antes de seguirem para o galpão de integração. As medidas estão em `Tools/Art/factory_params.py`; o gerador é o `Tools/Art/build_factory.py`, que chama um arquivo por nível (`factory_n1.py`, `factory_n2.py` e `factory_n3.py`) e usa as paredes, os portões, as pontes rolantes, os berços e os blocos do `build_hangar.py`. O estágio de projeto do nível 2 vem de `kestrel9_params.py`.
 
-- **O que vale do galpão de integração:** um asset por nível, cada um com tudo do anterior; o pivô no chão do sítio, na linha das fachadas; +X como frente; o piso em z = 0,15 m e a laje com talude de 3 m; os slots e as cores da empresa.
+- **O que vale do galpão de integração:** um asset por nível, cada um outra geração sobre a mesma planta (as linhas, os portões, a laje e os sockets não mudam de lugar); o pivô no chão do sítio, na linha das fachadas; +X como frente; o piso em z = 0,15 m e a laje com talude de 3 m; os slots e as cores da empresa.
 - **O fluxo:** a matéria-prima entra pelos fundos (−X), passa pelas estações e sai pela frente (+X) como estágio pronto, deitado num berço sobre trilhos.
 
 | Nível | O que entra | Medidas |
 |---|---|---|
-| 1 | Oficina, que monta estágios pequenos com peças compradas; escritório de um andar; pátio de contêineres | Galpão de 48 × 24 m (x de −48 a 0, y de 36 a 60), beiral a 10 m e cumeeira a 12,8 m. Portão de 12 × 7 m |
-| 2 | Fábrica de tanques, com duas naves sob telhado em dente de serra; torre de solda vertical; tanques de gás da solda; escritórios de três andares; pátio de chapas com pórtico rolante | Galpão de 120 × 60 m (y de −30 a 30), beiral a 18,5 m e dentes de 4,5 m. Dois portões de 14 × 10 m. Torre de 30 × 26 m e 46 m de altura, com portão de 10 × 37 m |
-| 3 | Linha de produção de núcleos pesados, com duas naves; torre grande; ligação coberta até a fábrica; almoxarifado; chaminés da pintura; escritórios de quatro andares; segundo pátio de chapas | Galpão de 180 × 68 m (y de −130 a −62), beiral a 24 m e dentes de 5,5 m. Dois portões de 17 × 13 m. Torre de 38 × 34 m e 68 m de altura, com portão de 13 × 56 m. Almoxarifado de 50 × 40 m |
+| 1 | Oficina de fundo de quintal: um barracão velho de alvenaria reaproveitado, com telhado de fibrocimento ondulado, tesouras de madeira e portas de correr de chapa. Dentro, a calandra que enrola as chapas, as mesas de solda com cortinas, o torno, a furadeira, um CNC pequeno e o pórtico de mão. Fora, os perfis em cavaletes, a caçamba de sucata, a picape, o puxadinho do escritório e os contêineres | Galpão de 48 × 24 m (x de −48 a 0, y de 36 a 60), beiral a 10 m e cumeeira a 12,8 m. Portão de 12 × 7 m |
+| 2 | O barracão vira a oficina de aço. Fábrica de tanques, com duas naves sob telhado em dente de serra (com luminárias, dutos, bandejas de cabos, bancadas e consoles); torre de solda vertical; tanques de gás da solda; escritórios de três andares; pátio de chapas com pórtico rolante | Galpão de 120 × 60 m (y de −30 a 30), beiral a 18,5 m e dentes de 4,5 m. Dois portões de 14 × 10 m. Torre de 30 × 26 m e 46 m de altura, com portão de 10 × 37 m |
+| 3 | Tudo refeito em branco. As naves de dente de serra ganham painéis lisos, vidro na face da frente, teto solar e piso branco; dentro, robôs em trilhos, pórticos de inspeção e impressoras 3D de metal que fazem domos e anéis. Entra a linha de produção dos núcleos pesados, com duas naves. As torres viram caixas de vidro com treliça diagonal; os pátios de chapas e o almoxarifado, armazéns automáticos; a oficina, o laboratório das impressoras de motor; o pátio de contêineres, um estacionamento com teto solar. Ligação de vidro, filtros brancos da pintura e escritórios de vidro | Galpão de 180 × 68 m (y de −130 a −62), beiral a 24 m e dentes de 5,5 m. Dois portões de 17 × 13 m. Torre de 38 × 34 m e 68 m de altura, com portão de 13 × 56 m. Almoxarifado de 50 × 40 m |
 
-A laje cobre tudo com 6 m de folga e vai até x = 45 m na frente. Com o talude, o nível 3 ocupa 277 × 250 m. As torres têm, acima da altura da tabela, 1,5 m de platibanda e 4 m de mastro com a luz de obstáculo: o ponto mais alto fica a 51,5 m no nível 2 e a 73,5 m no 3.
+A laje cobre tudo com 6 m de folga e vai até x = 45 m na frente. Com o talude, o nível 3 ocupa 277 × 250 m. As torres têm, acima da altura da tabela, 1,5 m de platibanda e 4 m de mastro com a luz de obstáculo: o ponto mais alto fica a 51,5 m no nível 2 e a 73,5 m no 3. No nível 1, é a antena do escritório, a 15 m.
 
 | Parte | Como é |
 |---|---|
@@ -329,8 +329,8 @@ A laje cobre tudo com 6 m de folga e vai até x = 45 m na frente. Com o talude, 
 
 - **`Line_*`:** como os `Bay_*` do galpão: a ponta de trás do estágio deitado (no 1º estágio, o plano dos bocais), no eixo dele, com o nariz para −X. O eixo fica a 1,80 m no nível 1, 3,35 m no 2 e 4,55 m no 3. O `Line_2B` é para o 2º estágio sem o motor, que passaria 5,5 m para fora do berço.
 - **`Logo_*`:** na fachada ou no alto da torre, olhando para +X. Não há logotipo no telhado, por causa dos dentes.
-- **Slots:** os do galpão de integração, mais `Lamp`, nas luzes de obstáculo das torres (níveis 2 e 3).
-- **Verificação da fábrica:** a mesma do galpão, no gerador (o estágio passa pelo portão com 1 m de folga, cabe na nave e nada entra no casco), nas medidas (nenhum prédio ou pátio ocupa o lugar de outro) e na importação (limites, altura, sockets e slots).
+- **Slots:** os do galpão de integração, mais `Lamp`, nas luzes de obstáculo das torres (níveis 2 e 3), e os de detalhe (`GlossWhite`, `LightPanel`, `Screen*`, `Solar`, `Oak` e `Wood`).
+- **Verificação da fábrica:** a mesma do galpão, no gerador (o estágio passa pelo portão com 1 m de folga, cabe na nave, nada entra no casco e nada fica no caminho dele até a ponta do pátio), nas medidas (nenhum prédio ou pátio ocupa o lugar de outro) e na importação (limites, altura, sockets e slots).
 
 ## Bancada de teste
 
@@ -1452,5 +1452,9 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - As funções de `build_hangar.py` continuam as mesmas, porque a fábrica e outras construções as usam.
   - Conferência nova: nada fica no caminho do foguete, da baia até a ponta do pátio.
   - O foguete pequeno e o pesado das imagens de revisão são as maquetes da plataforma: não são exportados.
+- 2026-12-17: fábrica refeita por geração, como o galpão de integração. Escolhas:
+  - As linhas, os portões, a laje e os sockets não mudam: o estágio pronto fica no mesmo lugar nos três níveis.
+  - Nível 1: um barracão velho de alvenaria, com telhado de fibrocimento e tesouras de madeira, onde a peça que define a fábrica é a calandra, que enrola as chapas dos tanques. Nível 2: a fábrica industrial de antes, com o que faz dela um lugar de trabalho. Nível 3: tudo em branco, com robôs e impressoras 3D de metal.
+  - As funções de `build_factory.py` continuam as mesmas, porque o depósito, a bancada, a plataforma e o galpão as usam.
 - 2026-12-17: identidade visual, feita pelo dono do projeto com o ChatGPT: o vídeo de abertura e a cena do Blender. Entram como estão (`Art/Identidade/` e `Content/Movies/`); `Tools/Art/identity.sh` prepara na Unreal o fundo, a fonte de mídia e os materiais do holograma, com as cores e o giro lidos da cena. Nada é ligado. O primeiro material do oceano usava um nó de código (Custom) que perdia a ligação das entradas e não compilava; com `-nullrhi` o erro passava em silêncio, e por isso a preparação roda com a placa de vídeo e confere o registro.
 - 2026-12-17: o globo da identidade dá a volta inteira. O vídeo de 8 s, que parava no meio do giro (o globo girava 60° em 10 s), virou um ciclo de 60 s no ritmo do globo da estação de rastreamento: uma volta do globo e 5, 4 e 3 voltas dos arcos. Para fechar o ciclo, o arco B passou de 16 para 15 s por volta, também no pedido do globo ao código. A pedido do dono do projeto, os dois satélites de cada arco ficaram em lados opostos (estavam a 126°, e um quase seguia o outro), na estação e no vídeo. A cena passou a ser atualizada por `Tools/Art/build_intro.py`; na primeira tentativa, os arcos sumiram, porque a malha do FBX vem 100 vezes maior e a escala fica no objeto importado: a troca agora aplica a transformação na malha e confere as medidas pelos vértices.
