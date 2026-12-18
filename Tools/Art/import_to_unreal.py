@@ -576,7 +576,7 @@ def verify(m):
     for n in HG.LEVELS:
         verify_building(check, n, m[HG.asset(n)], HG, "Bay_", (HG.top_z(n), HG.top_z(n)), PAD_SLOTS + ("Leaf", "Bark", "Wood", "Oak"))
     for n in FC.LEVELS:
-        verify_building(check, n, m[FC.asset(n)], FC, FC.SOCKET_PREFIX, (FC.top_z(n), FC.top_z(n)), BUILDING_SLOTS + ("Lamp",))
+        verify_building(check, n, m[FC.asset(n)], FC, FC.SOCKET_PREFIX, (FC.top_z(n), FC.top_z(n)), PAD_SLOTS + ("Leaf", "Bark", "Wood", "Oak"))
     for n in TS.LEVELS:
         verify_building(check, n, m[TS.asset(n)], TS, TS.SOCKET_PREFIX, (TS.top_z(n), TS.top_z(n)), BUILDING_SLOTS + ("Lamp",))
     for n in DP.LEVELS:

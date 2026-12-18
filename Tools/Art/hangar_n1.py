@@ -171,11 +171,11 @@ def lights(part):
                 part.lathe([(0.0, q.z - 0.28), (0.05, q.z - 0.25), (0.062, q.z - 0.20), (0.03, q.z - 0.12)], "LightPanel", 14, offset=(q.x, q.y))
 
 
-def bay(part, b, rng):
-    """Trilhos sobre dormentes de madeira, cinco carrinhos com selas, os andaimes e o pórtico de mão."""
+def bay(part, b, rng, x_back=None, scaffolds=((-12.0, -18.5), (-9.5, -21.5)), portal_x=-16.0):
+    """Trilhos sobre dormentes de madeira, cinco carrinhos com selas, os andaimes e o pórtico de mão. A oficina da fábrica usa a mesma."""
     rk = b.rocket
     xe, xn = b.x_engines, b.x_engines - rk.length
-    x0, x1 = HALL.x0 + 2.0, H.FRONT_APRON - 0.5
+    x0, x1 = (HALL.x0 if x_back is None else x_back) + 2.0, H.FRONT_APRON - 0.5
     for k in range(int((x1 - x0) / 0.75)):
         part.box((x0 + 0.4 + k * 0.75, b.y, D + 0.035), (0.22, b.gauge + 0.7, 0.07), "Wood", panel=rng.random() * 0.6)
     for s in (-1, 1):
@@ -200,10 +200,10 @@ def bay(part, b, rng):
         if k < n - 1:
             xn_ = xe - 1.6 - (rk.length - 5.0) * (k + 1) / (n - 1)
             part.tube((x - 0.75, b.y, D + 0.46), (xn_ + 0.75, b.y, D + 0.46), 0.04, "Metal", 10)
-    for s, xs in ((-1, (-12.0, -18.5)), (1, (-9.5, -21.5))):       # andaimes de rodinha
+    for s, xs in zip((-1, 1), scaffolds):       # andaimes de rodinha
         for x in xs:
             put(part, x, b.y + s * (rk.radius + 1.35), D, 0, lambda: scaffold(part, 3.2, 1.2, 1.25))
-    portal(part, -16.0, b.y)
+    portal(part, portal_x, b.y)
 
 
 def scaffold(part, L, w, z):

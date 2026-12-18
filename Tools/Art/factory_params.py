@@ -3,7 +3,7 @@
 Fonte única para o gerador (build_factory.py) e para a verificação na Unreal (import_to_unreal.py).
 Regras em docs/Arte/ContratoDeModelagem.md, seção Fábrica.
 
-O complexo cresce no mesmo terreno, sem demolir nada: cada nível é o anterior mais peças.
+Cada nível é outra geração (factory_n1.py, factory_n2.py e factory_n3.py), sobre a mesma planta: as linhas, os portões e os sockets ficam no lugar.
   - Nível 1: a oficina, que monta estágios pequenos com peças compradas, e o pátio de contêineres.
   - Nível 2: mais a fábrica de tanques e estruturas, de duas naves sob um telhado em dente de serra,
     a torre de solda vertical, os gases de solda, os escritórios e o pátio de chapas nos fundos.
@@ -191,9 +191,9 @@ MAST = 4.0                    # o mastro da luz de obstáculo, acima da platiban
 
 
 def top_z(level):
-    """O ponto mais alto: o mastro da torre ou, na oficina, a cumeeira com os ventiladores."""
+    """O ponto mais alto: o mastro da torre ou, no nível 1, a antena do escritório."""
     t = towers(level)
-    return max(a.eave for a in t) + PARAPET + MAST if t else WORKSHOP.ridge + 1.0
+    return max(a.eave for a in t) + PARAPET + MAST if t else 15.0
 
 
 def asset(level):

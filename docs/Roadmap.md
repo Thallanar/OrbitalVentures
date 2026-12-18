@@ -1428,6 +1428,20 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#fábrica).
 
 **Defeito achado no caminho:** nas primeiras imagens, os tanques pareciam uma fila de bolhas, e os anéis abertos, esferas. O sombreamento suave atravessava as soldas e as bordas. Agora cada superfície é uma peça, e as quinas ficam duras.
 
+**Refeita por geração (17/12/2026):** como o galpão de integração, a fábrica deixou de ser só o nível anterior com mais prédios:
+
+- **nível 1:** uma oficina de fundo de quintal, num barracão velho de alvenaria, onde a máquina mais importante é a calandra, que enrola a chapa no anel do tanque;
+- **nível 2:** a fábrica industrial, de dente de serra e torre de solda, agora com luzes, dutos e bancadas;
+- **nível 3:** tudo branco e automático, com robôs, impressoras 3D de metal que fazem domos e anéis, e torres de vidro com treliça diagonal.
+
+![A oficina de nível 1 por dentro: o pórtico de mão sobre o estágio pequeno, as bancadas e a calandra ao fundo](img/m25-fabrica-n1.jpg)
+
+*O nível 1: o primeiro estágio da empresa é feito à mão.*
+
+![As impressoras 3D de metal do nível 3, cada uma com um domo ou um anel a meio caminho, sob o teto branco](img/m25-fabrica-n3-impressoras.jpg)
+
+*O nível 3: as impressoras fazem as peças que antes eram soldadas.*
+
 **O que fica para depois:** pôr a fábrica no mapa da base, já pedido ao código no contrato, e as luzes de dentro, com a noite.
 
 ### Arte · A bancada de teste ✅ modelo pronto
