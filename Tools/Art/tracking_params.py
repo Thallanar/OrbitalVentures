@@ -111,10 +111,11 @@ OPS = dict(x0=-28.0, x1=4.0, y0=-90.0, y1=-54.0, h0=8.5, h1=15.5)
 GLOBE = (-1.4, -80.5, 1.7)              # o globo de luz da sala de operações: x, y e raio
 GLOBE_Z = 0.18 + 1.15 + GLOBE[2]        # altura do centro sobre o piso
 GLOBE_ASSET = "SM_TrackingStation_Globe"
-# Arcos em volta do globo: nome -> (raio em raios do globo, inclinação e nó em graus, cor, posição dos satélites em voltas)
-ORBITS = {"SM_TrackingStation_Orbit_A": (1.14, 28.0, 10.0, "ScreenWarm", (0.10, 0.45)),
-          "SM_TrackingStation_Orbit_B": (1.22, 63.0, 80.0, "ScreenLine", (0.10, 0.45)),
-          "SM_TrackingStation_Orbit_C": (1.10, 97.0, 150.0, "ScreenLine", (0.10, 0.45))}
+# Arcos em volta do globo: nome -> (raio em raios do globo, inclinação e nó em graus, cor, posição dos satélites em voltas). Os dois satélites de cada
+# arco ficam em lados opostos (meia volta), como numa constelação: enquanto um passa por cima, o outro passa por baixo.
+ORBITS = {"SM_TrackingStation_Orbit_A": (1.14, 28.0, 10.0, "ScreenWarm", (0.10, 0.60)),
+          "SM_TrackingStation_Orbit_B": (1.22, 63.0, 80.0, "ScreenLine", (0.10, 0.60)),
+          "SM_TrackingStation_Orbit_C": (1.10, 97.0, 150.0, "ScreenLine", (0.10, 0.60))}
 
 MASTS = {1: ((13.0, -1.0, 12.0),), 2: ((-42.0, -14.0, 38.0),), 3: ((54.0, 8.0, 62.0),)}
 

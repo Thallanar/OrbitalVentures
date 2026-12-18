@@ -85,6 +85,11 @@ Tools/Art/import.sh --review
 # Só uma construção (launchpad, hangar, factory, teststand, depot, mission, research, payload, tracking, admin ou support): os outros assets não são regravados
 Tools/Art/import.sh --review --only teststand
 
+# Identidade visual (Art/Identidade/ e Content/Movies/): prepara em /Game/Identity o fundo, a fonte de mídia do vídeo e os materiais do holograma
+Tools/Art/identity.sh
+# O vídeo de abertura: atualiza a cena do Blender, renderiza o ciclo de 60 s e monta Content/Movies/OrbitalVentures_Intro.mp4 (depois, identity.sh)
+Tools/Art/intro.sh
+
 # Rios de um sítio, do OpenStreetMap (licença ODbL): latitude, longitude, meia largura em m e o arquivo
 Tools/Terrain/rios.py -2.31770 -44.36779 10000 Data/Sites/Alcantara/rios.txt
 ```

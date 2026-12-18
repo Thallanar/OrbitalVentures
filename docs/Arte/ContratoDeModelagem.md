@@ -235,6 +235,22 @@ Os dois têm o mesmo pivô e os mesmos eixos do nível 2: a origem é o plano de
 - **Verificação no gerador:** nada invade o casco nem o espaço dos bocais, e cada peça móvel percorre o curso inteiro sem bater. O ponto de contato é o cruzamento exato das faces.
 - **Verificação na importação:** limites, altura, posição de cada socket e, nos braços, o pivô e a folga de até 20 cm até o foguete.
 
+## Identidade visual
+
+O logotipo animado do jogo: o globo de pixels da estação de rastreamento com as três órbitas, sobre um céu estrelado com o nome do jogo. Foi feito pelo dono do projeto, com o ChatGPT, como vídeo de abertura. Os originais e a explicação estão em [`Art/Identidade/`](../../Art/Identidade/README.md); as cores e o giro, em `Tools/Art/identity_params.py`.
+
+| Asset | Caminho | Para quê |
+|---|---|---|
+| Vídeo de abertura | `Content/Movies/OrbitalVentures_Intro.mp4` (60 s, 1280 × 720, 24 quadros por segundo, H.264, sem som) | O vídeo antes do menu, ou de fundo do menu. É um ciclo: o último quadro emenda no primeiro, então pode tocar em repetição. Fica em `Content/Movies/`, a pasta dos vídeos de abertura da Unreal |
+| Fonte de mídia | `/Game/Identity/MS_OV_Intro` | Aponta para o vídeo (`./Movies/OrbitalVentures_Intro.mp4`, relativo a `Content/`), para tocá-lo num `MediaPlayer`, no menu ou num telão |
+| Fundo | `/Game/Identity/T_OV_Fundo` | O céu com o nome do jogo, 1672 × 941, como textura de interface (sem mipmaps): o fundo do menu |
+| Materiais do holograma | `/Game/Identity/M_OV_Glow` e `M_OV_Ocean`, com as instâncias `MI_OV_Ocean`, `MI_OV_Pixel`, `MI_OV_OrbitAmber` e `MI_OV_OrbitCyan` | Sem iluminação, só emissão. Para montar o globo do logotipo no jogo (no menu, por exemplo), com os modelos que já existem |
+
+- **O globo do logotipo:** `SM_TrackingStation_Globe` com o `MI_OV_Ocean` no slot `Screen` e o `MI_OV_Pixel` no `ScreenLine`; as órbitas `_Orbit_A` (com o `MI_OV_OrbitAmber`), `_B` e `_C` (com o `MI_OV_OrbitCyan`), cada uma num pivô no centro do globo, girado pelo nó e pela inclinação da estação (Rz(nó) · Rx(inclinação): 10° e 28° na A, 80° e 63° na B, 150° e 97° na C, em `identity_params.TILT`). O giro: globo −6°/s, órbita A −30°/s, B −24°/s e C −18°/s, em torno do Z de cada peça: em 60 s, 1, 5, 4 e 3 voltas, e tudo volta à posição de partida.
+- **Refazer o vídeo:** `Tools/Art/intro.sh` atualiza a cena com os arcos atuais da estação e o giro de `identity_params.py`, renderiza o ciclo no Blender e monta o mp4. A cena e o vídeo originais, de 8 s, ficam no histórico do git.
+- **Preparar ou refazer na Unreal:** `Tools/Art/identity.sh`. Ele roda com a placa de vídeo, para compilar os shaders, e falha se um material não compilar.
+- **Nada está ligado:** o vídeo não toca na abertura, e o globo não está em nenhum mapa. O que falta está em [Pedidos](#pedidos), e o vídeo tocar.
+
 ## Galpão de integração
 
 A primeira construção da base: o galpão onde o foguete é montado deitado, como na SpaceX, antes de sair num berço sobre trilhos para ser erguido na plataforma. É também o primeiro modelo com os três níveis do GDD ("Construções e níveis"). As medidas estão em `Tools/Art/hangar_params.py`; o gerador é o `Tools/Art/build_hangar.py`, que chama um arquivo por nível (`hangar_n1.py`, `hangar_n2.py` e `hangar_n3.py`); e o foguete de projeto do nível 2 vem de `kestrel9_params.py`.
@@ -540,7 +556,7 @@ De onde a empresa ouve e enxerga o foguete. As medidas estão em `Tools/Art/trac
 | `SM_TrackingStation_Antenna34_Mount` e `_Dish` | `Ant_34A`, `Ant_34B` e `Ant_34C` | 17 m | 19,6 m |
 
 - **Como montar uma antena:** a `_Mount` vai no socket `Ant_*`, e gira em torno do Z (o azimute). A `_Dish` vai no socket `Elev` da `_Mount`, e gira em torno do Y (a elevação). Com rotação zero, o prato aponta para **+X**, na horizontal: assim, o yaw da base é o azimute, e o pitch do prato é a elevação. O curso é de 0 a 90°.
-- **O globo de luz**, na sala de operações do nível 3, também são peças separadas, todas com o pivô no centro da esfera e postas no socket `Globe`. O globo tem o norte em +Z. Cada arco nasce deitado no plano XY, e os satélites são bolinhas presas a ele: girar o arco em torno do **Z local** os faz correr pela órbita, sem o arco sair do lugar.
+- **O globo de luz**, na sala de operações do nível 3, também são peças separadas, todas com o pivô no centro da esfera e postas no socket `Globe`. O globo tem o norte em +Z. Cada arco nasce deitado no plano XY, e os satélites são bolinhas presas a ele, dois por arco, em lados opostos (meia volta um do outro): girar o arco em torno do **Z local** os faz correr pela órbita, sem o arco sair do lugar.
 
 | Peça | Inclinação e nó | Rotação do arco na Unreal, antes do giro |
 |---|---|---|
@@ -1191,6 +1207,8 @@ A vegetação já está no mapa da base (passo 4d da etapa M2.5 do [roadmap](../
 
 Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa lê esta seção e responde aqui.
 
+- ~~**Para a arte: o globo da identidade dando a volta inteira.**~~ Atendido em 2026-12-17: o vídeo virou um ciclo de 60 s, no ritmo do globo da estação (uma volta do globo e 5, 4 e 3 voltas dos arcos), que emenda quando se repete. Os satélites de cada arco passaram para lados opostos.
+- **Para o código: tocar o vídeo de abertura.** O `MS_OV_Intro` está pronto, mas a Unreal no Linux só toca mp4 com o plugin **Electra Player**, desligado no `OrbitalVentures.uproject`. Para usar: ligar o plugin; para o jogo empacotado, levar a pasta junto (`+DirectoriesToAlwaysStageAsUFS=(Path="Movies")` no `DefaultGame.ini`); e escolher como tocar: como vídeo de abertura da Unreal (`+StartupMovies=OrbitalVentures_Intro` em `[/Script/MoviePlayer.MoviePlayerSettings]`) ou num `MediaPlayer` no menu, que permite pular e emendar com o globo ao vivo.
 - **Para o código: a plataforma por nível.** Quando o jogador puder escolher o nível (M4), o `ALaunchPadActor` precisa de três coisas que hoje são fixas: o nome do asset, o retângulo do pátio (o do nível 3 tem 132 × 164 m, e o furo do terreno acompanha) e a lista de peças móveis com o eixo e o ângulo de cada uma. A fumaça do nível 3 sai por duas valas (`Trench_Exit` e `Trench_Exit_B`).
 - ~~**`BLENDER` no `Tools/local.env.example`**~~ e ~~**comando de importação na Divisão do trabalho**~~: atendidos em 2026-11-30.
 - ~~**Para a arte — transformação dos sockets**~~: atendido em 2026-11-30. A exportação agora usa `bake_space_transform`, e todos os sockets chegam com escala 1 e rotação zero, exceto o yaw de 180° da `Wing_B` do Mirante-1. A verificação passou a conferir a escala e a rotação completa de cada socket. O código já pode usar a transformação inteira do socket.
@@ -1218,7 +1236,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: a estação de rastreamento no mapa da base.** O mesmo pedido das outras construções, e mais dois:
   - **montar as antenas** nos sockets `Ant_*` (veja Estação de rastreamento). Sem isso, o prédio aparece só com os pedestais;
   - **apontá-las para o foguete** durante o voo, com velocidade limitada: perto da plataforma, uma antena de 34 m não acompanha. Como referência, até 0,5°/s na de 34 m, 5°/s na de 18 m, 15°/s na de 7 m e 30°/s no radar. São valores de aparência, propostos pela arte. Fora do voo, elas podem ficar paradas ou seguir um satélite.
-- **Para o código: o globo de luz girando.** Montar o globo e os três arcos no socket `Globe` (veja Estação de rastreamento). O globo gira em torno do Z, com o yaw **diminuindo**, que é o sentido da Terra; os arcos, em torno do Z local, no mesmo sentido. Como ponto de partida: uma volta do globo por minuto, e 12, 16 e 20 s por volta nos arcos A, B e C. Sem pressa, e para quando houver vários satélites em voo: trocar os arcos pelas **órbitas reais** do jogador, com a inclinação e o nó de cada uma.
+- **Para o código: o globo de luz girando.** Montar o globo e os três arcos no socket `Globe` (veja Estação de rastreamento). O globo gira em torno do Z, com o yaw **diminuindo**, que é o sentido da Terra; os arcos, em torno do Z local, no mesmo sentido. Uma volta do globo por minuto, e 12, 15 e 20 s por volta nos arcos A, B e C: em 60 s, todos fecham um número inteiro de voltas (1, 5, 4 e 3), como no vídeo de abertura (veja Identidade visual), e o globo volta à posição de partida. Sem pressa, e para quando houver vários satélites em voo: trocar os arcos pelas **órbitas reais** do jogador, com a inclinação e o nó de cada uma.
 - **Para o código: a administração no mapa da base.** O mesmo pedido das outras construções, e mais:
   - pôr o móbile no socket `Planets`, girando a uma volta a cada 90 s, como ponto de partida;
   - medir o desempenho antes: o nível 3 tem 2,74 milhões de triângulos. Se pesar, o parque dos fundos e o foguete do museu são os primeiros a emagrecer;
@@ -1438,3 +1456,5 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - As linhas, os portões, a laje e os sockets não mudam: o estágio pronto fica no mesmo lugar nos três níveis.
   - Nível 1: um barracão velho de alvenaria, com telhado de fibrocimento e tesouras de madeira, onde a peça que define a fábrica é a calandra, que enrola as chapas dos tanques. Nível 2: a fábrica industrial de antes, com o que faz dela um lugar de trabalho. Nível 3: tudo em branco, com robôs e impressoras 3D de metal.
   - As funções de `build_factory.py` continuam as mesmas, porque o depósito, a bancada, a plataforma e o galpão as usam.
+- 2026-12-17: identidade visual, feita pelo dono do projeto com o ChatGPT: o vídeo de abertura e a cena do Blender. Entram como estão (`Art/Identidade/` e `Content/Movies/`); `Tools/Art/identity.sh` prepara na Unreal o fundo, a fonte de mídia e os materiais do holograma, com as cores e o giro lidos da cena. Nada é ligado. O primeiro material do oceano usava um nó de código (Custom) que perdia a ligação das entradas e não compilava; com `-nullrhi` o erro passava em silêncio, e por isso a preparação roda com a placa de vídeo e confere o registro.
+- 2026-12-17: o globo da identidade dá a volta inteira. O vídeo de 8 s, que parava no meio do giro (o globo girava 60° em 10 s), virou um ciclo de 60 s no ritmo do globo da estação de rastreamento: uma volta do globo e 5, 4 e 3 voltas dos arcos. Para fechar o ciclo, o arco B passou de 16 para 15 s por volta, também no pedido do globo ao código. A pedido do dono do projeto, os dois satélites de cada arco ficaram em lados opostos (estavam a 126°, e um quase seguia o outro), na estação e no vídeo. A cena passou a ser atualizada por `Tools/Art/build_intro.py`; na primeira tentativa, os arcos sumiram, porque a malha do FBX vem 100 vezes maior e a escala fica no objeto importado: a troca agora aplica a transformação na malha e confere as medidas pelos vértices.
