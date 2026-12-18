@@ -40,6 +40,7 @@ import payload_params as PF  # noqa: E402
 import tracking_params as TK  # noqa: E402
 import admin_params as AD  # noqa: E402
 import support_params as SP  # noqa: E402
+import museum_params as MU  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -71,6 +72,7 @@ PAYLOAD = "/Game/Buildings/PayloadFacility"
 TRACKING = "/Game/Buildings/TrackingStation"
 ADMIN = "/Game/Buildings/Administration"
 SUPPORT = "/Game/Buildings/Support"
+MUSEUM = "/Game/Buildings/Museum"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -97,6 +99,7 @@ ASSETS = {
     AD.PLANETS_ASSET: ADMIN,
     **{SP.asset(n): SUPPORT for n in SP.LEVELS},
     **{n: SUPPORT for n in (SP.BARRIER_ASSET, *SP.VEHICLES)},
+    **{MU.asset(n): MUSEUM for n in MU.LEVELS},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -616,6 +619,8 @@ def verify(m):
         check(-10.0 <= lo.z <= TOL, f"{n} com as rodas no chão (z mínimo {lo.z:.1f})")
         check(hi.x - lo.x <= length * CM and hi.y - lo.y <= width * CM and hi.z <= height * CM, f"{n} até {length} x {width} x {height} m")
         check(abs(hi.x + lo.x) <= 0.1 * length * CM and abs(hi.y + lo.y) <= 5.0, f"{n} com o pivô no meio ({(hi.x + lo.x) / 2:.0f}, {(hi.y + lo.y) / 2:.0f})")
+    for n in MU.LEVELS:         # o ponto mais alto é o nariz do foguete mais alto, ou a abóbada do pavilhão
+        verify_building(check, n, m[MU.asset(n)], MU, MU.SOCKET_PREFIX, (MU.top_z(n), MU.top_z(n)), BUILDING_SLOTS + life + GROUND + ("Nozzle", "Foil", "Solar"))
     verify_flora(check, m)
     return check.errors
 

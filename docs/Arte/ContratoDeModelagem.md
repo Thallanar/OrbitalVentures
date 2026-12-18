@@ -646,6 +646,43 @@ A portaria, a subestação elétrica e os bombeiros, de **nível único**. As me
   - no gerador: as quatro cancelas sobem de 0 a 85° sem bater em nada, cada veículo sai da vaga até a rua com o caminho livre, e de cada ponto de vista se enxerga o interior;
   - na importação: limites, altura, sockets, slots, o comprimento da cancela, e o tamanho e o pivô dos veículos.
 
+## Museu de foguetes e satélites
+
+O primeiro prédio de renda (veja "Da prestadora à empresa completa" no GDD): rende ingressos e cresce com a história da empresa. O centro de visitantes da administração mostra o Kestrel 9 deitado e aberto; aqui os foguetes ficam **em pé**, e os satélites, **pendurados**. As medidas estão em `Tools/Art/museum_params.py`, e o gerador é o `Tools/Art/build_museum.py`. Cada nível é outra geração.
+
+- **Pivô (0, 0, 0):** no chão do sítio, no meio da fachada do pavilhão do nível 2. O nível 1 fica deslocado, em volta de (−7, 58). A laje e o talude são os das outras construções, e o piso dos prédios e da praça fica 15 cm acima dela.
+- **Eixos:** +X é a frente, para onde dão as entradas.
+
+| Nível | A ideia | O que entra | O que é reformado |
+|---|---|---|---|
+| 1 | Improviso | Galeria em dois contêineres de 40 pés, com as pontas de vidro, vitrines e a bilheteria; praça com o foguete pequeno de 20 m em pé; pergolado de madeira com o primeiro motor e o Mirante-1 numa vitrine alta | |
+| 2 | Industrial | Pavilhão em abóbada de aço de 64 × 64 m e 22 m de altura, com arcos de treliça, claraboias e a fachada de vidro; dentro, o 2º estágio do Kestrel 9 em pé, com o bocal de vácuo à mostra, a carenagem aberta com o satélite, a fila de cinco motores, três Mirante-1 de asas abertas pendurados e a linha do tempo; jardim de foguetes de sondagem; estacionamento | A galeria vira a loja e o café; o pergolado sai, e o motor e o satélite vão para o pavilhão |
+| 3 | Ponta | Anel de vidro de 104 m de diâmetro, elevado 8 m sobre pilares em V, com doze satélites pendurados dentro e teto solar em coroa; no pátio do meio, o Kestrel 9 inteiro e o pesado de três núcleos, de 110 m, em pé; corredor de vidro até o pavilhão e rampa até o anel | O pavilhão ganha pele branca, teto solar e arcos de luz; o estacionamento, cobertura solar |
+
+| Nível | Laje, sem o talude | Ponto mais alto |
+|---|---|---|
+| 1 | x de −32 a 18, y de 36 a 80 | 21,9 m (o nariz do foguete pequeno) |
+| 2 | x de −92 a 34, y de −40 a 84 | 22,59 m (o alto da abóbada) |
+| 3 | x de −222 a 40, y de −62 a 84 | 112,1 m (o nariz do pesado) |
+
+| Asset, em `/Game/Buildings/Museum/` | Sockets |
+|---|---|
+| `SM_Museum_N1` | `View_1`, `Logo_Galeria` |
+| `SM_Museum_N2` | os do nível 1, mais `View_2` e `Logo_Pavilhao` |
+| `SM_Museum_N3` | os do nível 2, mais `View_3` e `Logo_Anel` |
+
+- **As peças expostas são as de verdade:** o Kestrel 9, o 2º estágio, os motores, a carenagem e o Mirante-1 vêm dos geradores deles; o pequeno e o pesado, dos foguetes de projeto das plataformas. Quando um deles mudar, o museu muda junto ao gerar de novo.
+- **`View_*`:** pontos de vista de fora para dentro, olhando para −X: a galeria, o pavilhão (por dentro da fachada) e o pátio do anel.
+- A rotação dos sockets é zero, e os logotipos olham para +X.
+- **Vitrines sem vidro:** o slot `Glass` é opaco e esconderia as peças; as vitrines têm só os montantes e a tampa acesa. Uma vitrine de vidro de verdade pede um material transparente, que ainda não existe.
+- **Gente:** nenhuma (veja [Pessoas](#pessoas-plano)).
+- **Slots:** os das construções, das telas e da pintura brilhante, mais `Oak`, `Wood`, `Nozzle`, `Foil` e `Solar`. Não há slot novo.
+- **Tamanho:** 103 mil, 1,19 milhão e 1,79 milhão de triângulos, com Nanite. Quase tudo é das peças de voo, em tamanho real.
+- **Verificação do museu:**
+  - nas medidas: nada ocupa o lugar de outra coisa, o 2º estágio cabe sob a abóbada, e os foguetes do pátio não encostam no anel nem um no outro;
+  - no gerador: de cada ponto de vista se enxerga o interior, e o ponto mais alto é o esperado (um cabo de satélite que atravessava a abóbada foi pego assim);
+  - na importação: limites, altura, sockets e slots.
+
 ## Pessoas (plano)
 
 Os prédios não têm pessoas. Por decisão do usuário, elas só entram no jogo quando houver a arte delas **com movimento**, e figuras paradas não servem de substituto. Este é o plano, num **pacote próprio**, depois que os prédios estiverem no mapa da base. Nada disto existe ainda no jogo.
@@ -1458,3 +1495,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - As funções de `build_factory.py` continuam as mesmas, porque o depósito, a bancada, a plataforma e o galpão as usam.
 - 2026-12-17: identidade visual, feita pelo dono do projeto com o ChatGPT: o vídeo de abertura e a cena do Blender. Entram como estão (`Art/Identidade/` e `Content/Movies/`); `Tools/Art/identity.sh` prepara na Unreal o fundo, a fonte de mídia e os materiais do holograma, com as cores e o giro lidos da cena. Nada é ligado. O primeiro material do oceano usava um nó de código (Custom) que perdia a ligação das entradas e não compilava; com `-nullrhi` o erro passava em silêncio, e por isso a preparação roda com a placa de vídeo e confere o registro.
 - 2026-12-17: o globo da identidade dá a volta inteira. O vídeo de 8 s, que parava no meio do giro (o globo girava 60° em 10 s), virou um ciclo de 60 s no ritmo do globo da estação de rastreamento: uma volta do globo e 5, 4 e 3 voltas dos arcos. Para fechar o ciclo, o arco B passou de 16 para 15 s por volta, também no pedido do globo ao código. A pedido do dono do projeto, os dois satélites de cada arco ficaram em lados opostos (estavam a 126°, e um quase seguia o outro), na estação e no vídeo. A cena passou a ser atualizada por `Tools/Art/build_intro.py`; na primeira tentativa, os arcos sumiram, porque a malha do FBX vem 100 vezes maior e a escala fica no objeto importado: a troca agora aplica a transformação na malha e confere as medidas pelos vértices.
+- 2026-12-17: museu de foguetes e satélites nos três níveis, gerado por `Tools/Art/build_museum.py`, o primeiro prédio de renda. Escolhas:
+  - Foguetes em pé e satélites pendurados, para não repetir o centro de visitantes da administração, que mostra o Kestrel 9 deitado.
+  - O nível 3 é um anel, como uma órbita, com o jardim de foguetes no meio: o pesado, de 110 m, é o ponto mais alto da base depois da agulha da administração.
+  - Na primeira versão, as vitrines eram caixas de vidro, e o vidro opaco escondia o satélite e as peças; a rampa do anel atravessava o corredor de vidro; e os cabos dos satélites do pavilhão saíam pelo teto.

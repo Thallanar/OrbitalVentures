@@ -1767,6 +1767,32 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#níveis-1-e-3-da-pl
 
 **O que fica para depois:** tocar o vídeo na abertura e montar o menu com o globo. Para tocar mp4 no Linux, a Unreal precisa do plugin Electra Player, e isso está pedido ao código no [contrato](Arte/ContratoDeModelagem.md#pedidos).
 
+### Arte · O museu de foguetes e satélites ✅ modelo pronto
+
+**O que entrega:** o primeiro prédio de renda da base, nos três níveis. Ele cobra ingresso e conta a história da empresa:
+
+- **nível 1:** uma galeria em dois contêineres e uma praça com o primeiro foguete em pé;
+- **nível 2:** um pavilhão em abóbada de aço, com o 2º estágio do Kestrel 9 em pé, a fila de motores e satélites pendurados;
+- **nível 3:** um anel de vidro elevado, de 104 m, em volta de um jardim de foguetes com o Kestrel 9 inteiro e o pesado de 110 m em pé.
+
+![O museu no nível 3: o anel de vidro sobre pilares em V, com o Kestrel 9 e o foguete pesado em pé no pátio do meio](img/m25-museu-n3.jpg)
+
+*O nível 3, com o pavilhão do nível 2 ao lado. Renderização de revisão do Blender.*
+
+![O pavilhão do nível 2 por fora: a abóbada de aço com a fachada de vidro e o letreiro, e o jardim de foguetes de sondagem na frente](img/m25-museu-n2.jpg)
+
+*O nível 2: o pavilhão e o jardim de foguetes.*
+
+**Por que agora:** o GDD passou a ter a meta da empresa completa, que deixa de viver só de contratos. O museu é o primeiro passo dessa receita própria, e o mais fácil de entender.
+
+**A ideia em palavras simples:** as peças expostas não são enfeites: são as mesmas do jogo. O Kestrel 9 do pátio é montado com os estágios, os motores, a carenagem e o satélite que voam, e os foguetes pequeno e pesado são os das plataformas. Quando um foguete muda, o museu muda junto.
+
+**Como sabemos que funciona:** o gerador confere que nada ocupa o lugar de outra coisa, que de cada ponto de vista se enxerga o interior e que o ponto mais alto é o nariz do foguete ou o alto da abóbada. Foi essa última conferência que achou os cabos dos satélites atravessando o teto do pavilhão. A importação na Unreal confere os limites, a altura, os pontos de encaixe e os materiais.
+
+**A fila:** depois do museu, os outros prédios de renda, na ordem em que o jogo deve destravá-los. São a arquibancada de lançamento, o hotel, a loja, o centro de dados de satélites, o aluguel de bancada e laboratório, o centro de treinamento de astronautas, a fábrica de satélites, a recuperação de estágios, a universidade, o centro de controle para clientes e o porto espacial. E a energia renovável, para a base não depender só da linha que chega à subestação: a fazenda solar e o parque eólico.
+
+**O que fica para depois:** quanto o museu rende, e como o acervo cresce com os marcos do jogador, fica para a economia do M4.
+
 ## M2.6 · Falhas visíveis
 
 **O que entrega:** as falhas que a simulação já calcula passam a aparecer na tela. Hoje, quando a estrutura cede, o propelente acaba, um motor se perde ou o foguete cai, o voo só para, e o foguete fica congelado no céu. Depois deste passo:
