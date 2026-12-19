@@ -1839,7 +1839,37 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#fazenda-solar).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#peças-de-foguete).
 
-**O que fica para depois:** as peças das classes média e pesada, os adaptadores entre elas, e pôr tudo nos dados do jogo, para o editor do M3.
+**O que fica para depois:** as peças da classe pesada, e pôr tudo nos dados do jogo, para o editor do M3.
+
+### Arte · As peças do foguete médio ✅ modelo pronto
+
+**O que entrega:** o Kestrel 9 em peças, e mais três foguetes do tamanho dele: **Buzzard 5** (básico), **Goshawk 7** (avançado) e **Peregrine 9** (de ponta). São 12 peças em quatro qualidades, com 3,66 m de diâmetro, e um adaptador para pôr peças pequenas em cima das médias.
+
+![Os quatro foguetes médios lado a lado](img/m3-foguetes-medios.jpg)
+
+*Da direita para a esquerda: Buzzard 5, Kestrel 9, Goshawk 7 e Peregrine 9. Cada um tem 66,9 m.*
+
+![As peças do Kestrel 9, separadas na ordem em que encaixam](img/m3-kestrel9-desmontado.jpg)
+
+*O Kestrel 9 desmontado. No editor, qualquer foguete poderá ser visto assim.*
+
+![O adaptador entre a classe média e a pequena](img/m3-adaptador.jpg)
+
+*O adaptador: embaixo, o encaixe de 3,66 m; em cima, o de 1,2 m.*
+
+**Por que agora:** o Kestrel 9 é o foguete que o jogo já voa. Dividi-lo em peças prova que o sistema de montar chega a um foguete de verdade, e não só a modelos novos.
+
+**A ideia em palavras simples:** é a receita escrita depois do prato pronto. O foguete já existia, com peso e tamanho conhecidos; agora ele é uma lista de peças que, somadas, dão exatamente os mesmos números. A partir daí, trocar um item da lista já é criar um foguete novo.
+
+**Como sabemos que funciona:**
+
+- **A soma bate:** as peças do Kestrel 9 dão as mesmas massas, o mesmo propelente e os mesmos comprimentos que o jogo usa no voo. Se alguém mudar um número, o arquivo de medidas acusa.
+- **Eles voam:** no simulador do jogo, os quatro chegam a 200 km, levando 14,5, 24, 31,5 e 34 toneladas.
+- **As peças encaixam,** o que o gerador e a importação conferem como na classe pequena.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#classe-média).
+
+**O que fica para depois:** a classe pesada, com os foguetes laterais. O Kestrel 9 que voa no jogo continua com os modelos de antes até as peças entrarem nos dados.
 
 ### Arte · A fila dos próximos prédios
 
@@ -1849,7 +1879,7 @@ Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empres
 
 | Prédio | Como rende |
 |---|---|
-| Museu de foguetes e satélites | Ingressos; o acervo cresce com os marcos da empresa. **Estacionado:** depende das peças dos foguetes, que só existem na classe pequena (o primeiro modelo está no branch `arte/museu`) |
+| Museu de foguetes e satélites | Ingressos; o acervo cresce com os marcos da empresa. **Estacionado:** depende das peças dos foguetes, e ainda falta a classe pesada (o primeiro modelo está no branch `arte/museu`) |
 | Arquibancada de lançamento | Ingressos para ver os voos, com mais público nos lançamentos marcantes |
 | Hotel e resort | Turistas, imprensa e equipes de clientes; depois, os turistas espaciais |
 | Loja da empresa | Vendas para os visitantes |
@@ -1885,7 +1915,7 @@ Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empres
 
 ## M3 · Editor de foguetes
 
-Peças livres, com encaixe por pontos definidos, números de desempenho ao vivo e lançar o próprio projeto. O jogador cria o foguete com peças compradas ou feitas na fábrica dele, e pode partir de um modelo pré-definido: quatro por classe de tamanho, um de cada qualidade. [As peças da classe pequena](#arte--as-peças-do-foguete-pequeno--modelo-pronto) já estão modeladas. O contrato de modelagem já prepara esse passo: os motores são peças separadas, presas por sockets, e as cores vêm por função (slots de material) para a pintura da empresa.
+Peças livres, com encaixe por pontos definidos, números de desempenho ao vivo e lançar o próprio projeto. O jogador cria o foguete com peças compradas ou feitas na fábrica dele, e pode partir de um modelo pré-definido: quatro por classe de tamanho, um de cada qualidade. [As peças da classe pequena](#arte--as-peças-do-foguete-pequeno--modelo-pronto) e [as da média](#arte--as-peças-do-foguete-médio--modelo-pronto) já estão modeladas. Qualquer foguete também pode ser desmontado no ar, para aprender, modificar ou investigar uma falha. O contrato de modelagem já prepara esse passo: os motores são peças separadas, presas por sockets, e as cores vêm por função (slots de material) para a pintura da empresa.
 
 ## M4 · Base RTS e economia
 
