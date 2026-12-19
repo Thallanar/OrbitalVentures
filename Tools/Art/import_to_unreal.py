@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -42,6 +42,7 @@ import admin_params as AD  # noqa: E402
 import support_params as SP  # noqa: E402
 import solar_params as SF  # noqa: E402
 import wind_params as WF  # noqa: E402
+import rocket_parts_params as RP  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -75,6 +76,7 @@ ADMIN = "/Game/Buildings/Administration"
 SUPPORT = "/Game/Buildings/Support"
 SOLAR = "/Game/Buildings/SolarFarm"
 WIND = "/Game/Buildings/WindFarm"
+PARTS = "/Game/Vehicles/Parts/Small"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -105,6 +107,7 @@ ASSETS = {
     **{n: SOLAR for n in (*(t.asset for t in SF.TRACKERS.values()), SF.FLOWER_ASSET, *(f.asset for f in SF.FIELDS), SF.FENCE_ASSET)},
     **{WF.asset(n): WIND for n in WF.LEVELS},
     **{n: WIND for t in WF.TURBINES.values() for n in (t.tower, t.nacelle, t.rotor)},
+    **{a: PARTS for q in RP.QUALITIES for a in q.assets},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -642,6 +645,8 @@ def verify(m):
     check(hi.z > -lo.z, f"{SF.FLOWER_ASSET} de frente para +Z ({lo.z:.0f} a {hi.z:.0f} cm)")
     for t in WF.TURBINES.values():
         verify_turbine(check, t, m[t.tower], m[t.nacelle], m[t.rotor], energy)
+    for q in RP.QUALITIES:
+        verify_parts(check, q, m)
     verify_flora(check, m)
     return check.errors
 
@@ -840,6 +845,37 @@ def verify_field(check, f, mesh, slots):
         p = socket_location(mesh, sock)
         if p is not None:
             check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= TOL, f"{sock} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado ({x * CM:.0f}, {y * CM:.0f}, {z * CM:.0f})")
+
+
+def verify_parts(check, q, m):
+    """Peças de foguete: o encaixe de baixo em z = 0, o socket Top no de cima, o diâmetro da classe e os motores dentro do bocal. Montada pelos
+    encaixes, a pilha do pré-definido cabe na plataforma e no galpão."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent")
+    spots = {f"Engine_{k:02d}": (x, y, RP.GIMBAL_Z) for k, (x, y) in enumerate(q.engine_spots())}
+    for part, length in RP.LENGTHS.items():
+        for name in ((q.asset("Fairing_A"), q.asset("Fairing_B")) if part == "Fairing" else (q.asset(part),)):
+            mesh = m[name]
+            want = {} if part == "Fairing" else {"Top": (0.0, 0.0, length)}
+            want.update(spots if part == "Mount" else {"Engine_00": (0.0, 0.0, RP.VAC_GIMBAL_Z)} if part == "MountVac" else {})
+            check_common(check, name, mesh, list(want), slots)
+            lo, hi = bounds(mesh)
+            check.near(hi.z, length * CM, f"{name} z máximo (o encaixe de cima)", 0.3)
+            if part != "Mount":                 # na seção dos motores, as mantas descem um pouco
+                check.near(lo.z, 0.0, f"{name} z mínimo (o encaixe de baixo)", 0.3)
+            reach = (RP.R + RP.PROTRUSION) * CM
+            check(max(-lo.x, hi.x, -lo.y, hi.y) <= reach + 0.1, f"{name} até {max(-lo.x, hi.x, -lo.y, hi.y):.1f} cm do eixo (máximo {reach:.0f})")
+            for sock, (x, y, z) in want.items():
+                p = socket_location(mesh, sock)
+                if p is not None:
+                    check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= 0.3, f"{sock} em ({p.x:.1f}, {p.y:.1f}, {p.z:.1f}), esperado ({x * CM:.1f}, {y * CM:.1f}, {z * CM:.1f})")
+    for part, e in (("Engine", q.engine), ("EngineVac", q.vac)):
+        mesh = m[q.asset(part)]
+        check_common(check, q.asset(part), mesh, ["Exhaust"], slots)
+        lo, hi = bounds(mesh)
+        check.near(lo.z, -e.length * CM, f"{q.asset(part)} z mínimo (a saída do bocal)", 0.3)
+        check(max(-lo.x, hi.x, -lo.y, hi.y) <= e.exit_d / 2 * CM + 0.3, f"{q.asset(part)} dentro do diâmetro do bocal ({e.exit_d} m)")
+    top = sum((socket_location(m[q.asset(p)], "Top").z for p in RP.STACK if p != "Fairing"), RP.REST * CM) + RP.LENGTHS["Fairing"] * CM
+    check(top <= RP.MAX_HEIGHT * CM, f"{q.preset} montado pelos encaixes com {top / CM:.2f} m (máximo {RP.MAX_HEIGHT})")
 
 
 def verify_tracker(check, t, mesh):

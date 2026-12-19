@@ -1,0 +1,651 @@
+"""Gera as peças de foguete que o jogador monta (SM_Part_<classe>_Q<qualidade>_<peça>) e exporta um FBX por peça em Intermediate/Art/.
+
+    blender -b -P Tools/Art/build_rocket_parts.py               # só os FBX
+    blender -b -P Tools/Art/build_rocket_parts.py -- --review   # FBX e Intermediate/Art/review_parts*.png (--shots=a,b escolhe)
+
+Na revisão, os foguetes pré-definidos são montados peça por peça, pelos encaixes. Medidas em rocket_parts_params.py; regras em
+docs/Arte/ContratoDeModelagem.md, seção Peças de foguete.
+"""
+
+import math
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import artlib  # noqa: E402
+import build_hangar as B  # noqa: E402
+import kestrel9_params as K  # noqa: E402
+import props as R  # noqa: E402
+import rocket_parts_params as P  # noqa: E402
+from build_kestrel9 import export, frame, offset_inward  # noqa: E402
+from lab_props import solid_lathe  # noqa: E402
+
+OUT = B.OUT
+TAU = 2 * math.pi
+RR = P.R
+SEG = P.SEG
+EDGE = 0.035                # a cinta de metal de cada encaixe
+SKIN = {1: "Body", 2: "Body", 3: "Dark", 4: "GlossWhite"}
+
+
+# --- Encaixes e casco ----------------------------------------------------------------------------------------------------------------------
+
+def bolts(part, r, z, n, size, up=1):
+    for k in range(n):
+        a = TAU * (k + 0.5) / n
+        p = Vector((r * math.cos(a), r * math.sin(a), z))
+        part.tube(p - Vector((0, 0, 0.004 * up)), p + Vector((0, 0, size * 0.8 * up)), size, "Metal", 6, caps=True, smooth=False)
+
+
+def joint(part, z, up, dome=None):
+    """O encaixe padrão: a cinta, a flange com os parafusos e o fundo. `up`: +1 no topo da peça, −1 embaixo. `dome`: quanto o domo do tanque
+    fica para dentro no meio. Nada passa do plano do encaixe."""
+    part.lathe([(RR, z - EDGE), (RR, z)] if up > 0 else [(RR, z), (RR, z + EDGE)], "Metal", SEG)
+    ri = RR - 0.055
+    flat = [(RR, z), (ri, z)]
+    part.lathe(flat if up > 0 else flat[::-1], "Metal", SEG)
+    for k in range(24):                         # os furos da flange, com o parafuso afundado
+        a = TAU * (k + 0.5) / 24
+        c = ((RR - 0.028) * math.cos(a), (RR - 0.028) * math.sin(a))
+        ring = [(0.009, z + up * 0.0005), (0.0, z + up * 0.0005)]
+        part.lathe(ring if up > 0 else ring[::-1], "Dark", 10, offset=c)
+    if dome is None:
+        return ri
+    depth = 0.16
+    part.lathe([(ri, z), (ri, z - up * depth)] if up > 0 else [(ri, z + depth), (ri, z)], "Dark", SEG)
+    prof = [(ri * math.cos(t), z - up * (depth - (depth - 0.012) * math.sin(t))) for t in (math.pi / 2 * k / 14 for k in range(15))]
+    part.lathe(prof if up > 0 else prof[::-1], "Metal", SEG)
+    return ri
+
+
+def raceway(part, z0, z1, q):
+    """O conduíte, no lado −X, rente: cada peça traz o seu trecho, e eles se emendam."""
+    w = {1: 0.13, 2: 0.11, 3: 0.09, 4: 0.07}[q]
+    h = math.sqrt((RR + P.PROTRUSION) ** 2 - (w / 2 + 0.016) ** 2) - RR - 0.003       # os cantos também respeitam o limite
+    slot = {1: "Metal", 2: "Dark", 3: "Livery", 4: "Accent"}[q]
+    t = h + 0.012                               # entra só 1,2 cm na parede, que no interestágio tem 1,8
+    x = -(RR + h - t / 2)
+    part.box((x, 0, (z0 + z1) / 2), (t, w, z1 - z0), slot)
+    if q <= 2:
+        n = max(1, round((z1 - z0) / 0.5))
+        for k in range(n):
+            part.box((x - 0.0015, 0, z0 + (z1 - z0) * (k + 0.5) / n), (t, w + 0.03, 0.03), "Metal")
+
+
+def skin(part, z0, z1, q, bands=(), slot=None):
+    """O casco entre duas cintas, com a construção de cada geração: 1, chapa rebitada com longarinas por fora; 2, alumínio soldado em anéis;
+    3, fibra de carbono enrolada em espiral; 4, pele lisa de painéis com as emendas rentes."""
+    rng = B.seeded(f"casco{q}{z0:.2f}{z1:.2f}")
+    base = slot or SKIN[q]
+
+    def at(z):
+        return next((s for a, b, s in bands if a <= z <= b), base)
+    cuts = sorted({z0, z1} | {v for a, b, _ in bands for v in (a, b) if z0 < v < z1})
+    pitch = {1: 0.75, 2: 1.0, 3: 99.0, 4: 1.5}[q]
+    n = max(1, round((z1 - z0) / pitch))
+    seams = [z0 + (z1 - z0) * k / n for k in range(1, n) if all(abs(z0 + (z1 - z0) * k / n - c) > 0.05 for c in cuts)]
+    g = {1: 0.004, 2: 0.006, 3: 0.002, 4: 0.0025}[q]
+    marks = sorted(cuts + seams)
+    for a, b in zip(marks, marks[1:]):
+        a2, b2 = a + (g if a in seams else 0), b - (g if b in seams else 0)
+        over = 0.002 if q == 3 and at((a + b) / 2) != base else 0.0         # no carbono, a faixa é pintada por cima das fitas
+        rim = [(RR, a2), (RR + over, a2), (RR + over, b2), (RR, b2)] if over else [(RR, a2), (RR, b2)]
+        for c, d in zip(rim, rim[1:]):
+            part.lathe([c, d], at((a + b) / 2), SEG, panel=rng.random())
+    for s in seams:
+        if q == 2:                              # o cordão de solda, um pouco para fora
+            part.lathe([(RR, s - g), (RR + 0.0022, s - g * 0.4), (RR + 0.0022, s + g * 0.4), (RR, s + g)], "Metal", SEG)
+        else:
+            part.lathe([(RR, s - g), (RR - 0.004, s - g * 0.5), (RR - 0.004, s + g * 0.5), (RR, s + g)], "Dark" if q == 4 else at(s), SEG)
+    if q == 1:
+        for k in range(36):                     # as longarinas e as fileiras de rebites
+            a = TAU * (k + 0.5) / 36
+            if abs(math.atan2(math.sin(a - math.pi), math.cos(a - math.pi))) < 0.16:
+                continue
+            for c0, c1 in zip(cuts, cuts[1:]):
+                part.box(((RR + 0.003) * math.cos(a), (RR + 0.003) * math.sin(a), (c0 + c1) / 2), (0.014, 0.018, c1 - c0 - 0.01), at((c0 + c1) / 2), rotation_z=a)
+        for s in seams:
+            for dz in (-0.02, 0.02):
+                for k in range(108):
+                    a = TAU * k / 108
+                    p = Vector((RR * math.cos(a), RR * math.sin(a), s + dz))
+                    part.quad([p + Vector((math.cos(a), math.sin(a), 0)) * 0.003 + Vector((-math.sin(a) * u, math.cos(a) * u, v)) for u, v in ((-0.005, 0), (0, -0.005), (0.005, 0), (0, 0.005))], "Metal", normal=(math.cos(a), math.sin(a), 0))
+    elif q == 3:                                # as fitas de carbono, em hélice nos dois sentidos
+        for way in (1, -1):
+            for j in range(8):
+                turns = (z1 - z0) / 3.2
+                m = max(8, int(60 * turns))
+                rows = []
+                for k in range(m + 1):
+                    t = k / m
+                    a, z = way * TAU * turns * t + TAU * j / 8, z0 + 0.004 + (z1 - z0 - 0.008) * t
+                    e = 0.016
+                    c, s = math.cos(a), math.sin(a)
+                    rr = RR + (0.0012 if way > 0 else 0.0008)
+                    lo, hi = max(z - e, z0 + 0.002), min(z + e, z1 - 0.002)
+                    rows.append(((rr * c, rr * s, hi), (rr * c, rr * s, lo)) if way > 0 else ((rr * c, rr * s, lo), (rr * c, rr * s, hi)))
+                n0 = len(part.bm.faces)
+                part.ribbon(rows, "GlossBlack")
+                part.bm.faces.ensure_lookup_table()
+                for f in part.bm.faces[n0:]:
+                    f.normal_update()
+                    c = f.calc_center_median()
+                    if f.normal.dot(Vector((c.x, c.y, 0))) < 0:
+                        f.normal_flip()
+
+
+def hatch(part, a, z, w, h, slot="Metal", screws=8):
+    """Porta de inspeção rente ao casco, no ângulo `a`."""
+    n = 6
+    for k in range(n):                          # segue a curva
+        a0, a1 = a + (k / n - 0.5) * w / RR, a + ((k + 1) / n - 0.5) * w / RR
+        rr = RR + 0.004
+        part.quad([(rr * math.cos(t), rr * math.sin(t), v) for t, v in ((a0, z - h / 2), (a1, z - h / 2), (a1, z + h / 2), (a0, z + h / 2))], slot, normal=(math.cos(a), math.sin(a), 0))
+    for k in range(screws):
+        t = k / screws * 4
+        e = t - int(t)
+        u, v = ((-1 + 2 * e, -1), (1, -1 + 2 * e), (1 - 2 * e, 1), (-1, 1 - 2 * e))[int(t) % 4]
+        b = a + u * (w / 2 - 0.012) / RR
+        p = Vector(((RR + 0.004) * math.cos(b), (RR + 0.004) * math.sin(b), z + v * (h / 2 - 0.012)))
+        part.tube(p, p + Vector((math.cos(b), math.sin(b), 0)) * 0.003, 0.005, "Dark", 8, caps=True)
+
+
+# --- Motores ----------------------------------------------------------------------------------------------------------------------------------
+
+def engine(q, vac):
+    """Motor com o gimbal em z = 0 e o bocal para −Z. 1: bocal de tubos com cintas e turbobomba ao lado; 2: parede de canais, gerador de gás
+    menor; 3: bombas elétricas e bocal impresso; 4: combustão em estágios, com o bocal nervurado e os coletores largos."""
+    e = q.vac if vac else q.engine
+    part = artlib.Part(q.asset("EngineVac" if vac else "Engine"))
+    re, L = e.exit_d / 2, e.length
+    u = (0.40 if q.q == 1 else 0.17) if not vac else 0.22      # a escala da cabeça do motor
+    if q.q == 4 and not vac:
+        u = 0.150
+    if q.q == 3 and not vac:
+        u = 0.135
+    rc, rt = u * 0.46, u * 0.24
+    zt = -(L * 0.36 if not vac else 0.36)
+    zc0, zc1 = zt + u * 0.55, -u * 0.22
+    wl = 0.006
+    seg = 72
+
+    solid_lathe(part, [(0.0, 0.0), (u * 0.30, 0.0), (u * 0.30, -u * 0.10), (u * 0.18, -u * 0.12), (u * 0.18, zc1)][::-1], "Metal", 32)
+    for a in range(4):                          # os braços do gimbal
+        c, s = math.cos(TAU * a / 4 + 0.785), math.sin(TAU * a / 4 + 0.785)
+        part.beam((u * 0.26 * c, u * 0.26 * s, -u * 0.05), (rc * 0.95 * c, rc * 0.95 * s, zc1 - u * 0.10), u * 0.07, "Metal")
+    head = [(rc * 0.97, zc1 - u * 0.12), (rc * 1.10, zc1 - u * 0.12), (rc * 1.10, zc1), (rc * 0.7, zc1 + u * 0.05), (u * 0.17, zc1 + u * 0.06)]
+    solid_lathe(part, head, "Metal", seg)
+    conv = [(rt + wl + (rc - rt - wl) * (0.5 - 0.5 * math.cos(math.pi * k / 10)), zt + (zc0 - zt) * k / 10) for k in range(11)]
+    part.lathe(conv + [(rc, zc1 - u * 0.12)], "Nozzle" if q.q in (1, 4) else "Metal", seg)
+    outer = list(reversed(artlib.bell(rt + wl, re, zt, -L, n=44)))
+    ext = zt - (L + zt) * 0.30                  # de onde começa a extensão do bocal de vácuo
+    n_tubes = {1: 72, 4: 48}.get(q.q, 0)
+    if vac:
+        part.lathe([p for p in outer if p[1] <= ext], "Dark" if q.q >= 3 else "Nozzle", seg)
+        part.lathe([p for p in outer if p[1] >= ext], "Metal", seg)
+    else:
+        part.lathe(outer, "Metal" if q.q == 3 else "Nozzle", seg)
+    if n_tubes:                                 # os tubos, ou as nervuras impressas, ao longo do sino
+        pts = [(r, max(z, -L + 0.002)) for r, z in outer if not vac or z >= ext][::2]
+        for k in range(n_tubes):
+            a = TAU * k / n_tubes
+            h = 0.0022 + 0.004 * (q.q == 1)
+            rad = [min(max(r * math.pi / n_tubes * 0.80, 0.0015), h + 0.004) for r, _ in pts]
+            tw = 0.0 if q.q == 1 else 0.9       # nas da geração 4, em espiral
+            path = [(min(r, re - rad[j] * 1.02 + wl * 0) * math.cos(a + tw * (z - zt) / L), min(r, re - rad[j] * 1.02) * math.sin(a + tw * (z - zt) / L), z) for j, (r, z) in enumerate(pts)]
+            part.sweep(path, rad, "Nozzle" if not vac else "Metal", sides=5)
+    inner = artlib.bell(rt, re - wl, zt, -L, n=44)
+    part.lathe(inner, "Nozzle", seg)
+    part.lathe([(re - wl, -L), (re, -L)], "Nozzle", seg)
+    part.lathe([(0.0, zt + 0.001), (rt, zt)], "Dark", 40)
+
+    def radius(z):
+        s = (z - zt) / (-L - zt)
+        return rt + wl + (re - rt - wl) * (1 - (1 - s) ** 2.4)
+
+    def hoop(z, depth, h, slot="Metal"):
+        r = radius(z)
+        m = min(r + depth, re)
+        part.lathe([(r - 0.002, z - h / 2), (m, z - h / 2), (m, z + h / 2), (r - 0.002, z + h / 2)], slot, seg, smooth=False)
+    if not vac:
+        for s in {1: (0.25, 0.45, 0.65, 0.84), 2: (0.40, 0.75), 3: (), 4: (0.55,)}[q.q]:
+            hoop(zt + (-L - zt) * s, u * 0.05, u * 0.07)
+        hoop(-L + u * 0.05, 0.004, u * 0.08)
+    else:
+        hoop(ext, 0.016, 0.035)
+        hoop(-L + 0.02, 0.004, 0.025)
+        hoop(zt + (-L - zt) * 0.62, 0.008, 0.02)
+
+    def torus(r, z, t, slot="Metal", a0=0.0, a1=TAU):
+        n = 40
+        full = a1 - a0 > TAU - 0.01
+        part.sweep([(r * math.cos(a0 + (a1 - a0) * k / n), r * math.sin(a0 + (a1 - a0) * k / n), z) for k in range(n + (0 if full else 1))] + ([(r, 0, z)] if full else []), [t] * (n + 1), slot, sides=12)
+    torus(rt + wl + u * 0.12, zt - u * 0.25, u * 0.075)         # o coletor de combustível na garganta
+    if q.q == 4:
+        torus(rc + u * 0.10, zc1 - u * 0.18, u * 0.11)
+        torus(rc + u * 0.06, (zc0 + zc1) / 2, u * 0.05, "Accent")
+    # bombas
+    zp = (zc0 + zc1) / 2
+    xp = rc + u * 0.30
+
+    def can(x, y, r, z0, z1, slot="Metal", bands=1):
+        solid_lathe(part, [(0.0, z0), (r * 0.8, z0), (r, z0 + r * 0.2), (r, z1 - r * 0.2), (r * 0.8, z1), (0.0, z1)], slot, 30, (x, y))
+        for k in range(bands):
+            z = z0 + (z1 - z0) * (k + 1) / (bands + 1)
+            solid_lathe(part, [(r, z - r * 0.10), (r * 1.10, z - r * 0.10), (r * 1.10, z + r * 0.10), (r, z + r * 0.10)], "Metal" if slot != "Metal" else "Dark", 30, (x, y))
+            for j in range(10):
+                a = TAU * j / 10
+                part.tube((x + r * 1.04 * math.cos(a), y + r * 1.04 * math.sin(a), z + r * 0.10), (x + r * 1.04 * math.cos(a), y + r * 1.04 * math.sin(a), z + r * 0.18), r * 0.05, "Metal", 6, caps=True, smooth=False)
+
+    def duct(pts, r, slot="Metal"):
+        p = [Vector(v) for v in pts]
+        p = [p[0] * 2 - p[1]] + p + [p[-1] * 2 - p[-2]]
+        path = []
+        for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):
+            for k in range(6):
+                t = k / 6
+                path.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+        path.append(p[-2].copy())
+        part.sweep(path, [r] * len(path), slot, sides=12)
+        for a, b in ((path[0], path[1]), (path[-1], path[-2])):
+            d = (b - a).normalized()
+            part.tube(a, a + d * r * 0.5, r * 1.5, "Metal", 14, caps=True, smooth=False)
+    if q.q == 3:                                # duas bombas elétricas com os cabos
+        for s in (-1, 1):
+            can(0.0, s * xp, u * 0.17, zp - u * 0.40, zp + u * 0.32, "Livery" if s > 0 else "Accent")
+            duct([(0.0, s * xp, zp - u * 0.40), (0.0, s * xp, zp - u * 0.62), (0.0, s * (rt + u * 0.2), zt - u * 0.22)] if s > 0 else [(0.0, -xp, zp - u * 0.40), (u * 0.3, -xp * 0.9, zp - u * 0.3), (rc * 1.0, -u * 0.1, zc1 - u * 0.06)], u * 0.05)
+            part.sweep([(u * 0.05, s * xp, zp + u * 0.32), (u * 0.12, s * xp * 0.8, zc1 + u * 0.2), (u * 0.16, s * u * 0.1, 0.0 - u * 0.04)], [u * 0.025] * 3, "Dark", sides=7)
+    else:
+        can(xp, 0.0, u * 0.21, zp - u * 0.45, zp + u * 0.30, bands=2 if q.q != 2 else 1)
+        duct([(xp, 0.0, zp + u * 0.30), (xp * 0.85, u * 0.05, zc1 + u * 0.10), (rc * 0.7, 0.0, zc1 + u * 0.02)], u * 0.075)
+        duct([(xp, u * 0.18, zp - u * 0.2), (xp * 0.6, rc + u * 0.18, zp - u * 0.45), (0.0, rt + u * 0.17, zt - u * 0.22)], u * 0.06)
+        if q.q <= 2:                            # o gerador de gás e o escape, ao lado do sino
+            can(xp * 0.55, -xp * 0.80, u * 0.12, zp - u * 0.15, zp + u * 0.22, "Nozzle", 1)
+            duct([(xp * 0.62, -xp * 0.72, zp - u * 0.15), (xp * 0.9, -xp * 0.35, zp - u * 0.42), (xp, -u * 0.05, zp - u * 0.45)], u * 0.05, "Nozzle")
+            zl = zt - (L + zt) * (0.35 if not vac else 0.12)
+            xl = min(re * 0.92, max(radius(zl) + u * 0.12, xp))
+            part.sweep([(xp, 0.0, zp - u * 0.45), (xp, 0.0, zt), (xl, 0.0, (zt + zl) / 2), (xl, 0.0, zl)], [u * 0.07, u * 0.08, u * 0.09, u * 0.10], "Nozzle", sides=16)
+        else:                                   # segunda bomba e o pré-queimador
+            can(-xp, 0.0, u * 0.19, zp - u * 0.40, zp + u * 0.25)
+            duct([(-xp, 0.0, zp + u * 0.25), (-xp * 0.8, 0.0, zc1 + u * 0.08), (-rc * 0.7, 0.0, zc1 + u * 0.02)], u * 0.09, "Nozzle")
+            duct([(-xp, u * 0.15, zp - u * 0.2), (-xp * 0.6, -rc - u * 0.2, zp - u * 0.5), (0.0, -rt - u * 0.17, zt - u * 0.22)], u * 0.05, "Accent")
+    for s in (-1, 1):                           # os atuadores do gimbal
+        a = Vector((s * u * 0.22, u * 0.40, -u * 0.04)) if q.q != 3 else Vector((s * u * 0.40, 0.0, -u * 0.04))
+        b = Vector((a.x * 1.2, a.y * 1.15, zc0))
+        part.tube(a, a.lerp(b, 0.55), u * 0.05, "Body", 12, caps=True)
+        part.tube(a.lerp(b, 0.5), b, u * 0.025, "GlossSilver", 10, caps=True)
+        part.box((b.x * 0.8, b.y * 0.8, b.z), (u * 0.14, u * 0.14, u * 0.06), "Metal")
+    return part, [("Exhaust", (0.0, 0.0, -L))]
+
+
+# --- Peças de pilha -----------------------------------------------------------------------------------------------------------------------------
+
+def mount(q):
+    """A seção dos motores do 1º estágio: a saia, a placa térmica com uma coifa em volta de cada motor e os pontos de fixação."""
+    L = P.LENGTHS["Mount"]
+    part = artlib.Part(q.asset("Mount"))
+    skin(part, 0.05, L - EDGE, q.q, [(0.05, 0.30, "Metal")] if q.q < 3 else [(0.05, 0.16, "Accent" if q.q == 4 else "Metal")])
+    part.lathe([(RR - 0.012, 0.0), (RR, 0.012), (RR, 0.05)], "Metal", SEG)
+    part.lathe([(0.0, 0.004), (RR - 0.012, 0.0)], "Dark", SEG)
+    joint(part, L, 1, 0.1)
+    e = q.engine
+    boot = min(e.exit_d * 0.36, 0.12 if q.engines > 1 else 0.26)
+    for x, y in q.engine_spots():               # a manta em volta de cada motor, com as pregas
+        part.lathe([(boot, 0.0), (boot * 1.18, 0.0)], "Foil" if q.q == 4 else "Metal", 30, offset=(x, y))
+        prof = [(boot * (1.0 - 0.10 * (k % 2)), -0.012 * k) for k in range(6)]
+        part.lathe(prof[::-1], "Dark" if q.q < 4 else "Foil", 30, offset=(x, y))
+        part.lathe([(boot * 0.45, -0.060), (boot * 0.9, -0.060)], "Dark", 30, offset=(x, y))
+    for k in range(4):                          # onde a plataforma segura
+        a = TAU * (k + 0.5) / 4
+        c, s = math.cos(a), math.sin(a)
+        part.box(((RR - 0.045) * c, (RR - 0.045) * s, 0.06), (0.09, 0.15, 0.10), "Metal", rotation_z=a)
+        part.tube(((RR - 0.02) * c, (RR - 0.02) * s, 0.06), ((RR + 0.012) * c, (RR + 0.012) * s, 0.06), 0.03, "Dark", 18, caps=True)
+    for k in range(3):
+        hatch(part, TAU * (k + 0.5) / 3, 0.55, 0.24, 0.26, "Body" if q.q == 3 else "Metal")
+    if q.q <= 2:                                # as tubulações de enchimento, à vista na placa
+        for s in (-1, 1):
+            part.tube((s * 0.10, 0.52, 0.0), (s * 0.10, 0.52, -0.05), 0.03, "Metal", 16, caps=True)
+    raceway(part, 0.30, L, q.q)
+    return part, [("Top", (0, 0, L))] + [(f"Engine_{k:02d}", (x, y, P.GIMBAL_Z)) for k, (x, y) in enumerate(q.engine_spots())]
+
+
+def tank(q, name):
+    """Tanque: o casco entre dois encaixes, com os domos no fundo deles. A faixa da empresa sai a cada tamanho no mesmo lugar, perto do topo."""
+    L = P.LENGTHS[name]
+    part = artlib.Part(q.asset(name))
+    top = L - 0.30
+    h = {"TankS": 0.35, "TankM": 0.70, "TankL": 1.30}[name]
+    bands = {1: [(top - h, top, "Livery")], 2: [(top - h, top, "Livery"), (top - h - 0.16, top - h - 0.08, "Accent")],
+             3: [(top - h, top, "Livery"), (top - h - 0.05, top - h, "Accent")], 4: [(top - h * 0.30, top, "Livery"), (0.30, 0.36, "Accent")]}[q.q]
+    skin(part, EDGE, L - EDGE, q.q, bands)
+    joint(part, 0.0, -1, 0.1)
+    joint(part, L, 1, 0.1)
+    if q.q == 4:                                # a onda da pintura: lâminas que sobem em volta do casco
+        n = 144
+        for k in range(n):
+            a0, a1 = TAU * k / n, TAU * (k + 1) / n
+            f = lambda a: h * (0.35 + 0.65 * (0.5 - 0.5 * math.cos(a * 2)))  # noqa: E731
+            rr = RR + 0.0015
+            z0 = top - h * 0.30
+            part.quad([(rr * math.cos(a0), rr * math.sin(a0), z0 - f(a0)), (rr * math.cos(a1), rr * math.sin(a1), z0 - f(a1)), (rr * math.cos(a1), rr * math.sin(a1), z0), (rr * math.cos(a0), rr * math.sin(a0), z0)], "Livery", normal=(math.cos(a0), math.sin(a0), 0))
+    hatch(part, math.radians(40), 0.22, 0.14, 0.14, "Metal", 6)          # bocal de enchimento e válvula de alívio
+    for a, z in ((math.radians(140), L - 0.16), (math.radians(-40), 0.18)):
+        c, s = math.cos(a), math.sin(a)
+        part.tube(((RR - 0.01) * c, (RR - 0.01) * s, z), ((RR + 0.012) * c, (RR + 0.012) * s, z), 0.028, "Metal", 20, caps=True)
+        part.tube(((RR + 0.011) * c, (RR + 0.011) * s, z), ((RR + 0.014) * c, (RR + 0.014) * s, z), 0.016, "Dark", 16, caps=True)
+    raceway(part, 0.0, L, q.q)
+    return part, [("Top", (0, 0, L))]
+
+
+def interstage(q):
+    """O interestágio, aberto em cima, onde entra o motor de vácuo: a parede, os reforços e os empurradores. Na geração 4, a parte de cima é
+    vazada: o 2º estágio acende ainda preso, e a chama sai pelos vãos."""
+    L = P.LENGTHS["Interstage"]
+    part = artlib.Part(q.asset("Interstage"))
+    ri = RR - P.INTERSTAGE_WALL
+    z_open = 1.28 if q.q == 4 else L - EDGE
+    skin(part, EDGE, z_open, q.q, {1: [(0.9, 1.1, "Accent")], 2: [(0.5, 1.5, "Livery")], 3: [(1.2, 1.7, "Livery")], 4: [(0.4, 0.9, "Livery")]}[q.q], slot="Dark" if q.q == 2 else None)
+    joint(part, 0.0, -1, 0.1)
+    dome = [(ri * math.cos(t), 0.02 + P.DOME * math.sin(t)) for t in (math.pi / 2 * k / 14 for k in range(15))]
+    part.lathe(dome, "Foil" if q.q >= 3 else "Metal", SEG)
+    part.lathe([(ri, z_open if q.q == 4 else L), (ri, 0.02)], "Dark" if q.q != 2 else "Metal", SEG)
+    if q.q == 4:                                # a treliça da separação a quente
+        part.lathe([(RR, z_open), (ri, z_open)], "Metal", SEG)
+        rm = RR - 0.012
+        n = 20
+        for k in range(n):
+            a, b = TAU * k / n, TAU * (k + 1) / n
+            p = lambda t, z: (rm * math.cos(t), rm * math.sin(t), z)  # noqa: E731
+            up = (math.cos(a), math.sin(a), 0)
+            part.beam(p(a, z_open), p(b, L - 0.05), 0.016, "GlossSilver", height=0.020, up=up)
+            part.beam(p(b, z_open), p(a, L - 0.05), 0.016, "GlossSilver", height=0.020, up=up)
+        part.lathe([(RR, L - 0.07), (RR, L), (ri - 0.01, L), (ri - 0.01, L - 0.07), (RR, L - 0.07)], "Metal", SEG, smooth=False)
+    else:
+        part.lathe([(RR, L - EDGE), (RR, L)], "Metal", SEG)
+        part.lathe([(RR, L), (ri, L)], "Metal", SEG)
+    fd = P.INTERSTAGE_FRAME
+    for z in (0.55, 1.05) + ((1.60,) if q.q != 4 else ()):
+        frame(part, ri, z, 0.035, fd, segments=SEG)
+    for k in range(24):
+        a = TAU * (k + 0.5) / 24
+        part.box(((ri - 0.009) * math.cos(a), (ri - 0.009) * math.sin(a), (0.06 + z_open - 0.05) / 2), (0.018, 0.016, z_open - 0.11), "Metal", rotation_z=a)
+    for k in range(4):                          # os empurradores, rentes à parede
+        a = TAU * (k + 0.5) / 4
+        c, s = (ri - 0.028) * math.cos(a), (ri - 0.028) * math.sin(a)
+        solid_lathe(part, [(0.0, L - 0.42), (0.022, L - 0.42), (0.022, L - 0.12), (0.010, L - 0.12), (0.010, L - 0.02), (0.018, L - 0.02), (0.018, L - 0.004), (0.0, L - 0.004)], "Livery2" if q.q < 4 else "Accent", 18, (c, s))
+    raceway(part, 0.0, z_open - 0.06, q.q)
+    return part, [("Top", (0, 0, L))]
+
+
+def mount_vac(q):
+    """O anel do motor do 2º estágio: o cone de empuxo, as garrafas de gás e o ponto do gimbal."""
+    L = P.LENGTHS["MountVac"]
+    part = artlib.Part(q.asset("MountVac"))
+    skin(part, EDGE, L - EDGE, q.q, slot="Metal" if q.q < 3 else None)
+    ri = joint(part, 0.0, -1)
+    joint(part, L, 1, 0.1)
+    z = P.VAC_GIMBAL_Z
+    part.lathe([(ri, L - 0.17), (ri, 0.0)], "Dark", SEG)
+    part.lathe([(0.0, L - 0.165), (ri, L - 0.17)], "Foil" if q.q >= 2 else "Metal", SEG)
+    part.lathe([(0.08, z), (0.30, L - 0.166)], "Metal", 48)
+    part.lathe([(0.0, z), (0.08, z)], "Metal", 48)
+    for k in range(8):
+        a = TAU * (k + 0.5) / 8
+        part.beam((0.10 * math.cos(a), 0.10 * math.sin(a), z + 0.004), (0.40 * math.cos(a), 0.40 * math.sin(a), L - 0.172), 0.014, "Metal", height=0.03)
+    for k in range(4):                          # garrafas de hélio
+        a = TAU * k / 4 + 0.39
+        c = Vector((0.43 * math.cos(a), 0.43 * math.sin(a), 0.095))
+        part.lathe([(0.072 * math.cos(t), c.z + 0.072 * math.sin(t)) for t in (math.pi * (j / 14 - 0.5) for j in range(15))], "GlossBlack" if q.q >= 3 else "GlossSilver", 28, offset=(c.x, c.y))
+        part.lathe([(0.074, c.z - 0.006), (0.074, c.z + 0.006)], "Accent", 28, offset=(c.x, c.y))
+    raceway(part, 0.0, L, q.q)
+    return part, [("Top", (0, 0, L)), ("Engine_00", (0, 0, z))]
+
+
+def avionics(q):
+    """O anel dos computadores, com as antenas no casco e, em cima, o convés com as caixas e o adaptador da carga."""
+    L = P.LENGTHS["Avionics"]
+    part = artlib.Part(q.asset("Avionics"))
+    skin(part, EDGE, L - EDGE, q.q, slot={1: "Livery2", 2: "Dark", 3: None, 4: None}[q.q])
+    joint(part, 0.0, -1, 0.1)
+    ri = joint(part, L, 1)
+    deck = L - 0.20
+    part.lathe([(ri, L), (ri, deck)], "Dark", SEG)
+    part.lathe([(ri, deck), (0.0, deck)], "Foil" if q.q >= 3 else "Body", SEG)
+    solid_lathe(part, [(0.30, deck), (0.19, L - 0.025), (0.21, L - 0.025), (0.21, L - 0.004), (0.15, L - 0.004), (0.15, deck + 0.02), (0.0, deck + 0.02)], "Metal", 48)       # o adaptador da carga
+    bolts(part, 0.18, L - 0.008, 18, 0.005)
+    for k in range({1: 5, 2: 6, 3: 4, 4: 3}[q.q]):      # quanto mais nova, menos caixas e menores
+        n = {1: 5, 2: 6, 3: 4, 4: 3}[q.q]
+        a = TAU * (k + 0.5) / n
+        w = {1: 0.17, 2: 0.14, 3: 0.12, 4: 0.12}[q.q]
+        h = {1: 0.13, 2: 0.11, 3: 0.07, 4: 0.05}[q.q]
+        R.put(part, 0.42 * math.cos(a), 0.42 * math.sin(a), deck, math.degrees(a), lambda: (
+            R.rounded(part, 0, 0, 0.07, w / 2, 0.012, 0.0, h, ("Body", "Accent", "Livery2")[k % 3], bevel=0.008),
+            [part.box((0.072, -w / 2 + 0.03 + j * 0.035, h * 0.45), (0.012, 0.018, 0.018), "Metal") for j in range(int((w - 0.03) / 0.035))]))
+        b = a + math.pi / n
+        part.sweep([(0.42 * math.cos(t), 0.42 * math.sin(t), deck + 0.012) for t in (a + 0.2 + (TAU / n - 0.4) * j / 6 for j in range(7))], [0.007] * 7, "Dark", sides=6)
+        hatch(part, b, L * 0.5, 0.15, 0.16, "Metal" if q.q != 3 else "Body", 6)
+    for k in range(4):                          # antenas rentes
+        a = TAU * k / 4 + 0.785
+        c, s = math.cos(a), math.sin(a)
+        part.tube(((RR - 0.01) * c, (RR - 0.01) * s, L * 0.52), ((RR + 0.010) * c, (RR + 0.010) * s, L * 0.52), 0.034, "Body" if q.q != 4 else "Dark", 24, caps=True)
+        part.tube(((RR + 0.009) * c, (RR + 0.009) * s, L * 0.52), ((RR + 0.012) * c, (RR + 0.012) * s, L * 0.52), 0.016, "Accent", 18, caps=True)
+    raceway(part, 0.0, L - 0.06, q.q)
+    return part, [("Top", (0, 0, L))]
+
+
+def nose(q):
+    """O contorno da carenagem: 1, dois cones; 2, ogiva; 3, ogiva de ponta larga; 4, curva de menor arrasto (Haack)."""
+    H, z0 = P.LENGTHS["Fairing"], P.FAIRING_CYL
+    if q == 1:
+        tip = [(RR, z0), (RR * 0.62, z0 + 0.82), (0.11, H - 0.10)]
+        pts = [tip[0]] + [(tip[0][0] + (tip[1][0] - tip[0][0]) * k / 4, tip[0][1] + (tip[1][1] - tip[0][1]) * k / 4) for k in range(1, 5)]
+        pts += [(tip[1][0] + (tip[2][0] - tip[1][0]) * k / 4, tip[1][1] + (tip[2][1] - tip[1][1]) * k / 4) for k in range(1, 5)]
+        return pts + [(0.11 * math.cos(t), H - 0.10 + 0.10 * math.sin(t)) for t in (math.pi / 2 * k / 8 for k in range(1, 9))]
+    if q in (2, 3):
+        return artlib.ogive(RR, z0, H - z0, 0.10 if q == 2 else 0.24)
+    pts = []
+    for k in range(49):
+        x = (1 - k / 48) ** 1.6                 # passos mais finos perto da ponta
+        th = math.acos(1 - 2 * x)
+        pts.append((RR * math.sqrt(max(0.0, (th - math.sin(2 * th) / 2) / math.pi)), H - (H - z0) * x))
+    pts[-1] = (0.0, H)
+    return pts
+
+
+def fairing(q, half):
+    part = artlib.Part(q.asset(f"Fairing_{half}"))
+    t0, t1 = (0.0, math.pi) if half == "A" else (math.pi, TAU)
+    z0, w = P.FAIRING_CYL, P.FAIRING_WALL
+    curve = nose(q.q)
+    outer = [(RR, 0.0)] + curve
+    inner = offset_inward(outer, w)
+    inner[0] = (RR - w, 0.0)
+    slot = {1: "Body", 2: "Body", 3: "Dark", 4: "GlossWhite"}[q.q]
+    b0, b1 = 0.30, 0.72
+    part.lathe([(RR, 0.0), (RR, EDGE)], "Metal", SEG, t0, t1)
+    part.lathe([(RR, EDGE), (RR, b0)], slot, SEG, t0, t1)
+    part.lathe([(RR, b0), (RR, b1)], "Livery", SEG, t0, t1)
+    part.lathe([(RR, b1), (RR, z0)], slot, SEG, t0, t1)
+    if q.q == 1:                                # os cones, com a quina entre eles
+        for a, b in ((0, 5), (4, 9), (8, len(curve))):
+            part.lathe(curve[a:b], "Livery" if a == 8 else slot, SEG, t0, t1)
+    else:
+        cut = next(k for k, (r, _) in enumerate(curve) if r < 0.16)
+        part.lathe(curve[:cut + 1], slot, SEG, t0, t1)
+        part.lathe(curve[cut:], "Accent" if q.q == 4 else "Livery" if q.q == 2 else "Metal", SEG, t0, t1)
+    part.lathe(inner[::-1], "Livery2" if q.q != 3 else "Metal", SEG, t0, t1)
+    part.lathe([(RR - w, 0.0), (RR, 0.0)], "Metal", SEG, t0, t1)
+    for theta, want in ((t0, -1.0), (t1, 1.0)):  # o corte, com a espessura fechada
+        c, s = math.cos(theta), math.sin(theta)
+        nrm = Vector((-s, c, 0)) * want
+        for k in range(len(outer) - 1):
+            quad = [(outer[k][0], outer[k][1]), (outer[k + 1][0], outer[k + 1][1]), (inner[k + 1][0], inner[k + 1][1]), (inner[k][0], inner[k][1])]
+            pts = []
+            for r, z in quad:
+                v = Vector((r * c, r * s, z))
+                if not pts or all((v - o).length > 1e-6 for o in pts):
+                    pts.append(v)
+            if len(pts) > 2:
+                part.quad(pts, "Metal", normal=nrm)
+    mid = (t0 + t1) / 2
+    for k in range(5):                          # travas ao longo do corte, por dentro
+        z = 0.20 + k * 0.26
+        rr = (RR - w if z < z0 else next(r for r, zz in inner if zz >= z)) - 0.02
+        for theta, way in ((t0, 1), (t1, -1)):
+            a = theta + way * 0.07
+            part.box((rr * math.cos(a), rr * math.sin(a), z), (0.035, 0.05, 0.07), "Accent" if k % 2 else "Metal", rotation_z=a)
+    for z in (0.12, 0.50, 0.88):                # cavernas por dentro
+        ro = RR - w
+        part.lathe([(ro, z + 0.012), (ro - 0.018, z + 0.012), (ro - 0.018, z - 0.012), (ro, z - 0.012)], "Metal", SEG, t0 + 0.03, t1 - 0.03, smooth=False)
+    hatch(part, mid, 0.88 - 0.0, 0.12, 0.11, "Metal", 6)
+    return part, []
+
+
+# --- Conferências ---------------------------------------------------------------------------------------------------------------------------------
+
+PROBLEMS = []               # tudo o que ficou fora do lugar, para mostrar de uma vez
+
+
+def make(q, name):
+    if name in ("Engine", "EngineVac"):
+        part, socks = engine(q, name == "EngineVac")
+    elif name.startswith("Fairing"):
+        part, socks = fairing(q, name[-1])
+    elif name.startswith("Tank"):
+        part, socks = tank(q, name)
+    else:
+        part, socks = {"Mount": mount, "MountVac": mount_vac, "Interstage": interstage, "Avionics": avionics}[name](q)
+    vs = [v.co for v in part.bm.verts]
+    lo, hi = min(v.z for v in vs), max(v.z for v in vs)
+    reach = max(math.hypot(v.x, v.y) for v in vs)
+    who = part.name
+    if name.startswith("Engine"):
+        e = q.vac if name == "EngineVac" else q.engine
+        if abs(lo + e.length) > 1e-4 or hi > 0.002 or reach > max(e.exit_d / 2 + 0.001, 0.0):
+            PROBLEMS.append(f"{who}: z de {lo:.3f} a {hi:.3f}, raio {reach:.3f} (saída em {-e.length}, raio {e.exit_d / 2})")
+    else:
+        L = P.LENGTHS[name.split("_")[0]]
+        floor = -0.07 if name == "Mount" else 0.0
+        if lo < floor - 2e-3 or hi > L + 2e-3 or hi < L - 2e-3 or reach > RR + P.PROTRUSION + 1e-4:
+            PROBLEMS.append(f"{who}: z de {lo:.3f} a {hi:.3f} (0 a {L}), raio {reach:.3f} (até {RR + P.PROTRUSION})")
+    m = K.FBX_MIRROR_Y
+    obj = part.build(mirror_y=m)
+    for s, p in socks:
+        artlib.socket(obj, s, p, m)
+    return obj
+
+
+def check_fit(q, objs):
+    """O motor de vácuo, com 4° de gimbal para qualquer lado, não toca no interestágio nem no domo."""
+    vac = [v.co for v in objs[q.asset("EngineVac")].data.vertices]
+    z0 = P.LENGTHS["Interstage"] + P.VAC_GIMBAL_Z
+    clear = RR - P.INTERSTAGE_WALL - P.INTERSTAGE_FRAME
+    tilt = math.radians(4)
+    side = clear - max(math.hypot(v.x, v.y) * math.cos(tilt) - v.z * math.sin(tilt) for v in vac)
+    low = min(z0 + v.z * math.cos(tilt) - math.hypot(v.x, v.y) * math.sin(tilt) for v in vac) - P.DOME - 0.02
+    print(f"{q.preset}: motor de vácuo a {side * 100:.1f} cm dos reforços e {low * 100:.0f} cm do domo, com 4° de gimbal")
+    return side, low
+
+
+# --- Revisão ------------------------------------------------------------------------------------------------------------------------------------------
+
+def inst(objs, name, x, y, z, rot=None):
+    flip = -1 if K.FBX_MIRROR_Y else 1
+    o = bpy.data.objects.new("Vista_" + name, objs[name].data)
+    o.matrix_world = Matrix.Translation((x, flip * y, z)) @ (rot or Matrix())
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def assemble(q, objs, x, y, z=P.REST, gap=0.0, open_fairing=0.0, upto=99):
+    """Monta o pré-definido pelos encaixes; `gap` afasta as peças, para a vista explodida."""
+    out = []
+    for k, (name, zz) in enumerate(P.stack_z()[0][:upto]):
+        zz = z + zz + gap * k
+        if name == "Fairing":
+            for s, h in ((1, "A"), (-1, "B")):
+                out.append(inst(objs, q.asset(f"Fairing_{h}"), x, y + s * open_fairing, zz))
+            continue
+        out.append(inst(objs, q.asset(name), x, y, zz))
+        if name == "Mount":
+            out += [inst(objs, q.asset("Engine"), x + a, y + b, zz + P.GIMBAL_Z - gap * 0.9) for a, b in q.engine_spots()]
+        elif name == "MountVac":
+            out.append(inst(objs, q.asset("EngineVac"), x, y, zz + P.VAC_GIMBAL_Z - gap * 0.45))
+    return out
+
+
+def review(objs):
+    for o in objs.values():
+        o.hide_render = True
+    shoot = B.review_scene(list(objs.values()), sun_yaw=60.0)
+    bpy.data.objects["Ground"].data.materials[0].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.34, 0.34, 0.34, 1)
+    only = next((v.split("=")[1].split(",") for v in sys.argv if v.startswith("--shots=")), [])
+    sets = {}
+    qs = P.QUALITIES
+    sets["quatro"] = [o for k, q in enumerate(qs) for o in assemble(q, objs, 0.0, (k - 1.5) * 4.2)]
+    side = Matrix.Rotation(math.radians(90), 4, "Y")
+    for q in qs:                                # a vista explodida, deitada para caber
+        pile = assemble(q, objs, 0.0, 0.0, 0.0, gap=0.95, open_fairing=0.75)
+        for o in pile:
+            o.matrix_world = Matrix.Translation((0, 0, 2.0)) @ Matrix.Rotation(math.radians(90), 4, "X") @ o.matrix_world
+        sets[f"Q{q.q}_explodido"] = pile
+    sets["motores"] = [inst(objs, q.asset(n), 0.0, (k - 1.5) * 2.1 + (-0.5 if n == "Engine" else 0.5), 1.42) for k, q in enumerate(qs) for n in ("Engine", "EngineVac")]
+    sets["misto"] = []                          # peças de qualidades diferentes no mesmo foguete, todo de querosene
+    z = P.REST
+    for name, k in (("Mount", 2), ("TankM", 1), ("TankL", 0), ("Interstage", 3), ("MountVac", 1), ("TankM", 2), ("Avionics", 0), ("Fairing", 3)):
+        q = qs[k]
+        for a in (("Fairing_A", "Fairing_B") if name == "Fairing" else (name,)):
+            sets["misto"].append(inst(objs, q.asset(a), 0.0, 0.0, z))
+        if name == "Mount":
+            sets["misto"] += [inst(objs, q.asset("Engine"), a, b, z + P.GIMBAL_Z) for a, b in q.engine_spots()]
+        if name == "MountVac":
+            sets["misto"].append(inst(objs, q.asset("EngineVac"), 0, 0, z + P.VAC_GIMBAL_Z))
+        z += P.LENGTHS[name]
+    for k, q in enumerate(qs):                  # a base de cada um, de baixo
+        sets.setdefault("bases", []).extend(assemble(q, objs, 0.0, (k - 1.5) * 1.9, 2.4, upto=2))
+        sets.setdefault("interestagios", []).extend([inst(objs, q.asset("Interstage"), 0.0, (k - 1.5) * 1.7, 0.0), inst(objs, q.asset("Avionics"), -2.0, (k - 1.5) * 1.7, 1.0)])
+    for s in sets.values():
+        for o in s:
+            o.hide_render = True
+    shots = [("quatro", (34.0, -7.0, 5.0), (0.0, 0.0, 9.6), 33), ("motores", (9.0, -1.0, 1.7), (0.0, 0.0, 0.75), 36, 0.1), ("bases", (7.0, -1.2, 0.6), (0.0, 0.0, 2.4), 32, 0.2),
+             ("interestagios", (4.6, -2.2, 4.4), (-0.6, 0.0, 0.8), 30, 0.1), ("misto", (27.0, -9.0, 4.0), (0.0, 0.0, 9.6), 27)]
+    shots += [(f"Q{q.q}_explodido", (24.0, 8.0, 6.0), (0.0, 11.6, 1.7), 28) for q in qs]
+    for name, *view in shots:
+        if only and name not in only:
+            continue
+        for o in sets[name]:
+            o.hide_render = False
+        shoot(OUT / f"review_parts_{name}.png", *view)
+        for o in sets[name]:
+            o.hide_render = True
+
+
+def main():
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    artlib.reset_scene()
+    OUT.mkdir(parents=True, exist_ok=True)
+    objs = {}
+    for q in P.QUALITIES:
+        for a in q.assets:
+            obj = make(q, a.split(f"_Q{q.q}_")[1])
+            objs[a] = obj
+            print(f"{a:28s} tri={artlib.triangle_count(obj):7d}  slots={[m.name for m in obj.data.materials]}")
+            if "--no-export" not in args:
+                export(obj)
+            for c in obj.children:
+                c.name = f"{a}:{c.name}"
+        side, low = check_fit(q, objs)
+        if side < 0.0 or low < 0.05:
+            PROBLEMS.append(f"{q.preset}: o motor de vácuo bate no interestágio")
+        print(f"{q.preset}: {P.REST + P.stack_z()[1]:.2f} m, secos {P.dry_masses(q)} kg")
+    if PROBLEMS:
+        raise SystemExit("Peças fora das medidas:\n  " + "\n  ".join(PROBLEMS))
+    if "--review" in args:
+        review(objs)
+
+
+if __name__ == "__main__":
+    main()
