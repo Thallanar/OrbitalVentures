@@ -107,7 +107,7 @@ ASSETS = {
     **{n: SOLAR for n in (*(t.asset for t in SF.TRACKERS.values()), SF.FLOWER_ASSET, *(f.asset for f in SF.FIELDS), SF.FENCE_ASSET)},
     **{WF.asset(n): WIND for n in WF.LEVELS},
     **{n: WIND for t in WF.TURBINES.values() for n in (t.tower, t.nacelle, t.rotor)},
-    **{a: f"{PARTS}/{c.folder}" for c in RP.CLASSES.values() for a in (*(x for q in c.qualities for x in c.assets(q)), *c.adapters)},
+    **{a: f"{PARTS}/{c.folder}" for c in RP.CLASSES.values() for a in (*(x for q in c.qualities for x in c.assets(q)), *c.adapters, *([c.link] if c.link else []))},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -648,6 +648,13 @@ def verify(m):
     for c in RP.CLASSES.values():
         for q in c.qualities:
             verify_parts(check, c, q, m)
+        if c.link:
+            check_common(check, c.link, m[c.link], ["Core"], ROCKET_SLOTS + GLOSS + ("Livery2", "Accent"))
+            lo, hi = bounds(m[c.link])
+            check(lo.y >= -0.1 and hi.y <= c.core_gap * CM + 0.1, f"{c.link} de {lo.y:.1f} a {hi.y:.1f} cm em +Y (o vão de {c.core_gap} m)")
+            p = socket_location(m[c.link], "Core")
+            if p is not None:
+                check.near(p.y, c.core_gap * CM, f"{c.link}, socket Core", 0.3)
         for name, (top, length, _) in c.adapters.items():
             check_common(check, name, m[name], ["Top"], ROCKET_SLOTS + ("Accent",))
             lo, hi = bounds(m[name])
@@ -864,7 +871,9 @@ def verify_parts(check, c, q, m):
     for part, length in c.lengths.items():
         for name in ((q.asset("Fairing_A"), q.asset("Fairing_B")) if part == "Fairing" else (q.asset(part),)):
             mesh = m[name]
-            want = {} if part == "Fairing" else {"Top": (0.0, 0.0, length)}
+            want = {} if part in ("Fairing", "SideNose") else {"Top": (0.0, 0.0, length)}
+            if part in c.side:
+                want.update({"Side_A": (0.0, c.radius, c.side[part]), "Side_B": (0.0, -c.radius, c.side[part])})
             want.update(spots if part == "Mount" else {"Engine_00": (0.0, 0.0, c.vac_gimbal_z)} if part == "MountVac" else {})
             check_common(check, name, mesh, list(want), slots)
             lo, hi = bounds(mesh)
