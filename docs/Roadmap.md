@@ -1811,6 +1811,36 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#fazenda-solar).
 
 **O que fica para depois:** pôr as duas no mapa, deixar o jogador puxar e pagar cada campo (M4), girar as fileiras com o Sol e as turbinas com o vento do dia, que o jogo já sorteia, e contar a energia que elas produzem (M4).
 
+### Arte · As peças do foguete pequeno ✅ modelo pronto
+
+**O que entrega:** as primeiras peças com que o jogador vai montar o próprio foguete: motores, tanques de três tamanhos, interestágio, computadores e carenagem. São 11 peças em quatro qualidades, todas com 1,2 m de diâmetro. Com elas vêm quatro foguetes pré-definidos: **Sparrow 1**, **Swallow 5**, **Swift 9** e **Martlet 7**.
+
+![Os quatro foguetes pequenos lado a lado, montados com as peças de cada qualidade](img/m3-foguetes-pequenos.jpg)
+
+*Os quatro pré-definidos. Da direita para a esquerda: Sparrow 1 (básico), Swallow 5 (padrão), Swift 9 (avançado) e Martlet 7 (de ponta). O número no nome é a quantidade de motores.*
+
+![As peças do foguete de ponta, separadas na ordem em que encaixam](img/m3-pecas-explodidas.jpg)
+
+*O Martlet 7 desmontado. Cada peça encaixa na seguinte por pontos definidos.*
+
+![Os motores das quatro qualidades](img/m3-motores-pequenos.jpg)
+
+*Os motores: dos bocais de tubos às bombas elétricas e ao bocal impresso em metal.*
+
+**Por que agora:** criar o foguete é o centro do jogo, e o editor (M3) precisa de peças para montar. O foguete pequeno também é o primeiro da empresa, o que cabe na plataforma e no galpão de nível 1.
+
+**A ideia em palavras simples:** funciona como um brinquedo de montar. Toda peça tem um encaixe embaixo e outro em cima, sempre do mesmo tamanho, e por isso qualquer tanque serve sobre qualquer outro da mesma classe. Dá para misturar gerações: um motor moderno, um tanque barato. Os pré-definidos são receitas prontas, para quem quer voar antes de aprender a projetar.
+
+**Como sabemos que funciona:**
+
+- **Eles voam:** com as massas e os motores propostos, os quatro chegam a 200 km no simulador do jogo, levando 120, 280, 450 e 520 kg.
+- **As peças encaixam:** o gerador e a importação conferem cada encaixe, e o motor de cima balança sem tocar na parede.
+- **Cabem nos prédios:** montados, têm 19,35 m, menos que os 20 m da plataforma e do galpão.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#peças-de-foguete).
+
+**O que fica para depois:** as peças das classes média e pesada, os adaptadores entre elas, e pôr tudo nos dados do jogo, para o editor do M3.
+
 ### Arte · A fila dos próximos prédios
 
 Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empresa completa"), a base vai ganhar prédios que não servem para lançar, mas rendem e contam a história da empresa. Esta é a fila, combinada em 17/12/2026. Cada prédio vai sair nos três níveis, como os outros, e o que destrava cada um vai ser definido com a economia do M4.
@@ -1819,7 +1849,7 @@ Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empres
 
 | Prédio | Como rende |
 |---|---|
-| Museu de foguetes e satélites | Ingressos; o acervo cresce com os marcos da empresa. **Estacionado:** depende dos próximos foguetes, que ainda não foram definidos (o primeiro modelo está no branch `arte/museu`) |
+| Museu de foguetes e satélites | Ingressos; o acervo cresce com os marcos da empresa. **Estacionado:** depende das peças dos foguetes, que só existem na classe pequena (o primeiro modelo está no branch `arte/museu`) |
 | Arquibancada de lançamento | Ingressos para ver os voos, com mais público nos lançamentos marcantes |
 | Hotel e resort | Turistas, imprensa e equipes de clientes; depois, os turistas espaciais |
 | Loja da empresa | Vendas para os visitantes |
@@ -1855,7 +1885,7 @@ Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empres
 
 ## M3 · Editor de foguetes
 
-Peças livres, números de desempenho ao vivo e lançar o próprio projeto. O contrato de modelagem já prepara esse passo: os motores são peças separadas, presas por sockets, e as cores vêm por função (slots de material) para a pintura da empresa.
+Peças livres, com encaixe por pontos definidos, números de desempenho ao vivo e lançar o próprio projeto. O jogador cria o foguete com peças compradas ou feitas na fábrica dele, e pode partir de um modelo pré-definido: quatro por classe de tamanho, um de cada qualidade. [As peças da classe pequena](#arte--as-peças-do-foguete-pequeno--modelo-pronto) já estão modeladas. O contrato de modelagem já prepara esse passo: os motores são peças separadas, presas por sockets, e as cores vêm por função (slots de material) para a pintura da empresa.
 
 ## M4 · Base RTS e economia
 

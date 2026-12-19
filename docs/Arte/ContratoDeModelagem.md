@@ -119,6 +119,60 @@ O script de importação termina com uma verificação que **falha com erro** se
 
 Além disso, uma **imagem de revisão** do foguete montado na plataforma, com os estágios separados lado a lado, renderizada pelo Blender em `Intermediate/Art/review.png`, para o dono do projeto aprovar o visual.
 
+## Peças de foguete
+
+O jogador monta o próprio foguete, no editor do M3, com peças compradas ou feitas na fábrica dele. Um foguete nosso é só um **modelo pré-definido**: uma montagem dessas mesmas peças. Por isso a arte modela peças, e não foguetes inteiros. Decisões do dono do projeto em 19/12/2026: o encaixe é por pontos definidos, e a qualidade segue o nível da fábrica.
+
+As medidas estão em `Tools/Art/rocket_parts_params.py`, e o gerador é o `Tools/Art/build_rocket_parts.py`. Por enquanto existe a **classe pequena** (`S`, 1,2 m de diâmetro), em `/Game/Vehicles/Parts/Small/`. Faltam a média (3,66 m) e a pesada (5,2 m).
+
+**Nomes:** `SM_Part_S_Q<1 a 4>_<peça>`. São 44 assets, as mesmas 11 peças em cada qualidade:
+
+| Peça | O que é | Comprimento | Sockets |
+|---|---|---|---|
+| `Mount` | Seção dos motores do 1º estágio, com os pontos por onde a plataforma segura | 0,90 m | `Top`, `Engine_00` em diante |
+| `TankS`, `TankM`, `TankL` | Tanques dos dois estágios | 1,5, 3 e 6 m | `Top` |
+| `Interstage` | Interestágio, aberto em cima. Vai com o 1º estágio | 1,90 m | `Top` |
+| `MountVac` | Anel do motor do 2º estágio | 0,35 m | `Top`, `Engine_00` |
+| `Avionics` | Computadores, antenas e o adaptador da carga | 0,40 m | `Top` |
+| `Fairing_A`, `Fairing_B` | Metades da carenagem, A em +Y e B em −Y | 2,60 m | — |
+| `Engine`, `EngineVac` | Motores do 1º e do 2º estágio | veja abaixo | `Exhaust` |
+
+**As regras do encaixe:**
+
+- **Empilhar:** toda peça tem z = 0 no encaixe de baixo e o socket `Top` no de cima. Montar é pôr a origem de uma no `Top` da outra, sem girar. O conduíte, no lado −X, emenda de peça em peça.
+- **Mesmo diâmetro encaixa com mesmo diâmetro**, de qualquer qualidade. Um foguete pode misturar gerações.
+- **Motores:** o gimbal vai no socket `Engine_NN`. Um motor só cabe na seção da própria qualidade, porque o número e o espaço deles mudam. O de vácuo serve em qualquer `MountVac`.
+- **Propelente:** tanques e motores de um estágio precisam usar o mesmo. Os de Q4 são de metano.
+- **Na plataforma:** o fundo do `Mount` fica 1,20 m acima do plano dos bocais, o apoio da mesa do nível 1, com os bocais num círculo de 0,58 m de raio.
+- **Limite de tamanho:** 20 m do plano dos bocais à ponta, e 2 cm de saliência, por causa das garras do mastro.
+
+**Os pré-definidos** têm a mesma pilha, com 19,35 m: `Mount`, `TankL`, `TankM`, `Interstage`, `MountVac`, `TankM`, `Avionics` e a carenagem.
+
+| | Q1 · Básico | Q2 · Padrão | Q3 · Avançado | Q4 · De ponta |
+|---|---|---|---|---|
+| Pré-definido | **Sparrow 1** | **Swallow 5** | **Swift 9** | **Martlet 7** |
+| Nível da fábrica | 1 | 1 | 2 | 3 |
+| Propelente, com oxigênio líquido | querosene | querosene | querosene | metano |
+| Motores do 1º estágio | 1 × Kite-1 | 5 × Shikra-1 | 9 × Hobby-1 | 7 × Besra-1 |
+| Empuxo no vácuo, por motor | 208 kN | 44 kN | 25 kN | 29 kN |
+| Isp no mar e no vácuo | 252 e 288 s | 270 e 303 s | 283 e 311 s | 312 e 345 s |
+| Bocal: diâmetro × comprimento | 0,8 × 1,35 m | 0,34 × 0,88 m | 0,26 × 0,74 m | 0,3 × 0,82 m |
+| Motor do 2º estágio | Kite-1 Vac | Shikra-1 Vac | Hobby-1 Vac | Besra-1 Vac |
+| Empuxo e Isp no vácuo | 24 kN, 302 s | 25 kN, 322 s | 26 kN, 338 s | 26 kN, 368 s |
+| Bocal do 2º estágio | 0,8 × 1,2 m | 0,9 × 1,25 m | 0,9 × 1,3 m | 0,9 × 1,35 m |
+| Massa dos motores (1º e 2º) | 290 e 65 kg | 58 e 60 kg | 35 e 52 kg | 44 e 48 kg |
+| Tanque seco, por metro | 55 kg | 50 kg | 36 kg | 36 kg |
+| Propelente, por metro | 1.077 kg | 1.077 kg | 1.077 kg | 877 kg |
+| `Mount`, `MountVac`, `Interstage`, `Avionics` | 150, 30, 115, 40 kg | 140, 25, 100, 35 kg | 105, 22, 76, 33 kg | 100, 19, 68, 30 kg |
+| Carenagem (as duas metades) | 75 kg | 60 kg | 45 kg | 40 kg |
+| **Carga a 200 km** | **120 kg** | **280 kg** | **450 kg** | **520 kg** |
+
+- **Os números foram voados**, e não só estimados: com eles, os quatro chegam a 200 km a partir de Alcântara no simulador do jogo, com o perfil sugerido pelo pré-voo e 85 a 129 m/s de sobra.
+- **Na carga máxima, nenhum aguenta perder um motor na decolagem.** Com menos carga a folga cresce; quanto, é para o código medir quando as peças entrarem nos dados.
+- **O que muda de uma geração para a outra,** à vista: Q1, chapa rebitada, com longarinas por fora e bocal de tubos; Q2, anéis de alumínio soldados; Q3, fibra de carbono enrolada e bombas elétricas; Q4, pele lisa, bocal impresso e interestágio vazado, para o 2º estágio acender ainda preso.
+- **Slots:** os do foguete, mais `Foil`, `Livery2`, `Accent` e a pintura brilhante.
+- **Verificação:** no gerador, medidas, saliências e o motor de vácuo com 4° de gimbal sem tocar no interestágio; na importação, encaixes, sockets, diâmetro, e a pilha montada pelos sockets dentro de 20 m.
+
 ## Satélite Mirante-1
 
 A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameModePayloadMass`). Desde o passo 7c, a tela de pré-voo deixa a massa da carga ir de 1 a 25 t, só para testes: o modelo continua o mesmo, e nada nele depende da massa. As medidas estão em `Tools/Art/mirante1_params.py`, e o espaço disponível é derivado de `kestrel9_params.py`.
@@ -779,6 +833,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Support_Gatehouse`, `_Substation` e `_FireStation`, com os sockets `View_*`, `Barrier_*`, `Truck_*` e `Logo_*`, e as peças `_Barrier_Arm`, `_FireEngine`, `_CrashTender` e `_Ambulance` | Ainda não usados: as construções de apoio ainda não estão no mapa da base. | — |
 | `SM_SolarFarm_N1`, `_N2` e `_N3`, os campos `_N1_Field`, `_N2_Field`, `_N3_Field` e `_N3_FlowerField`, a cerca `_Fence` e as peças `_N2_Tracker`, `_N3_Tracker` e `_N3_Flower` | Ainda não usados: a fazenda solar ainda não está no mapa da base, não há compra de campos e nada gira com o Sol. | — |
 | `SM_WindFarm_N1`, `_N2` e `_N3`, com os sockets `View_Control`, `Logo_Controle` e `Turbine_*`, e as peças `_Tower`, `_Nacelle` e `_Rotor` de cada nível | Ainda não usados: o parque eólico ainda não está no mapa da base, e nada gira com o vento. | — |
+| `SM_Part_S_Q1_*` a `_Q4_*` (peças de foguete da classe pequena) | Ainda não usadas: os dados do jogo só têm o Kestrel 9, e o editor é o M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1328,6 +1383,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - montar as cancelas e os veículos nos sockets (veja Construções de apoio). Sem isso, as baias aparecem vazias;
   - sem pressa: abrir a cancela quando algo chega, e mandar os caminhões de bombeiro ao local de uma falha (veja o M2.6 no [roadmap](../Roadmap.md)).
 - **Para a arte e o código, depois dos prédios no mapa: as pessoas com movimento.** O plano está em [Pessoas](#pessoas-plano).
+- **Para o código: as peças de foguete nos dados (M3).** Hoje o `FVehicleDef` só conhece estágios inteiros. O editor precisa de peças com tipo, diâmetro, comprimento, massa, propelente, qualidade e nome do asset, e de uma função que some uma pilha delas num `FVehicleDef`. A proposta de números da classe pequena está em [Peças de foguete](#peças-de-foguete); quando entrarem em `Source/VehicleSim/`, os dados passam a mandar, e o modelo obedece.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -1548,3 +1604,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - As duas construções dividem as peças de `Tools/Art/energy_props.py`, e o transformador grande é o da subestação.
   - O `import.sh` aceita uma lista, `--only solar,wind`: a verificação confere todos os assets, e duas construções novas precisam entrar juntas.
   - Defeito achado nas imagens: o telão curvo do pavilhão saía vazio, porque um fundo reto, de ponta a ponta, passava na frente do desenho. Os traços agora são cortados em pedaços curtos, que seguem a curva.
+- 2026-12-19: as peças de foguete da classe pequena, geradas por `Tools/Art/build_rocket_parts.py`. Escolhas:
+  - **Peças, e não foguetes:** a arte ia modelar os próximos foguetes como modelos fixos. O dono do projeto lembrou que o jogador cria o próprio foguete, como já dizia o GDD, e que os nossos são só pré-definidos, um de cada qualidade.
+  - **As medidas vieram dos prédios:** o diâmetro, a altura e o círculo dos motores são os limites da plataforma de nível 1 e do galpão pequeno, feitos antes.
+  - **Dimensionados no simulador do jogo**, e não por fórmula. Os motores de vácuo de Q3 e Q4 encolheram para 0,90 m, porque, com o gimbal, tocavam no interestágio.
+  - Defeitos achados nas imagens: o conduíte atravessava a parede do interestágio, e a faixa da empresa saía serrilhada sobre as fitas de carbono.
