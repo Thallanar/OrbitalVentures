@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -40,6 +40,8 @@ import payload_params as PF  # noqa: E402
 import tracking_params as TK  # noqa: E402
 import admin_params as AD  # noqa: E402
 import support_params as SP  # noqa: E402
+import solar_params as SF  # noqa: E402
+import wind_params as WF  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -71,6 +73,8 @@ PAYLOAD = "/Game/Buildings/PayloadFacility"
 TRACKING = "/Game/Buildings/TrackingStation"
 ADMIN = "/Game/Buildings/Administration"
 SUPPORT = "/Game/Buildings/Support"
+SOLAR = "/Game/Buildings/SolarFarm"
+WIND = "/Game/Buildings/WindFarm"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -97,6 +101,10 @@ ASSETS = {
     AD.PLANETS_ASSET: ADMIN,
     **{SP.asset(n): SUPPORT for n in SP.LEVELS},
     **{n: SUPPORT for n in (SP.BARRIER_ASSET, *SP.VEHICLES)},
+    **{SF.asset(n): SOLAR for n in SF.LEVELS},
+    **{n: SOLAR for n in (*(t.asset for t in SF.TRACKERS.values()), SF.FLOWER_ASSET, *(f.asset for f in SF.FIELDS), SF.FENCE_ASSET)},
+    **{WF.asset(n): WIND for n in WF.LEVELS},
+    **{n: WIND for t in WF.TURBINES.values() for n in (t.tower, t.nacelle, t.rotor)},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -616,6 +624,24 @@ def verify(m):
         check(-10.0 <= lo.z <= TOL, f"{n} com as rodas no chão (z mínimo {lo.z:.1f})")
         check(hi.x - lo.x <= length * CM and hi.y - lo.y <= width * CM and hi.z <= height * CM, f"{n} até {length} x {width} x {height} m")
         check(abs(hi.x + lo.x) <= 0.1 * length * CM and abs(hi.y + lo.y) <= 5.0, f"{n} com o pivô no meio ({(hi.x + lo.x) / 2:.0f}, {(hi.y + lo.y) / 2:.0f})")
+    energy = BUILDING_SLOTS + life + GROUND + ("Stone", "SignYellow")
+    for params in (SF, WF):
+        for n in params.LEVELS:
+            verify_building(check, n, m[params.asset(n)], params, params.SOCKET_PREFIX, (params.top_z(n), params.top_z(n)), energy)
+    for f in SF.FIELDS:
+        verify_field(check, f, m[f.asset], energy)
+    check_common(check, SF.FENCE_ASSET, m[SF.FENCE_ASSET], [], energy)
+    lo, hi = bounds(m[SF.FENCE_ASSET])
+    check(-20.0 <= lo.y and abs(hi.y - SF.FENCE_STEP * CM) <= TOL and hi.x > -lo.x, f"{SF.FENCE_ASSET} de 0 a {hi.y:.0f} cm em +Y, com os fios para +X")
+    for t in SF.TRACKERS.values():
+        verify_tracker(check, t, m[t.asset])
+    check_common(check, SF.FLOWER_ASSET, m[SF.FLOWER_ASSET], [], energy)
+    lo, hi = bounds(m[SF.FLOWER_ASSET])
+    reach = SF.FLOWER_R * CM
+    check(all(reach - 5 <= v <= reach + 5 for v in (-lo.x, hi.x, -lo.y, hi.y)), f"{SF.FLOWER_ASSET} centrada no pivô (raio até {max(-lo.x, hi.x, -lo.y, hi.y):.0f} cm)")
+    check(hi.z > -lo.z, f"{SF.FLOWER_ASSET} de frente para +Z ({lo.z:.0f} a {hi.z:.0f} cm)")
+    for t in WF.TURBINES.values():
+        verify_turbine(check, t, m[t.tower], m[t.nacelle], m[t.rotor], energy)
     verify_flora(check, m)
     return check.errors
 
@@ -802,6 +828,47 @@ def verify_antenna(check, a, mount, dish):
     check(hi.x > a.rim * CM and hi.x > -lo.x, f"{a.dish} aponta para +X ({lo.x:.0f} a {hi.x:.0f} cm)")
 
 
+def verify_field(check, f, mesh, slots):
+    """Módulo de campo da fazenda solar: a laje nos limites do módulo, com o talude em volta, e os sockets das peças móveis. No gerador,
+    nada acima da laje passa da borda, para os módulos encaixarem."""
+    check_common(check, f.asset, mesh, list(f.sockets), slots)
+    lo, hi = bounds(mesh)
+    s = SF.DECK_Z + SF.SKIRT_DEPTH
+    for axis, value, want in (("−X", -lo.x, f.size[0] / 2 + s), ("+X", hi.x, f.size[0] / 2 + s), ("−Y", -lo.y, f.size[1] / 2 + s), ("+Y", hi.y, f.size[1] / 2 + s), ("−Z", -lo.z, SF.SKIRT_DEPTH)):
+        check.near(value, want * CM, f"{f.asset} {axis} (pé do talude)")
+    for sock, (x, y, z) in f.sockets.items():
+        p = socket_location(mesh, sock)
+        if p is not None:
+            check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= TOL, f"{sock} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado ({x * CM:.0f}, {y * CM:.0f}, {z * CM:.0f})")
+
+
+def verify_tracker(check, t, mesh):
+    """Fileira que segue o Sol: o pivô no eixo do tubo, no meio dele. O giro sem bater nas estacas é conferido no gerador do Blender."""
+    check_common(check, t.asset, mesh, [], BUILDING_SLOTS + GLOSS + ("Solar",))
+    lo, hi = bounds(mesh)
+    for axis, value in (("−Y", -lo.y), ("+Y", hi.y)):
+        check.near(value, t.length / 2 * CM, f"{t.asset} {axis}")
+    check(max(-lo.x, hi.x) <= t.chord / 2 * CM + 20.0 and abs(lo.x + hi.x) <= 2 * TOL, f"{t.asset} com {hi.x - lo.x:.0f} cm de largura, no meio do eixo")
+
+
+def verify_turbine(check, t, tower, nacelle, rotor, slots):
+    """Turbina em três peças: a torre do chão ao rolamento, a nacele assentada nele e o rotor centrado no eixo. A folga entre as pás e a torre
+    é conferida no gerador do Blender."""
+    check_common(check, t.tower, tower, ["Nacelle"], slots)
+    lo, hi = bounds(tower)
+    check.near(lo.z, t.low * CM, f"{t.tower} z mínimo (a fundação)")
+    check.near(hi.z, t.yaw_z * CM, f"{t.tower} z máximo (o rolamento)")
+    check_common(check, t.nacelle, nacelle, ["Rotor"], slots)
+    check.near(bounds(nacelle)[0].z, t.nacelle_low * CM, f"{t.nacelle} z mínimo (o rolamento, ou o anel do gerador)")
+    for mesh, name, want in ((tower, "Nacelle", (0.0, 0.0, t.yaw_z)), (nacelle, "Rotor", (t.overhang, 0.0, t.hub - t.yaw_z))):
+        p = socket_location(mesh, name)
+        if p is not None:
+            check(math.dist((p.x, p.y, p.z), [v * CM for v in want]) <= TOL, f"{name} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado {tuple(round(v * CM) for v in want)}")
+    check_common(check, t.rotor, rotor, [], slots)
+    hi = bounds(rotor)[1]
+    check(abs(hi.z - t.radius * CM) <= 0.02 * t.radius * CM, f"{t.rotor}: a pá de cima vai a {hi.z:.0f} cm do eixo (raio {t.radius * CM:.0f})")
+
+
 def main():
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX false")
     parent = surface_material()
@@ -812,12 +879,12 @@ def main():
     materials.update({slot: flora_material(slot, parents[slot]) for slot in ENV_SLOTS})
     per_species = {sp.folder: species_materials(sp, parents) for sp in F.SPECIES}
     per_variant = {v.name: variant_materials(sp, v, parents) for sp in F.SPECIES for v in sp.variants}
-    # ART_ONLY (import.sh --only): importa e salva só os assets com esse prefixo. Os outros são só lidos, para a
+    # ART_ONLY (import.sh --only): importa e salva só os assets com esses prefixos, separados por vírgula. Os outros são só lidos, para a
     # verificação continuar completa.
-    only = os.environ.get("ART_ONLY", "")
+    only = tuple(p for p in os.environ.get("ART_ONLY", "").split(",") if p)
     meshes = {}
     for name, dest in ASSETS.items():
-        if not name.startswith(only):
+        if only and not name.startswith(only):
             meshes[name] = unreal.load_asset(f"{dest}/{name}")
             continue
         print(f"importando {name} -> {dest}")
