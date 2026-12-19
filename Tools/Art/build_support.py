@@ -61,15 +61,15 @@ def arrow(part, x, y, way, slot="Body"):
     part.quad([(x + way * 0.2, y - 0.38, z), (x + way * 1.3, y, z), (x + way * 0.2, y + 0.38, z)], slot, normal=(0, 0, 1))
 
 
-def fence(part, p, q, h=2.4):
-    """Trecho reto de cerca de tela, com três fios inclinados no alto."""
+def fence(part, p, q, h=2.4, end=True):
+    """Trecho reto de cerca de tela, com três fios inclinados no alto. `end`: com o mourão do fim."""
     p, q = Vector((*p, D)), Vector((*q, D))
     L = (q - p).length
     n = max(1, round(L / 2.5))
     up = Vector((0, 0, 1))
     d = (q - p) / L
     out = Vector((d.y, -d.x, 0))
-    for k in range(n + 1):
+    for k in range(n + 1 if end else n):
         e = p.lerp(q, k / n)
         part.tube(e, e + up * h, 0.035, "Metal", 8)
         part.tube(e + up * h, e + up * (h + 0.35) + out * 0.28, 0.028, "Metal", 8, caps=True)
@@ -573,8 +573,9 @@ def switchyard(part):
             part.tube((p.x, p.y, D + 0.15), (p.x, p.y, D + 2.3), 0.012, "Metal", 6)
 
 
-def power_transformer(part, y):
-    """Transformador de potência: o tanque, os radiadores com ventiladores, o conservador, as buchas e a bacia de contenção."""
+def power_transformer(part, y, bus=True):
+    """Transformador de potência: o tanque, os radiadores com ventiladores, o conservador, as buchas e a bacia de contenção.
+    `bus`: com os cabos até o barramento da subestação."""
     x = 9.4
     for a, b, c, d in ((x - 4.2, x + 4.2, y - 5.2, y - 5.0), (x - 4.2, x + 4.2, y + 5.0, y + 5.2), (x - 4.4, x - 4.2, y - 5.2, y + 5.2), (x + 4.2, x + 4.4, y - 5.2, y + 5.2)):
         span(part, a, b, c, d, D, D + 0.45, "Concrete")
@@ -615,6 +616,8 @@ def power_transformer(part, y):
         part.sweep([(c[0] + 0.1, c[1], c[2] + 0.9), (x + 2.2, c[1], c[2] + 1.0), (x + 2.9, c[1], z0 + 2.4), (x + 2.9, c[1], D + 0.2)], [0.055] * 4, "Dark", sides=10)
     R.rounded(part, x + 2.35, y - 0.9, 0.28, 0.45, 0.04, z0 + 0.5, z0 + 2.0, "Livery", bevel=0.03)
     part.box((x + 2.635, y - 0.9, z0 + 1.6), (0.012, 0.3, 0.2), "Accent")
+    if not bus:
+        return tips
     zb = D + 7.6
     for k, t in enumerate(tips):                # a ligação com o barramento
         wire(part, (-6.8 + k * 2.6, y + (k - 1) * 1.6, zb), t, 0.5)

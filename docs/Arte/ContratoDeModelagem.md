@@ -646,6 +646,86 @@ A portaria, a subestação elétrica e os bombeiros, de **nível único**. As me
   - no gerador: as quatro cancelas sobem de 0 a 85° sem bater em nada, cada veículo sai da vaga até a rua com o caminho livre, e de cada ponto de vista se enxerga o interior;
   - na importação: limites, altura, sockets, slots, o comprimento da cancela, e o tamanho e o pivô dos veículos.
 
+## Fazenda solar
+
+**A fazenda é expansível**, por decisão do dono do projeto (19/12/2026): o jogador puxa campos novos a partir do centro, como num jogo de cidade, e cada um custa um valor. O nível do centro libera os modelos de campo até ele, e no nível 3 todos ficam disponíveis. Por isso ela é feita de módulos.
+
+As medidas estão em `Tools/Art/solar_params.py`, e o gerador é o `Tools/Art/build_solar.py`; o que ela divide com o parque eólico (placas, inversores, baterias, salas de controle) está em `Tools/Art/energy_props.py`.
+
+**O centro**, um por nível, em `/Game/Buildings/SolarFarm/`:
+
+| Asset | O que tem | Laje, sem o talude | Ponto mais alto | Sockets |
+|---|---|---|---|---|
+| `SM_SolarFarm_N1` | Contêiner com os inversores, transformador, placas em paletes | x de 2 a 26, y de −22 a 22 | 12 m | `View_Control`, `Logo_Controle`, `Fields` |
+| `SM_SolarFarm_N2` | Casa de controle, inversores, transformador grande | x de 20 a 56, y de −44 a 44 | 22 m | os mesmos |
+| `SM_SolarFarm_N3` | Pavilhão de controle, baterias, jardim com três flores solares | x de 0 a 76, y de −66 a 66 | 28 m | os mesmos, mais `Flower_1` a `Flower_3` |
+
+**Os campos**, que o jogador compra:
+
+| Asset | Modelo | Liberado no nível | Módulo (X × Y) | Potência de pico estimada | Sockets |
+|---|---|---|---|---|---|
+| `SM_SolarFarm_N1_Field` | Duas mesas fixas sobre a grama | 1 | 16 × 22 m | 13,6 kW | — |
+| `SM_SolarFarm_N2_Field` | Quatro fileiras que seguem o Sol, com meia via | 2 | 24 × 44 m | 53,7 kW | `Tracker_1` a `Tracker_4` |
+| `SM_SolarFarm_N3_Field` | Duas fileiras duplas de dupla face, sobre pedra branca | 3 | 20 × 44 m | 69,7 kW | `Tracker_1` e `Tracker_2` |
+| `SM_SolarFarm_N3_FlowerField` | Duas flores solares num jardim | 3 | 16 × 22 m | 27,0 kW | `Flower_1` e `Flower_2` |
+
+**As peças soltas:**
+
+| Peça | Vai em | Pivô e movimento |
+|---|---|---|
+| `SM_SolarFarm_N2_Tracker` | `Tracker_*` do campo do nível 2 | O eixo do tubo, no meio dele. Gira em torno do **Y**, até 55° para cada lado; em zero, as placas ficam na horizontal |
+| `SM_SolarFarm_N3_Tracker` | `Tracker_*` do campo do nível 3 | Idem, até 60° |
+| `SM_SolarFarm_N3_Flower` | `Flower_*` | O eixo de inclinação. Em repouso, olha para o zênite (+Z). Primeiro gira em torno do Z, para o lado do Sol, e depois inclina em torno do Y, até 70° |
+| `SM_SolarFarm_Fence` | O contorno do conjunto | O pé do mourão, no começo de um trecho de 2 m em **+Y**. Os fios do alto inclinam para +X, que é o lado de fora |
+
+**Como montar:**
+
+- **A borda dos campos** é a de trás do centro, o socket `Fields`. Ao subir de nível, o código alinha o `Fields` do centro novo com o do antigo: o centro cresce para a frente e para os lados, e os campos ficam onde estão.
+- **Reserva de espaço:** desde o nível 1, o jogo guarda o terreno do centro de nível 3 (76 m para a frente e 66 m para cada lado do `Fields`). Nenhum campo entra ali, ou a obra seguinte não caberia.
+- **Encaixe:** os campos têm o pivô no meio do módulo e encostam uns nos outros, sem emenda à vista. O talude de um some sob a laje do vizinho, se os dois estão na mesma altura. Todos os lados são múltiplos de 2 m; em Y, os campos medem 22 ou 44 m, e os centros, 44, 88 e 132 m.
+- **Giro:** o módulo pode girar 180°, mas não 90°, porque as fileiras só seguem o Sol com o tubo na direção norte-sul. As peças móveis não giram com o módulo. Os campos do nível 1 não giram: as mesas inclinam 12° para −Y, o lado do equador num sítio do hemisfério sul.
+- **A via do nível 2:** cada campo traz meia pista na borda −Y. Dois campos, um deles girado 180°, formam a via inteira.
+- **A cerca** vai em todo lado sem vizinho. A frente do centro já vem cercada, com a entrada. O mourão fica só no começo do trecho, e num contorno fechado o trecho seguinte traz o dele. A função `outline`, no gerador, mostra o cálculo.
+
+**Medidas e verificação:**
+
+- **A potência é uma estimativa nossa**, pela área de placas. Preços e produção são do M4.
+- **Tamanho:** os centros têm 83 mil, 170 mil e 445 mil triângulos, com Nanite; os campos, de 9 mil a 19 mil, sem as peças móveis; as fileiras, 27 mil (nível 2) e 115 mil (nível 3); a flor, 12 mil; e o trecho de cerca, 468.
+- **Verificação:** nas medidas, cada campo encaixa noutro igual, e cada centro cabe no seguinte; no gerador, nada acima da laje passa da borda do módulo, e as fileiras e a flor fazem o curso inteiro sem bater; na importação, limites, altura, sockets, slots e o tamanho e o pivô das peças soltas.
+
+## Parque eólico
+
+Três níveis, cada um de outra geração. As medidas estão em `Tools/Art/wind_params.py`, e o gerador é o `Tools/Art/build_wind.py`.
+
+- **A expansão é uma turbina por vez**, com o próprio preço. Como na fazenda solar, o nível do centro libera os modelos até ele, e no nível 3 os três ficam disponíveis. As turbinas do centro vêm com ele.
+- **Reserva de espaço:** os três centros têm o mesmo pivô, e cada um cabe no seguinte. O jogo guarda desde o começo a laje do nível 3 e não deixa pôr turbinas nela. Ao subir de nível, as turbinas do centro são trocadas; as compradas à parte ficam.
+- **O centro do parque e as turbinas são separados.** O centro (`SM_WindFarm_N1` a `_N3`) tem a sala de controle, o transformador e o lugar das primeiras turbinas. Cada turbina é feita de três peças: torre, nacele e rotor. A torre traz a própria fundação, e por isso o jogo pode pôr mais turbinas em qualquer ponto do terreno.
+- **Distância entre turbinas:** pelo menos 3 diâmetros do rotor lado a lado, e 7 na direção do vento. No nível 3, são 480 m e 1.120 m. As três do nível 1, já no centro, ficam a 2,5 diâmetros.
+- **Longe da plataforma:** a ponta da pá do nível 3 chega a 198 m de altura.
+
+| Asset, em `/Game/Buildings/WindFarm/` | Laje, sem o talude | Ponto mais alto, sem as turbinas | Sockets |
+|---|---|---|---|
+| `SM_WindFarm_N1` | x de −28 a 26, y de −40 a 40 | 12 m | `View_Control`, `Logo_Controle`, `Turbine_1` a `Turbine_3` |
+| `SM_WindFarm_N2` | x de −34 a 58, y de −42 a 42 | 22 m | os mesmos, com uma turbina só, `Turbine_1` |
+| `SM_WindFarm_N3` | x de −46 a 86, y de −58 a 58 | 28 m | idem |
+
+| Turbina | Torre | Altura do eixo | Diâmetro do rotor | Potência de projeto |
+|---|---|---|---|---|
+| Nível 1 | Treliça, com leme na nacele | 24 m | 11 m | 30 kW |
+| Nível 2 | Tubular, em 4 tramos | 78 m | 82 m | 2,3 MW |
+| Nível 3 | Tubular, em 6 tramos, com gerador em anel e heliponto | 118 m | 160 m | 6,8 MW |
+
+| Peça solta | Vai em | Pivô e movimento |
+|---|---|---|
+| `SM_WindFarm_N*_Tower` | `Turbine_*`, ou o terreno | O pé da torre, no chão. A fundação desce até 2,5 m abaixo dele (1,2 m no nível 1) |
+| `SM_WindFarm_N*_Nacelle` | `Nacelle`, na torre | O rolamento do alto. Gira em torno do **Z**: o +X aponta para **de onde** o vento vem |
+| `SM_WindFarm_N*_Rotor` | `Rotor`, na nacele | O centro do rotor. Gira em torno do **X**, em sentido horário para quem olha de frente (no FRotator da Unreal, roll **negativo**). As pás são fixas no cubo |
+
+- **Tamanho:** os centros têm 142 mil, 240 mil e 507 mil triângulos, com Nanite. Uma turbina inteira tem 15 mil, 38 mil e 60 mil.
+- **Ritmo de giro sugerido**, com vento bom: 110, 17 e 10 voltas por minuto nos níveis 1, 2 e 3. A ponta da pá anda a 60 a 85 m/s nos três: quanto maior a turbina, mais devagar ela gira.
+- **Verificação:** no gerador, as pás passam pela torre com folga em qualquer giro, e a nacele não encosta nelas; na importação, limites, altura, sockets, slots e o encaixe das três peças.
+- **Slots das duas construções:** os das construções, das telas, da pintura brilhante e do jardim, mais `Oak`, `Stone` e `SignYellow`. Não há slot novo.
+
 ## Pessoas (plano)
 
 Os prédios não têm pessoas. Por decisão do usuário, elas só entram no jogo quando houver a arte delas **com movimento**, e figuras paradas não servem de substituto. Este é o plano, num **pacote próprio**, depois que os prédios estiverem no mapa da base. Nada disto existe ainda no jogo.
@@ -697,6 +777,8 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_TrackingStation_N1`, `_N2` e `_N3`, com os sockets `View_*`, `Ant_*` e `Logo_*`, e as antenas `_Mount` e `_Dish` | Ainda não usados: a estação de rastreamento ainda não está no mapa da base. | — |
 | `SM_Administration_N1`, `_N2` e `_N3`, com os sockets `Hall_*`, `Logo_*`, `Screen_Publico` e `Planets`, e o `SM_Administration_Planets` | Ainda não usados: a administração ainda não está no mapa da base. | — |
 | `SM_Support_Gatehouse`, `_Substation` e `_FireStation`, com os sockets `View_*`, `Barrier_*`, `Truck_*` e `Logo_*`, e as peças `_Barrier_Arm`, `_FireEngine`, `_CrashTender` e `_Ambulance` | Ainda não usados: as construções de apoio ainda não estão no mapa da base. | — |
+| `SM_SolarFarm_N1`, `_N2` e `_N3`, os campos `_N1_Field`, `_N2_Field`, `_N3_Field` e `_N3_FlowerField`, a cerca `_Fence` e as peças `_N2_Tracker`, `_N3_Tracker` e `_N3_Flower` | Ainda não usados: a fazenda solar ainda não está no mapa da base, não há compra de campos e nada gira com o Sol. | — |
+| `SM_WindFarm_N1`, `_N2` e `_N3`, com os sockets `View_Control`, `Logo_Controle` e `Turbine_*`, e as peças `_Tower`, `_Nacelle` e `_Rotor` de cada nível | Ainda não usados: o parque eólico ainda não está no mapa da base, e nada gira com o vento. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1458,3 +1540,11 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - As funções de `build_factory.py` continuam as mesmas, porque o depósito, a bancada, a plataforma e o galpão as usam.
 - 2026-12-17: identidade visual, feita pelo dono do projeto com o ChatGPT: o vídeo de abertura e a cena do Blender. Entram como estão (`Art/Identidade/` e `Content/Movies/`); `Tools/Art/identity.sh` prepara na Unreal o fundo, a fonte de mídia e os materiais do holograma, com as cores e o giro lidos da cena. Nada é ligado. O primeiro material do oceano usava um nó de código (Custom) que perdia a ligação das entradas e não compilava; com `-nullrhi` o erro passava em silêncio, e por isso a preparação roda com a placa de vídeo e confere o registro.
 - 2026-12-17: o globo da identidade dá a volta inteira. O vídeo de 8 s, que parava no meio do giro (o globo girava 60° em 10 s), virou um ciclo de 60 s no ritmo do globo da estação de rastreamento: uma volta do globo e 5, 4 e 3 voltas dos arcos. Para fechar o ciclo, o arco B passou de 16 para 15 s por volta, também no pedido do globo ao código. A pedido do dono do projeto, os dois satélites de cada arco ficaram em lados opostos (estavam a 126°, e um quase seguia o outro), na estação e no vídeo. A cena passou a ser atualizada por `Tools/Art/build_intro.py`; na primeira tentativa, os arcos sumiram, porque a malha do FBX vem 100 vezes maior e a escala fica no objeto importado: a troca agora aplica a transformação na malha e confere as medidas pelos vértices.
+- 2026-12-19: fazenda solar e parque eólico nos três níveis, gerados por `Tools/Art/build_solar.py` e `Tools/Art/build_wind.py`. Escolhas:
+  - **O que se move é peça solta:** as fileiras, as flores solares, as naceles e os rotores vão em sockets, para o código girá-los com o Sol e o vento. As fileiras repetidas são uma malha só, instanciada.
+  - **A turbina é separada do centro do parque**, porque turbinas grandes precisam de centenas de metros entre elas, e nenhuma laje teria esse tamanho.
+  - **O rotor fica na vertical**, sem a inclinação de uns 5° das turbinas reais, porque os sockets têm rotação zero. A folga até a torre vem das pás, que nascem curvadas para o vento.
+  - **Expansão por módulos:** na primeira versão, o campo de placas era colado ao centro. O dono do projeto pediu que os parques cresçam como num jogo de cidade, e o centro foi separado dos campos. A borda dos campos é a mesma linha nos três níveis, para a subida de nível não passar por cima do que o jogador já comprou.
+  - As duas construções dividem as peças de `Tools/Art/energy_props.py`, e o transformador grande é o da subestação.
+  - O `import.sh` aceita uma lista, `--only solar,wind`: a verificação confere todos os assets, e duas construções novas precisam entrar juntas.
+  - Defeito achado nas imagens: o telão curvo do pavilhão saía vazio, porque um fundo reto, de ponta a ponta, passava na frente do desenho. Os traços agora são cortados em pedaços curtos, que seguem a curva.

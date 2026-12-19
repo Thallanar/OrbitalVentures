@@ -1767,6 +1767,50 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#níveis-1-e-3-da-pl
 
 **O que fica para depois:** tocar o vídeo na abertura e montar o menu com o globo. Para tocar mp4 no Linux, a Unreal precisa do plugin Electra Player, e isso está pedido ao código no [contrato](Arte/ContratoDeModelagem.md#pedidos).
 
+### Arte · A fazenda solar e o parque eólico ✅ modelo pronto
+
+**O que entrega:** duas fontes de energia próprias, cada uma em três níveis, para a base não depender só da linha que chega à subestação:
+
+- **fazenda solar:** das mesas fixas sobre a grama às fileiras que seguem o Sol, e destas às placas de dupla face, com baterias e flores solares;
+- **parque eólico:** de três turbinas pequenas em torres de treliça a gigantes de 198 m de altura, com pás de 77 m, mais compridas que um Kestrel 9 inteiro.
+
+![A fazenda solar de nível 3: as fileiras sobre a pedra branca, as flores solares e o pavilhão de controle](img/m25-solar.jpg)
+
+*A fazenda solar no nível 3. Renderização de revisão do Blender.*
+
+![Um campo de flores solares, cada uma com doze pétalas de placas](img/m25-solar-flores.jpg)
+
+*As flores solares do nível 3, que se viram e se inclinam para o Sol.*
+
+![O parque eólico de nível 3, com uma turbina no centro e outras no terreno](img/m25-eolica.jpg)
+
+*O parque eólico no nível 3. As turbinas de longe são as mesmas peças, postas no terreno.*
+
+![O alto da turbina gigante: a nacele com a plataforma amarela de helicóptero, o anel do gerador e a raiz das pás](img/m25-eolica-nacele.jpg)
+
+*O alto da turbina gigante. O anel largo é o gerador, que gira junto com as pás, sem caixa de engrenagens.*
+
+**Os dois crescem aos poucos, como num jogo de cidade.** O jogador constrói o centro e depois puxa campos de placas e turbinas, um a um, pagando por cada um. Subir o centro de nível libera os modelos novos sem apagar os antigos: no nível 3, dá para misturar todos, conforme o terreno e o dinheiro.
+
+![A mesma fazenda vista de cima, com os quatro modelos de campo encaixados lado a lado](img/m25-solar-expansao.jpg)
+
+*A expansão: campos dos três níveis e um jardim de flores solares, encaixados na mesma fazenda.*
+
+**Por que agora:** o museu, o primeiro da fila, espera a definição dos próximos foguetes. A energia não depende deles nem da economia.
+
+**A ideia em palavras simples:** uma placa solar rende mais quando olha de frente para o Sol. Por isso, as fileiras giram devagar, de leste a oeste, como um girassol. No nível 3, as placas também geram pelas costas, com a luz que a pedra branca do chão devolve. Já uma turbina ganha com o tamanho: com o dobro do diâmetro, ela varre quatro vezes mais vento, e mais alto o vento é mais forte. O preço é girar devagar, porque a ponta da pá não pode correr demais: a gigante dá umas dez voltas por minuto.
+
+**Como sabemos que funciona:**
+
+- **O que gira não bate em nada:** o gerador leva as fileiras e as flores pelo curso inteiro e confere que as pás passam longe da torre.
+- **Os campos encaixam:** nada passa da borda de um módulo, e cada centro cabe no do nível seguinte, sem tocar nos campos já comprados.
+- **As salas de controle são visíveis** por dentro, nos três níveis.
+- **A importação na Unreal** confere os limites, a altura, os pontos de encaixe, os materiais e as peças soltas.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#fazenda-solar).
+
+**O que fica para depois:** pôr as duas no mapa, deixar o jogador puxar e pagar cada campo (M4), girar as fileiras com o Sol e as turbinas com o vento do dia, que o jogo já sorteia, e contar a energia que elas produzem (M4).
+
 ### Arte · A fila dos próximos prédios
 
 Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empresa completa"), a base vai ganhar prédios que não servem para lançar, mas rendem e contam a história da empresa. Esta é a fila, combinada em 17/12/2026. Cada prédio vai sair nos três níveis, como os outros, e o que destrava cada um vai ser definido com a economia do M4.
@@ -1788,7 +1832,7 @@ Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empres
 | Centro de controle para clientes | Opera satélites de terceiros por contrato |
 | Porto espacial comercial | Voos de passageiros, no fim do jogo |
 
-**Energia:** a fazenda solar e o parque eólico, para a base não depender só da linha que chega à subestação.
+**Energia:** a fazenda solar e o parque eólico [já estão modelados](#arte--a-fazenda-solar-e-o-parque-eólico--modelo-pronto).
 
 ## M2.6 · Falhas visíveis
 
