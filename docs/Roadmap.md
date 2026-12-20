@@ -1959,7 +1959,39 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#carcará).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#tucano).
 
-**O que fica para depois:** o Albatroz, e depois os outros seis. O simulador ainda precisa aprender a queimar foguetes lado a lado.
+**O que fica para depois:** os outros modelos, a começar pelo [Albatroz](#arte--o-albatroz-e-a-captura-na-torre--modelo-pronto). O simulador ainda precisa aprender a queimar foguetes lado a lado.
+
+### Arte · O Albatroz e a captura na torre ✅ modelo pronto
+
+**O que entrega:** o foguete mais avançado do jogo, o **Albatroz**, de aço polido e 107 m, em peças, e a plataforma que o pega no ar. Os dois estágios dele voltam.
+
+![O Albatroz na plataforma de nível 3](img/m3-albatroz.jpg)
+
+*O Albatroz na plataforma, com os braços de captura abertos. O lado preto é o escudo térmico.*
+
+![O 1º estágio preso pelos dois braços da torre](img/m3-albatroz-captura.jpg)
+
+*A captura: os braços fecham em volta do 1º estágio, e ele fica apoiado em dois pinos.*
+
+![O Albatroz desmontado](img/m3-albatroz-desmontado.jpg)
+
+*Desmontado: o 1º estágio, o anel vazado e a nave, com as asas e as grades soltas.*
+
+**Por que agora:** completa o primeiro trio, um foguete novo de cada classe, e é o mais diferente de todos. Ele também define um jeito próprio de jogar o fim da campanha: voar, voltar e voar de novo.
+
+**A ideia em palavras simples:** um foguete comum é jogado fora a cada viagem, como um avião que fosse ao lixo depois do pouso. O Albatroz guarda um pouco de combustível para voltar. Na chegada, em vez de pernas, que pesam e vão passear no espaço à toa, quem tem os braços é a torre. O preço aparece na conta: voltando, ele leva 38 toneladas; sem voltar, levaria 88. O jogador escolhe.
+
+**Como sabemos que funciona:**
+
+- **A subida foi voada** no simulador do jogo, com a reserva de combustível a bordo.
+- **A captura foi ensaiada peça por peça:** o gerador abre e fecha os braços em volta dos dois estágios, sobe e desce o carro e recolhe os outros braços, conferindo que nada encosta.
+- **As plataformas antigas não mudaram.**
+
+**O que ainda não sabemos:** se o combustível guardado basta para voltar. O simulador ainda não faz a descida.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#albatroz).
+
+**O que fica para depois:** ensinar o simulador a descer e pousar, animar a captura, e os outros seis foguetes.
 
 ### Arte · A fila dos próximos prédios
 

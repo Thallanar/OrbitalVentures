@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -45,6 +45,7 @@ import wind_params as WF  # noqa: E402
 import rocket_parts_params as RP  # noqa: E402
 import carcara_params as CA  # noqa: E402
 import tucano_params as TU  # noqa: E402
+import albatroz_params as AB  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -115,6 +116,8 @@ ASSETS = {
     **{a: f"{PARTS}/Tucano" for a in (*(x for v in TU.VERSIONS for x in v.assets), TU.LINK_ASSET)},
     TU.PAD_ASSET: LAUNCHPAD,
     TU.ARM_ASSET: LAUNCHPAD,
+    **{AB.asset(n): f"{PARTS}/Albatroz" for n in AB.PIECES},
+    **{n: LAUNCHPAD for n in (AB.PAD, AB.ARM, AB.CREW, AB.CARRIAGE, *AB.CATCH.values())},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -677,6 +680,7 @@ def verify(m):
     for v in TU.VERSIONS:
         verify_tucano(check, v, m)
     verify_tucano_pad(check, m)
+    verify_albatroz(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -875,6 +879,58 @@ def verify_field(check, f, mesh, slots):
         p = socket_location(mesh, sock)
         if p is not None:
             check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= TOL, f"{sock} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado ({x * CM:.0f}, {y * CM:.0f}, {z * CM:.0f})")
+
+
+def verify_sockets(check, mesh, want, tol=0.5):
+    for sock, (x, y, z) in want.items():
+        p = socket_location(mesh, sock)
+        if p is not None:
+            check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= tol, f"{sock} em ({p.x:.1f}, {p.y:.1f}, {p.z:.1f}), esperado ({x * CM:.1f}, {y * CM:.1f}, {z * CM:.1f})")
+
+
+def verify_albatroz(check, m):
+    """Albatroz: os encaixes e os sockets do foguete, a altura da pilha e as peças da plataforma dele. As folgas da captura são conferidas no gerador."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass")
+    for part in AB.PIECES:
+        name, want = AB.asset(part), AB.sockets(part)
+        mesh = m[name]
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if part in AB.PARTS:
+            check.near(lo.z, 0.0, f"{name} z mínimo (o encaixe de baixo)", 0.6)
+            check.near(hi.z, AB.PARTS[part] * CM, f"{name} z máximo (o encaixe de cima)", 0.6)
+            side = AB.PIN_REACH if part in AB.PIN_Z else 0.25
+            check(max(-lo.y, hi.y) <= (AB.R + side) * CM + 1.0 and -lo.x <= (AB.R + AB.PROTRUSION + 0.02) * CM, f"{name} até {-lo.x:.0f} cm em −X e {max(-lo.y, hi.y):.0f} em ±Y")
+        elif part.startswith("Engine"):
+            length = (AB.ENGINE_VAC if part == "EngineVac" else AB.ENGINE)[1]
+            check.near(lo.z, -length * CM, f"{name} z mínimo (a saída do bocal)", 1.0)
+        elif "Flap" in part:
+            reach = (AB.AFT_FLAP if part.startswith("Aft") else AB.FORE_FLAP)[0] * CM
+            check.near(hi.y if part.endswith("A") else -lo.y, reach, f"{name}, alcance para o lado dela", 1.0)
+        else:
+            check.near(hi.x, AB.GRID_FIN[0] * CM, f"{name}, comprimento em +X", 1.0)
+    top = sum((socket_location(m[AB.asset(p)], "Top").z for p in AB.STACK if p != "ShipNose"), AB.REST * CM) + AB.PARTS["ShipNose"] * CM
+    check(top <= AB.MAX_HEIGHT * CM, f"Albatroz montado pelos encaixes com {top / CM:.2f} m (máximo {AB.MAX_HEIGHT:.0f})")
+    pad, n3 = m[AB.PAD], LL.N3
+    check_common(check, AB.PAD, pad, list(AB.pad_sockets()), PAD_SLOTS)
+    verify_sockets(check, pad, AB.pad_sockets(), TOL)
+    lo, hi = bounds(pad)
+    x0, x1, y0, y1 = n3.foot
+    for axis, value, want in (("−X", lo.x, x0 - n3.skirt), ("+X", hi.x, x1 + n3.skirt), ("−Y", lo.y, y0 - n3.skirt), ("+Y", hi.y, y1 + n3.skirt), ("z máximo", hi.z, n3.top)):
+        check.near(value, want * CM, f"{AB.PAD} {axis}")
+    for name in (AB.ARM, AB.CREW):
+        check_common(check, name, m[name], [], PAD_SLOTS)
+        tip = -n3.hinge_x * CM - bounds(m[name])[1].x
+        check(AB.CLEAR * CM - TOL <= tip <= (AB.CLEAR + 0.2) * CM, f"{name}: ponta a {tip:.1f} cm do eixo (casco + conduíte {AB.CLEAR * CM:.0f})")
+    check_common(check, AB.CARRIAGE, m[AB.CARRIAGE], list(AB.carriage_sockets()), PAD_SLOTS)
+    verify_sockets(check, m[AB.CARRIAGE], AB.carriage_sockets())
+    for side, name in AB.CATCH.items():
+        check_common(check, name, m[name], [], PAD_SLOTS)
+        lo, hi = bounds(m[name])
+        inner = lo.y if side == "A" else -hi.y
+        check.near(inner, (AB.R + AB.CATCH_GAP - 0.06 - AB.CATCH_Y) * CM, f"{name}, a face de dentro", 1.0)
+        check.near(hi.x, AB.CATCH_LENGTH * CM, f"{name}, comprimento em +X", 3.0)
 
 
 def verify_tucano(check, v, m):

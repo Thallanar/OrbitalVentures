@@ -48,6 +48,11 @@ def lay(part, r, z, build):
     part.transformed(Matrix.Translation((0, 0, z)) @ Matrix.Diagonal((k, k, k, 1.0)), lambda: build(k))
 
 
+def ends_edge(r):
+    """Altura da cinta de metal de um encaixe, num corpo de raio `r`."""
+    return G.EDGE * r / G.RR
+
+
 def ends(part, r, length, low=0.1, top=0.1):
     lay(part, r, 0.0, lambda k: G.joint(part, 0.0, -1, low))
     lay(part, r, length, lambda k: G.joint(part, 0.0, 1, top))
