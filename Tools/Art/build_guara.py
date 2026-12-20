@@ -372,8 +372,20 @@ def unit(part):
 def ship_adapter(part):
     """O adaptador que envolve a nave por baixo: quatro painéis que se abrem em pétalas, com as dobradiças e as linhas de corte."""
     name, (H, r, _) = "ShipAdapter", P.PARTS["ShipAdapter"]
-    e0, e1 = ends(part, name)
+    e0, e1 = ends(part, name, low_dome=None, top_dome=None)
     hull(part, name, e0, e1, [(0.55, 0.67, RED), (H - 0.75, H - 0.63, RED)], WHITE, 9.0)
+    ri = r - 0.055 * r / G.RR                   # por dentro: a parede com as cavernas e o anel em que a nave apoia
+    part.lathe([(ri, H), (ri, 0.12)], "Livery2", SEG)
+    part.lathe([(ri, 0.12), (0.0, 0.12)], "Foil", SEG)
+    for z in (0.30, 3.0, H - 0.25):             # a de baixo fica sob os painéis dobrados da nave
+        part.lathe([(ri, z + 0.05), (ri - 0.05, z + 0.05), (ri - 0.05, z - 0.05), (ri, z - 0.05)], "Metal", SEG, smooth=False)
+    zs = P.SHIP_Z
+    solid_lathe(part, [(1.84, zs - 0.10), (2.02, zs - 0.10), (2.02, zs), (1.84, zs), (1.84, zs - 0.10)], "Metal", SEG)
+    for k in range(24):                         # os tirantes, menos onde ficam os painéis dobrados da nave
+        a = TAU * (k + 0.5) / 24
+        if min(abs(math.remainder(a - s * math.pi / 2, TAU)) for s in (-1, 1)) > 0.36:
+            for q in (-1, 1):
+                part.beam(polar(1.94, a, zs - 0.06), polar(ri - 0.02, a + q * 0.12, zs - 0.95), 0.06, "Metal")
     for k in range(4):
         a = TAU * (k + 0.5) / 4
         up = (math.cos(a), math.sin(a), 0)
@@ -410,7 +422,7 @@ def escape_cover(part):
     part.lathe([(0.0, H - 0.4), (0.30, H - 0.4), (ri, 0.0)], "Livery2", SEG)
     for k in range(16):
         a = TAU * k / 16
-        part.beam(polar(ri - 0.06, a, 0.08), polar(0.42, a, H - 0.75), 0.06, "Metal", height=0.08)
+        part.beam(polar(ri - 0.01, a, 0.08), polar(0.42, a, H - 0.62), 0.06, "Metal", height=0.03)
     z = P.CREW_HATCH                            # a escotilha, num batente vertical em que o fole da passarela encosta
     x = P.SILL_X
     zb, zt, w = z - 1.02, z + 1.02, 0.82

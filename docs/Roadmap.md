@@ -2145,7 +2145,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jaburu).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#guará).
 
-**O que fica para depois:** a nave que vai dentro da ponta, no pacote das **naves**, o voo até a Lua no simulador e o último modelo pesado, o [Sucuri](#arte--o-sucuri-a-maior-carga-de-todas--modelo-pronto).
+**O que fica para depois:** a nave que vai dentro da ponta, o [Jabuti](#arte--as-naves-e-o-jabuti-em-peças--modelo-pronto), o voo até a Lua no simulador e o último modelo pesado, o [Sucuri](#arte--o-sucuri-a-maior-carga-de-todas--modelo-pronto).
 
 ### Arte · O Sucuri, a maior carga de todas ✅ modelo pronto
 
@@ -2176,6 +2176,57 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#guará).
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#sucuri).
 
 **O que fica para depois:** a queima de foguetes lado a lado no simulador e as **naves**, que são o próximo pacote de modelos.
+
+### Arte · As naves, e o Jabuti em peças ✅ modelo pronto
+
+**O que entrega:** o desenho de sete naves, e as peças da primeira, o **Jabuti**, a cápsula que leva quatro astronautas à órbita da Lua.
+
+![O estudo das naves da Lua](img/m6-naves-lua.jpg)
+
+*Da esquerda para a direita: Caranguejeira, Quero-quero Lunar, Jabuti e Tatu. A barra vermelha tem o tamanho de uma pessoa.*
+
+![O estudo do cargueiro e do avião espacial](img/m6-naves-orbita.jpg)
+
+*A Arraia, que pousa em pista, e a Saúva, que carrega contêineres.*
+
+![O Jabuti com os painéis abertos](img/m6-jabuti.jpg)
+
+*O Jabuti em peças, com os painéis abertos.*
+
+![O Jabuti dentro da ponta do Guará](img/m6-jabuti-guara.jpg)
+
+*Dobrado, ele cabe na ponta do Guará. A capa aparece levantada, para mostrar a nave.*
+
+**Por que agora:** o Guará já tinha o lugar da nave, mas ele estava vazio. O foguete é como se sai da Terra; a nave é onde os astronautas vivem depois.
+
+**A ideia em palavras simples:** o Jabuti é como um carro com reboque. O reboque, o módulo de serviço, leva o combustível, a energia e o ar. Na volta, ele é deixado para trás, e só a cabine enfrenta a chegada à Terra. O fundo dela tem um escudo que aguenta o calor. Os painéis solares abrem como um leque, porque abertos eles têm 14 metros de ponta a ponta, e na viagem de ida precisam caber num vão de poucos centímetros.
+
+**Como sabemos que funciona:**
+
+- **Ele cabe no Guará:** o gerador põe a nave dobrada na ponta do foguete e mede a folga, de pelo menos 5 cm.
+- **Os painéis abrem sem bater:** o braço e o leque são conferidos passo a passo.
+- **O peso fecha a conta:** são 27 toneladas, e o Guará leva 45. Sobra lugar para um módulo de pouso. O voo até a Lua ainda não existe no simulador.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jabuti).
+
+**O que fica para depois:** as outras seis naves, na ordem Tatu, Quero-quero Lunar, Caranguejeira, Saúva, a nave do Albatroz e a Arraia, que precisa de uma pista de pouso na base.
+
+### Arte · Repasse de detalhes nos foguetes (planejado)
+
+**O que vai entregar:** os foguetes que já existem com o mesmo acabamento das naves, por pedido do dono do projeto em 20/12/2026. As formas, as medidas e os encaixes não mudam.
+
+**Por que não agora:** primeiro vêm as naves, que faltam para as missões. O repasse vem depois delas, um foguete por vez, com as peças detalhadas que elas deixam prontas (`Tools/Art/ship_props.py`).
+
+**O que entra em cada foguete:**
+
+- **Respiros e válvulas de alívio dos tanques.** Hoje quase nenhum tem. Nos foguetes reais, o propelente gelado ferve um pouco o tempo todo, e o gás precisa sair: é dali que vem a fumacinha branca antes do lançamento. Cada saída ganha um socket `Vent_*`, para o código soltar o vapor.
+- **Tubos de enchimento e dreno,** com as tampas e as placas de ligação com a torre.
+- **Jatos de manobra** nos estágios de cima, que precisam se apontar entre uma queima e outra. São necessários, e não enfeite, por decisão do dono do projeto. Cada grupo ganha um socket `Rcs_*`, para o código soltar o sopro de gás quando o estágio gira.
+- **Mantas térmicas,** radiadores e garrafas de gás, onde fazem sentido.
+- **Escotilhas de verdade,** com moldura, dobradiça e trava, no lugar das chapas lisas, e corrimãos para os técnicos.
+- **Emendas e rebites** mais finos, cabos, antenas e câmeras de bordo.
+
+**Como saberemos que funciona:** closes lado a lado, antes e depois; as mesmas conferências de encaixe e de folga com a plataforma; e o desempenho medido com o foguete mais detalhado na tela.
 
 ### Arte · A fila dos próximos prédios
 

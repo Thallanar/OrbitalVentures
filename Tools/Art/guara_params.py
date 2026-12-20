@@ -43,6 +43,7 @@ PAD, ARM_S2, ARM_S3, CREW = "SM_LaunchPad_Guara", "SM_LaunchPad_Guara_Arm_S2", "
 ARMS = {"Arm_S2": 62.0, "Arm_Fairing": 80.0}    # os nomes de socket da plataforma de nível 3; o segundo serve o 3º estágio
 GAP = 0.05
 CREW_HATCH = 1.90               # altura da escotilha na capa
+SHIP_Z = 1.95                   # onde a base da nave apoia, dentro do adaptador
 SILL_X = 2.55                   # o batente da escotilha, vertical, em que o fole da passarela encosta
 
 
@@ -93,6 +94,8 @@ def sockets(part):
         out.update({f"Engine_{k:02d}": ((x, y, z), 0.0) for k, (x, y) in enumerate(spots(stage))})
     if part == "S1Tail":
         out.update({f"Fin_{k + 1}": ((R1 * math.cos(math.radians(a)), R1 * math.sin(math.radians(a)), FIN_Z), a) for k, a in enumerate(FIN_YAWS)})
+    if part == "ShipAdapter":
+        out["Ship"] = ((0.0, 0.0, SHIP_Z), 0.0)
     if part in ENGINES:
         out["Exhaust"] = ((0.0, 0.0, -ENGINES[part][1]), 0.0)
     return out
