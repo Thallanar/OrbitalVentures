@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -44,6 +44,7 @@ import solar_params as SF  # noqa: E402
 import wind_params as WF  # noqa: E402
 import rocket_parts_params as RP  # noqa: E402
 import carcara_params as CA  # noqa: E402
+import tucano_params as TU  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -52,8 +53,9 @@ SATELLITE_SLOTS = ROCKET_SLOTS + ("Foil", "Solar")
 BUILDING_SLOTS = ("Body", "Livery", "Livery2", "Accent", "Metal", "Dark", "Concrete", "Glass")  # construções
 GLOSS = ("GlossWhite", "GlossBlack", "GlossSilver", "GlossRed", "GlossBlue")   # pintura dos carros
 GROUND = ("Oak", "Regolith")   # madeira envernizada e o solo do pátio de Marte
+FOAM = ("Foam",)               # a espuma laranja dos tanques de hidrogênio
 PAD_SLOTS = BUILDING_SLOTS + GLOSS + ("Lamp", "LightPanel", "Nozzle", "Solar", "Screen", "ScreenLine", "ScreenWarm", "Oak", "Wood")
-SLOTS = SATELLITE_SLOTS + ("Concrete", "Lamp", "Livery2", "Accent", "Glass", "Screen", "ScreenLine", "ScreenWarm", "LightPanel", *GLOSS, *GROUND)
+SLOTS = SATELLITE_SLOTS + ("Concrete", "Lamp", "Livery2", "Accent", "Glass", "Screen", "ScreenLine", "ScreenWarm", "LightPanel", *GLOSS, *GROUND, *FOAM)
 FLORA_SLOTS = ("Bark", "Leaf", "Fruit", "Cloth")  # dois lados, M_Vegetation (Cloth: o tecido da biruta)
 PROP_SLOTS = ("Stone", "Wood", "Wire", "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow")  # bioma Comum: um lado só, M_EnvSurface
 ENV_SLOTS = FLORA_SLOTS + PROP_SLOTS
@@ -110,6 +112,9 @@ ASSETS = {
     **{n: WIND for t in WF.TURBINES.values() for n in (t.tower, t.nacelle, t.rotor)},
     **{a: f"{PARTS}/{c.folder}" for c in RP.CLASSES.values() for a in (*(x for q in c.qualities for x in c.assets(q)), *c.adapters, *([c.link] if c.link else []))},
     **{a: f"{PARTS}/Carcara" for a in (*(x for v in CA.VERSIONS for x in v.assets), CA.COLLAR_ASSET)},
+    **{a: f"{PARTS}/Tucano" for a in (*(x for v in TU.VERSIONS for x in v.assets), TU.LINK_ASSET)},
+    TU.PAD_ASSET: LAUNCHPAD,
+    TU.ARM_ASSET: LAUNCHPAD,
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -146,6 +151,7 @@ PAINT = {
     "GlossBlue": ((0.02, 0.06, 0.20), 0.2, 0.12),
     "Oak": ((0.33, 0.17, 0.07), 0.0, 0.42),
     "Regolith": ((0.34, 0.11, 0.045), 0.0, 0.95),
+    "Foam": ((0.62, 0.20, 0.035), 0.0, 0.85),
 }
 
 # Vegetação e Comum: (cor viva, cor seca, rugosidade[, metálico]); o canal R da cor de vértice mistura as duas.
@@ -668,6 +674,9 @@ def verify(m):
     for v in CA.VERSIONS:
         verify_carcara(check, v, m)
     check_common(check, CA.COLLAR_ASSET, m[CA.COLLAR_ASSET], [], ROCKET_SLOTS + ("Accent",))
+    for v in TU.VERSIONS:
+        verify_tucano(check, v, m)
+    verify_tucano_pad(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -866,6 +875,55 @@ def verify_field(check, f, mesh, slots):
         p = socket_location(mesh, sock)
         if p is not None:
             check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= TOL, f"{sock} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado ({x * CM:.0f}, {y * CM:.0f}, {z * CM:.0f})")
+
+
+def verify_tucano(check, v, m):
+    """Tucano: os encaixes, os sockets (o do lado −Y com yaw de 180°), os limites de cada peça e a altura da pilha montada."""
+    slots = ROCKET_SLOTS + GLOSS + FOAM + ("Foil", "Livery2", "Accent")
+    for part in v.parts:
+        key = part.split("_")[0]
+        mesh, want = m[v.asset(part)], TU.sockets(key)
+        name = v.asset(part)
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        lo, hi = bounds(mesh)
+        if key in ("CoreEngine", "UpperEngine"):
+            d, length, _ = TU.CORE_ENGINE if key == "CoreEngine" else TU.UPPER_ENGINE
+            check.near(lo.z, -length * CM, f"{name} z mínimo (a saída do bocal)", 0.6)
+            check(max(-lo.x, hi.x, -lo.y, hi.y) <= d / 2 * CM + 1.0, f"{name} dentro do diâmetro do bocal ({d} m)")
+        else:
+            H, r = {**TU.PARTS, **TU.BOOSTER}[key]
+            check.near(hi.z, H * CM, f"{name} z máximo (o encaixe de cima)", 0.4)
+            check.near(lo.z, -TU.BOOSTER_NOZZLE[1] * CM if key == "Booster" else 0.0, f"{name} z mínimo", 2.0 if key == "CoreTail" else 0.4)
+            side = ((TU.RS + 0.06 if key == "Booster" else r) + TU.PROTRUSION) * CM
+            check(max(-lo.x, -lo.y, hi.y) <= side + 0.1 and hi.x <= (r + TU.FEED_REACH) * CM, f"{name} até {max(-lo.x, -lo.y, hi.y):.1f} cm do eixo (máximo {side:.0f}), e {hi.x:.1f} em +X")
+        for sock, ((x, y, z), _) in want.items():
+            p = socket_location(mesh, sock)
+            if p is not None:
+                check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= 0.4, f"{sock} em ({p.x:.1f}, {p.y:.1f}, {p.z:.1f}), esperado ({x * CM:.1f}, {y * CM:.1f}, {z * CM:.1f})")
+    top = sum((socket_location(m[v.asset(p)], "Top").z for p in TU.STACK if p != "Fairing"), TU.REST * CM) + TU.PARTS["Fairing"][0] * CM
+    check(top <= TU.MAX_HEIGHT * CM, f"{v.preset} montado pelos encaixes com {top / CM:.2f} m (máximo {TU.MAX_HEIGHT:.1f})")
+
+
+def verify_tucano_pad(check, m):
+    """A plataforma de nível 2 do Tucano: os mesmos limites da SM_LaunchPad, os sockets e os braços mais curtos. As folgas são conferidas no gerador."""
+    pad, arm, link = m[TU.PAD_ASSET], m[TU.ARM_ASSET], m[TU.LINK_ASSET]
+    want = {"Vehicle": (0.0, 0.0, 0.0), "Arm_S2": (L.TOWER_FACE_X, 0.0, L.ARM_S2_Z), "Arm_Fairing": (L.TOWER_FACE_X, 0.0, TU.ARM_FAIRING_Z), "Plume": (0.0, 0.0, L.PLUME_Z),
+            "Trench_Exit": (L.TRENCH_END_X, 0.0, L.DECK_Z), **L.CAMERAS}
+    check_common(check, TU.PAD_ASSET, pad, list(want), PAD_SLOTS)
+    lo, hi = bounds(pad)
+    for axis, value, w in (("−X", lo.x, L.FOOTPRINT_X[0]), ("+X", hi.x, L.FOOTPRINT_X[1]), ("−Y", lo.y, L.FOOTPRINT_Y[0]), ("+Y", hi.y, L.FOOTPRINT_Y[1]), ("z mínimo", lo.z, L.BASE_BOTTOM_Z), ("z máximo", hi.z, L.LIGHTNING_TOP_Z + 0.65)):
+        check.near(value, w * CM, f"{TU.PAD_ASSET} {axis}")
+    for sock, (x, y, z) in want.items():
+        p = socket_location(pad, sock)
+        if p is not None:
+            check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= TOL, f"{sock} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado ({x * CM:.0f}, {y * CM:.0f}, {z * CM:.0f})")
+    check_common(check, TU.ARM_ASSET, arm, [], PAD_SLOTS)
+    lo, hi = bounds(arm)
+    check(lo.x >= -TOL, f"{TU.ARM_ASSET} com o pivô na dobradiça (x mínimo {lo.x:.1f})")
+    check.near(hi.x, TU.ARM_LENGTH * CM, f"{TU.ARM_ASSET}, comprimento em +X")
+    check_common(check, TU.LINK_ASSET, link, [], ROCKET_SLOTS + GLOSS + ("Accent",))
+    lo, hi = bounds(link)
+    check(lo.y >= -0.1 and hi.y <= TU.GAP * CM + 0.1, f"{TU.LINK_ASSET} de {lo.y:.1f} a {hi.y:.1f} cm em +Y (o vão de {TU.GAP} m)")
 
 
 def verify_carcara(check, v, m):
