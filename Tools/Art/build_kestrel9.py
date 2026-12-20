@@ -1,7 +1,7 @@
 """Gera o Kestrel 9 e os motores Harrier-1 e exporta um FBX por asset em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_kestrel9.py               # só os FBX
-    blender -b -P Tools/Art/build_kestrel9.py -- --review   # FBX e Intermediate/Art/review*.png
+    blender -b -P Tools/Art/build_kestrel9.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/
 
 As medidas vêm de kestrel9_params.py. As regras (eixos, pivôs, sockets, slots) estão em
 docs/Arte/ContratoDeModelagem.md.
@@ -16,6 +16,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from image_paths import image_path  # noqa: E402
 import artlib  # noqa: E402
 import kestrel9_params as P  # noqa: E402
 
@@ -429,6 +430,7 @@ def review(s1, s2, fa, fb, h1, hv):
             cam.data.lens = lens
         cam.data.clip_end = 2000
         scene.render.resolution_x, scene.render.resolution_y = res
+        path = image_path(path)
         scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
         print("revisão:", path)

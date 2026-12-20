@@ -2,7 +2,7 @@
 peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_jaburu.py               # só os FBX
-    blender -b -P Tools/Art/build_jaburu.py -- --review   # FBX e Intermediate/Art/review_jaburu_*.png (--shots=a,b escolhe)
+    blender -b -P Tools/Art/build_jaburu.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/foguetes/jaburu/review_jaburu_*.png (--shots=a,b escolhe)
 
 A plataforma inteira é a do gerador de nível 2, rodado com outras medidas de mesa, garras e braços. A SM_LaunchPad não muda. Medidas em
 jaburu_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Jaburu.

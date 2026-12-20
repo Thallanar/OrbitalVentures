@@ -31,12 +31,26 @@ Cada implementação só está pronta com tudo isto, no mesmo PR:
    - **olhe as imagens** antes de apresentar, porque defeitos de tempo ou de interface aparecem nelas;
    - passe ao usuário os caminhos absolutos e abra as imagens com `xdg-open`.
 4. **Documentação acompanha o código:**
-   - **Roadmap** (`docs/Roadmap.md`): o passo explicado para quem não conhece o projeto. Diga o que entrega, por que vem agora, a ideia em palavras simples e como sabemos que funciona. A melhor captura vai para `docs/img/` (JPG, até 1600 px de largura) e entra com legenda. O roadmap do GDD continua coerente com ele.
+   - **Roadmap** (`docs/Roadmap.md`): o passo explicado para quem não conhece o projeto. Diga o que entrega, por que vem agora, a ideia em palavras simples e como sabemos que funciona. A melhor captura vai para a pasta do assunto dela em `docs/img/` (JPG, até 1600 px de largura; veja Imagens) e entra com legenda. O roadmap do GDD continua coerente com ele.
    - **Contrato de modelagem:** a tabela "O que o código usa hoje", o que o passo pede da arte, os pedidos atendidos ou novos e uma entrada datada no Registro.
    - Esses documentos servem de portfólio: precisam se explicar sozinhos.
-5. **Modelo novo ou alterado:** rode `Tools/Art/import.sh --review` e mostre as imagens `Intermediate/Art/review*.png` antes de pedir commit ou PR.
+5. **Modelo novo ou alterado:** rode `Tools/Art/import.sh --review` e mostre as imagens de `Intermediate/Art/Imagens/revisao/<grupo>/<assunto>/` antes de pedir commit ou PR.
 
 Commit, push e PR só com o pedido ou a autorização do usuário. Nunca faça merge.
+
+## Imagens
+
+**Nenhuma imagem fica solta.** Cada uma vai para uma pasta conforme a finalidade e o assunto:
+
+| Onde | O que é | Pasta |
+|---|---|---|
+| `docs/img/` | As do Roadmap, no git | `<grupo>/<assunto>/`, como `foguetes/guara/` |
+| `Intermediate/Art/Imagens/` | As que os geradores renderizam, fora do git | `revisao/<grupo>/<assunto>/`, para aprovar um modelo, e `conceitos/<grupo>/`, para os estudos |
+
+- **Grupos:** `foguetes`, `naves`, `satelites`, `base` (as construções), `cenario` (terreno, vegetação, clima e objetos), `jogo` (voo, câmeras, mapa, efeitos e desempenho), `conceitos` e `identidade`. Um grupo novo só quando nenhum destes servir.
+- **O assunto tem o mesmo nome nos dois lugares,** em minúsculas, sem acento e com hífen: `quero-quero`, `bancada-teste`.
+- **Modelo novo:** acrescente o assunto em `Tools/Art/image_paths.py` antes da primeira imagem. Os geradores pedem o caminho a ele, e um nome sem pasta dá erro.
+- **Ao mover ou renomear uma imagem de `docs/img/`,** use `git mv` e corrija os links no mesmo commit.
 
 ## Comandos
 

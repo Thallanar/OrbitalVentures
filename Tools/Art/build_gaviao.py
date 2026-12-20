@@ -2,7 +2,7 @@
 FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_gaviao.py               # só os FBX
-    blender -b -P Tools/Art/build_gaviao.py -- --review   # FBX e Intermediate/Art/review_gaviao_*.png (--shots=a,b escolhe)
+    blender -b -P Tools/Art/build_gaviao.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/foguetes/gaviao/review_gaviao_*.png (--shots=a,b escolhe)
 
 O pátio, a torre, a vala e os para-raios são os do gerador da plataforma de nível 2, e a mesa é a do Tucano com outros apoios. A SM_LaunchPad não
 muda. Medidas em gaviao_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Gavião.

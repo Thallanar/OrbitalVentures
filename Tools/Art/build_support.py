@@ -3,7 +3,7 @@
 peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_support.py               # só os FBX
-    blender -b -P Tools/Art/build_support.py -- --review   # FBX e Intermediate/Art/review_support*.png
+    blender -b -P Tools/Art/build_support.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/apoio/review_support*.png
 
 As cancelas e os veículos são postos nos sockets: na revisão, o gerador os monta no lugar. Medidas em support_params.py; regras em
 docs/Arte/ContratoDeModelagem.md, seção Construções de apoio.

@@ -2,7 +2,7 @@
 (SM_LaunchPad_Tucano e SM_LaunchPad_Tucano_Arm), e exporta um FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_tucano.py               # só os FBX
-    blender -b -P Tools/Art/build_tucano.py -- --review   # FBX e Intermediate/Art/review_tucano_*.png (--shots=a,b escolhe)
+    blender -b -P Tools/Art/build_tucano.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/foguetes/tucano/review_tucano_*.png (--shots=a,b escolhe)
 
 O pátio, a torre, a vala e os para-raios são os do gerador da plataforma de nível 2; só a mesa, os braços e a esfera de hidrogênio são daqui.
 A SM_LaunchPad não muda. Medidas em tucano_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Tucano.

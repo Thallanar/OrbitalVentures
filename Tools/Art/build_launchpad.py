@@ -3,7 +3,7 @@ plataforma do Kestrel 9 (pátio, fosso, mesa, torre, para-raios, propelentes e o
 launchpad_n2.py, e os níveis 1 e 3, em launchpad_n1.py e launchpad_n3.py.
 
     blender -b -P Tools/Art/build_launchpad.py               # só os FBX
-    blender -b -P Tools/Art/build_launchpad.py -- --review   # FBX e Intermediate/Art/review_pad*.png e review_launchpad*.png
+    blender -b -P Tools/Art/build_launchpad.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/plataforma/review_pad*.png e review_launchpad*.png
 
 A revisão põe o Kestrel 9 na mesa, então rode build_kestrel9.py antes.
 Medidas em launchpad_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Plataforma.
@@ -18,6 +18,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from image_paths import image_path  # noqa: E402
 import artlib  # noqa: E402
 import build_hangar as B  # noqa: E402
 import kestrel9_params as K  # noqa: E402
@@ -494,6 +495,7 @@ def review(pad, arm, shots=()):
         cam.data.clip_start = 0.1
         cam.data.clip_end = 2000
         scene.render.resolution_x, scene.render.resolution_y = 1600, 1000
+        path = image_path(path)
         scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
         print("revisão:", path)

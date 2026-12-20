@@ -2,7 +2,7 @@
 Intermediate/Art/.
 
     blender -b -P Tools/Art/build_research.py               # só os FBX
-    blender -b -P Tools/Art/build_research.py -- --review   # FBX e Intermediate/Art/review_research*.png
+    blender -b -P Tools/Art/build_research.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/ped/review_research*.png
 
 Cada nível é outra geração, e a garagem do começo fica nos três. Os objetos estão em props.py e lab_props.py. Como no
 controle de missão, os vãos das salas à vista só têm caixilhos. Medidas em research_params.py; regras em

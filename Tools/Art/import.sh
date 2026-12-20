@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Gera os modelos (Kestrel 9, Mirante-1, a plataforma, o galpão de integração, a fábrica, a bancada de teste, o depósito de propelente, o controle de missão, o centro de P&D, a preparação de cargas, a estação de rastreamento, a administração, as construções de apoio, a fazenda solar, o parque eólico, as peças de foguete e a vegetação) no Blender e importa na Unreal, com a verificação do contrato.
 #   Tools/Art/import.sh            FBX + importação + verificação
-#   Tools/Art/import.sh --review   também renderiza Intermediate/Art/review*.png
+#   Tools/Art/import.sh --review   também renderiza Intermediate/Art/Imagens/revisao/
 #   Tools/Art/import.sh --only teststand   só uma construção (launchpad, hangar, factory, teststand, depot, mission, research, payload, tracking, admin, support, solar, wind, rocket_parts, rocket_parts_medium, rocket_parts_heavy, carcara, tucano, albatroz, quero, colibri, gaviao, jaburu, guara, sucuri ou jabuti); os outros assets ficam como estão
 #   Tools/Art/import.sh --only solar,wind  várias de uma vez: construções novas precisam entrar juntas, porque a verificação confere todos os assets
 # Precisa de BLENDER (caminho do executável) e UE_ROOT/UE_DDC_PATH em Tools/local.env.

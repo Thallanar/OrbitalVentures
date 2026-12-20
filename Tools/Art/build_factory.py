@@ -2,7 +2,7 @@
 Intermediate/Art/.
 
     blender -b -P Tools/Art/build_factory.py               # só os FBX
-    blender -b -P Tools/Art/build_factory.py -- --review   # FBX e Intermediate/Art/review_factory*.png
+    blender -b -P Tools/Art/build_factory.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/fabrica/review_factory*.png
 
 Cada nível é outra geração, num arquivo próprio (factory_n1.py, factory_n2.py e factory_n3.py). As paredes, os portões, as pontes rolantes,
 os berços, os blocos e a laje são os do galpão de integração (build_hangar.py); aqui ficam o telhado em

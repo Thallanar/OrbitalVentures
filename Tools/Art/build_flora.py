@@ -2,7 +2,7 @@
 exporta um FBX por variação em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_flora.py               # só os FBX
-    blender -b -P Tools/Art/build_flora.py -- --review   # FBX e Intermediate/Art/review_flora*.png
+    blender -b -P Tools/Art/build_flora.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/cenario/vegetacao/review_flora*.png
     ... -- --only=Comum --no-export --review --shots=comum  # só um bioma, sem FBX, só um grupo de imagens
 
 Medidas em flora_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Cenário.
@@ -22,6 +22,7 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector, noise
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from image_paths import image_path  # noqa: E402
 import artlib  # noqa: E402
 import flora_params as F  # noqa: E402
 from build_kestrel9 import export  # noqa: E402
@@ -3368,7 +3369,7 @@ def review(built):
         cam.data.clip_start = 0.1
         cam.data.clip_end = 2000
         scene.render.resolution_x, scene.render.resolution_y = 1600, 1000
-        scene.render.filepath = str(OUT / f"review_flora_{name}.png")
+        scene.render.filepath = str(image_path(OUT / f"review_flora_{name}.png"))
         t0, c0 = time.perf_counter(), time.process_time()
         bpy.ops.render.render(write_still=True)
         dt, dc = time.perf_counter() - t0, time.process_time() - c0

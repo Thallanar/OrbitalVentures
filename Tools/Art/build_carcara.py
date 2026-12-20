@@ -2,7 +2,7 @@
 um FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_carcara.py               # só os FBX
-    blender -b -P Tools/Art/build_carcara.py -- --review   # FBX e Intermediate/Art/review_carcara_*.png (--shots=a,b escolhe)
+    blender -b -P Tools/Art/build_carcara.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/foguetes/carcara/review_carcara_*.png (--shots=a,b escolhe)
 
 O encaixe e os acabamentos são os das peças da classe pequena (build_rocket_parts.py). O gerador confere o foguete montado contra a mesa e o
 mastro da plataforma de nível 1. Medidas em carcara_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Carcará.

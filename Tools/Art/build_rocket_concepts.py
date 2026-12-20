@@ -1,5 +1,5 @@
 """Estudo de volumes dos foguetes pré-definidos novos, lado a lado com os que já existem, para aprovar o visual antes de modelar as peças.
-Não exporta nada: só renderiza Intermediate/Art/conceito_<classe>.png (em cor) e conceito_<classe>_silhueta.png.
+Não exporta nada: só renderiza Intermediate/Art/Imagens/conceitos/foguetes/conceito_<classe>.png (em cor) e conceito_<classe>_silhueta.png.
 
     blender -b -P Tools/Art/build_rocket_concepts.py               # as três classes e os três usos do Quero-quero
     blender -b -P Tools/Art/build_rocket_concepts.py -- --classe=S

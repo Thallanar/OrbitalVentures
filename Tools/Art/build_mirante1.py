@@ -1,7 +1,7 @@
 """Gera o satélite Mirante-1 (corpo e asa solar) e exporta um FBX por asset em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_mirante1.py               # só os FBX
-    blender -b -P Tools/Art/build_mirante1.py -- --review   # FBX e Intermediate/Art/review_mirante*.png
+    blender -b -P Tools/Art/build_mirante1.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/satelites/mirante1/review_mirante*.png
 
 A revisão usa os FBX do estágio 2 e da carenagem, então rode build_kestrel9.py antes.
 Medidas em mirante1_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Satélite.
@@ -16,6 +16,7 @@ import bpy
 from mathutils import Euler, Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from image_paths import image_path  # noqa: E402
 import artlib  # noqa: E402
 import kestrel9_params as K  # noqa: E402
 import mirante1_params as P  # noqa: E402
@@ -265,6 +266,7 @@ def review(bus, wing):
         cam.data.lens = lens
         cam.data.clip_end = 500
         scene.render.resolution_x, scene.render.resolution_y = 1600, 1000
+        path = image_path(path)
         scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
         print("revisão:", path)

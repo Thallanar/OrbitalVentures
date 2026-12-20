@@ -2,7 +2,7 @@
 um FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_guara.py               # só os FBX
-    blender -b -P Tools/Art/build_guara.py -- --review   # FBX e Intermediate/Art/review_guara_*.png (--shots=a,b escolhe)
+    blender -b -P Tools/Art/build_guara.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/foguetes/guara/review_guara_*.png (--shots=a,b escolhe)
 
 A plataforma é a do gerador do nível 3, com a mesa para um casco de 8,4 m e braços de comprimentos diferentes; a SM_LaunchPad_N3 não muda. Medidas em
 guara_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Guará.

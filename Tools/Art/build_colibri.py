@@ -2,7 +2,7 @@
 (SM_LandingPad), e exporta um FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_colibri.py               # só os FBX
-    blender -b -P Tools/Art/build_colibri.py -- --review   # FBX e Intermediate/Art/review_colibri_*.png (--shots=a,b escolhe)
+    blender -b -P Tools/Art/build_colibri.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/foguetes/colibri/review_colibri_*.png (--shots=a,b escolhe)
 
 A plataforma é a do gerador do nível 1; a SM_LaunchPad_N1 não muda. Medidas em colibri_params.py; regras em
 docs/Arte/ContratoDeModelagem.md, seção Colibri.
