@@ -1813,15 +1813,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#fazenda-solar).
 
 ### Arte · As peças do foguete pequeno ✅ modelo pronto
 
-**O que entrega:** as primeiras peças com que o jogador vai montar o próprio foguete: motores, tanques de três tamanhos, interestágio, computadores e carenagem. São 11 peças em quatro qualidades, todas com 1,2 m de diâmetro. Com elas vêm quatro foguetes pré-definidos: **Sparrow 1**, **Swallow 5**, **Swift 9** e **Martlet 7**.
+**O que entrega:** as primeiras peças com que o jogador vai montar o próprio foguete: motores, tanques de três tamanhos, interestágio, computadores e carenagem. São 11 peças em quatro qualidades, todas com 1,2 m de diâmetro. Com elas vem o primeiro foguete pré-definido da classe, o **Swift**, em quatro versões: **Swift 1**, **Swift 5**, **Swift 9** e **Swift 7M**.
 
-![Os quatro foguetes pequenos lado a lado, montados com as peças de cada qualidade](img/m3-foguetes-pequenos.jpg)
+![As quatro versões do Swift lado a lado, montados com as peças de cada qualidade](img/m3-foguetes-pequenos.jpg)
 
-*Os quatro pré-definidos. Da direita para a esquerda: Sparrow 1 (básico), Swallow 5 (padrão), Swift 9 (avançado) e Martlet 7 (de ponta). O número no nome é a quantidade de motores.*
+*As quatro versões do Swift. Da direita para a esquerda: Swift 1 (básico), Swift 5 (padrão), Swift 9 (avançado) e Swift 7M (de ponta). O número no nome é a quantidade de motores, e o M, o metano.*
 
 ![As peças do foguete de ponta, separadas na ordem em que encaixam](img/m3-pecas-explodidas.jpg)
 
-*O Martlet 7 desmontado. Cada peça encaixa na seguinte por pontos definidos.*
+*O Swift 7M desmontado. Cada peça encaixa na seguinte por pontos definidos.*
 
 ![Os motores das quatro qualidades](img/m3-motores-pequenos.jpg)
 
@@ -1843,11 +1843,11 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#peças-de-foguete).
 
 ### Arte · As peças do foguete médio ✅ modelo pronto
 
-**O que entrega:** o Kestrel 9 em peças, e mais três foguetes do tamanho dele: **Buzzard 5** (básico), **Goshawk 7** (avançado) e **Peregrine 9** (de ponta). São 12 peças em quatro qualidades, com 3,66 m de diâmetro, e um adaptador para pôr peças pequenas em cima das médias.
+**O que entrega:** o Kestrel 9 em peças, e mais três versões dele: **Kestrel 5** (básico), **Kestrel 7** (avançado) e **Kestrel 9M** (de ponta). São 12 peças em quatro qualidades, com 3,66 m de diâmetro, e um adaptador para pôr peças pequenas em cima das médias.
 
-![Os quatro foguetes médios lado a lado](img/m3-foguetes-medios.jpg)
+![As quatro versões do Kestrel lado a lado](img/m3-foguetes-medios.jpg)
 
-*Da direita para a esquerda: Buzzard 5, Kestrel 9, Goshawk 7 e Peregrine 9. Cada um tem 66,9 m.*
+*Da direita para a esquerda: Kestrel 5, Kestrel 9, Kestrel 7 e Kestrel 9M. Cada um tem 66,9 m.*
 
 ![As peças do Kestrel 9, separadas na ordem em que encaixam](img/m3-kestrel9-desmontado.jpg)
 
@@ -1873,15 +1873,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#classe-média).
 
 ### Arte · As peças do foguete pesado ✅ modelo pronto
 
-**O que entrega:** as peças dos maiores foguetes do jogo, de 110 m, e o **encaixe lateral**, que prende dois núcleos ao lado do principal. Os pré-definidos são **Condor 5**, **Eagle 9**, **Aquila 7** e **Harpia 19**, e cada um pode voar com um núcleo ou com três.
+**O que entrega:** as peças dos maiores foguetes do jogo, de 110 m, e o **encaixe lateral**, que prende dois núcleos ao lado do principal. O pré-definido é o **Harpia**, em quatro versões: **Harpia 5**, **Harpia 9**, **Harpia 7** e **Harpia 19M**, e cada um pode voar com um núcleo ou com três.
 
-![Os quatro foguetes pesados com três núcleos](img/m3-foguetes-pesados.jpg)
+![As quatro versões do Harpia com três núcleos](img/m3-foguetes-pesados.jpg)
 
-*Da direita para a esquerda: Condor 5, Eagle 9, Aquila 7 e Harpia 19, com os núcleos laterais.*
+*Da direita para a esquerda: Harpia 5, Harpia 9, Harpia 7 e Harpia 19M, com os núcleos laterais.*
 
-![A base do Harpia 19 com três núcleos, vista de baixo](img/m3-harpia-base.jpg)
+![A base do Harpia 19M com três núcleos, vista de baixo](img/m3-harpia-base.jpg)
 
-*Os 57 motores do Harpia 19 com três núcleos.*
+*Os 57 motores do Harpia 19M com três núcleos.*
 
 ![O suporte que prende o núcleo lateral ao central](img/m3-suporte-lateral.jpg)
 
@@ -1945,7 +1945,7 @@ Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empres
 
 ## M3 · Editor de foguetes
 
-Peças livres, com encaixe por pontos definidos, números de desempenho ao vivo e lançar o próprio projeto. O jogador cria o foguete com peças compradas ou feitas na fábrica dele, e pode partir de um modelo pré-definido: quatro por classe de tamanho, um de cada qualidade. [As peças da classe pequena](#arte--as-peças-do-foguete-pequeno--modelo-pronto), [as da média](#arte--as-peças-do-foguete-médio--modelo-pronto) e [as da pesada](#arte--as-peças-do-foguete-pesado--modelo-pronto) já estão modeladas. Qualquer foguete também pode ser desmontado no ar, para aprender, modificar ou investigar uma falha. O contrato de modelagem já prepara esse passo: os motores são peças separadas, presas por sockets, e as cores vêm por função (slots de material) para a pintura da empresa.
+Peças livres, com encaixe por pontos definidos, números de desempenho ao vivo e lançar o próprio projeto. O jogador cria o foguete com peças compradas ou feitas na fábrica dele, e pode partir de um modelo pré-definido. Cada classe terá 3 ou 4 modelos diferentes; o primeiro de cada uma (Swift, Kestrel e Harpia) já existe, em quatro versões, uma por qualidade. [As peças da classe pequena](#arte--as-peças-do-foguete-pequeno--modelo-pronto), [as da média](#arte--as-peças-do-foguete-médio--modelo-pronto) e [as da pesada](#arte--as-peças-do-foguete-pesado--modelo-pronto) já estão modeladas. Qualquer foguete também pode ser desmontado no ar, para aprender, modificar ou investigar uma falha. O contrato de modelagem já prepara esse passo: os motores são peças separadas, presas por sockets, e as cores vêm por função (slots de material) para a pintura da empresa.
 
 ## M4 · Base RTS e economia
 
