@@ -253,6 +253,40 @@ Em `/Game/Vehicles/Parts/Heavy/`, com 5,2 m de diâmetro: `SM_Part_H_Q<1 a 4>_<p
 
 **O adaptador** `SM_Part_H_Adapter_M` liga a classe pesada, embaixo, à média, em cima: 3 m e 900 kg.
 
+### Carcará
+
+O primeiro dos modelos pré-definidos novos: um foguete pequeno de **combustível sólido**, com três motores cada vez mais finos, quatro aletas e 19,8 m. As medidas estão em `Tools/Art/carcara_params.py`, e o gerador é o `Tools/Art/build_carcara.py`. As peças ficam em `/Game/Vehicles/Parts/Carcara/`: `SM_Carcara_V<1 ou 2>_<peça>`.
+
+| Peça | O que é | Comprimento | Diâmetro | Sockets |
+|---|---|---|---|---|
+| `Motor1` | 1º motor, com as bases das aletas | 8,3 m | 1,2 m | `Top`, `Exhaust`, `Fin_1`, `Fin_2`, `Fin_3`, `Fin_4` |
+| `Inter12` | Saia do 1º para o 2º | 1,3 m | 1,2 para 0,94 m | `Top` |
+| `Motor2` | 2º motor | 2,8 m | 0,94 m | `Top`, `Exhaust` |
+| `Inter23` | Saia do 2º para o 3º | 0,9 m | 0,94 para 0,72 m | `Top` |
+| `Motor3` | 3º motor | 1,9 m | 0,72 m | `Top`, `Exhaust` |
+| `Inter34` | Saia do 3º para o 4º | 0,4 m | 0,72 para 0,84 m | `Top` |
+| `Stage4` | Estágio líquido, com os computadores e o adaptador da carga | 0,6 m | 0,84 m | `Top`, `Exhaust` |
+| `Fairing` | Metades da carenagem, `Fairing_A` (+Y) e `Fairing_B` (−Y) | 2,4 m | 0,84 m | — |
+| `Fin` | Aleta, quatro por foguete | 2,35 m de altura, 0,56 m para fora | — | — |
+
+- **O encaixe é o das outras peças:** z = 0 embaixo e `Top` em cima, do `Motor1` à carenagem, na ordem da tabela. O bocal de cada motor faz parte dele e desce abaixo do encaixe, para dentro da saia. O topo do `Motor1` tem 1,2 m, o encaixe da classe pequena.
+- **As aletas** vão nos sockets `Fin_1` a `Fin_4`. **Estes sockets têm yaw** (0°, 90°, 180° e 270°), ao contrário dos outros: a peça nasce virada para +X e usa a rotação do socket.
+- **O quarto estágio é líquido** porque um motor sólido queima até o fim: ele não desliga no instante certo de entrar em órbita. O jogador não controla o empuxo dos três primeiros.
+
+| | Carcará 1 (aço) | Carcará 2 (carbono) |
+|---|---|---|
+| Nível da fábrica | 1 | 2 |
+| 1º motor, sólido | 360 kN; Isp 262 s (238 no mar); 11.200 kg de propelente, 1.500 kg seco | 375 kN; Isp 274 s (248 no mar); 11.800 kg de propelente, 980 kg seco |
+| 2º motor, sólido | 110 kN; Isp 280 s; 3.050 kg de propelente, 390 kg seco | 115 kN; Isp 292 s; 3.050 kg de propelente, 235 kg seco |
+| 3º motor, sólido | 32 kN; Isp 284 s; 1.020 kg de propelente, 130 kg seco | 34 kN; Isp 295 s; 1.090 kg de propelente, 80 kg seco |
+| 4º estágio, líquido | 2,5 kN; Isp 305 s; 260 kg de propelente, 95 kg seco | 2,5 kN; Isp 315 s; 280 kg de propelente, 75 kg seco |
+| Carenagem | 45 kg | 35 kg |
+| **Carga a 200 km** | **75 kg** | **230 kg** |
+
+- **Voado no simulador do jogo,** a 200 km, saindo de Alcântara, sem estrangular os motores sólidos e sem o limite de aceleração do pré-voo. A pressão dinâmica chega a 65 kPa, e a estrutura dele precisa aguentar mais que os 60 kPa do Kestrel 9.
+- **Na plataforma de nível 1:** a mesa é a mesma. As garras dela ficam nas diagonais, e as aletas, nos eixos. O mastro precisa do `SM_Carcara_Collar`, uma meia-lua que preenche o vão da garra de cima, onde o foguete é fino. Ele vai preso ao mastro, em (2,9; 0; 15) a partir da dobradiça, e deita com ele. As mangueiras do mastro não chegam ao casco nos estágios finos, e um foguete sólido quase não precisa delas.
+- **Verificação:** no gerador, as medidas e o foguete montado contra a mesa e o mastro de verdade, com o mastro deitando; na importação, encaixes, sockets com o yaw, saliência e altura.
+
 ## Satélite Mirante-1
 
 A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameModePayloadMass`). Desde o passo 7c, a tela de pré-voo deixa a massa da carga ir de 1 a 25 t, só para testes: o modelo continua o mesmo, e nada nele depende da massa. As medidas estão em `Tools/Art/mirante1_params.py`, e o espaço disponível é derivado de `kestrel9_params.py`.
@@ -914,6 +948,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_SolarFarm_N1`, `_N2` e `_N3`, os campos `_N1_Field`, `_N2_Field`, `_N3_Field` e `_N3_FlowerField`, a cerca `_Fence` e as peças `_N2_Tracker`, `_N3_Tracker` e `_N3_Flower` | Ainda não usados: a fazenda solar ainda não está no mapa da base, não há compra de campos e nada gira com o Sol. | — |
 | `SM_WindFarm_N1`, `_N2` e `_N3`, com os sockets `View_Control`, `Logo_Controle` e `Turbine_*`, e as peças `_Tower`, `_Nacelle` e `_Rotor` de cada nível | Ainda não usados: o parque eólico ainda não está no mapa da base, e nada gira com o vento. | — |
 | `SM_Part_S_Q1_*` a `_Q4_*` `SM_Part_M_*` e `SM_Part_H_*` (peças de foguete das três classes) | Ainda não usadas: os dados do jogo só têm o Kestrel 9, e o editor é o M3. | — |
+| `SM_Carcara_V1_*`, `SM_Carcara_V2_*` e `SM_Carcara_Collar` | Ainda não usados: o Carcará entra com as peças nos dados, no M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1464,6 +1499,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - sem pressa: abrir a cancela quando algo chega, e mandar os caminhões de bombeiro ao local de uma falha (veja o M2.6 no [roadmap](../Roadmap.md)).
 - **Para a arte e o código, depois dos prédios no mapa: as pessoas com movimento.** O plano está em [Pessoas](#pessoas-plano).
 - **Para o código: as peças de foguete nos dados (M3).** Hoje o `FVehicleDef` só conhece estágios inteiros. O editor precisa de peças com tipo, diâmetro, comprimento, massa, propelente, qualidade e nome do asset, e de uma função que some uma pilha delas num `FVehicleDef`. A proposta de números das três classes está em [Peças de foguete](#peças-de-foguete); quando entrarem em `Source/VehicleSim/`, os dados passam a mandar, e o modelo obedece.
+- **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
 - **Para o código: foguetes laterais no simulador (M3).** O `FLaunchSimulation` queima um estágio por vez. O triplo da classe pesada precisa de estágios em paralelo: núcleos que queimam juntos, o central com o empuxo reduzido, a separação dos laterais como evento, e a área frontal dos três no arrasto. As peças e os encaixes estão em [Classe pesada](#classe-pesada).
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
@@ -1699,3 +1735,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O suporte é um só para as quatro qualidades**, como o adaptador: é a peça que liga, e não a que voa melhor.
   - O Harpia 19M tem dois anéis de motores em volta do central. Com muitos motores pequenos, a perda de um pesa menos.
 - 2026-12-19: os pré-definidos viraram **versões de um foguete por classe**, por decisão do dono do projeto: quatro qualidades da mesma arquitetura são o mesmo modelo. Os nomes mudaram para mostrar isso: Swift 1, 5, 9 e 7M; Kestrel 5, 9, 7 e 9M; e Harpia 5, 9, 7 e 19M. O número é a quantidade de motores por núcleo, e o M, o metano. Os assets não mudaram. Os outros modelos de cada classe, com desenhos novos, estão em planejamento.
+- 2026-12-19: o plano dos modelos pré-definidos novos, três por classe, e as peças do primeiro, o Carcará. Escolhas:
+  - O dono do projeto pediu modelos diferentes de verdade, e não versões do mesmo. O estudo de silhuetas dos nove está em `Tools/Art/build_rocket_concepts.py`, e cada um se reconhece só pela sombra.
+  - O Tuiuiú do primeiro plano virou Guará, porque tuiuiú e jaburu são a mesma ave.
+  - O Quero-quero era aberto, em treliça, e não chegaria à órbita por causa do arrasto. O lançador ganhou casco, com janelas, e o desenho aberto ficou para a sonda do tutorial e para o módulo de pouso na Lua.
+  - No Carcará, a conferência contra o mastro achou a aleta de trás encostando nos canos: as aletas ficaram 8 cm mais curtas.
