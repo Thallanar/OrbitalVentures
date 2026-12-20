@@ -629,6 +629,45 @@ A cápsula pequena, para **dois astronautas em órbita**: um ovo com a carapaça
 - **Não há escape de emergência.** Dentro da carenagem, a tripulação não tem como fugir de uma falha na subida. O GDD prevê o aborto com torre de escape, e a decisão está nos Pedidos.
 - **Verificação:** no gerador, a nave dobrada no espaço da carenagem, as folhas abrindo passo a passo sem se tocar, e a asa girando sem bater na nave; na importação, sockets com o yaw, alturas e o espaço da carenagem.
 
+### Quero-quero Lunar
+
+O módulo de pouso na Lua, para **dois astronautas**. É o terceiro uso do desenho do Quero-quero: os tanques redondos à vista, porque lá não há ar para atrapalhar. Tem um estágio só: desce, sobe inteiro e pode ser reabastecido. As medidas estão em `Tools/Art/quero_lunar_params.py`, e o gerador é o `Tools/Art/build_quero_lunar.py`. As peças ficam em `/Game/Vehicles/Ships/QueroQueroLunar/`.
+
+| Peça | O que é | Sockets |
+|---|---|---|
+| `SM_QueroLunar_Body` | O quadro com os quatro tanques, o convés, a escada e a cabine | `Dock`, `Engine_00`, `Leg_1` a `_4`, `Brace_1` a `_4`, `Wing_A`, `Wing_B`, `Rcs_1` a `_4`, `Vent_1`, `Vent_2` |
+| `SM_QueroLunar_Engine` | O motor, que desce e sobe. **O `Engine_00` tem yaw de 50°,** para a bomba ficar entre dois tanques | `Exhaust` |
+| `SM_QueroLunar_Leg` | Perna com o amortecedor e a sapata, quatro por nave | — |
+| `SM_QueroLunar_BraceA` e `BraceB` | Os dois elos do braço que trava a perna, quatro de cada | `Knee`, no `BraceA` |
+| `SM_QueroLunar_WingArm`, `WingPanel_1` e `WingPanel_2` | Os painéis, como os do [Tatu](#tatu), com duas folhas | `Panel_1` no braço, `Panel_2` na folha 1 |
+| `SM_QueroLunar_Cradle` | O berço, que fica no foguete | `Ship` |
+
+- **Eixos:** +X é a frente, com a porta e a escada. Os painéis saem em ±Y. **O z = 0 do corpo é o chão,** com as pernas abertas. Ele tem 5,7 m de altura e 7,5 m de ponta a ponta das sapatas.
+- **Onde viaja:** na carenagem de carga do Guará. O berço vai no `Top` do `SM_Guara_Unit`, e o corpo, no `Ship` do berço.
+
+**Como as pernas abrem.** Todos os giros são em torno do Y local, em graus, e os sockets `Leg_*` e `Brace_*` **têm yaw** (45°, 135°, 225° e 315°). O `BraceA` vai no `Brace_*`, e o `BraceB`, no `Knee` do `BraceA`:
+
+| Aberta | `Leg` | `BraceA` | `BraceB`, em relação ao `BraceA` |
+|---|---|---|---|
+| 0% | 25,1° | 124,6° | −155,4° |
+| 25% | 18,8° | 88,3° | −133,8° |
+| 50% | 12,6° | 64,1° | −107,4° |
+| 75% | 6,3° | 40,7° | −74,5° |
+| 100% | 0,0° | 0,5° | −5,0° |
+
+- **Entre uma linha e outra, o código resolve o joelho:** a ponta do `BraceB` precisa cair no pino da perna, a 55% do caminho do quadril ao tornozelo. É o problema clássico de dois ossos, com elos de 41,3 cm. A conta está em `brace_angles`, no arquivo de medidas.
+- **Os painéis:** a folha 1 gira de 90° (dobrada) a 0°, e a 2, de −180° a 0°. O `WingArm` gira em torno do X, **em sentidos opostos dos dois lados**.
+
+| Massa e motor (proposta) | |
+|---|---|
+| Nave vazia, com a tripulação | 3.000 kg |
+| Propelente | 7.100 kg |
+| Motor | 40 kN, Isp de 325 s |
+
+- **Ele muda a própria velocidade em 3.870 m/s.** Descer da órbita da Lua e subir de volta pede, em números redondos, 1.900 m/s cada. É conta, e não voo.
+- **Pesa 10,1 t.** O Guará leva 45 t a caminho da Lua: sobra lugar para o que o freia na chegada, que ainda não existe.
+- **Verificação:** no gerador, as pernas abrindo em onze passos, com a ponta do braço no pino e sem nada se tocar; as sapatas no chão; os painéis abrindo e girando; o motor; e a nave dobrada no berço, dentro da carenagem do Guará. Na importação, sockets com o yaw, as sapatas no chão e a altura na carenagem.
+
 ### Quero-quero
 
 O foguete pequeno mais barato e mais arriscado: baixo e gordo, de chapa rebitada, com **janelas redondas que mostram os tanques**. Tem 1,8 m de diâmetro e 17,8 m de altura na plataforma. O mesmo desenho aparece três vezes na história da empresa: a Sonda do tutorial, este lançador e, mais tarde, o módulo de pouso na Lua. As medidas estão em `Tools/Art/quero_params.py`, e o gerador é o `Tools/Art/build_quero.py`. As peças ficam em `/Game/Vehicles/Parts/QueroQuero/`. Há uma versão só, básica (fábrica nível 1).
@@ -1382,6 +1421,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Guara_*`, `SM_LaunchPad_Guara` e as peças `_Arm_S2`, `_Arm_S3` e `_CrewArm` | Ainda não usados: o Guará entra com as peças nos dados (M3), e a ida à Lua, com o reacendimento do 3º estágio. | — |
 | `SM_Jabuti_*` | Ainda não usados: o Jabuti entra com as missões tripuladas à Lua (M6+). | — |
 | `SM_Tatu_*` | Ainda não usados: o Tatu entra com as missões tripuladas em órbita. | — |
+| `SM_QueroLunar_*` | Ainda não usados: o Quero-quero Lunar entra com o pouso na Lua (M6+). | — |
 | `SM_Sucuri_*`, `SM_LaunchPad_Sucuri` e `SM_LaunchPad_Sucuri_Arm` | Ainda não usados: o Sucuri entra com as peças nos dados, no M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
@@ -1940,9 +1980,11 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: a ida à Lua do Guará.** Três coisas que o `FLaunchSimulation` ainda não faz: esperar em órbita e reacender o 3º estágio, soltar a capa com a torre de escape (hoje só há a carenagem) e o escape numa emergência. Os números estão em [Guará](#guará).
 - **Para a arte e o código: os jatos de manobra, nas naves e nos foguetes.** Pedido do dono do projeto em 20/12/2026. São os bocais pequenos, em grupos de quatro, que giram a nave e a movem de lado no espaço.
   - **Do código:** um sopro branco e curto em cada jato que empurra, só nos que fazem aquele giro. Sem ar, o gás abre num leque e some logo, e não há som.
-  - **Da arte, antes disso:** um socket `Rcs_*` por grupo, com o yaw para fora do casco. **Atendido nas naves em 20/12/2026:** o Jabuti e o Tatu têm quatro grupos no serviço e quatro pares na cápsula, cada um com o socket. Os respiros dos tanques também têm o deles, `Vent_*`.
+  - **Da arte, antes disso:** um socket `Rcs_*` por grupo, com o yaw para fora do casco. **Atendido nas naves em 20/12/2026:** o Jabuti, o Tatu e o Quero-quero Lunar têm os sockets. Os dois primeiros têm quatro grupos no serviço e quatro pares na cápsula, cada um com o socket. Os respiros dos tanques também têm o deles, `Vent_*`.
   - **Nos foguetes:** os jatos entram nos estágios de cima, que precisam se apontar entre uma queima e outra, no [repasse de detalhes](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-planejado). O 3º estágio do Guará já tem os módulos, também sem sockets.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
+- **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
+- **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso.
 - **Para o dono do projeto: o escape do Tatu.** Dentro da carenagem, a tripulação não escapa de uma falha na subida. Duas saídas: uma capa com torre de escape, como a do Guará, ou motores de escape no módulo de serviço. Nos dois casos, o Tatu voaria à mostra, no lugar da carenagem, com uma peça de ligação para o Kestrel 9.
 - **Para o código: o diâmetro da carenagem no arrasto.** `FLaunchSimulation::ReferenceArea` olha só os estágios. Uma carenagem mais larga que o corpo, como a do Jaburu e a do Gavião, precisa de um campo próprio nos dados.
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
@@ -2239,3 +2281,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Os painéis encurtaram em relação ao estudo,** de 1,10 para 0,96 m de largura: dobrados, os cantos precisam caber na carenagem.
   - **A escotilha foi para −X,** o lado da torre, como no Jabuti.
   - **Sockets `Rcs_*` e `Vent_*`** no Tatu e no Jabuti, para o código soltar os sopros de gás.
+- 2026-12-20: o Quero-quero Lunar em peças. Escolhas:
+  - **Um estágio só,** e não dois, como no módulo da Apollo: a nave inteira sobe de volta e pode ser usada de novo.
+  - **As pernas dobram para a vertical,** encostadas no quadro. Um braço com joelho trava cada uma aberta, porque um amortecedor só, entre o quadro e a perna, não encolhia o bastante.
+  - **O quadro cresceu 27 cm no raio** em relação ao estudo, e os tanques, 6 cm: antes, as diagonais atravessavam os tanques, e o propelente não dava para descer e subir.
+  - **O berço é uma peça do foguete,** e não da nave: as sapatas dobradas não aguentam o peso dela na subida.

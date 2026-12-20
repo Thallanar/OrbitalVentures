@@ -14,6 +14,7 @@ SUBJECTS = {
         "guara": "guara", "sucuri": "sucuri"}.items()},
     "jabuti": "naves/jabuti",
     "tatu": "naves/tatu",
+    "lunar": "naves/quero-quero-lunar",
     "mirante": "satelites/mirante1",
     "flora": "cenario/vegetacao",
     **{k: f"base/{v}" for k, v in {
