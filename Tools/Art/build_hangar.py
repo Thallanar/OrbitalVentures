@@ -2,7 +2,7 @@
 por nível em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_hangar.py               # só os FBX
-    blender -b -P Tools/Art/build_hangar.py -- --review   # FBX e Intermediate/Art/review_hangar*.png
+    blender -b -P Tools/Art/build_hangar.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/galpao/review_hangar*.png
 
 Cada nível é o anterior mais peças: as mesmas funções, com as mesmas sementes, montam o galpão pequeno
 igual nos três. A revisão põe o Kestrel 9 deitado numa baia do galpão principal, então rode
@@ -20,6 +20,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from image_paths import image_path  # noqa: E402
 import artlib  # noqa: E402
 import hangar_params as H  # noqa: E402
 import kestrel9_params as K  # noqa: E402
@@ -702,6 +703,7 @@ def review_scene(objs, sun_yaw=-125.0):
         cam.data.clip_start = 0.1
         cam.data.clip_end = 3000
         scene.render.resolution_x, scene.render.resolution_y = 1600, 1000
+        path = image_path(path)
         scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
         print("revisão:", path)

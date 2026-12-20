@@ -2,7 +2,7 @@
 (SM_TrackingStation_<modelo>_Mount e _Dish), mais o globo de luz e os arcos dele (_Globe e _Orbit_*), e exporta um FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_tracking.py               # só os FBX
-    blender -b -P Tools/Art/build_tracking.py -- --review   # FBX e Intermediate/Art/review_tracking*.png
+    blender -b -P Tools/Art/build_tracking.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/rastreio/review_tracking*.png
 
 As antenas são peças separadas, postas nos sockets Ant_*: na revisão, o gerador as monta no lugar. Medidas em
 tracking_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Estação de rastreamento.

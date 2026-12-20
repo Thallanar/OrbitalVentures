@@ -3,7 +3,7 @@ _N3_Field e _N3_FlowerField), o trecho de cerca (_Fence), as fileiras que seguem
 (_N3_Flower), e exporta um FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_solar.py               # só os FBX
-    blender -b -P Tools/Art/build_solar.py -- --review   # FBX e Intermediate/Art/review_solar*.png (--shots=a,b escolhe as vistas)
+    blender -b -P Tools/Art/build_solar.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/energia/review_solar*.png (--shots=a,b escolhe as vistas)
 
 Na revisão, o gerador monta fazendas inteiras como o jogo faria: os campos encostados no centro, a cerca em volta do conjunto e as
 fileiras e flores viradas para o Sol. Medidas em solar_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Fazenda solar.

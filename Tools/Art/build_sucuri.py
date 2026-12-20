@@ -2,7 +2,7 @@
 Intermediate/Art/.
 
     blender -b -P Tools/Art/build_sucuri.py               # só os FBX
-    blender -b -P Tools/Art/build_sucuri.py -- --review   # FBX e Intermediate/Art/review_sucuri_*.png (--shots=a,b escolhe)
+    blender -b -P Tools/Art/build_sucuri.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/foguetes/sucuri/review_sucuri_*.png (--shots=a,b escolhe)
 
 O casco usa as funções do Guará (build_guara.py), com as medidas do Sucuri no lugar. A plataforma é a do gerador do nível 3, com um furo em trevo para
 o núcleo e os quatro sólidos; a SM_LaunchPad_N3 não muda. Medidas em sucuri_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Sucuri.

@@ -2,7 +2,7 @@
 em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_depot.py               # só os FBX
-    blender -b -P Tools/Art/build_depot.py -- --review   # FBX e Intermediate/Art/review_depot*.png
+    blender -b -P Tools/Art/build_depot.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/deposito/review_depot*.png
 
 Cada nível é outra geração de tecnologia. Os tanques, tubos, diques e mastros são os da bancada de teste
 (build_teststand.py). Medidas em depot_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Depósito

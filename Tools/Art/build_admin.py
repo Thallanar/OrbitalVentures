@@ -2,7 +2,7 @@
 exporta um FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_admin.py               # só os FBX
-    blender -b -P Tools/Art/build_admin.py -- --review   # FBX e Intermediate/Art/review_admin*.png
+    blender -b -P Tools/Art/build_admin.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/administracao/review_admin*.png
 
 O foguete do museu são as malhas de voo do Kestrel 9 e do Mirante-1, em tamanho real. Medidas em admin_params.py; regras em
 docs/Arte/ContratoDeModelagem.md, seção Administração.

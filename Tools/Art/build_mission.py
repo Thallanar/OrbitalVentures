@@ -2,7 +2,7 @@
 Intermediate/Art/.
 
     blender -b -P Tools/Art/build_mission.py               # só os FBX
-    blender -b -P Tools/Art/build_mission.py -- --review   # FBX e Intermediate/Art/review_mission*.png
+    blender -b -P Tools/Art/build_mission.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/controle/review_mission*.png
 
 Cada nível é outra geração. Os móveis, as telas e o jardim estão em props.py, os carros em car.py. Os vãos das
 salas de controle não têm vidro, e sim caixilhos e lâminas: o vidro das construções é opaco, e o interior precisa

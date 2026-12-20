@@ -1,7 +1,7 @@
 """Gera as peças de foguete que o jogador monta (SM_Part_<classe>_Q<qualidade>_<peça>) e exporta um FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_rocket_parts.py               # a classe pequena, só os FBX
-    blender -b -P Tools/Art/build_rocket_parts.py -- --review   # FBX e Intermediate/Art/review_parts*.png (--shots=a,b escolhe)
+    blender -b -P Tools/Art/build_rocket_parts.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/foguetes/pecas/review_parts*.png (--shots=a,b escolhe)
 
 As classes média e pesada são o build_rocket_parts_medium.py e o build_rocket_parts_heavy.py, que usam este arquivo. As peças são desenhadas numa unidade em que o raio é sempre 0,6, e a
 malha pronta é escalada para os metros da classe: a mesma peça serve a qualquer diâmetro, com mais furos, rebites e reforços nas maiores.

@@ -2,7 +2,7 @@
 Intermediate/Art/.
 
     blender -b -P Tools/Art/build_teststand.py               # só os FBX
-    blender -b -P Tools/Art/build_teststand.py -- --review   # FBX e Intermediate/Art/review_teststand*.png
+    blender -b -P Tools/Art/build_teststand.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/bancada-teste/review_teststand*.png
 
 Cada nível é outra geração de tecnologia: as funções recebem o nível e trocam o que foi reformado (o toldo
 pela célula de concreto, a treliça aberta pela torre fechada). A revisão põe os motores e os estágios do

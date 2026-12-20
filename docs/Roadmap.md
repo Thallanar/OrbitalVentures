@@ -101,11 +101,11 @@ A regra fica no `VehicleSim` e é testada fora do motor: um voo nominal nunca sa
 
 Os modelos 3D são gerados no Blender por script, a partir de um único arquivo de medidas. Depois são importados na Unreal com uma verificação que falha se qualquer medida não bater com os dados do simulador.
 
-![As peças do Kestrel 9: o foguete montado, o 1º estágio com os nove motores, o 2º estágio com o motor de vácuo e as duas metades da carenagem](img/m2-kestrel9-pecas.jpg)
+![As peças do Kestrel 9: o foguete montado, o 1º estágio com os nove motores, o 2º estágio com o motor de vácuo e as duas metades da carenagem](img/foguetes/kestrel9/m2-kestrel9-pecas.jpg)
 
 *O Kestrel 9 montado e as peças separadas: 1º estágio com nove motores Harrier-1, 2º estágio com o Harrier-1 Vac e as duas metades da carenagem.*
 
-![O satélite Mirante-1 com as asas abertas e, ao lado, recolhido dentro da carenagem](img/m2-mirante1.jpg)
+![O satélite Mirante-1 com as asas abertas e, ao lado, recolhido dentro da carenagem](img/satelites/mirante1/m2-mirante1.jpg)
 
 *O Mirante-1 com as asas solares abertas e, ao lado, recolhido dentro da carenagem do Kestrel 9.*
 
@@ -115,15 +115,15 @@ A verificação já pegou dois erros antes de eles chegarem ao jogo: a Unreal es
 
 O plugin **Cesium for Unreal** traz o relevo do mundo inteiro e imagens de satélite, carregados em pedaços (tiles) conforme a câmera se aproxima. O mundo do Cesium tem a mesma origem e os mesmos eixos que a ponte do passo 2, então o foguete simulado e o terreno desenhado ficam no mesmo lugar.
 
-![O Kestrel 9 na plataforma em Alcântara, com o relevo e o mar ao fundo, e os consoles de telemetria em T+0](img/m2-cesium-alcantara-T0.jpg)
+![O Kestrel 9 na plataforma em Alcântara, com o relevo e o mar ao fundo, e os consoles de telemetria em T+0](img/jogo/voo/m2-cesium-alcantara-T0.jpg)
 
 *T+0: o Kestrel 9 na plataforma, com o terreno real de Alcântara e o mar ao fundo.*
 
-![O foguete subindo no céu azul em T+65 s, perto do Max-Q, com os nove motores acesos](img/m2-voo-T65.jpg)
+![O foguete subindo no céu azul em T+65 s, perto do Max-Q, com os nove motores acesos](img/jogo/voo/m2-voo-T65.jpg)
 
 *T+65 s: a 12,7 km, a Mach 1,8, perto do Max-Q (pressão dinâmica máxima, 42 kPa).*
 
-![A curvatura da Terra e a atmosfera vistas de 114 km, com o 2º estágio em voo](img/m2-voo-T172.jpg)
+![A curvatura da Terra e a atmosfera vistas de 114 km, com o 2º estágio em voo](img/jogo/voo/m2-voo-T172.jpg)
 
 *T+172 s: a 114 km, depois da separação e da ejeção da carenagem, com a curvatura da Terra e a atmosfera.*
 
@@ -137,7 +137,7 @@ O plugin **Cesium for Unreal** traz o relevo do mundo inteiro e imagens de saté
 
 Até aqui, o Kestrel 9 ficava de pé direto sobre o terreno. A plataforma é o primeiro asset de cenário. Ela tem a mesa de lançamento com as garras, o fosso e a vala de chamas, a torre umbilical com dois braços que chegam até o foguete, quatro mastros de para-raios e os tanques de propelente. Ela vem agora porque o passo 6 precisa de lugares fixos para as câmeras e de um ponto onde o jato bate no chão.
 
-![O Kestrel 9 na plataforma: a torre umbilical com os dois braços, a mesa sobre o fosso, a vala de chamas para leste, os mastros de para-raios e os tanques de propelente](img/m2-plataforma.jpg)
+![O Kestrel 9 na plataforma: a torre umbilical com os dois braços, a mesa sobre o fosso, a vala de chamas para leste, os mastros de para-raios e os tanques de propelente](img/base/plataforma/m2-plataforma.jpg)
 
 *O Kestrel 9 na mesa de lançamento, numa renderização de revisão do Blender. A torre fica a oeste, e a vala leva o jato para leste.*
 
@@ -159,23 +159,23 @@ O voo ganha o que se espera de uma transmissão de lançamento: câmeras que aco
 
 No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo desde o corte dos motores do 1º estágio até 16 s depois da separação, e a perseguição no resto. A tecla **C** alterna as câmeras, e o comando `ov.Camera` escolhe uma.
 
-![O Kestrel 9 decolando, visto da câmera no solo, com o mar de Alcântara ao fundo](img/m2-passo6-solo-T1.jpg)
+![O Kestrel 9 decolando, visto da câmera no solo, com o mar de Alcântara ao fundo](img/jogo/voo/m2-passo6-solo-T1.jpg)
 
 *T+0: a câmera no solo na decolagem, com a pluma dos nove motores começando.*
 
 **A pluma muda com a altitude.** Cada motor tem duas camadas: um núcleo brilhante e um envelope mais tênue. Perto do chão, a pressão do ar segura o gás, e a pluma é estreita. Conforme o ar rarefaz, o gás se expande e a pluma se abre. A pressão vem da mesma atmosfera padrão que o simulador usa no empuxo. Cada pluma se prende ao ponto `Exhaust` do modelo do motor, e só os motores acesos na simulação brilham. Numa falha, o motor apagado fica escuro.
 
-![O Kestrel 9 em T+61 s, perto do Max-Q, visto de lado pela câmera de perseguição, com a pluma dos nove motores](img/m2-passo6-pluma-T61.jpg)
+![O Kestrel 9 em T+61 s, perto do Max-Q, visto de lado pela câmera de perseguição, com a pluma dos nove motores](img/jogo/voo/m2-passo6-pluma-T61.jpg)
 
 *T+61 s: perto do Max-Q, a 11 km e Mach 1,6, com a pluma já mais longa que na decolagem.*
 
 **As peças soltas caem de verdade.** Quando o 1º estágio se separa, ou quando a carenagem é ejetada, a peça vira um corpo próprio na simulação. Ela parte com a velocidade do foguete mais um empurrão (molas na separação, as metades da carenagem para os lados) e passa a seguir só a gravidade da Terra, calculada no mesmo referencial e com a mesma física do voo. Um teste garante que o resultado não depende de como os quadros dividem o tempo, como já valia para o voo.
 
-![A câmera de bordo depois da separação: o bocal do motor de vácuo aceso e o 1º estágio ficando para trás](img/m2-passo6-bordo-T158.jpg)
+![A câmera de bordo depois da separação: o bocal do motor de vácuo aceso e o 1º estágio ficando para trás](img/jogo/voo/m2-passo6-bordo-T158.jpg)
 
 *T+158 s: a câmera de bordo mostra o bocal do motor de vácuo aceso e o 1º estágio ficando para trás, com a Terra à esquerda.*
 
-![As duas metades da carenagem se abrindo como pétalas, com o Mirante-1 exposto no topo do 2º estágio](img/m2-passo6-carenagem-T171.jpg)
+![As duas metades da carenagem se abrindo como pétalas, com o Mirante-1 exposto no topo do 2º estágio](img/jogo/voo/m2-passo6-carenagem-T171.jpg)
 
 *T+171 s: a carenagem se abre em duas metades, e o Mirante-1 aparece no topo do 2º estágio.*
 
@@ -201,7 +201,7 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo desd
 
 **A ideia em palavras simples.** Para ganhar velocidade, a Unreal trabalha em duas linhas ao mesmo tempo: enquanto uma desenha o quadro atual, a outra já prepara o seguinte. O Cesium cria e apaga pedaços do terreno (tiles) conforme a câmera anda. Com o tempo 10× mais rápido, a câmera anda 10× mais por quadro, e o Cesium troca tiles em massa justamente nessa sobreposição. Num desses momentos, a placa de vídeo encontra um dado que acabou de mudar e trava. A correção tira a sobreposição: cada quadro termina de ser desenhado antes de o próximo começar a ser preparado. Na Unreal, isso é a variável `r.OneFrameThreadLag=0`, ligada pelo código quando a Terra do Cesium entra no jogo.
 
-![O Kestrel 9 a 149 km de altitude em T+3:29, com o tempo 10× e a Terra do Cesium ao fundo](img/m2-cesium-10x-T210.jpg)
+![O Kestrel 9 a 149 km de altitude em T+3:29, com o tempo 10× e a Terra do Cesium ao fundo](img/jogo/voo/m2-cesium-10x-T210.jpg)
 
 *T+3:29 com o tempo 10×: o 2º estágio a 149 km, já depois do ponto em que a GPU caía. A captura saiu da mesma execução que foi da decolagem à órbita.*
 
@@ -224,7 +224,7 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo desd
 
 **Por que agora:** a plataforma já estava modelada, e as próximas imagens do projeto partem dela. O passo 7 também precisa de uma contagem final, que é onde a tela de pré-voo vai terminar.
 
-![O Kestrel 9 na plataforma em T−11 s, com a torre umbilical atrás dele, os braços, a esfera de oxigênio e os mastros de para-raios, com o mar de Alcântara ao fundo](img/m2-plataforma-no-jogo.jpg)
+![O Kestrel 9 na plataforma em T−11 s, com a torre umbilical atrás dele, os braços, a esfera de oxigênio e os mastros de para-raios, com o mar de Alcântara ao fundo](img/base/plataforma/m2-plataforma-no-jogo.jpg)
 
 *T−11 s, pela câmera perto da plataforma, a 1 km a sudoeste: a torre fica ao norte do foguete, e a contagem final já começou.*
 
@@ -237,11 +237,11 @@ No automático, o jogo mostra o solo nos primeiros 20 s, a câmera de bordo desd
 - **Dá para jogar o lançamento.** Sem usar o console, o jogador inicia a contagem com Espaço, acelera ou desacelera o tempo com as setas ↑ e ↓ (1×, 2×, 5×, 10×, 50× e 100×) e troca a câmera com C. O console abre com F10, porque nem todo teclado tem a tecla à esquerda do 1 que a Unreal usa por padrão.
 - **O terreno é recortado sob o pátio.** O relevo real de Alcântara sobe e desce em volta da plataforma e, em alguns pontos, cobria o pátio. Um polígono do Cesium recorta o terreno no retângulo do pátio (90 × 70 m), e a malha da plataforma, com o talude, ocupa o lugar.
 
-![Os braços em T−14, T−8 e T−4: os dois ligados, depois só o do 2º estágio e, por fim, nenhum](img/m2-plataforma-bracos.jpg)
+![Os braços em T−14, T−8 e T−4: os dois ligados, depois só o do 2º estágio e, por fim, nenhum](img/base/plataforma/m2-plataforma-bracos.jpg)
 
 *T−14, T−8 e T−4 s: os dois braços ligados; o da carenagem já recolhido; os dois fora, escondidos atrás da torre nesta vista. Capturas da primeira versão, com a plataforma ainda com a torre a oeste.*
 
-![O pátio sem o recorte do terreno, em cima, e com ele, embaixo: sem o recorte, o relevo cobre o pátio em volta da esfera de oxigênio e dos tanques](img/m2-plataforma-recorte.jpg)
+![O pátio sem o recorte do terreno, em cima, e com ele, embaixo: sem o recorte, o relevo cobre o pátio em volta da esfera de oxigênio e dos tanques](img/base/plataforma/m2-plataforma-recorte.jpg)
 
 *Em cima, sem o recorte, o relevo cobre o pátio em volta da esfera e dos tanques. Embaixo, com o recorte, o pátio aparece inteiro, com a vala de chamas à direita. Também da primeira versão, com a torre a oeste; hoje o retângulo recortado gira junto com a plataforma.*
 
@@ -274,7 +274,7 @@ O passo foi dividido em três partes, cada uma com o próprio PR: **7a**, a órb
 - **O satélite vira um corpo próprio**, como o estágio separado e a carenagem. Ele parte com a velocidade do foguete, mais 0,4 m/s das molas do adaptador, e um giro residual lento. Dez segundos depois, cada asa gira da pose recolhida até a aberta, em 20 s.
 - **A câmera de perseguição passa para o satélite**, a 25 m, depois da soltura.
 
-![A soltura do Mirante-1: o satélite saindo do 2º estágio, as asas a meio caminho e as asas abertas](img/m2-passo7a-soltura.jpg)
+![A soltura do Mirante-1: o satélite saindo do 2º estágio, as asas a meio caminho e as asas abertas](img/jogo/voo/m2-passo7a-soltura.jpg)
 
 *T+8:16, T+8:34 e T+8:55, com o tempo 10×: o satélite deixa o 2º estágio, as asas se abrem e ficam retas.*
 
@@ -316,11 +316,11 @@ Além disso, duas coisas que não eram da física pesavam na imagem:
 - **O foguete girava em torno do próprio eixo:** era o rolamento da plataforma, 90° com pico de 10°/s logo depois da torre. Ele saiu: a plataforma passou a ficar girada no mundo (veja [A plataforma no jogo](#a-plataforma-no-jogo-)).
 - **A câmera do solo exagerava o tombo:** ela ficava a 350 m da plataforma e, a 500 m de altura, olhava 55° para cima, quase ao longo do eixo do foguete. Nesse ângulo, 5° de inclinação aparecem na tela como 20 a 30°. Agora são duas câmeras, como nas transmissões: uma perto, para a plataforma, até T+8, e uma de rastreio, a 2 km e quase de lado para a trajetória, que mostra a inclinação como ela é.
 
-![A arfagem antes e agora: na decolagem, o chute de 12° de uma vez virou um tombo contínuo a 0,75°/s; na troca de estágio, o salto de 42° virou uma correção de cerca de 1°](img/m2-arfagem-antes-depois.jpg)
+![A arfagem antes e agora: na decolagem, o chute de 12° de uma vez virou um tombo contínuo a 0,75°/s; na troca de estágio, o salto de 42° virou uma correção de cerca de 1°](img/jogo/voo/m2-arfagem-antes-depois.jpg)
 
 *A arfagem (o ângulo do nariz acima do horizonte), calculada pelo `LaunchSim`. A linha tracejada é o voo antes das correções. À direita, as linhas verticais marcam o corte, a separação e a ignição de agora; antes, o corte e a separação eram o mesmo instante, e a ignição vinha 3 s depois.*
 
-![A separação vista pela câmera de bordo: o 1º estágio ainda preso, se separando e já distante, com a ignição do 2º estágio](img/m2-giro-separacao.jpg)
+![A separação vista pela câmera de bordo: o 1º estágio ainda preso, se separando e já distante, com a ignição do 2º estágio](img/jogo/voo/m2-giro-separacao.jpg)
 
 *T+2:34,5, T+2:38 e T+2:43, pela câmera de bordo: o 1º estágio ainda preso depois do corte dos motores; separado, com a fresta aparecendo entre os dois; e já distante, alaranjado pela pluma do 2º estágio, que acendeu em T+2:39,5. A Terra continua no quadro o tempo todo. Em vídeo: [a troca de estágio, de T+148 a T+175](video/m2-giro-separacao.mp4), e [a decolagem e o tombo, de T+0 a T+50, com as duas câmeras do solo](video/m2-giro-decolagem.mp4).*
 
@@ -364,7 +364,7 @@ Além disso, duas coisas que não eram da física pesavam na imagem:
 - **Depois da soltura, duas órbitas:** o satélite em azul e o 2º estágio em cinza, quase sobrepostas.
 - **A câmera** fica acima do plano da órbita e mira um ponto entre o centro da Terra e o satélite, então ele fica dentro do quadro, com o planeta atrás. As linhas têm a mesma espessura na tela a qualquer distância.
 
-![O mapa orbital em T+4:25, T+7:20 e T+9:20: primeiro o arco da subida, de Alcântara até o apogeu e de volta ao chão; depois a órbita completa na inserção; e, depois da soltura, a órbita do satélite em azul e a do estágio em cinza](img/m2-passo7b-mapa.jpg)
+![O mapa orbital em T+4:25, T+7:20 e T+9:20: primeiro o arco da subida, de Alcântara até o apogeu e de volta ao chão; depois a órbita completa na inserção; e, depois da soltura, a órbita do satélite em azul e a do estágio em cinza](img/jogo/mapa-e-prevoo/m2-passo7b-mapa.jpg)
 
 *T+4:25, T+7:20 e T+9:20 (tempo 10×): o arco da subida sobre o Atlântico; na inserção, a órbita fecha a volta, com a parte atrás do planeta apagada; depois da soltura, o satélite (azul) e o 2º estágio (cinza) seguem órbitas quase iguais.*
 
@@ -384,7 +384,7 @@ Além disso, duas coisas que não eram da física pesavam na imagem:
 
 A perseguição do satélite também mudou: a câmera fica atrás dele na órbita e um pouco acima, com as asas abertas de ponta a ponta e a Terra embaixo do quadro, por mais que ele gire. No automático, depois da soltura, a sequência é: a perseguição (as asas abrindo), a câmera do satélite (enquanto ele se aponta para a Terra) e o mapa.
 
-![O satélite depois da soltura: girando para apontar o telescópio para a Terra; já apontado, com as asas voltadas para o Sol; e a vista da câmera do satélite sobre a África Central](img/m2-passo7b-satelite.jpg)
+![O satélite depois da soltura: girando para apontar o telescópio para a Terra; já apontado, com as asas voltadas para o Sol; e a vista da câmera do satélite sobre a África Central](img/jogo/mapa-e-prevoo/m2-passo7b-satelite.jpg)
 
 *T+9:02 e T+10:42, pela perseguição: o satélite girando para apontar o telescópio para a Terra e, depois, apontado, com o anel de fixação para cima e as células das asas voltadas para o Sol. T+21:42, pela câmera do satélite: a África Central, com nuvens e rios, 200 km abaixo.*
 
@@ -404,11 +404,11 @@ A perseguição do satélite também mudou: a câmera fica atrás dele na órbit
 - **O jogador decide quanto quer mexer.** Com a caixa "Seguir o perfil sugerido" marcada, o perfil acompanha a sugestão a cada mudança de carga ou órbita. Mexer num controle do perfil passa o controle para o jogador. Ao lado de cada controle, o valor sugerido fica à vista, e fica âmbar quando o escolhido se afasta dele.
 - **As cores são as dos consoles.** Verde é nominal. Âmbar é atenção: sobram menos de 150 m/s de Δv, o 2º estágio gira mais de 10° ou o voo não aguenta perder um motor. Vermelho é falha, com o motivo em palavras.
 
-![A tela de pré-voo com 15 t e o perfil de 10 t: os controles da missão e do perfil à esquerda, o foguete na plataforma ao centro e a previsão à direita, com o giro do 2º estágio em âmbar](img/m2-passo7c-prevoo.jpg)
+![A tela de pré-voo com 15 t e o perfil de 10 t: os controles da missão e do perfil à esquerda, o foguete na plataforma ao centro e a previsão à direita, com o giro do 2º estágio em âmbar](img/jogo/mapa-e-prevoo/m2-passo7c-prevoo.jpg)
 
 *A tela de pré-voo com 15 t e o giro começando a 200 m, o perfil de 10 t. O voo chega à órbita, mas o 2º estágio gira 10,9° ao acender, e o resumo no alto fica âmbar. Ao lado do controle "Início do giro", o valor sugerido para 15 t, 250 m, aparece em âmbar porque o escolhido é outro.*
 
-![Três previsões lado a lado: 10 t com o perfil sugerido, tudo verde; 15 t com o perfil de 10 t, o giro do 2º estágio em âmbar; 25 t, sem propelente para a órbita, em vermelho](img/m2-passo7c-previsoes.jpg)
+![Três previsões lado a lado: 10 t com o perfil sugerido, tudo verde; 15 t com o perfil de 10 t, o giro do 2º estágio em âmbar; 25 t, sem propelente para a órbita, em vermelho](img/jogo/mapa-e-prevoo/m2-passo7c-previsoes.jpg)
 
 *A previsão em três casos. **10 t**, perfil sugerido: tudo verde. **15 t com o perfil de 10 t**: chega à órbita com 1393 m/s, até 6 m/s a mais que o sugerido, mas o 2º estágio gira 10,9° em vez de 2,3°, e a busca prefere girar pouco. **25 t**: com esse perfil, o propelente acaba antes da órbita. Com o perfil sugerido, chega com 13 m/s, mas não sobrevive à perda de um motor.*
 
@@ -458,7 +458,7 @@ Quanto mais pesado o foguete, mais devagar ele sobe, e mais alto o tombo precisa
 - **Perto do chão, ela não entra na terra:** olhando de baixo, a câmera para 2 m acima do nível do pátio.
 - **Para as capturas,** `-FreeCameraSpin=<graus/s>` faz a câmera girar sozinha, e `-FreeCameraPitch=<graus>` escolhe o ângulo inicial.
 
-![A câmera livre olhando de baixo: o foguete na plataforma na contagem, a subida em T+30 s e o satélite depois da soltura, com o 2º estágio ao fundo](img/m2-camera-livre.jpg)
+![A câmera livre olhando de baixo: o foguete na plataforma na contagem, a subida em T+30 s e o satélite depois da soltura, com o 2º estágio ao fundo](img/jogo/cameras/m2-camera-livre.jpg)
 
 *Uma única execução, com a câmera girando sozinha a 30°/s e olhando 20° de baixo para cima: o foguete na plataforma em T−9 s, visto do nível do pátio; a subida em T+30 s; e o Mirante-1 em T+8:50, com o 2º estágio ao fundo.*
 
@@ -499,11 +499,11 @@ Quanto mais pesado o foguete, mais devagar ele sobe, e mais alto o tombo precisa
 - **A luz da chama** deixa alaranjada a parte da fumaça mais perto dela: a base da nuvem na decolagem e o começo do rastro.
 - **Tudo corre no tempo do voo.** Acelerar o tempo só desfaz a nuvem mais depressa. A fumaça é só imagem: não entra na simulação, e o voo não muda.
 
-![Seis quadros: a chama dos nove motores ao sair da torre e a 29 km, aberta num leque; a nuvem de vapor na decolagem vista do solo e de cima, cobrindo o pátio; o começo do rastro, alaranjado pela chama; e o rastro inteiro a 14 km](img/m2-efeitos-chama-fumaca.jpg)
+![Seis quadros: a chama dos nove motores ao sair da torre e a 29 km, aberta num leque; a nuvem de vapor na decolagem vista do solo e de cima, cobrindo o pátio; o começo do rastro, alaranjado pela chama; e o rastro inteiro a 14 km](img/jogo/efeitos/m2-efeitos-chama-fumaca.jpg)
 
 *Em cima: a chama em T+4 s, saindo da torre, e em T+96 s, a 29 km, já aberta. No meio: a decolagem vista do solo em T+3 s, com a nuvem saindo pela vala, e de cima em T+20 s, cobrindo o pátio e subindo em coluna. Embaixo: em T+40 s, o começo do rastro, alaranjado pela chama, e em T+70 s, o rastro inteiro, de Alcântara a 14 km.*
 
-![O pátio da plataforma de cima, antes e depois: à esquerda, a vala de chamas cheia de areia do terreno; à direita, a vala aberta, com a rampa de concreto e a sombra](img/m2-efeitos-fosso.jpg)
+![O pátio da plataforma de cima, antes e depois: à esquerda, a vala de chamas cheia de areia do terreno; à direita, a vala aberta, com a rampa de concreto e a sombra](img/jogo/efeitos/m2-efeitos-fosso.jpg)
 
 *O fosso antes (à esquerda), coberto pelo chão da base, e depois (à direita), aberto.*
 
@@ -567,7 +567,7 @@ O escopo foi decidido com o usuário: só a imagem de um mar vivo. Sem maré e s
 - **O plano do mar virou uma grade.** O mar era um quadrado de 300 km com dois triângulos. Com os vértices a 150 km, a profundidade calculada perto da câmera errava alguns centímetros, e o erro mudava com o movimento dela. Na rampa de 1:25, cada centímetro movia a linha d'água 25 cm, e ela tremia. Agora são quadrados de 200 m até 12 km do centro, que crescem até 150 km (`Terrain::BuildSeaMesh`).
 - **O relógio é o do jogo.** As ondas aceleram junto com o tempo, e nos vídeos andam o mesmo passo fixo do voo, 1/30 s por quadro.
 
-![Quatro quadros do mar vivo: a costa a 1500 m, com as ondas no mar aberto e o brilho do Sol; a praia a 400 m, com a faixa de arrebentação; o brilho do Sol cintilando nas ondas, visto de cima; e a beira d'água a 30 m, uma curva lisa com a espuma e a areia molhada](img/m2-efeitos-mar.jpg)
+![Quatro quadros do mar vivo: a costa a 1500 m, com as ondas no mar aberto e o brilho do Sol; a praia a 400 m, com a faixa de arrebentação; o brilho do Sol cintilando nas ondas, visto de cima; e a beira d'água a 30 m, uma curva lisa com a espuma e a areia molhada](img/jogo/efeitos/m2-efeitos-mar.jpg)
 
 *Em cima: a costa a leste da plataforma a 1500 m, com as ondas e o brilho do Sol no mar aberto, e a 400 m, com as linhas de arrebentação. Embaixo: o brilho do Sol (que em Alcântara fica quase a pino) visto de 250 m, e a beira d'água a 30 m. O vídeo [`m2-efeitos-mar-praia.mp4`](video/m2-efeitos-mar-praia.mp4) mostra as ondas quebrando na praia.*
 
@@ -648,15 +648,15 @@ O escopo foi decidido com o usuário: só a imagem de um mar vivo. Sem maré e s
 
 Tudo sai de geradores em Python no Blender, a partir de medidas de normas e de levantamentos botânicos e geológicos. As fontes estão no [contrato de modelagem](Arte/ContratoDeModelagem.md#cenário). Ainda nada aparece no jogo: o espalhamento é trabalho do passo 4.
 
-![Uma faixa de restinga vista de cima, como a câmera de RTS: salsa-da-praia e ciperáceas perto da praia, murici e mandacaru no meio, cajueiros no fruticeto fechado](img/m2-cenario-restinga.jpg)
+![Uma faixa de restinga vista de cima, como a câmera de RTS: salsa-da-praia e ciperáceas perto da praia, murici e mandacaru no meio, cajueiros no fruticeto fechado](img/cenario/vegetacao/m2-cenario-restinga.jpg)
 
 *A restinga vista de cima, como a câmera de RTS vai ver: da praia (salsa-da-praia e ciperáceas) ao fruticeto fechado (cajueiros), com mandacarus e muricis no meio.*
 
-![Os quatro contêineres: 20 pés azul fechado, 20 pés vermelho com as portas abertas, 40 pés verde e o escritório branco ao fundo](img/m2-cenario-conteineres.jpg)
+![Os quatro contêineres: 20 pés azul fechado, 20 pés vermelho com as portas abertas, 40 pés verde e o escritório branco ao fundo](img/cenario/objetos/m2-cenario-conteineres.jpg)
 
 *Os contêineres, nas medidas da ISO 668, com as corrugações, as ferragens das portas e as marcações pintadas. O branco, ao fundo, é o escritório da campanha de lançamento.*
 
-![Um campo de grama de 30 × 30 m visto à altura de uma pessoa: manchas de gramado cobrindo o chão, com touceiras e hastes floridas na frente](img/m2-cenario-grama.jpg)
+![Um campo de grama de 30 × 30 m visto à altura de uma pessoa: manchas de gramado cobrindo o chão, com touceiras e hastes floridas na frente](img/cenario/vegetacao/m2-cenario-grama.jpg)
 
 *A grama genérica espalhada num campo de teste: manchas de gramado ao fundo e touceiras na frente, algumas com espigas. Cada folha é geometria de verdade, dobrada na nervura, com a ponta mais seca. A caixa cinza é a pessoa de 1,75 m, para a escala.*
 
@@ -672,7 +672,7 @@ Tudo sai de geradores em Python no Blender, a partir de medidas de normas e de l
 
 **Como medimos:** o voo inteiro, da plataforma ao mapa orbital, com o tempo normal (1×) e as câmeras do diretor automático, sem janela, a 1920×1080 e a 2560×1440, numa RTX 3060 Ti de 8 GB com um i5-12400. Os monitores desta máquina são de 1920×1080 a 144 Hz. O minuto de carregamento fica fora das médias.
 
-![Quadros por segundo em cada fase do voo, a 1080p e a 1440p: entre 100 e 133 em voo, 88 e 68 na plataforma, todos acima da meta de 60](img/m25-passo1-quadros.jpg)
+![Quadros por segundo em cada fase do voo, a 1080p e a 1440p: entre 100 e 133 em voo, 88 e 68 na plataforma, todos acima da meta de 60](img/jogo/desempenho/m25-passo1-quadros.jpg)
 
 *Em voo, o jogo roda entre 100 e 133 quadros por segundo nas duas resoluções. A plataforma, parada perto do chão, é a cena mais lenta: 88 a 1080p e 68 a 1440p.*
 
@@ -724,7 +724,7 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 
 **Como medimos:** `-BaseSurvey` faz um percurso automático, a 1080p, sem janela. A câmera desce por 10 alturas, de 20 km a 30 m. Em cada uma, ela espera o terreno do Cesium carregar e registra quanto demorou, fica parada 2 s, faz uma captura e mede 10 s girando devagar. Com `-BaseFocus=x,y`, o ponto olhado sai da plataforma para o mato em volta.
 
-![A câmera da base a 20 km, 2 km e 500 m de altura sobre Alcântara: o litoral, o centro de lançamento e a plataforma](img/m25-passo2-alturas.jpg)
+![A câmera da base a 20 km, 2 km e 500 m de altura sobre Alcântara: o litoral, o centro de lançamento e a plataforma](img/jogo/cameras/m25-passo2-alturas.jpg)
 
 *A 20 km, 2 km e 500 m. De cima, as imagens de satélite do Cesium mostram bem o litoral, as estradas e o centro de lançamento.*
 
@@ -743,7 +743,7 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 
 **O chão de perto, o risco que se confirmou:**
 
-![O chão do Cesium a 1000 m, 200 m e 30 m de altura, olhando o mato perto da plataforma: nítido de longe, borrado de perto](img/m25-passo2-chao.jpg)
+![O chão do Cesium a 1000 m, 200 m e 30 m de altura, olhando o mato perto da plataforma: nítido de longe, borrado de perto](img/jogo/cameras/m25-passo2-chao.jpg)
 
 *O mesmo ponto no mato, a 570 m da plataforma, a 1000 m, 200 m e 30 m de altura. A imagem de satélite tem perto de 1 m por pixel. Ela serve muito bem de longe, começa a amolecer a 200 m e, abaixo de 100 m, vira um borrão verde, sem relevo fino nem plantas.*
 
@@ -792,7 +792,7 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 - **As alturas já estão no mundo do jogo.** O Cesium dá a altura acima do elipsoide, a forma matemática da Terra. O jogo converte cada uma para o Z do mundo, que tem o zero na plataforma e já desconta a curvatura da Terra: a 2,5 km da plataforma, o chão "desce" uns 0,5 m. Assim, o nosso terreno vai encostar no do Cesium na borda, sem degrau.
 - **O mapa de alturas é C++ puro** (`Terrain::FHeightfield`, no módulo `BaseBuilding`). Ele lê a altura em qualquer ponto, interpolando entre os quatro vizinhos, calcula a normal e grava e lê o arquivo. É a base do terreno do 4b, e vai servir também para aplainar o chão sob os prédios.
 
-![O relevo de 5 × 5 km em volta da plataforma: o platô, as falésias na costa leste, os vales a oeste e ao sul, e o mar](img/m25-passo4a-relevo.jpg)
+![O relevo de 5 × 5 km em volta da plataforma: o platô, as falésias na costa leste, os vales a oeste e ao sul, e o mar](img/cenario/terreno/m25-passo4a-relevo.jpg)
 
 *O relevo amostrado, com o norte em cima, sombreado pela luz do noroeste. A plataforma (o círculo vermelho) fica num platô, e o mar, a leste, está 41 m abaixo dela: a altura das falésias de Alcântara. Os triângulos no sombreado são da malha do relevo mundial do Cesium, de uns 30 m de resolução aqui; o terreno do 4b vai suavizá-los e ganhar relevo fino.*
 
@@ -826,7 +826,7 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 - **O chão tem colisão:** a câmera da base mede a altura nele, e os prédios vão se apoiar nele.
 - **`-NoBaseTerrain`** volta ao Cesium sozinho, para comparar.
 
-![O terreno próprio da base a 5 km de altura, a borda oeste com o Cesium a 300 m e o pátio da plataforma assentado no chão a 100 m, ainda com a cor provisória](img/m25-passo4b-terreno.jpg)
+![O terreno próprio da base a 5 km de altura, a borda oeste com o Cesium a 300 m e o pátio da plataforma assentado no chão a 100 m, ainda com a cor provisória](img/cenario/terreno/m25-passo4b-terreno.jpg)
 
 *A 5 km, o quadrado de 5 × 5 km do terreno, com a sombra da falésia; a 300 m, a borda oeste, onde a estrada de terra do Cesium termina exatamente na emenda, sem fresta nem degrau; a 100 m, o pátio assentado no chão plano. A cor é provisória: o material, com a foto de satélite da área e as texturas de perto, é o 4c.*
 
@@ -868,7 +868,7 @@ A altura é medida do chão de verdade, por um raio contra o terreno do Cesium, 
 - **A foto fica no cache local, nunca no repositório.** A imagem do Cesium vem do Bing Maps, que não pode ser redistribuído, e este repositório é público. Na primeira vez, o jogo tira a foto ao abrir e a grava em `Saved/Cache/ChaoBase/`, fora do git, como o próprio Cesium guarda em disco os pedaços que baixa. Durante os 2 s da foto, a câmera do jogo sobe até o ponto de onde ela é tirada, com o aviso "Preparando o chão da base". Das outras vezes, ela vem do cache no primeiro quadro.
 - **O material é gerado por script** (`Tools/Effects/make_effects.py`, `M_BaseGround`), como a pluma, e as texturas são baixadas por `Tools/Effects/baixar_texturas.sh`.
 
-![O mapa da base a 500 m, com a mata, as estradas e o pátio; o mato a 100 m; a praia a 100 m e a 30 m, com a areia, a terra avermelhada e a borda da mata](img/m25-passo4c-material.jpg)
+![O mapa da base a 500 m, com a mata, as estradas e o pátio; o mato a 100 m; a praia a 100 m e a 30 m, com a areia, a terra avermelhada e a borda da mata](img/cenario/terreno/m25-passo4c-material.jpg)
 
 *A 500 m, o mapa se lê de cara: a mata em verde, com clareiras mais claras, e as estradas e o pátio em areia batida. A 100 m, o mato. Na praia, a 100 m e a 30 m, a areia com pedriscos, a faixa de terra avermelhada e a borda da mata.*
 
@@ -925,7 +925,7 @@ O que está aqui é a segunda versão, que troca o terreno inventado pelo real.
 - **A câmera fica presa ao mapa:** o ponto olhado não sai dos 5 × 5 km, e o zoom vai até 6 km antes do modo mapa.
 - **O jogo abre na câmera da base**, a pedido do usuário, olhando a plataforma de cima, com o pré-voo por cima. Na contagem, o diretor automático assume o lançamento, como numa transmissão, e a tecla C volta à base quando o jogador quiser. As execuções de teste e captura (`-AutoLaunch`, `-FlightCamera`) continuam com o diretor. A rolagem pelas bordas só começa depois que o mouse se mexe: com o cursor parado num canto ao abrir, a câmera rolava sozinha até a borda do mapa.
 
-![Quatro vistas da base: a 4,5 km, a costa de Alcântara com o mapa e o entorno juntos; o modo mapa, com o mapa de 5 × 5 km em cores e o resto escuro e azulado; e duas vistas baixas a 300 m, para oeste e para o norte, com a terra continuando até o horizonte](img/m25-passo4c2-horizonte.jpg)
+![Quatro vistas da base: a 4,5 km, a costa de Alcântara com o mapa e o entorno juntos; o modo mapa, com o mapa de 5 × 5 km em cores e o resto escuro e azulado; e duas vistas baixas a 300 m, para oeste e para o norte, com a terra continuando até o horizonte](img/cenario/terreno/m25-passo4c2-horizonte.jpg)
 
 *Em cima, à esquerda, a 4,5 km: não se vê onde o mapa termina e o entorno começa. À direita, o modo mapa: o mapa inteiro, com o norte para cima e o que está fora escurecido. Embaixo, a 300 m da borda oeste e da borda norte, olhando para fora: a terra real continua com as estradas, a praia e o mar até o horizonte, sem parede de névoa.*
 
@@ -982,7 +982,7 @@ O que está aqui é a segunda versão, que troca o terreno inventado pelo real.
 - **As árvores ficam no mapa inteiro.** São 88 mil, sorteadas em uns 7 a 11 s em segundo plano ao abrir o jogo, e aparecem até no modo mapa. O Nanite descarta na placa de vídeo as que não estão na tela.
 - **O chão sem a grade:** as texturas de mato, areia e terra são fotos de 3 × 3 m repetidas como azulejos, e cada uma tem um lado um pouco mais claro que o outro. Repetidas lado a lado, desenhavam um xadrez que lembrava, nas palavras do usuário, "o RollerCoaster Tycoon". O material agora usa o **ladrilhamento aleatório em hexágonos** (Mikkelsen, 2022): o chão é coberto por hexágonos de uns 2,5 m, cada um com a textura girada e deslocada por um sorteio próprio, e as bordas misturam os vizinhos. O relevo da textura (o mapa de normais) gira junto, para a luz continuar coerente.
 
-![Quatro vistas da base com a vegetação: a 2 km, a mata de babaçus cobrindo o mapa até a costa; a 500 m, a plataforma no meio dos babaçuais, com clareiras; a 120 m, no estuário, os babaçus ao lado do mangue rente à água; e a 150 m, a plataforma com a areia em volta sem a grade dos ladrilhos](img/m25-passo4d-vegetacao.jpg)
+![Quatro vistas da base com a vegetação: a 2 km, a mata de babaçus cobrindo o mapa até a costa; a 500 m, a plataforma no meio dos babaçuais, com clareiras; a 120 m, no estuário, os babaçus ao lado do mangue rente à água; e a 150 m, a plataforma com a areia em volta sem a grade dos ladrilhos](img/cenario/vegetacao/m25-passo4d-vegetacao.jpg)
 
 *Em cima, à esquerda, a 2 km: as árvores continuam no mapa de longe, e as clareiras mostram onde a foto tem campo e estrada. À direita, a 500 m: a plataforma no meio dos babaçuais. Embaixo, à esquerda, a 120 m: no estuário ao sul, o babaçual acima e o mangue rente à água. À direita, a 150 m: a areia em volta do pátio, sem o xadrez dos ladrilhos.*
 
@@ -1045,7 +1045,7 @@ O que está aqui é a segunda versão, que troca o terreno inventado pelo real.
 - **O fluxo segue um mapa de direções:** o desenho da água é levado pela correnteza de cada ponto, mais rápida no meio que nas margens, em duas fases que se revezam, para o desenho não esticar sem fim. Nos encontros, a direção desfocada faz as correntezas virarem aos poucos. Perto da foz, o rio vai ficando igual ao mar.
 - **O chão acompanha o rio:** as margens são terra molhada escura e mata ciliar, e o mar fica calmo perto dos rios, sem arrebentação no estuário.
 
-![Seis quadros: o mapa a 3 km com o chão guiado pela foto e com o chão por regras, lado a lado; o rio a 300 m entre a mata; a confluência de um córrego com o rio a 40 m; a foz, onde o rio encontra o mar; e o rio inteiro a 1,5 km](img/m25-chao-regras-rios.jpg)
+![Seis quadros: o mapa a 3 km com o chão guiado pela foto e com o chão por regras, lado a lado; o rio a 300 m entre a mata; a confluência de um córrego com o rio a 40 m; a foz, onde o rio encontra o mar; e o rio inteiro a 1,5 km](img/cenario/terreno/m25-chao-regras-rios.jpg)
 
 *Em cima: o mesmo trecho a 3 km, com o chão guiado pela foto (à esquerda) e por regras (à direita). As regras perdem o desenho real da base de Alcântara, como as estradas e as clareiras de obra, e ganham transições nítidas e uma lógica que serve a qualquer sítio. No meio: o rio a 300 m, com a mata ciliar, e um córrego entrando nele a 40 m, numa água só. Embaixo: a foz, onde o mar sobe pelo estuário, e o rio inteiro a 1,5 km. O vídeo [`m25-rio-fluxo.mp4`](video/m25-rio-fluxo.mp4) mostra a correnteza, já com a correção e o chão do 4g. Na confluência desta imagem, a espuma ainda sai em faixas retas: o defeito, achado depois, está no 4g.*
 
@@ -1124,7 +1124,7 @@ O que está aqui é a segunda versão, que troca o terreno inventado pelo real.
   - recortam a borda entre o mato e a terra ou a areia.
 - **Três leituras de cada textura:** a de sempre; uma três vezes mais fina, perto da câmera; e uma 14 vezes maior, de 80 m em diante. A leitura grande põe o desenho da textura em tamanho de moita.
 
-![Antes e depois, lado a lado, a 1 km, 250 m e 60 m de altura: antes, um verde liso com manchas de areia borradas; depois, mato verde e capim seco em manchas, clareiras de laterita vermelha com a borda recortada e textura até a 250 m](img/m25-superficie-chao.jpg)
+![Antes e depois, lado a lado, a 1 km, 250 m e 60 m de altura: antes, um verde liso com manchas de areia borradas; depois, mato verde e capim seco em manchas, clareiras de laterita vermelha com a borda recortada e textura até a 250 m](img/cenario/terreno/m25-superficie-chao.jpg)
 
 *O mesmo lugar antes (à esquerda) e depois (à direita), a 1 km, 250 m e 60 m de altura. A 1 km, o capim seco cobre os altos, e as clareiras são de laterita. A 250 m, onde antes havia uma cor lisa, há moitas de capim e manchas. A 60 m, a diferença é menor: de perto, quem dá vida ao chão continua sendo a grama 3D.*
 
@@ -1198,11 +1198,11 @@ A correção usa `asuint`, que lê os bits do inteiro sem converter o valor. O m
   - **clareiras:** a borda tem arbustos e jovens, e o miolo fica aberto.
 - **As espécies vêm do mesmo gerador de flora.** O buriti usa a palmeira de leque da carnaúba. A juçara e o tucum usam uma palmeira pinada de touceira nova, com pinas que pendem (a juçara) ou saem em vários planos (o tucum), anéis de espinhos e o cone de raízes. A embaúba ganhou folhas palmadas e uma copa em candelabro. O ipê tem duas formas, a florida, amarela e sem folhas, da estiagem de agosto a outubro, e a com folhas; o clima, no próximo passo, vai escolher entre elas. Hoje o mapa usa a com folhas.
 
-![O mapa de ambientes de Alcântara, com o norte em cima: a costa a leste, o rio ao sul da plataforma com a mata ciliar em azul, manchas de babaçual em verde escuro, a capoeira em verde claro, o campo sujo em amarelo e as clareiras; embaixo, três vistas do jogo a 45 m: a capoeira, o campo sujo e a mata ciliar](img/m25-biomas.jpg)
+![O mapa de ambientes de Alcântara, com o norte em cima: a costa a leste, o rio ao sul da plataforma com a mata ciliar em azul, manchas de babaçual em verde escuro, a capoeira em verde claro, o campo sujo em amarelo e as clareiras; embaixo, três vistas do jogo a 45 m: a capoeira, o campo sujo e a mata ciliar](img/cenario/vegetacao/m25-biomas.jpg)
 
 *Em cima, o mapa de ambientes que o jogo gera ao abrir, gravado com `-DumpHabitats`: a mata ciliar acompanha os rios, o babaçual forma manchas, e o campo sujo fica nos altos secos. Embaixo, os três ambientes do interior no jogo, a 45 m: a capoeira, com tucuns, embaúbas, arbustos e babaçus jovens; o campo sujo, aberto; e a mata ciliar, com buritis e touceiras de juçara na beira do rio.*
 
-![As espécies novas, renderizadas no Blender para a revisão: buritis, touceiras de juçara, tucuns, embaúbas, ipês floridos e com folhas, os babaçus jovens e de porte médio, e duas vistas de cima, a beira de rio e a capoeira](img/m25-especies.jpg)
+![As espécies novas, renderizadas no Blender para a revisão: buritis, touceiras de juçara, tucuns, embaúbas, ipês floridos e com folhas, os babaçus jovens e de porte médio, e duas vistas de cima, a beira de rio e a capoeira](img/cenario/vegetacao/m25-especies.jpg)
 
 *As espécies novas, nas imagens de revisão do `Tools/Art/import.sh --review`. A pessoa de 1,7 m ao lado dá a escala.*
 
@@ -1210,7 +1210,7 @@ A correção usa `asuint`, que lê os bits do inteiro sem converter o valor. O m
 
 - **O córrego que flutuava.** Um córrego nasce dentro do mapa, sai pela borda norte e deságua, fora dele, num rio maior. O relevo do mapa só existe dentro do mapa: fora, a leitura do "fundo do vale" devolvia a altura da borda. O rio de fora ficava com um nível inventado, e a regra de que o nível sempre desce para a foz o empurrava rio acima, para o córrego inteiro: a água ficava 10 m acima do vale real, atravessando as árvores, e o vale aparecia ao lado como uma faixa de terra. Agora, um ponto do rio fora do relevo herda o nível do ponto de dentro mais próximo, e um encontro de rios fora do relevo não vale. O defeito vinha do 4f, mas só apareceu com as árvores do 4h nascendo no vale.
 
-  ![O mesmo córrego, perto da borda norte do mapa, antes e depois: antes, a água corre ao lado do vale, acima do chão, com as árvores atravessando-a; depois, a água fica no fundo do vale](img/m25-corrego-borda.jpg)
+  ![O mesmo córrego, perto da borda norte do mapa, antes e depois: antes, a água corre ao lado do vale, acima do chão, com as árvores atravessando-a; depois, a água fica no fundo do vale](img/cenario/terreno/m25-corrego-borda.jpg)
 
 - **A câmera que despencava nos rios.** A superfície da água não tinha colisão, e o raio que a câmera da base usa para achar o chão parava no fundo do leito, 2 a 4 m abaixo dela. Agora a água do mapa tem uma colisão só de consulta, no canal desse raio: a câmera passa por cima da água.
 
@@ -1270,7 +1270,7 @@ A correção usa `asuint`, que lê os bits do inteiro sem converter o valor. O m
   - **chuva:** uma caixa de riscos que segue a câmera e desce com a chuva;
   - **estações:** o verdor do mês soma-se ao do chão, e as camadas do `biomas.txt` ganharam `meses=`, o que troca o ipê com folhas pelo florido.
 
-![Quatro vistas do mesmo trecho em dias diferentes: um céu limpo com sombras de nuvens soltas, um dia nublado de luz difusa, a estiagem com o capim seco e um ipê florido, e um dia de chuva de perto, com o chão molhado](img/m25-clima-tempo.jpg)
+![Quatro vistas do mesmo trecho em dias diferentes: um céu limpo com sombras de nuvens soltas, um dia nublado de luz difusa, a estiagem com o capim seco e um ipê florido, e um dia de chuva de perto, com o chão molhado](img/cenario/clima/m25-clima-tempo.jpg)
 
 *O mesmo trecho de capoeira em quatro dias da mesma partida: 12 de abril, com o céu limpo e sombras de nuvens soltas; 11 de fevereiro, nublado, com a luz difusa; 9 de outubro, na estiagem, com o capim seco e um ipê florido; 8 de janeiro, com chuva e o chão molhado.*
 
@@ -1329,7 +1329,7 @@ A correção usa `asuint`, que lê os bits do inteiro sem converter o valor. O m
 - **A neblina é a névoa do terreno da base:** com chuva, ela começa junto da câmera, numa camada baixa e cinza, e a densidade cai com a distância. Assim o caminho até o chão atravessa a mesma espessura de neblina em qualquer zoom. O nevoeiro usa a mesma névoa, mais clara e mais densa de perto.
 - **O nevoeiro no sorteio:** a chave opcional `nevoeiro=<dias>` no `clima.txt` diz quantos dias de nevoeiro o mês tem. Ele só cai em dia sem chuva, com o teto entre 30 e 200 m e o vento a 40%. A regra de teto já adia o lançamento, e a previsão do pré-voo o considera. O sorteio dele usa números separados: um sítio sem nevoeiro sorteia os mesmos dias de antes.
 
-![Quatro vistas da plataforma: uma chuva comum de perto, com gotas ralas; um temporal de perto, com gotas densas e inclinadas pelo vento; o temporal visto de 1 km, como neblina sobre a mata e a costa; e um dia de nevoeiro visto de 250 m, com o fundo sumindo num véu claro](img/m25-chuva-nevoeiro.jpg)
+![Quatro vistas da plataforma: uma chuva comum de perto, com gotas ralas; um temporal de perto, com gotas densas e inclinadas pelo vento; o temporal visto de 1 km, como neblina sobre a mata e a costa; e um dia de nevoeiro visto de 250 m, com o fundo sumindo num véu claro](img/cenario/clima/m25-chuva-nevoeiro.jpg)
 
 *A plataforma em quatro tempos: chuva comum de perto (15 mm, vento de 2 m/s); temporal de perto (40 mm, as gotas inclinadas pela média do vento e das rajadas); o temporal de 1 km, onde as gotas já sumiram e a chuva é neblina; e o nevoeiro, que fica para os sítios que o têm (aqui forçado com `ov.Weather nevoeiro`).*
 
@@ -1366,7 +1366,7 @@ A correção usa `asuint`, que lê os bits do inteiro sem converter o valor. O m
 - **nível 2:** soma o galpão principal, de 96 × 44 m, com duas baias para o Kestrel 9 e uma ponte rolante, e um prédio de apoio nos fundos;
 - **nível 3:** soma o galpão pesado, de 150 × 54 m e 36 m de altura, para foguetes de três núcleos lado a lado, com uma passarela coberta até o principal.
 
-![O galpão de integração no nível 3: o galpão pequeno na frente, o principal e o pesado atrás, os portões abertos com as folhas na cor da empresa e os trilhos saindo para o pátio](img/m25-galpao-integracao.jpg)
+![O galpão de integração no nível 3: o galpão pequeno na frente, o principal e o pesado atrás, os portões abertos com as folhas na cor da empresa e os trilhos saindo para o pátio](img/base/galpao/m25-galpao-integracao.jpg)
 
 *O nível 3, numa renderização de revisão do Blender: os três galpões, os prédios de apoio e os trilhos que seguem para a plataforma.*
 
@@ -1390,11 +1390,11 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#galpão-de-integra�
 - **nível 2:** os galpões de aço, agora com dutos, oficinas, motores à espera e uma cabine de controle suspensa;
 - **nível 3:** cascas brancas com arcos de luz, fachada de vidro, robôs em volta do foguete e um átrio com jardim.
 
-![O galpão de nível 1: a tenda em arcos sobre os contêineres, com a boca aberta e os trilhos saindo](img/m25-galpao-n1.jpg)
+![O galpão de nível 1: a tenda em arcos sobre os contêineres, com a boca aberta e os trilhos saindo](img/base/galpao/m25-galpao-n1.jpg)
 
 *O nível 1, onde o primeiro foguete da empresa é montado.*
 
-![O galpão de nível 3 por dentro: o foguete pesado de três núcleos sob os arcos de luz, com os pórticos de inspeção e os robôs](img/m25-galpao-n3-dentro.jpg)
+![O galpão de nível 3 por dentro: o foguete pesado de três núcleos sob os arcos de luz, com os pórticos de inspeção e os robôs](img/base/galpao/m25-galpao-n3-dentro.jpg)
 
 *O nível 3 por dentro, com a maquete do foguete pesado.*
 
@@ -1410,7 +1410,7 @@ As baias e os trilhos ficam no mesmo lugar nos três níveis, então o foguete n
 - **nível 2:** soma a fábrica de tanques, de 120 × 60 m, e uma torre de 46 m onde o tanque do Kestrel 9 é soldado em pé;
 - **nível 3:** soma a linha de produção, de 180 × 68 m, com robôs e estações em sequência, uma torre de 68 m para foguetes pesados e um almoxarifado.
 
-![A fábrica no nível 3: a oficina na frente, a fábrica de tanques e a linha de produção com o telhado em dente de serra, e as duas torres de solda](img/m25-fabrica.jpg)
+![A fábrica no nível 3: a oficina na frente, a fábrica de tanques e a linha de produção com o telhado em dente de serra, e as duas torres de solda](img/base/fabrica/m25-fabrica.jpg)
 
 *O nível 3, numa renderização de revisão do Blender: a oficina na frente, os dois galpões em dente de serra e as torres de solda, com os portões abertos.*
 
@@ -1434,11 +1434,11 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#fábrica).
 - **nível 2:** a fábrica industrial, de dente de serra e torre de solda, agora com luzes, dutos e bancadas;
 - **nível 3:** tudo branco e automático, com robôs, impressoras 3D de metal que fazem domos e anéis, e torres de vidro com treliça diagonal.
 
-![A oficina de nível 1 por dentro: o pórtico de mão sobre o estágio pequeno, as bancadas e a calandra ao fundo](img/m25-fabrica-n1.jpg)
+![A oficina de nível 1 por dentro: o pórtico de mão sobre o estágio pequeno, as bancadas e a calandra ao fundo](img/base/fabrica/m25-fabrica-n1.jpg)
 
 *O nível 1: o primeiro estágio da empresa é feito à mão.*
 
-![As impressoras 3D de metal do nível 3, cada uma com um domo ou um anel a meio caminho, sob o teto branco](img/m25-fabrica-n3-impressoras.jpg)
+![As impressoras 3D de metal do nível 3, cada uma com um domo ou um anel a meio caminho, sob o teto branco](img/base/fabrica/m25-fabrica-n3-impressoras.jpg)
 
 *O nível 3: as impressoras fazem as peças que antes eram soldadas.*
 
@@ -1452,7 +1452,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#fábrica).
 - **nível 2:** uma torre de aço de 42 m para o 2º estágio do Kestrel 9 em pé, com caixa-d'água, tanques e uma casamata de controle;
 - **nível 3:** uma bancada dupla de 100 m para estágios inteiros, com esferas de propelente, um sistema de água de alta vazão e um centro de operações de vidro.
 
-![A bancada de teste nos três níveis: em cima, o nível 3, com a bancada dupla e a torre fechada; embaixo, o nível 1, com o toldo e os contêineres, e o nível 2, com a torre de treliça](img/m25-bancada-teste.jpg)
+![A bancada de teste nos três níveis: em cima, o nível 3, com a bancada dupla e a torre fechada; embaixo, o nível 1, com o toldo e os contêineres, e o nível 2, com a torre de treliça](img/base/bancada-teste/m25-bancada-teste.jpg)
 
 *Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
 
@@ -1480,7 +1480,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#bancada-de-teste).
 - **nível 2:** um parque de tanques, com posto de descarga, oxigênio em vasos de 15 m, querosene, hélio e nitrogênio, e uma tubulação elevada que segue para a plataforma;
 - **nível 3:** uma planta que tira o oxigênio do ar, com uma torre de 54 m, e tanques de cúpula para oxigênio e metano.
 
-![O depósito de propelente nos três níveis: em cima, o nível 3, com a torre que separa o ar e os tanques de cúpula; embaixo, o nível 1, com o caminhão, e o nível 2, com o parque de tanques](img/m25-deposito.jpg)
+![O depósito de propelente nos três níveis: em cima, o nível 3, com a torre que separa o ar e os tanques de cúpula; embaixo, o nível 1, com o caminhão, e o nível 2, com o parque de tanques](img/base/deposito/m25-deposito.jpg)
 
 *Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
 
@@ -1508,11 +1508,11 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#depósito-de-propel
 - **nível 2:** um prédio de concreto dos anos da corrida espacial, com uma sala de 32 consoles diante de três telões, atrás de uma janela de dois andares;
 - **nível 3:** três salas, para três missões ao mesmo tempo, duas delas redondas e com telão curvo, um edifício em arco, uma torre de observação e um campo de antenas.
 
-![O controle de missão nos três níveis: em cima, o nível 3, com as salas redondas, o edifício em arco e a torre; embaixo, o nível 1, com o contêiner e o toldo, e o nível 2, com o prédio de concreto](img/m25-controle.jpg)
+![O controle de missão nos três níveis: em cima, o nível 3, com as salas redondas, o edifício em arco e a torre; embaixo, o nível 1, com o contêiner e o toldo, e o nível 2, com o prédio de concreto](img/base/controle/m25-controle.jpg)
 
 *Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
 
-![Uma das salas redondas do nível 3: o telão curvo com o foguete, o mapa-múndi e a órbita, e três fileiras de consoles em arco](img/m25-controle-sala.jpg)
+![Uma das salas redondas do nível 3: o telão curvo com o foguete, o mapa-múndi e a órbita, e três fileiras de consoles em arco](img/base/controle/m25-controle-sala.jpg)
 
 *Dentro de uma das salas redondas. As telas são modeladas e acesas; a exposição foi aumentada na renderização.*
 
@@ -1540,11 +1540,11 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#controle-de-missão
 - **nível 2:** um bloco com cinco laboratórios à vista, um túnel de vento em circuito fechado e uma câmara de vácuo de 15 m;
 - **nível 3:** um campus, com uma torre de três volumes de vidro girados, um pátio de Marte com jipes-robôs, uma cúpula com um habitat e um protótipo que pousa em pé.
 
-![O centro de P&D nos três níveis: em cima, o campus do nível 3; embaixo, a garagem do nível 1 e os laboratórios do nível 2](img/m25-ped.jpg)
+![O centro de P&D nos três níveis: em cima, o campus do nível 3; embaixo, a garagem do nível 1 e os laboratórios do nível 2](img/base/ped/m25-ped.jpg)
 
 *Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
 
-![O pátio de Marte: dois jipes-robôs no solo vermelho, a cratera e a passarela dos visitantes, com a garagem e a cúpula ao fundo](img/m25-ped-marte.jpg)
+![O pátio de Marte: dois jipes-robôs no solo vermelho, a cratera e a passarela dos visitantes, com a garagem e a cúpula ao fundo](img/base/ped/m25-ped-marte.jpg)
 
 *O pátio de Marte, onde os jipes-robôs são testados. Ao fundo, a garagem original, sob o abrigo de vidro.*
 
@@ -1572,11 +1572,11 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#centro-de-pd).
 - **nível 2:** uma sala limpa de 22 m de altura, com ponte rolante e as duas metades da carenagem prontas para fechar;
 - **nível 3:** duas linhas robotizadas sob um teto em ondas, uma galeria de visitantes entre elas e um bloco de testes.
 
-![A preparação de cargas nos três níveis: em cima, o nível 3, com o teto em ondas e o transportador; embaixo, o barracão do nível 1 e a sala limpa do nível 2](img/m25-cargas.jpg)
+![A preparação de cargas nos três níveis: em cima, o nível 3, com o teto em ondas e o transportador; embaixo, o barracão do nível 1 e a sala limpa do nível 2](img/base/cargas/m25-cargas.jpg)
 
 *Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
 
-![A sala limpa do nível 2: o Mirante-1 com uma asa solar aberta em teste, técnicos de macacão em volta e, ao fundo, uma metade da carenagem](img/m25-cargas-satelite.jpg)
+![A sala limpa do nível 2: o Mirante-1 com uma asa solar aberta em teste, técnicos de macacão em volta e, ao fundo, uma metade da carenagem](img/base/cargas/m25-cargas-satelite.jpg)
 
 *O Mirante-1 em teste na sala limpa. É o mesmo modelo que o Kestrel 9 leva para a órbita. Os técnicos são um estudo: saíram do modelo até terem movimento.*
 
@@ -1614,11 +1614,11 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#preparação-de-car
 - **nível 2:** um prédio de concreto com a torre do radar, uma antena de 18 m, um radar dentro de uma esfera e uma cúpula. A primeira antena vira monumento no jardim;
 - **nível 3:** três antenas de 34 m sobre trilhos, uma pirâmide que é um radar, três cúpulas e uma sala de operações sob um teto de madeira.
 
-![A estação de rastreamento nos três níveis: em cima, o nível 3, com as três antenas gigantes ao fundo e a pirâmide do radar; embaixo, o acampamento do nível 1 e o prédio do nível 2](img/m25-rastreio.jpg)
+![A estação de rastreamento nos três níveis: em cima, o nível 3, com as três antenas gigantes ao fundo e a pirâmide do radar; embaixo, o acampamento do nível 1 e o prédio do nível 2](img/base/rastreio/m25-rastreio.jpg)
 
 *Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
 
-![As três antenas de 34 m apontadas para o mesmo ponto do céu, com a mais próxima sobre o trilho circular](img/m25-rastreio-antenas.jpg)
+![As três antenas de 34 m apontadas para o mesmo ponto do céu, com a mais próxima sobre o trilho circular](img/base/rastreio/m25-rastreio-antenas.jpg)
 
 *As antenas de 34 m giram sobre um trilho circular, em quatro carros com rodas, e o prato sobe e desce por uma roda dentada.*
 
@@ -1637,7 +1637,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#estação-de-rastre
 
 **Defeito achado no caminho:** a conferência do movimento pagou o próprio custo na primeira execução. O contrapeso da antena pequena atravessava o quadro de comando, e o prato do radar raspava na passarela. Parado, o modelo parecia perfeito.
 
-![O globo de luz da sala de operações, com os continentes em pontos e três órbitas em volta](img/m25-rastreio-globo.jpg)
+![O globo de luz da sala de operações, com os continentes em pontos e três órbitas em volta](img/base/rastreio/m25-rastreio-globo.jpg)
 
 *O globo da sala de operações. Ele e os arcos são peças soltas, para girarem no jogo, com os satélites correndo pelas órbitas.*
 
@@ -1655,11 +1655,11 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#estação-de-rastre
 - **nível 2:** a sede de concreto, com um saguão alto, a sala do conselho avançando da fachada e um auditório. O módulo vira o café do jardim;
 - **nível 3:** uma torre que torce até 122 m de altura, com jardins suspensos, e um centro de visitantes com planetário, parquinho e uma arquibancada para ver os lançamentos.
 
-![A administração nos três níveis: em cima, o nível 3, com a torre, o museu do foguete e o planetário; embaixo, o escritório modular do nível 1 e a sede de concreto do nível 2](img/m25-administracao.jpg)
+![A administração nos três níveis: em cima, o nível 3, com a torre, o museu do foguete e o planetário; embaixo, o escritório modular do nível 1 e a sede de concreto do nível 2](img/base/administracao/m25-administracao.jpg)
 
 *Em cima, o nível 3; embaixo, os níveis 1 e 2, em renderizações de revisão do Blender.*
 
-![Dentro do museu, visto do mezanino: o Kestrel 9 deitado e aberto em partes, com o satélite dourado entre as metades da carenagem](img/m25-administracao-museu.jpg)
+![Dentro do museu, visto do mezanino: o Kestrel 9 deitado e aberto em partes, com o satélite dourado entre as metades da carenagem](img/base/administracao/m25-administracao-museu.jpg)
 
 *O Kestrel 9 do museu, em tamanho real e aberto em partes. São as mesmas malhas que voam no jogo.*
 
@@ -1687,11 +1687,11 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#administração).
 - **subestação:** a torre da linha, o pátio de alta tensão, os transformadores e a casa de controle;
 - **bombeiros:** o quartel de quatro baias, a torre de treinamento, o pátio de treino e três tipos de viatura.
 
-![A portaria: a cobertura em asa com o nome da empresa, o arco com um foguete no alto e, à direita, a via das cargas especiais](img/m25-portaria.jpg)
+![A portaria: a cobertura em asa com o nome da empresa, o arco com um foguete no alto e, à direita, a via das cargas especiais](img/base/apoio/m25-portaria.jpg)
 
 *A portaria, a primeira coisa que se vê ao chegar. O arco é a trajetória de um lançamento: sobe reto e se deita no alto.*
 
-![O quartel dos bombeiros, com os caminhões nas baias e no pátio, e a subestação elétrica](img/m25-apoio.jpg)
+![O quartel dos bombeiros, com os caminhões nas baias e no pátio, e a subestação elétrica](img/base/apoio/m25-apoio.jpg)
 
 *Em cima, os bombeiros; embaixo, a subestação. Renderizações de revisão do Blender.*
 
@@ -1720,15 +1720,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#construções-de-ap
 - **nível 2, industrial:** a torre de treliça, agora com elevador, escadas, cabos e guarda-corpos, e a água que protege a mesa do jato;
 - **nível 3, de ponta:** uma torre de 128 m fechada por duas cascas brancas, com elevadores de vidro, passarela para a tripulação e guindaste. O jato se divide em duas valas, e a água vem de um reservatório de 72 m.
 
-![A plataforma de nível 3: o foguete pesado de três núcleos junto da torre branca, com o reservatório de água à esquerda](img/m25-plataforma-n3.jpg)
+![A plataforma de nível 3: o foguete pesado de três núcleos junto da torre branca, com o reservatório de água à esquerda](img/base/plataforma/m25-plataforma-n3.jpg)
 
 *O nível 3, com uma maquete do foguete pesado. Renderização de revisão do Blender.*
 
-![A plataforma de nível 1: um foguete pequeno ao lado do mastro de treliça, cercado pela carreta e pelos tanques](img/m25-plataforma-n1.jpg)
+![A plataforma de nível 1: um foguete pequeno ao lado do mastro de treliça, cercado pela carreta e pelos tanques](img/base/plataforma/m25-plataforma-n1.jpg)
 
 *O nível 1, onde quase tudo chegou de caminhão.*
 
-![A plataforma de nível 2 dentro do jogo, na contagem final, com o Kestrel 9 e o mar ao fundo](img/m25-plataforma-n2-jogo.jpg)
+![A plataforma de nível 2 dentro do jogo, na contagem final, com o Kestrel 9 e o mar ao fundo](img/base/plataforma/m25-plataforma-n2-jogo.jpg)
 
 *O nível 2 dentro do jogo, na contagem final.*
 
@@ -1753,7 +1753,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#níveis-1-e-3-da-pl
 
 **O que entrega:** o logotipo animado do jogo, feito pelo dono do projeto com o ChatGPT: o globo de pixels da estação de rastreamento, com as três órbitas, sobre um céu estrelado com o nome do jogo. Ele entra no projeto como vídeo de abertura de 60 s, um ciclo que emenda quando se repete, como a cena original do Blender e como peças prontas na Unreal: o fundo, a fonte de mídia do vídeo e os materiais de holograma do globo.
 
-![O logotipo do jogo: o globo de pixels azul com uma órbita âmbar e duas ciano, sobre o céu estrelado, com o nome Orbital Ventures embaixo](img/identidade-logotipo.jpg)
+![O logotipo do jogo: o globo de pixels azul com uma órbita âmbar e duas ciano, sobre o céu estrelado, com o nome Orbital Ventures embaixo](img/identidade/identidade-logotipo.jpg)
 
 *Um quadro do vídeo de abertura.*
 
@@ -1774,25 +1774,25 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#níveis-1-e-3-da-pl
 - **fazenda solar:** das mesas fixas sobre a grama às fileiras que seguem o Sol, e destas às placas de dupla face, com baterias e flores solares;
 - **parque eólico:** de três turbinas pequenas em torres de treliça a gigantes de 198 m de altura, com pás de 77 m, mais compridas que um Kestrel 9 inteiro.
 
-![A fazenda solar de nível 3: as fileiras sobre a pedra branca, as flores solares e o pavilhão de controle](img/m25-solar.jpg)
+![A fazenda solar de nível 3: as fileiras sobre a pedra branca, as flores solares e o pavilhão de controle](img/base/energia/m25-solar.jpg)
 
 *A fazenda solar no nível 3. Renderização de revisão do Blender.*
 
-![Um campo de flores solares, cada uma com doze pétalas de placas](img/m25-solar-flores.jpg)
+![Um campo de flores solares, cada uma com doze pétalas de placas](img/base/energia/m25-solar-flores.jpg)
 
 *As flores solares do nível 3, que se viram e se inclinam para o Sol.*
 
-![O parque eólico de nível 3, com uma turbina no centro e outras no terreno](img/m25-eolica.jpg)
+![O parque eólico de nível 3, com uma turbina no centro e outras no terreno](img/base/energia/m25-eolica.jpg)
 
 *O parque eólico no nível 3. As turbinas de longe são as mesmas peças, postas no terreno.*
 
-![O alto da turbina gigante: a nacele com a plataforma amarela de helicóptero, o anel do gerador e a raiz das pás](img/m25-eolica-nacele.jpg)
+![O alto da turbina gigante: a nacele com a plataforma amarela de helicóptero, o anel do gerador e a raiz das pás](img/base/energia/m25-eolica-nacele.jpg)
 
 *O alto da turbina gigante. O anel largo é o gerador, que gira junto com as pás, sem caixa de engrenagens.*
 
 **Os dois crescem aos poucos, como num jogo de cidade.** O jogador constrói o centro e depois puxa campos de placas e turbinas, um a um, pagando por cada um. Subir o centro de nível libera os modelos novos sem apagar os antigos: no nível 3, dá para misturar todos, conforme o terreno e o dinheiro.
 
-![A mesma fazenda vista de cima, com os quatro modelos de campo encaixados lado a lado](img/m25-solar-expansao.jpg)
+![A mesma fazenda vista de cima, com os quatro modelos de campo encaixados lado a lado](img/base/energia/m25-solar-expansao.jpg)
 
 *A expansão: campos dos três níveis e um jardim de flores solares, encaixados na mesma fazenda.*
 
@@ -1815,15 +1815,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#fazenda-solar).
 
 **O que entrega:** as primeiras peças com que o jogador vai montar o próprio foguete: motores, tanques de três tamanhos, interestágio, computadores e carenagem. São 11 peças em quatro qualidades, todas com 1,2 m de diâmetro. Com elas vem o primeiro foguete pré-definido da classe, o **Swift**, em quatro versões: **Swift 1**, **Swift 5**, **Swift 9** e **Swift 7M**.
 
-![As quatro versões do Swift lado a lado, montados com as peças de cada qualidade](img/m3-foguetes-pequenos.jpg)
+![As quatro versões do Swift lado a lado, montados com as peças de cada qualidade](img/foguetes/pecas/m3-foguetes-pequenos.jpg)
 
 *As quatro versões do Swift. Da direita para a esquerda: Swift 1 (básico), Swift 5 (padrão), Swift 9 (avançado) e Swift 7M (de ponta). O número no nome é a quantidade de motores, e o M, o metano.*
 
-![As peças do foguete de ponta, separadas na ordem em que encaixam](img/m3-pecas-explodidas.jpg)
+![As peças do foguete de ponta, separadas na ordem em que encaixam](img/foguetes/pecas/m3-pecas-explodidas.jpg)
 
 *O Swift 7M desmontado. Cada peça encaixa na seguinte por pontos definidos.*
 
-![Os motores das quatro qualidades](img/m3-motores-pequenos.jpg)
+![Os motores das quatro qualidades](img/foguetes/pecas/m3-motores-pequenos.jpg)
 
 *Os motores: dos bocais de tubos às bombas elétricas e ao bocal impresso em metal.*
 
@@ -1845,15 +1845,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#peças-de-foguete).
 
 **O que entrega:** o Kestrel 9 em peças, e mais três versões dele: **Kestrel 5** (básico), **Kestrel 7** (avançado) e **Kestrel 9M** (de ponta). São 12 peças em quatro qualidades, com 3,66 m de diâmetro, e um adaptador para pôr peças pequenas em cima das médias.
 
-![As quatro versões do Kestrel lado a lado](img/m3-foguetes-medios.jpg)
+![As quatro versões do Kestrel lado a lado](img/foguetes/pecas/m3-foguetes-medios.jpg)
 
 *Da direita para a esquerda: Kestrel 5, Kestrel 9, Kestrel 7 e Kestrel 9M. Cada um tem 66,9 m.*
 
-![As peças do Kestrel 9, separadas na ordem em que encaixam](img/m3-kestrel9-desmontado.jpg)
+![As peças do Kestrel 9, separadas na ordem em que encaixam](img/foguetes/kestrel9/m3-kestrel9-desmontado.jpg)
 
 *O Kestrel 9 desmontado. No editor, qualquer foguete poderá ser visto assim.*
 
-![O adaptador entre a classe média e a pequena](img/m3-adaptador.jpg)
+![O adaptador entre a classe média e a pequena](img/foguetes/pecas/m3-adaptador.jpg)
 
 *O adaptador: embaixo, o encaixe de 3,66 m; em cima, o de 1,2 m.*
 
@@ -1875,15 +1875,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#classe-média).
 
 **O que entrega:** as peças dos maiores foguetes do jogo, de 110 m, e o **encaixe lateral**, que prende dois núcleos ao lado do principal. O pré-definido é o **Harpia**, em quatro versões: **Harpia 5**, **Harpia 9**, **Harpia 7** e **Harpia 19M**, e cada um pode voar com um núcleo ou com três.
 
-![As quatro versões do Harpia com três núcleos](img/m3-foguetes-pesados.jpg)
+![As quatro versões do Harpia com três núcleos](img/foguetes/pecas/m3-foguetes-pesados.jpg)
 
 *Da direita para a esquerda: Harpia 5, Harpia 9, Harpia 7 e Harpia 19M, com os núcleos laterais.*
 
-![A base do Harpia 19M com três núcleos, vista de baixo](img/m3-harpia-base.jpg)
+![A base do Harpia 19M com três núcleos, vista de baixo](img/foguetes/pecas/m3-harpia-base.jpg)
 
 *Os 57 motores do Harpia 19M com três núcleos.*
 
-![O suporte que prende o núcleo lateral ao central](img/m3-suporte-lateral.jpg)
+![O suporte que prende o núcleo lateral ao central](img/foguetes/pecas/m3-suporte-lateral.jpg)
 
 *O suporte entre os núcleos. Na separação, o empurrador do meio afasta o lateral.*
 
@@ -1905,15 +1905,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#classe-pesada).
 
 **O que entrega:** o desenho de nove foguetes pré-definidos novos, três por classe, e as peças do primeiro deles, o **Carcará**, em duas versões: de aço e de fibra de carbono.
 
-![Os foguetes pequenos: Swift, Carcará, Colibri e Quero-quero](img/m3-conceito-pequenos.jpg)
+![Os foguetes pequenos: Swift, Carcará, Colibri e Quero-quero](img/conceitos/foguetes/m3-conceito-pequenos.jpg)
 
-![Os foguetes médios: Kestrel, Tucano, Gavião e Jaburu](img/m3-conceito-medios.jpg)
+![Os foguetes médios: Kestrel, Tucano, Gavião e Jaburu](img/conceitos/foguetes/m3-conceito-medios.jpg)
 
-![Os foguetes pesados: Harpia, Albatroz, Guará e Sucuri](img/m3-conceito-pesados.jpg)
+![Os foguetes pesados: Harpia, Albatroz, Guará e Sucuri](img/conceitos/foguetes/m3-conceito-pesados.jpg)
 
 *O estudo de volumes, anterior às peças. Alguns mudaram depois: o Guará, por exemplo, ficou todo escarlate.*
 
-![O Carcará na plataforma de nível 1](img/m3-carcara.jpg)
+![O Carcará na plataforma de nível 1](img/foguetes/carcara/m3-carcara.jpg)
 
 *O Carcará na mesa e no mastro da plataforma de nível 1.*
 
@@ -1935,15 +1935,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#carcará).
 
 **O que entrega:** o segundo dos foguetes novos, o **Tucano**: um tanque laranja de hidrogênio com dois foguetes sólidos ao lado, em duas versões. Com ele vem a plataforma de nível 2 adaptada.
 
-![O Tucano na plataforma de nível 2](img/m3-tucano.jpg)
+![O Tucano na plataforma de nível 2](img/foguetes/tucano/m3-tucano.jpg)
 
 *O Tucano pronto para voar. O nome vem da ponta preta com o bico laranja.*
 
-![A mesa do Tucano: as garras seguram os dois sólidos](img/m3-tucano-mesa.jpg)
+![A mesa do Tucano: as garras seguram os dois sólidos](img/foguetes/tucano/m3-tucano-mesa.jpg)
 
 *A mesa própria. Quem apoia nela são os sólidos; o tanque fica pendurado entre eles.*
 
-![As peças do Tucano, separadas](img/m3-tucano-desmontado.jpg)
+![As peças do Tucano, separadas](img/foguetes/tucano/m3-tucano-desmontado.jpg)
 
 *O Tucano desmontado, com os sólidos dos dois lados.*
 
@@ -1965,15 +1965,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#tucano).
 
 **O que entrega:** o foguete mais avançado do jogo, o **Albatroz**, de aço polido e 107 m, em peças, e a plataforma que o pega no ar. Os dois estágios dele voltam.
 
-![O Albatroz na plataforma de nível 3](img/m3-albatroz.jpg)
+![O Albatroz na plataforma de nível 3](img/foguetes/albatroz/m3-albatroz.jpg)
 
 *O Albatroz na plataforma, com os braços de captura abertos. O lado preto é o escudo térmico.*
 
-![O 1º estágio preso pelos dois braços da torre](img/m3-albatroz-captura.jpg)
+![O 1º estágio preso pelos dois braços da torre](img/foguetes/albatroz/m3-albatroz-captura.jpg)
 
 *A captura: os braços fecham em volta do 1º estágio, e ele fica apoiado em dois pinos.*
 
-![O Albatroz desmontado](img/m3-albatroz-desmontado.jpg)
+![O Albatroz desmontado](img/foguetes/albatroz/m3-albatroz-desmontado.jpg)
 
 *Desmontado: o 1º estágio, o anel vazado e a nave, com as asas e as grades soltas.*
 
@@ -1997,15 +1997,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#albatroz).
 
 **O que entrega:** o foguete mais barato do jogo, o **Quero-quero**, e o primeiro que o jogador vai ver: a **Sonda** do tutorial. Os dois nascem do mesmo desenho.
 
-![O Quero-quero e, ao lado, a Sonda](img/m3-quero-quero.jpg)
+![O Quero-quero e, ao lado, a Sonda](img/foguetes/quero-quero/m3-quero-quero.jpg)
 
 *O lançador, de chapa rebitada com janelas, e a Sonda, aberta.*
 
-![As janelas do Quero-quero, com os tanques esféricos por dentro](img/m3-quero-janelas.jpg)
+![As janelas do Quero-quero, com os tanques esféricos por dentro](img/foguetes/quero-quero/m3-quero-janelas.jpg)
 
 *Pelas janelas se veem os tanques, os canos e as luzes entre eles.*
 
-![A Sonda de perto](img/m3-sonda.jpg)
+![A Sonda de perto](img/foguetes/quero-quero/m3-sonda.jpg)
 
 *A Sonda: tudo parafusado, nada escondido.*
 
@@ -2029,15 +2029,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#quero-quero).
 
 **O que entrega:** o **Colibri**, o foguete pequeno que voa de novo, e a **área de pouso** da empresa.
 
-![O 1º estágio do Colibri pousado, de pernas abertas](img/m3-colibri-pouso.jpg)
+![O 1º estágio do Colibri pousado, de pernas abertas](img/foguetes/colibri/m3-colibri-pouso.jpg)
 
 *O 1º estágio na área de pouso, com a marca do beija-flor no alvo.*
 
-![O Colibri inteiro e, ao lado, o 1º estágio de pernas abertas](img/m3-colibri.jpg)
+![O Colibri inteiro e, ao lado, o 1º estágio de pernas abertas](img/foguetes/colibri/m3-colibri.jpg)
 
 *O foguete pronto para subir e a parte dele que volta.*
 
-![O motor em anel do Colibri](img/m3-colibri-motor.jpg)
+![O motor em anel do Colibri](img/foguetes/colibri/m3-colibri-motor.jpg)
 
 *O motor: 16 câmaras pequenas em volta de um tampão de cobre.*
 
@@ -2062,15 +2062,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#colibri).
 
 **O que entrega:** o **Gavião**, o foguete médio de quatro laterais, e a plataforma de nível 2 preparada para ele.
 
-![O Gavião na plataforma](img/m3-gaviao.jpg)
+![O Gavião na plataforma](img/foguetes/gaviao/m3-gaviao.jpg)
 
 *O Gavião na plataforma de nível 2, entre os braços da torre.*
 
-![A base do Gavião, com os quatro laterais](img/m3-gaviao-base.jpg)
+![A base do Gavião, com os quatro laterais](img/foguetes/gaviao/m3-gaviao-base.jpg)
 
 *Treze motores acesos no chão: três em cada lateral e um no núcleo.*
 
-![Os laterais se soltando](img/m3-gaviao-separacao.jpg)
+![Os laterais se soltando](img/foguetes/gaviao/m3-gaviao-separacao.jpg)
 
 *Os laterais vazios se afastam do núcleo, que segue voando.*
 
@@ -2092,15 +2092,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#gavião).
 
 **O que entrega:** o **Jaburu**, o último foguete médio, e a plataforma de nível 2 preparada para ele. Com ele, a classe média fica completa: Kestrel, Tucano, Gavião e Jaburu.
 
-![O Jaburu na plataforma](img/m3-jaburu.jpg)
+![O Jaburu na plataforma](img/foguetes/jaburu/m3-jaburu.jpg)
 
 *O Jaburu na plataforma, com um braço para o corpo fino e outro para a carenagem.*
 
-![A carenagem do Jaburu](img/m3-jaburu-cabeca.jpg)
+![A carenagem do Jaburu](img/foguetes/jaburu/m3-jaburu-cabeca.jpg)
 
 *A cabeça preta e o colar vermelho, como os da ave.*
 
-![A carenagem se abrindo](img/m3-jaburu-abrindo.jpg)
+![A carenagem se abrindo](img/foguetes/jaburu/m3-jaburu-abrindo.jpg)
 
 *No espaço, as duas metades se abrem e soltam a carga.*
 
@@ -2121,15 +2121,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jaburu).
 
 **O que entrega:** o **Guará**, o foguete pesado de três estágios, com duas pontas à escolha, e a plataforma de nível 3 preparada para ele.
 
-![O Guará na plataforma](img/m3-guara.jpg)
+![O Guará na plataforma](img/foguetes/guara/m3-guara.jpg)
 
 *O Guará na plataforma de nível 3: 108 metros, escarlate com as pontas pretas, como a ave.*
 
-![A passarela da tripulação](img/m3-guara-passarela.jpg)
+![A passarela da tripulação](img/foguetes/guara/m3-guara-passarela.jpg)
 
 *A passarela encosta na escotilha. A torre no alto puxa a nave para longe se algo der errado.*
 
-![O 2º estágio se separando](img/m3-guara-separacao.jpg)
+![O 2º estágio se separando](img/foguetes/guara/m3-guara-separacao.jpg)
 
 *O 2º estágio se solta do 1º e mostra os cinco motores a hidrogênio.*
 
@@ -2151,15 +2151,15 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#guará).
 
 **O que entrega:** o **Sucuri**, o último dos nove foguetes novos, e a plataforma de nível 3 preparada para ele. Com ele, a frota planejada fica completa.
 
-![O Sucuri na plataforma](img/m3-sucuri.jpg)
+![O Sucuri na plataforma](img/foguetes/sucuri/m3-sucuri.jpg)
 
 *O Sucuri na plataforma de nível 3, com os quatro foguetes sólidos em volta.*
 
-![As manchas da cobra](img/m3-sucuri-pele.jpg)
+![As manchas da cobra](img/foguetes/sucuri/m3-sucuri-pele.jpg)
 
 *O casco leva as manchas da cobra que dá nome a ele.*
 
-![Os sólidos se soltando](img/m3-sucuri-separacao.jpg)
+![Os sólidos se soltando](img/foguetes/sucuri/m3-sucuri-separacao.jpg)
 
 *Vazios, os quatro sólidos se afastam, e o núcleo segue viagem.*
 
@@ -2181,19 +2181,19 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#sucuri).
 
 **O que entrega:** o desenho de sete naves, e as peças da primeira, o **Jabuti**, a cápsula que leva quatro astronautas à órbita da Lua.
 
-![O estudo das naves da Lua](img/m6-naves-lua.jpg)
+![O estudo das naves da Lua](img/conceitos/naves/m6-naves-lua.jpg)
 
 *Da esquerda para a direita: Caranguejeira, Quero-quero Lunar, Jabuti e Tatu. A barra vermelha tem o tamanho de uma pessoa.*
 
-![O estudo do cargueiro e do avião espacial](img/m6-naves-orbita.jpg)
+![O estudo do cargueiro e do avião espacial](img/conceitos/naves/m6-naves-orbita.jpg)
 
 *A Arraia, que pousa em pista, e a Saúva, que carrega contêineres.*
 
-![O Jabuti com os painéis abertos](img/m6-jabuti.jpg)
+![O Jabuti com os painéis abertos](img/naves/jabuti/m6-jabuti.jpg)
 
 *O Jabuti em peças, com os painéis abertos.*
 
-![O Jabuti dentro da ponta do Guará](img/m6-jabuti-guara.jpg)
+![O Jabuti dentro da ponta do Guará](img/naves/jabuti/m6-jabuti-guara.jpg)
 
 *Dobrado, ele cabe na ponta do Guará. A capa aparece levantada, para mostrar a nave.*
 

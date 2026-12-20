@@ -2,7 +2,7 @@
 Intermediate/Art/.
 
     blender -b -P Tools/Art/build_payload.py               # só os FBX
-    blender -b -P Tools/Art/build_payload.py -- --review   # FBX e Intermediate/Art/review_payload*.png
+    blender -b -P Tools/Art/build_payload.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/cargas/review_payload*.png
 
 O satélite e a carenagem são as malhas de voo, copiadas por payload_props.py. Como nas outras construções, os vãos das salas
 à vista só têm caixilhos. Medidas em payload_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Preparação de cargas.

@@ -1,5 +1,5 @@
 """Estudo das naves, para aprovar o visual antes de modelar as peças. Não exporta nada: só renderiza
-Intermediate/Art/conceito_naves_<conjunto>.png (em cor), conceito_naves_<conjunto>_silhueta.png e um close de cada nave, conceito_nave_<nome>.png. As peças
+Intermediate/Art/Imagens/conceitos/naves/conceito_naves_<conjunto>.png (em cor), conceito_naves_<conjunto>_silhueta.png e um close de cada nave, conceito_nave_<nome>.png. As peças
 detalhadas vêm do ship_props.py, que também serve aos modelos.
 
     blender -b -P Tools/Art/build_ship_concepts.py                  # os três conjuntos

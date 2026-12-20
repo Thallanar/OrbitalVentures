@@ -2,7 +2,7 @@
 o mastro), e exporta um FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_quero.py               # só os FBX
-    blender -b -P Tools/Art/build_quero.py -- --review   # FBX e Intermediate/Art/review_quero_*.png (--shots=a,b escolhe)
+    blender -b -P Tools/Art/build_quero.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/foguetes/quero-quero/review_quero_*.png (--shots=a,b escolhe)
 
 A plataforma é a do gerador do nível 1, com as garras e o mastro para um casco mais largo; a SM_LaunchPad_N1 não muda. Medidas em
 quero_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Quero-quero.

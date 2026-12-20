@@ -2,7 +2,7 @@
 _Nacelle e _Rotor), e exporta um FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_wind.py               # só os FBX
-    blender -b -P Tools/Art/build_wind.py -- --review   # FBX e Intermediate/Art/review_wind*.png (--shots=a,b escolhe as vistas)
+    blender -b -P Tools/Art/build_wind.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/base/energia/review_wind*.png (--shots=a,b escolhe as vistas)
 
 As turbinas são montadas pelos sockets: na revisão, o gerador põe as do centro e mais algumas no terreno. Medidas em wind_params.py;
 regras em docs/Arte/ContratoDeModelagem.md, seção Parque eólico.

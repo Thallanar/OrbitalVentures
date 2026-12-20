@@ -117,7 +117,7 @@ O script de importação termina com uma verificação que **falha com erro** se
 - As cores de vértice importadas: os materiais leem nelas a variação dos painéis (foguetes) e a secura e a sombra (vegetação).
 - O bocal do Harrier-1 Vac, montado no `Engine_00` do estágio 2, não atravessa o interestágio do estágio 1 quando empilhado.
 
-Além disso, uma **imagem de revisão** do foguete montado na plataforma, com os estágios separados lado a lado, renderizada pelo Blender em `Intermediate/Art/review.png`, para o dono do projeto aprovar o visual.
+Além disso, uma **imagem de revisão** do foguete montado na plataforma, com os estágios separados lado a lado, renderizada pelo Blender em `Intermediate/Art/Imagens/revisao/foguetes/kestrel9/review.png`, para o dono do projeto aprovar o visual.
 
 ## Peças de foguete
 
@@ -1800,7 +1800,7 @@ A vegetação já está no mapa da base (passo 4d da etapa M2.5 do [roadmap](../
 
 - **No gerador do Blender:** a base enterrada exatamente 0,5 m, a altura na faixa do estágio de vida (adulta: 12 a 22 m; pindoba: 2,5 a 7 m) e a copa até 12 m. Com erro, o gerador para antes de exportar.
 - **Na importação:** as regras comuns (Nanite, colisão, UV0, só os slots da lista), *preserve area* ligado nas malhas com folhas, o z mínimo (−50 cm, ou o `sink` da pedra e da grama), a altura na faixa da espécie, o pivô dentro da planta, a copa pelos limites e a instância de material de cada slot. O `M_Vegetation` precisa estar com dois lados, o `M_EnvSurface` com um só, e os dois com as duas usage flags.
-- **Imagens de revisão:** `Intermediate/Art/review_flora_*.png`, com uma pessoa de 1,75 m para a escala:
+- **Imagens de revisão:** `Intermediate/Art/Imagens/revisao/cenario/vegetacao/review_flora_*.png`, com uma pessoa de 1,75 m para a escala:
   - babaçu: as quatro variações lado a lado, a copa de perto, a vista de cima (como a câmera de RTS) e a vista de quem está a pé;
   - manguezal: cada espécie lado a lado, as raízes-escora do mangue-vermelho, os pneumatóforos da siriúba e um trecho de mangue visto de cima;
   - restinga: o campo aberto de perto, a salsa-da-praia em close, as espécies lado a lado, os mandacarus (de longe e de perto), as carnaúbas (lado a lado, a copa e o estipe) e uma faixa da praia ao fruticeto fechado vista de cima;

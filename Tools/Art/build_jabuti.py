@@ -1,7 +1,7 @@
 """Gera as peças do Jabuti, a cápsula da Lua (SM_Jabuti_*), e exporta um FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_jabuti.py               # só os FBX
-    blender -b -P Tools/Art/build_jabuti.py -- --review   # FBX e Intermediate/Art/review_jabuti_*.png (--shots=a,b escolhe)
+    blender -b -P Tools/Art/build_jabuti.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/naves/jabuti/review_jabuti_*.png (--shots=a,b escolhe)
 
 Confere a nave, com os painéis dobrados, dentro da ponta do Guará. Medidas em jabuti_params.py; regras em docs/Arte/ContratoDeModelagem.md, seção Jabuti.
 """
