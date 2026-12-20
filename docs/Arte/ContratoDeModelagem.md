@@ -462,6 +462,59 @@ O foguete pesado de ponta: aço inteiriço, 7 m de diâmetro e 107 m de altura, 
 - **Fora da captura,** os braços ficam abertos. Antes dela, os três braços da torre ficam recolhidos.
 - **Verificação no gerador:** o foguete na mesa; os três braços recolhendo; os de captura abrindo e fechando com o foguete na mesa e segurando a nave; o carro no curso inteiro; e as asas dobrando. Nada encosta.
 
+### Guará
+
+O foguete pesado **da Lua**: três estágios em degraus, escarlate com as pontas pretas, como a ave. Tem 8,4 m de diâmetro na base e 108,4 m de altura na plataforma. Nada volta. As medidas estão em `Tools/Art/guara_params.py`, e o gerador é o `Tools/Art/build_guara.py`. As peças ficam em `/Game/Vehicles/Parts/Guara/`. Há uma versão só, de ponta (fábrica nível 3).
+
+| Peça | O que é | Comprimento | Sockets |
+|---|---|---|---|
+| `SM_Guara_S1Tail` | Saia do 1º estágio, com a placa dos sete motores | 6 m | `Top`, `Engine_00` a `Engine_06`, `Fin_1` a `Fin_4` |
+| `SM_Guara_S1Fuel`, `SM_Guara_S1Lox` | Tanques do 1º estágio | 11 e 19 m | `Top` |
+| `SM_Guara_Inter12` | Interestágio em cone, aberto em cima | 5,3 m | `Top` |
+| `SM_Guara_S2Lox` | 2º estágio, embaixo, com os cinco motores | 7,5 m | `Top`, `Engine_00` a `Engine_04` |
+| `SM_Guara_S2Fuel` | Tanque de hidrogênio do 2º estágio | 16,5 m | `Top` |
+| `SM_Guara_Inter23` | Interestágio em cone, aberto em cima | 4,2 m | `Top` |
+| `SM_Guara_S3` | 3º estágio, o que leva à Lua | 12,5 m | `Top`, `Engine_00` |
+| `SM_Guara_Unit` | Anel dos computadores, com o suporte da carga | 1,5 m | `Top` |
+| `SM_Guara_Engine`, `_Engine2`, `_Engine3` | Motores do 1º, do 2º e do 3º estágios | 3,6, 3,4 e 3,3 m | `Exhaust` |
+| `SM_Guara_Fin` | Aleta, quatro por foguete | 5 m de altura | — |
+
+**Duas cabeças, à escolha,** no `Top` do `SM_Guara_Unit`:
+
+| Cabeça | Peças, de baixo para cima | Altura do foguete |
+|---|---|---|
+| Tripulada | `SM_Guara_ShipAdapter` (4,6 m), `SM_Guara_EscapeCover` (5,8 m) e `SM_Guara_EscapeTower` (11,5 m) | 108,4 m |
+| De carga | `SM_Guara_Fairing_A` (+Y) e `SM_Guara_Fairing_B` (−Y), de 20 m | 106,5 m |
+
+- **A nave de dentro ainda não existe:** ela vem com o pacote das naves. Até lá, o adaptador e a capa são cascas vazias.
+- **A capa e a torre de escape saem juntas,** depois da separação do 1º estágio ou numa emergência. O adaptador fica, e o desenho dele prevê quatro painéis, mas a malha é inteira.
+- **Diâmetros:** 8,4 m no 1º estágio, 7,0 m no 2º e 5,4 m no 3º. São próprios do Guará.
+- **As aletas** vão nos sockets `Fin_*`, **que têm yaw** (45°, 135°, 225° e 315°). O pivô é o pé da raiz, com +X para fora.
+- **O escarlate é do modelo,** e não da empresa (`GlossRed`). As faixas `Livery` mudam com a empresa.
+
+| Estágio | Motores | Isp | Propelente | Massa seca |
+|---|---|---|---|---|
+| 1º, querosene | 7 × 4.200 kN no vácuo | 295 s no mar, 325 s no vácuo | 1.500.000 kg | 102.000 kg |
+| 2º, hidrogênio | 5 × 1.150 kN | 440 s no vácuo | 300.000 kg | 29.000 kg |
+| 3º, hidrogênio | 1 × 1.100 kN | 452 s no vácuo | 85.000 kg | 13.500 kg |
+
+- **Carga: 45 t a caminho da Lua.** A subida até 200 km foi voada no simulador do jogo, saindo de Alcântara, com 9 t de capa e torre (ou carenagem). Nessa órbita sobram 3.430 m/s.
+- **A ida à Lua é conta, e não voo:** sair da órbita de 200 km pede 3.131 m/s, o que deixa uns 300 m/s de reserva. O simulador ainda não reacende o 3º estágio.
+- **Perder um motor na decolagem** não impede a chegada à órbita, com a carga máxima. Se ainda dá para ir à Lua depois disso, não foi conferido.
+
+**A plataforma dele** é a `SM_LaunchPad_Guara`, em `/Game/Sites/LaunchPad/`: a de nível 3, com os mesmos limites, pivô e nomes de sockets. A `SM_LaunchPad_N3` não mudou. O que é diferente:
+
+- **A mesa** tem um lugar só, para o casco de 8,4 m, com oito garras, fora do caminho das aletas.
+- **Dois braços e a passarela,** cada um com o seu comprimento, porque o foguete afina em degraus. Recolhem 70° para o −Y.
+
+| Peça | Vai em | Altura | Serve |
+|---|---|---|---|
+| `SM_LaunchPad_Guara_Arm_S2` | `Arm_S2` | 62 m | O 2º estágio |
+| `SM_LaunchPad_Guara_Arm_S3` | `Arm_Fairing` | 80 m | O 3º estágio |
+| `SM_LaunchPad_Guara_CrewArm` | `Arm_Crew` | 93 m | A escotilha da capa. **Com a carenagem de carga, fica recolhida** |
+
+- **Verificação:** no gerador, medidas, os motores de cima dentro dos interestágios, as duas cabeças na plataforma e cada braço recolhendo, contra o foguete e contra a torre; na importação, encaixes, sockets com o yaw, a altura com cada cabeça, os limites da plataforma e o comprimento dos braços.
+
 ### Quero-quero
 
 O foguete pequeno mais barato e mais arriscado: baixo e gordo, de chapa rebitada, com **janelas redondas que mostram os tanques**. Tem 1,8 m de diâmetro e 17,8 m de altura na plataforma. O mesmo desenho aparece três vezes na história da empresa: a Sonda do tutorial, este lançador e, mais tarde, o módulo de pouso na Lua. As medidas estão em `Tools/Art/quero_params.py`, e o gerador é o `Tools/Art/build_quero.py`. As peças ficam em `/Game/Vehicles/Parts/QueroQuero/`. Há uma versão só, básica (fábrica nível 1).
@@ -1212,6 +1265,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Colibri_*`, `SM_LaunchPad_Colibri`, o mastro dela e `SM_LandingPad` | Ainda não usados: o Colibri entra com as peças nos dados (M3), e as pernas e a área de pouso, com o voo de descida. | — |
 | `SM_Gaviao_*`, `SM_LaunchPad_Gaviao` e `SM_LaunchPad_Gaviao_Arm` | Ainda não usados: o Gavião entra com as peças nos dados, no M3. | — |
 | `SM_Jaburu_*`, `SM_LaunchPad_Jaburu`, `SM_LaunchPad_Jaburu_Arm_S2` e `SM_LaunchPad_Jaburu_Arm_Fairing` | Ainda não usados: o Jaburu entra com as peças nos dados, no M3. | — |
+| `SM_Guara_*`, `SM_LaunchPad_Guara` e as peças `_Arm_S2`, `_Arm_S3` e `_CrewArm` | Ainda não usados: o Guará entra com as peças nos dados (M3), e a ida à Lua, com o reacendimento do 3º estágio. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1765,7 +1819,8 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: o voo da Sonda (tutorial).** Uma subida vertical sem guiagem para órbita, com o arrasto de um corpo aberto, e a descida de paraquedas. O `FLaunchSimulation` hoje só sabe ir para a órbita.
 - **Para o código: a volta e a captura do Albatroz.** O simulador precisa de um voo de descida: a manobra de retorno, a reentrada com as grades e as asas, a frenagem e a chegada aos braços da torre. Só com ele a reserva de propelente da tabela deixa de ser estimativa. Os movimentos da torre estão em [Albatroz](#albatroz).
 - **Para o código: a volta do Colibri.** O mesmo voo de descida, terminando em pernas: elas abrem pouco antes do toque, e o alvo é o socket `Touchdown` da `SM_LandingPad`. É o caso mais simples dos dois e um bom primeiro passo. Os ângulos estão em [Colibri](#colibri). Falta também escolher onde a área de pouso fica no mapa da base.
-- **Para o código: um braço por socket.** O `LaunchPadActor` põe a mesma malha em `Arm_S2` e `Arm_Fairing`. O Jaburu precisa de duas, com comprimentos diferentes. Veja [Jaburu](#jaburu).
+- **Para o código: um braço por socket.** O `LaunchPadActor` põe a mesma malha em `Arm_S2` e `Arm_Fairing`. O Jaburu e o Guará precisam de duas, com comprimentos diferentes. Veja [Jaburu](#jaburu) e [Guará](#guará).
+- **Para o código: a ida à Lua do Guará.** Três coisas que o `FLaunchSimulation` ainda não faz: esperar em órbita e reacender o 3º estágio, soltar a capa com a torre de escape (hoje só há a carenagem) e o escape numa emergência. Os números estão em [Guará](#guará).
 - **Para o código: o diâmetro da carenagem no arrasto.** `FLaunchSimulation::ReferenceArea` olha só os estágios. Uma carenagem mais larga que o corpo, como a do Jaburu e a do Gavião, precisa de um campo próprio nos dados.
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
 - **Para o código: foguetes laterais no simulador (M3).** O `FLaunchSimulation` queima um estágio por vez. O triplo da classe pesada precisa de estágios em paralelo: núcleos que queimam juntos, o central com o empuxo reduzido, a separação dos laterais como evento, e a área frontal dos três no arrasto. As peças e os encaixes estão em [Classe pesada](#classe-pesada).
@@ -2038,3 +2093,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **A cabeça preta e o colar vermelho** vêm da ave. No estudo de silhueta, a carenagem era quase toda branca.
   - **Dois braços na torre:** um só, como no Gavião, exigiria uma caixa de 1,2 m saindo do corpo fino.
   - A plataforma sai inteira do gerador de nível 2, com as medidas trocadas só durante a geração.
+- 2026-12-20: o Guará em peças e a plataforma de nível 3 adaptada. Escolhas:
+  - **O desenho mudou depois do estudo de silhueta:** os degraus, o xadrez grande e os cinco motores em cruz lembravam demais um lançador real, o que o contrato proíbe. Ele ficou escarlate, com as pontas pretas, e o xadrez virou uma faixa fina. Os motores são sete, em anel.
+  - **Os estágios de cima engordaram,** de 6,6 para 7,0 m e de 5,0 para 5,4 m: com tanques finos e compridos, a torre de escape não cabia nos 110 m do galpão.
+  - **O batente da escotilha é vertical,** embora a capa seja um cone, para o fole da passarela encostar por inteiro.
+  - Defeitos achados nas imagens: as soldas apareciam como tracejado entre as longarinas, e os painéis da empresa no adaptador eram chapas retas, descoladas da curva.

@@ -1911,7 +1911,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#classe-pesada).
 
 ![Os foguetes pesados: Harpia, Albatroz, Guará e Sucuri](img/m3-conceito-pesados.jpg)
 
-*O estudo de volumes. O primeiro de cada imagem já existe em peças; os outros são o plano.*
+*O estudo de volumes, anterior às peças. Alguns mudaram depois: o Guará, por exemplo, ficou todo escarlate.*
 
 ![O Carcará na plataforma de nível 1](img/m3-carcara.jpg)
 
@@ -2115,7 +2115,37 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#gavião).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jaburu).
 
-**O que fica para depois:** os dois modelos pesados, Guará e Sucuri, e depois deles as **naves**.
+**O que fica para depois:** os dois modelos pesados, [Guará](#arte--o-guará-o-foguete-da-lua--modelo-pronto) e Sucuri, e depois deles as **naves**.
+
+### Arte · O Guará, o foguete da Lua ✅ modelo pronto
+
+**O que entrega:** o **Guará**, o foguete pesado de três estágios, com duas pontas à escolha, e a plataforma de nível 3 preparada para ele.
+
+![O Guará na plataforma](img/m3-guara.jpg)
+
+*O Guará na plataforma de nível 3: 108 metros, escarlate com as pontas pretas, como a ave.*
+
+![A passarela da tripulação](img/m3-guara-passarela.jpg)
+
+*A passarela encosta na escotilha. A torre no alto puxa a nave para longe se algo der errado.*
+
+![O 2º estágio se separando](img/m3-guara-separacao.jpg)
+
+*O 2º estágio se solta do 1º e mostra os cinco motores a hidrogênio.*
+
+**Por que agora:** os outros foguetes levam carga para perto da Terra. A empresa do jogo vai crescer até ter bases na Lua, e para isso precisa de um foguete que chegue lá.
+
+**A ideia em palavras simples:** numa viagem longa a pé, ninguém carrega as garrafas vazias. O Guará também não: quando um estágio acaba, ele é largado, e o que sobra fica muito mais leve. Por isso o foguete tem forma de escada, com cada degrau menor que o de baixo. Os dois primeiros fazem quase toda a subida. O terceiro completa a órbita e ainda guarda o bastante para o empurrão final, até a Lua.
+
+**Como sabemos que funciona:**
+
+- **Ele chega à órbita:** no simulador do jogo, com 45 toneladas, sobra combustível para mais 3.430 m/s. A ida à Lua pede 3.131. Essa segunda parte é uma conta: o simulador ainda não reacende um motor em órbita.
+- **Ele aguenta um susto:** perdendo um motor na decolagem, ainda chega à órbita.
+- **Ele cabe na plataforma:** com qualquer das duas pontas, nada encosta no foguete, e os braços recolhem livres.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#guará).
+
+**O que fica para depois:** a nave que vai dentro da ponta, no pacote das **naves**, o voo até a Lua no simulador e o último modelo pesado, o Sucuri.
 
 ### Arte · A fila dos próximos prédios
 
