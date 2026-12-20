@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -43,6 +43,7 @@ import support_params as SP  # noqa: E402
 import solar_params as SF  # noqa: E402
 import wind_params as WF  # noqa: E402
 import rocket_parts_params as RP  # noqa: E402
+import carcara_params as CA  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -108,6 +109,7 @@ ASSETS = {
     **{WF.asset(n): WIND for n in WF.LEVELS},
     **{n: WIND for t in WF.TURBINES.values() for n in (t.tower, t.nacelle, t.rotor)},
     **{a: f"{PARTS}/{c.folder}" for c in RP.CLASSES.values() for a in (*(x for q in c.qualities for x in c.assets(q)), *c.adapters, *([c.link] if c.link else []))},
+    **{a: f"{PARTS}/Carcara" for a in (*(x for v in CA.VERSIONS for x in v.assets), CA.COLLAR_ASSET)},
 }
 ENVIRONMENT = "/Game/Environment"
 ENV_MATERIALS = f"{ENVIRONMENT}/Materials"
@@ -663,6 +665,9 @@ def verify(m):
             p = socket_location(m[name], "Top")
             if p is not None:
                 check.near(p.z, length * CM, f"{name}, socket Top", 0.3)
+    for v in CA.VERSIONS:
+        verify_carcara(check, v, m)
+    check_common(check, CA.COLLAR_ASSET, m[CA.COLLAR_ASSET], [], ROCKET_SLOTS + ("Accent",))
     verify_flora(check, m)
     return check.errors
 
@@ -861,6 +866,29 @@ def verify_field(check, f, mesh, slots):
         p = socket_location(mesh, sock)
         if p is not None:
             check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= TOL, f"{sock} em ({p.x:.0f}, {p.y:.0f}, {p.z:.0f}), esperado ({x * CM:.0f}, {y * CM:.0f}, {z * CM:.0f})")
+
+
+def verify_carcara(check, v, m):
+    """Carcará: os encaixes, os sockets (as aletas com o yaw de cada lado), a saliência e a pilha montada dentro do limite do galpão."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent")
+    for part, (length, r0, r1) in CA.PARTS.items():
+        for name in ((v.asset("Fairing_A"), v.asset("Fairing_B")) if part == "Fairing" else (v.asset(part),)):
+            mesh, want = m[name], CA.sockets(part)
+            check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+            lo, hi = bounds(mesh)
+            check.near(hi.z, length * CM, f"{name} z máximo (o encaixe de cima)", 0.3)
+            check.near(lo.z, -CA.NOZZLES[part][1] * CM if part in CA.NOZZLES else 0.0, f"{name} z mínimo", 0.3)
+            reach = (max(r0, r1) + CA.PROTRUSION) * CM
+            check(max(-lo.x, hi.x, -lo.y, hi.y) <= reach + 0.1, f"{name} até {max(-lo.x, hi.x, -lo.y, hi.y):.1f} cm do eixo (máximo {reach:.0f})")
+            for sock, ((x, y, z), _) in want.items():
+                p = socket_location(mesh, sock)
+                if p is not None:
+                    check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= 0.3, f"{sock} em ({p.x:.1f}, {p.y:.1f}, {p.z:.1f}), esperado ({x * CM:.1f}, {y * CM:.1f}, {z * CM:.1f})")
+    check_common(check, v.asset("Fin"), m[v.asset("Fin")], [], slots)
+    lo, hi = bounds(m[v.asset("Fin")])
+    check(lo.x >= -0.2 and abs(hi.x - CA.FIN_SPAN * CM) <= 0.3 and hi.z <= CA.FIN_HEIGHT * CM + 0.3, f"{v.asset('Fin')} de {lo.x:.1f} a {hi.x:.1f} cm em +X")
+    top = sum((socket_location(m[v.asset(p)], "Top").z for p in CA.STACK if p != "Fairing"), CA.REST * CM) + CA.PARTS["Fairing"][0] * CM
+    check(top <= CA.MAX_HEIGHT * CM, f"{v.preset} montado pelos encaixes com {top / CM:.2f} m (máximo {CA.MAX_HEIGHT})")
 
 
 def verify_parts(check, c, q, m):

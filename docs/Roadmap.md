@@ -1901,6 +1901,36 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#classe-pesada).
 
 **O que fica para depois:** ensinar o simulador a voar com foguetes laterais, e pôr as peças das três classes nos dados, para o editor do M3.
 
+### Arte · Os foguetes novos, e o Carcará em peças ✅ modelo pronto
+
+**O que entrega:** o desenho de nove foguetes pré-definidos novos, três por classe, e as peças do primeiro deles, o **Carcará**, em duas versões: de aço e de fibra de carbono.
+
+![Os foguetes pequenos: Swift, Carcará, Colibri e Quero-quero](img/m3-conceito-pequenos.jpg)
+
+![Os foguetes médios: Kestrel, Tucano, Gavião e Jaburu](img/m3-conceito-medios.jpg)
+
+![Os foguetes pesados: Harpia, Albatroz, Guará e Sucuri](img/m3-conceito-pesados.jpg)
+
+*O estudo de volumes. O primeiro de cada imagem já existe em peças; os outros são o plano.*
+
+![O Carcará na plataforma de nível 1](img/m3-carcara.jpg)
+
+*O Carcará na mesa e no mastro da plataforma de nível 1.*
+
+**Por que agora:** os modelos que existiam eram um foguete por classe, em quatro versões. Quem joga precisa olhar a lista e ver foguetes diferentes, cada um com um jeito de resolver o problema.
+
+**A ideia em palavras simples:** o Carcará funciona como um fogo de artifício muito bem feito. O combustível é uma borracha sólida, colada por dentro do tubo: não há tanque, bomba nem torneira. Ele é barato e pode ficar guardado por anos, pronto para voar. O preço é que, depois de aceso, queima até acabar. Por isso, quem dá o último empurrão é um estágio líquido pequeno, que sabe a hora de parar.
+
+**Como sabemos que funciona:**
+
+- **Ele voa:** no simulador do jogo, as duas versões chegam a 200 km, com 75 e 230 kg.
+- **Ele cabe:** o gerador monta o foguete na plataforma de nível 1 e deita o mastro, conferindo que nada encosta.
+- **A importação na Unreal** confere os encaixes, as aletas e a altura.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#carcará).
+
+**O que fica para depois:** as peças dos outros oito, a começar pelo Tucano e pelo Albatroz.
+
 ### Arte · A fila dos próximos prédios
 
 Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empresa completa"), a base vai ganhar prédios que não servem para lançar, mas rendem e contam a história da empresa. Esta é a fila, combinada em 17/12/2026. Cada prédio vai sair nos três níveis, como os outros, e o que destrava cada um vai ser definido com a economia do M4.
