@@ -1839,7 +1839,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#fazenda-solar).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#peças-de-foguete).
 
-**O que fica para depois:** as peças da classe pesada, e pôr tudo nos dados do jogo, para o editor do M3.
+**O que fica para depois:** pôr tudo nos dados do jogo, para o editor do M3.
 
 ### Arte · As peças do foguete médio ✅ modelo pronto
 
@@ -1869,7 +1869,37 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#peças-de-foguete).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#classe-média).
 
-**O que fica para depois:** a classe pesada, com os foguetes laterais. O Kestrel 9 que voa no jogo continua com os modelos de antes até as peças entrarem nos dados.
+**O que fica para depois:** o Kestrel 9 que voa no jogo continua com os modelos de antes até as peças entrarem nos dados.
+
+### Arte · As peças do foguete pesado ✅ modelo pronto
+
+**O que entrega:** as peças dos maiores foguetes do jogo, de 110 m, e o **encaixe lateral**, que prende dois núcleos ao lado do principal. Os pré-definidos são **Condor 5**, **Eagle 9**, **Aquila 7** e **Harpia 19**, e cada um pode voar com um núcleo ou com três.
+
+![Os quatro foguetes pesados com três núcleos](img/m3-foguetes-pesados.jpg)
+
+*Da direita para a esquerda: Condor 5, Eagle 9, Aquila 7 e Harpia 19, com os núcleos laterais.*
+
+![A base do Harpia 19 com três núcleos, vista de baixo](img/m3-harpia-base.jpg)
+
+*Os 57 motores do Harpia 19 com três núcleos.*
+
+![O suporte que prende o núcleo lateral ao central](img/m3-suporte-lateral.jpg)
+
+*O suporte entre os núcleos. Na separação, o empurrador do meio afasta o lateral.*
+
+**Por que agora:** é a última classe. Com ela, há peças para todos os tamanhos de plataforma, e o museu de foguetes pode voltar a andar.
+
+**A ideia em palavras simples:** para levar mais peso, não é preciso inventar um foguete maior: dá para amarrar três do mesmo. Os de fora gastam o combustível primeiro e vão embora, e o do meio, que economizou o dele, segue mais leve. Por isso três núcleos levam mais que o dobro de um, e não exatamente o triplo: o estágio de cima é o mesmo.
+
+**Como sabemos que funciona:**
+
+- **Com um núcleo, eles voam** no simulador do jogo e chegam a 200 km, levando 49, 73, 96 e 99 toneladas.
+- **Com três, há uma aproximação:** 105, 160, 208 e 228 toneladas, numa conta equivalente. O simulador ainda não sabe queimar núcleos lado a lado.
+- **As peças encaixam,** de cima e de lado, o que o gerador e a importação conferem. As classes pequena e média, geradas de novo, saíram iguais.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#classe-pesada).
+
+**O que fica para depois:** ensinar o simulador a voar com foguetes laterais, e pôr as peças das três classes nos dados, para o editor do M3.
 
 ### Arte · A fila dos próximos prédios
 
@@ -1879,7 +1909,7 @@ Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empres
 
 | Prédio | Como rende |
 |---|---|
-| Museu de foguetes e satélites | Ingressos; o acervo cresce com os marcos da empresa. **Estacionado:** depende das peças dos foguetes, e ainda falta a classe pesada (o primeiro modelo está no branch `arte/museu`) |
+| Museu de foguetes e satélites | Ingressos; o acervo cresce com os marcos da empresa. **Estacionado:** esperava as peças dos foguetes, que agora existem nas três classes (o primeiro modelo está no branch `arte/museu`) |
 | Arquibancada de lançamento | Ingressos para ver os voos, com mais público nos lançamentos marcantes |
 | Hotel e resort | Turistas, imprensa e equipes de clientes; depois, os turistas espaciais |
 | Loja da empresa | Vendas para os visitantes |
@@ -1915,7 +1945,7 @@ Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empres
 
 ## M3 · Editor de foguetes
 
-Peças livres, com encaixe por pontos definidos, números de desempenho ao vivo e lançar o próprio projeto. O jogador cria o foguete com peças compradas ou feitas na fábrica dele, e pode partir de um modelo pré-definido: quatro por classe de tamanho, um de cada qualidade. [As peças da classe pequena](#arte--as-peças-do-foguete-pequeno--modelo-pronto) e [as da média](#arte--as-peças-do-foguete-médio--modelo-pronto) já estão modeladas. Qualquer foguete também pode ser desmontado no ar, para aprender, modificar ou investigar uma falha. O contrato de modelagem já prepara esse passo: os motores são peças separadas, presas por sockets, e as cores vêm por função (slots de material) para a pintura da empresa.
+Peças livres, com encaixe por pontos definidos, números de desempenho ao vivo e lançar o próprio projeto. O jogador cria o foguete com peças compradas ou feitas na fábrica dele, e pode partir de um modelo pré-definido: quatro por classe de tamanho, um de cada qualidade. [As peças da classe pequena](#arte--as-peças-do-foguete-pequeno--modelo-pronto), [as da média](#arte--as-peças-do-foguete-médio--modelo-pronto) e [as da pesada](#arte--as-peças-do-foguete-pesado--modelo-pronto) já estão modeladas. Qualquer foguete também pode ser desmontado no ar, para aprender, modificar ou investigar uma falha. O contrato de modelagem já prepara esse passo: os motores são peças separadas, presas por sockets, e as cores vêm por função (slots de material) para a pintura da empresa.
 
 ## M4 · Base RTS e economia
 

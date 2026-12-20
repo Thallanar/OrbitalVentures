@@ -1,10 +1,14 @@
-"""Medidas das peças de foguete que o jogador monta, por classe de diâmetro, em metros: a pequena (S, 1,2 m) e a média (M, 3,66 m).
+"""Medidas das peças de foguete que o jogador monta, por classe de diâmetro, em metros: a pequena (S, 1,2 m), a média (M, 3,66 m) e a
+pesada (H, 5,2 m).
 
-Fonte única para os geradores (build_rocket_parts.py e build_rocket_parts_medium.py) e para a verificação na Unreal (import_to_unreal.py).
+Fonte única para os geradores (build_rocket_parts.py, _medium.py e _heavy.py) e para a verificação na Unreal (import_to_unreal.py).
 Regras em docs/Arte/ContratoDeModelagem.md, seção Peças de foguete.
 
 O encaixe é por pontos definidos. Toda peça de pilha tem z = 0 no encaixe de baixo e o socket Top no de cima: montar é pôr a origem de
 uma no Top da outra. Os motores vão nos sockets Engine_NN. Duas peças encaixam se têm o mesmo diâmetro; o adaptador liga dois.
+
+Na classe pesada há também o encaixe lateral: os sockets Side_A (+Y) e Side_B (−Y) da seção de motores e do interestágio recebem um
+suporte (SideLink), que prende um núcleo lateral inteiro, terminado numa ponta (SideNose) no lugar do interestágio.
 
 A qualidade (Q1 a Q4) é a geração da peça, e segue o nível da fábrica: 1 libera Q1 e Q2; 2, também Q3; 3, também Q4.
 
@@ -15,6 +19,7 @@ do jogo. Na classe média, as peças Q2 somadas dão o Kestrel 9 de ReferenceVeh
 import math
 from dataclasses import dataclass, field
 
+import hangar_params as H
 import kestrel9_params as K
 
 SEG = 96
@@ -39,7 +44,7 @@ class Quality:
     preset: str
     propellant: str
     engines: int
-    ring: float             # raio do anel de motores
+    ring: float             # raio do anel de motores, ou ((quantos, raio), ...) se houver mais de um
     engine: Engine
     vac: Engine
     tanks: dict             # tanque -> (massa seca, propelente), em kg
@@ -49,6 +54,8 @@ class Quality:
     avionics: float
     fairing: float
     payload: float          # kg a 200 km, do simulador, com folga
+    side_nose: float = 0.0  # kg da ponta do núcleo lateral
+    payload3: float = 0.0   # kg a 200 km com os dois núcleos laterais, de um equivalente em série no simulador
     letter: str = ""        # a classe, preenchida por ela
 
     def asset(self, part):
@@ -56,8 +63,8 @@ class Quality:
 
     def engine_spots(self):
         """(x, y) dos motores do 1º estágio: o do meio e o anel."""
-        n = self.engines - 1
-        return [(0.0, 0.0)] + [(self.ring * math.cos(2 * math.pi * k / n), self.ring * math.sin(2 * math.pi * k / n)) for k in range(n)]
+        rings = self.ring if isinstance(self.ring, tuple) else ((self.engines - 1, self.ring),)
+        return [(0.0, 0.0)] + [(r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n)) for n, r in rings for k in range(n)]
 
 
 @dataclass
@@ -83,6 +90,10 @@ class RocketClass:
     stack2: tuple
     qualities: tuple
     adapters: dict = field(default_factory=dict)    # asset -> (classe de cima, comprimento, massa)
+    side: dict = field(default_factory=dict)        # peça -> altura do encaixe lateral nela
+    core_gap: float = 0.0   # vão entre os cascos de dois núcleos
+    link: str = ""          # o suporte entre dois núcleos
+    link_mass: float = 0.0
 
     def __post_init__(self):
         for q in self.qualities:
@@ -102,6 +113,15 @@ class RocketClass:
 
     def assets(self, q):
         return [q.asset(p) for p in self.part_names()]
+
+    @property
+    def side_stack(self):
+        """Um núcleo lateral: o 1º estágio com a ponta no lugar do interestágio."""
+        return ("Mount", *self.stack1, "SideNose")
+
+    def side_mass(self, q):
+        """(seca, propelente) de um núcleo lateral, sem os suportes, em kg."""
+        return q.mount + q.engines * q.engine.mass + sum(q.tanks[t][0] for t in self.stack1) + q.side_nose, self.propellant(q)[0]
 
     def stack_z(self):
         """A altura do encaixe de baixo de cada peça da pilha, a partir do casco, e a altura total."""
@@ -125,7 +145,13 @@ class RocketClass:
         if total > self.max_height + 1e-9:
             errors.append(f"o pré-definido tem {total:.2f} m e não cabe nos prédios")
         clear = self.radius - self.interstage_wall - self.interstage_frame
+        if self.side:                           # o suporte de cima liga o interestágio à ponta: os dois encaixes na mesma altura
+            top = self.lengths["Mount"] + sum(self.lengths[t] for t in self.stack1)
+            if self.side["Interstage"] != self.side["SideNose"] or self.lengths["SideNose"] > self.lengths["Interstage"]:
+                errors.append(f"o núcleo lateral não casa com o central em {top:.1f} m")
         for q in self.qualities:
+            if len(q.engine_spots()) != q.engines:
+                errors.append(f"{q.preset}: {len(q.engine_spots())} lugares para {q.engines} motores")
             e, spots = q.engine, q.engine_spots()
             if max(math.hypot(*s) for s in spots) + e.exit_d / 2 > self.engine_circle + 1e-9:
                 errors.append(f"{q.preset}: os motores não cabem na mesa da plataforma")
@@ -178,7 +204,26 @@ MEDIUM = RocketClass(
         Quality(4, "De ponta", 3, "Peregrine 9", "metano", 9, K.S1_RING_RADIUS, Engine("Osprey-1", 0.86, 2.50, 940, 355, 330, 450), Engine("Osprey-1 Vac", 3.20, 5.50, 980, 380, 0, 500), _tanks(0.69, 0.88, (1460, 81500)), 2750, 250, 1312, 540, 1350, 34000)),
     adapters={"SM_Part_M_Adapter_S": ("S", 2.40, 260)})
 
-CLASSES = {c.letter: c for c in (SMALL, MEDIUM)}
+# --- Classe pesada: os limites são os da plataforma de nível 3 e do galpão pesado (hangar_params.HEAVY) -----------------------------------------------
+_H = {"Mount": 4.00, "MountVac": 1.60, "TankS": 6.00, "TankM": 12.00, "TankL": 17.00, "TankUpper": 20.70, "Interstage": 9.00, "Avionics": 1.70, "Fairing": 24.00, "SideNose": 6.00}
+
+
+def _heavy_tanks(dry, prop, upper):
+    base = {"TankS": (6930, 160300), "TankM": (13870, 320600), "TankL": (19640, 454200)}
+    return {**{k: (round(a * dry), round(b * prop)) for k, (a, b) in base.items()}, "TankUpper": upper}
+
+
+HEAVY = RocketClass(
+    "H", "pesada", "Heavy", 2 * H.HEAVY.radius, 0.15, H.HEAVY.length, 3.00, 2.55, _H, 0.40, 0.40, 0.05, 0.12, 0.50, 1.0, 0.07, 13.0,
+    ("TankL", "TankL", "TankM"), ("TankUpper",), (
+        Quality(1, "Básico", 1, "Condor 5", "querosene", 5, 1.70, Engine("Talon-1", 1.64, 3.40, 5100, 295, 262, 3300), Engine("Talon-1 Vac", 3.60, 6.00, 2500, 315, 0, 2200), _heavy_tanks(1.15, 1.0, (10000, 288000)), 10800, 1050, 6100, 2000, 5900, 49000, 2600, 105000),
+        Quality(2, "Padrão", 1, "Eagle 9", "querosene", 9, 1.90, Engine("Talon-2", 1.22, 3.20, 2750, 313, 285, 1350), Engine("Talon-2 Vac", 4.30, 7.20, 2700, 350, 0, 1500), _heavy_tanks(1.0, 1.0, (8400, 288000)), 9000, 900, 5200, 1700, 4950, 73000, 2200, 160000),
+        Quality(3, "Avançado", 2, "Aquila 7", "querosene", 7, 1.78, Engine("Talon-3", 1.50, 3.40, 3750, 336, 310, 1800), Engine("Talon-3 Vac", 4.30, 7.20, 2800, 360, 0, 1350), _heavy_tanks(0.74, 1.0, (6100, 288000)), 7200, 720, 3900, 1350, 3900, 96000, 1650, 208000),
+        Quality(4, "De ponta", 3, "Harpia 19", "metano", 19, ((6, 1.02), (12, 2.05)), Engine("Garra-1", 0.90, 2.60, 1180, 357, 333, 560), Engine("Garra-1 Vac", 4.30, 7.20, 2700, 382, 0, 1300), _heavy_tanks(0.69, 0.88, (5700, 253400)), 7000, 640, 3600, 1200, 3500, 99000, 1500, 228000)),
+    adapters={"SM_Part_H_Adapter_M": ("M", 3.00, 900)},
+    side={"Mount": 1.00, "Interstage": 0.80, "SideNose": 0.80}, core_gap=H.HEAVY.core_gap, link="SM_Part_H_SideLink", link_mass=350)
+
+CLASSES = {c.letter: c for c in (SMALL, MEDIUM, HEAVY)}
 
 
 def check():
