@@ -430,6 +430,42 @@ O foguete pequeno mais barato e mais arriscado: baixo e gordo, de chapa rebitada
 
 - **Verificação:** no gerador, medidas, o foguete contra a mesa e o mastro deitando; na importação, encaixes, sockets com o yaw e os limites da plataforma.
 
+### Colibri
+
+O foguete pequeno que volta: um cone fino, de 2,3 m na base e 17,2 m de altura na plataforma, com **motor em anel, sem bocal, e quatro pernas de pouso**. Só o 1º estágio volta, e pousa numa área própria. As medidas estão em `Tools/Art/colibri_params.py`, e o gerador é o `Tools/Art/build_colibri.py`. As peças ficam em `/Game/Vehicles/Parts/Colibri/`. Há uma versão só, avançada (fábrica nível 2).
+
+| Peça | O que é | Comprimento | Sockets |
+|---|---|---|---|
+| `SM_Colibri_Tail` | Saia do motor, com as dobradiças das pernas | 1,6 m | `Top`, `Engine_00`, `Leg_1` a `Leg_4` |
+| `SM_Colibri_Tank1` | Tanques do 1º estágio | 7,4 m | `Top` |
+| `SM_Colibri_Top1` | Topo do 1º estágio: esconde o motor de cima e leva as aletas e os jatos de manobra | 1,2 m | `Top`, `Fin_1` a `Fin_4` |
+| `SM_Colibri_Stage2` | 2º estágio | 3,2 m | `Top`, `Engine_00` |
+| `SM_Colibri_Fairing` | Metades da carenagem, `Fairing_A` (+Y) e `Fairing_B` (−Y) | 2,6 m | — |
+| `SM_Colibri_Engine1` | Motor em anel: 16 câmaras em volta de um tampão de cobre | 1,3 m | `Exhaust` |
+| `SM_Colibri_Engine2` | Motor de vácuo | 1 m | `Exhaust` |
+| `SM_Colibri_Leg` | Perna de pouso, quatro por foguete | 3,2 m | — |
+| `SM_Colibri_Fin` | Aleta de controle, quatro por foguete | 0,46 m para fora | — |
+
+- **O que volta:** `Tail`, `Tank1` e `Top1`, com o motor, as pernas e as aletas.
+- **As pernas se movem.** O pivô é a dobradiça, e a malha sobe em +Z, com a frente para +X. Use o yaw do socket `Leg_*` e gire em torno do Y local: **−1° dobrada, na subida, e +128° aberta, no pouso**. Abertas, elas têm 7,9 m de ponta a ponta, e o motor fica a 0,45 m do chão.
+- **As aletas** usam o yaw dos sockets `Fin_*` e giram em torno do próprio X.
+- **O casco é cônico:** as peças só encaixam nesta ordem, e nenhuma serve na classe pequena, de 1,2 m.
+
+| Estágio | Empuxo no vácuo | Isp | Propelente | Massa seca |
+|---|---|---|---|---|
+| 1º | 352 kN (16 × 22) | 288 s no mar, 322 s no vácuo | 16.500 kg | 1.750 kg |
+| 2º | 28 kN | 338 s no vácuo | 2.500 kg | 240 kg |
+
+- **Carga a 200 km: 300 kg** voltando o 1º estágio, com 2.100 kg de propelente guardados para a volta, ou **590 kg** sem voltar. As duas subidas foram voadas no simulador do jogo, saindo de Alcântara, com uma carenagem de 70 kg.
+- **A volta é uma estimativa.** A reserva dá uns 2.300 m/s ao estágio vazio, mas o simulador ainda não sabe descer.
+- **Com a carga máxima, ele não aguenta perder uma câmara:** o propelente acaba antes da órbita.
+
+**A plataforma dele** é a `SM_LaunchPad_Colibri`, com o mastro `SM_LaunchPad_Colibri_Mast`, em `/Game/Sites/LaunchPad/`: a de nível 1, com as garras mais afastadas e um mastro de 15,6 m com um colar em cima, onde o cone é fino. Limites, pivôs, sockets e movimentos são os da `SM_LaunchPad_N1`, que não mudou.
+
+**A área de pouso** é a `SM_LandingPad`, em `/Game/Sites/LandingPad/`: uma laje de 48 × 48 m (54,3 m com o talude) e 18 m de altura, com o alvo de 16 m de raio, a marca do beija-flor, luzes embutidas, canhões de água e o abrigo das câmeras. O socket `Touchdown` é o centro do alvo, no nível do piso. Qualquer foguete com pernas pode usá-la.
+
+- **Verificação:** no gerador, medidas, o foguete contra a plataforma, o mastro deitando, as pernas em sete ângulos do curso e o motor acima do chão no pouso; na importação, encaixes, sockets com o yaw e os limites da plataforma e da área de pouso.
+
 ## Satélite Mirante-1
 
 A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameModePayloadMass`). Desde o passo 7c, a tela de pré-voo deixa a massa da carga ir de 1 a 25 t, só para testes: o modelo continua o mesmo, e nada nele depende da massa. As medidas estão em `Tools/Art/mirante1_params.py`, e o espaço disponível é derivado de `kestrel9_params.py`.
@@ -1095,6 +1131,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Tucano_V1_*`, `SM_Tucano_V2_*`, `SM_Tucano_Link`, `SM_LaunchPad_Tucano` e `SM_LaunchPad_Tucano_Arm` | Ainda não usados: o Tucano entra com as peças nos dados, no M3. | — |
 | `SM_Albatroz_*`, `SM_LaunchPad_Albatroz` e as peças `_Arm`, `_CrewArm`, `_Carriage`, `_Catch_A` e `_Catch_B` | Ainda não usados: o Albatroz entra com as peças nos dados (M3), e a captura, com o voo de descida. | — |
 | `SM_QueroQuero_*`, `SM_Sonda*`, `SM_LaunchPad_QueroQuero` e o mastro dela | Ainda não usados: o Quero-quero entra com as peças nos dados (M3), e a Sonda, com o tutorial. | — |
+| `SM_Colibri_*`, `SM_LaunchPad_Colibri`, o mastro dela e `SM_LandingPad` | Ainda não usados: o Colibri entra com as peças nos dados (M3), e as pernas e a área de pouso, com o voo de descida. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1647,6 +1684,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: as peças de foguete nos dados (M3).** Hoje o `FVehicleDef` só conhece estágios inteiros. O editor precisa de peças com tipo, diâmetro, comprimento, massa, propelente, qualidade e nome do asset, e de uma função que some uma pilha delas num `FVehicleDef`. A proposta de números das três classes está em [Peças de foguete](#peças-de-foguete); quando entrarem em `Source/VehicleSim/`, os dados passam a mandar, e o modelo obedece.
 - **Para o código: o voo da Sonda (tutorial).** Uma subida vertical sem guiagem para órbita, com o arrasto de um corpo aberto, e a descida de paraquedas. O `FLaunchSimulation` hoje só sabe ir para a órbita.
 - **Para o código: a volta e a captura do Albatroz.** O simulador precisa de um voo de descida: a manobra de retorno, a reentrada com as grades e as asas, a frenagem e a chegada aos braços da torre. Só com ele a reserva de propelente da tabela deixa de ser estimativa. Os movimentos da torre estão em [Albatroz](#albatroz).
+- **Para o código: a volta do Colibri.** O mesmo voo de descida, terminando em pernas: elas abrem pouco antes do toque, e o alvo é o socket `Touchdown` da `SM_LandingPad`. É o caso mais simples dos dois e um bom primeiro passo. Os ângulos estão em [Colibri](#colibri). Falta também escolher onde a área de pouso fica no mapa da base.
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
 - **Para o código: foguetes laterais no simulador (M3).** O `FLaunchSimulation` queima um estágio por vez. O triplo da classe pesada precisa de estágios em paralelo: núcleos que queimam juntos, o central com o empuxo reduzido, a separação dos laterais como evento, e a área frontal dos três no arrasto. As peças e os encaixes estão em [Classe pesada](#classe-pesada).
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
@@ -1902,3 +1940,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Parede dupla nas janelas:** a Unreal não desenha o verso de uma face. Sem o forro de dentro, pela janela se veria o céu do outro lado.
   - A mesa e o mastro do `launchpad_n1.py` passaram a aceitar outro raio de casco e outra altura de mangueiras.
   - **Ideia anotada para depois, do dono do projeto:** as naves também terão vários modelos. A do Albatroz ficou perto demais de uma nave real e será redesenhada com elas (veja o GDD).
+- 2026-12-19: o Colibri em peças, a plataforma adaptada e a área de pouso. Escolhas:
+  - **Só o 1º estágio volta.** Num foguete deste tamanho, trazer também o 2º gastaria a carga inteira.
+  - **As pernas são peças soltas,** e não parte do casco, porque precisam se mexer.
+  - **A perna dobrada fica a 1° da vertical,** e não colada no cone: colada, o pé encostava no casco.
+  - **A área de pouso não é do Colibri:** tem nome próprio e serve a outros foguetes com pernas.

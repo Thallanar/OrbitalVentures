@@ -2023,7 +2023,40 @@ A Sonda é a mesma ideia sem a casca. Ela não chega à órbita: sobe alguns qui
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#quero-quero).
 
-**O que fica para depois:** o voo da Sonda no tutorial, o módulo lunar e os outros cinco foguetes: Colibri, Gavião, Jaburu, Guará e Sucuri. Depois deles, as **naves**, que também terão vários modelos.
+**O que fica para depois:** o voo da Sonda no tutorial, o módulo lunar e os outros foguetes, a começar pelo [Colibri](#arte--o-colibri-que-volta-e-pousa-em-pernas--modelo-pronto).
+
+### Arte · O Colibri, que volta e pousa em pernas ✅ modelo pronto
+
+**O que entrega:** o **Colibri**, o foguete pequeno que voa de novo, e a **área de pouso** da empresa.
+
+![O 1º estágio do Colibri pousado, de pernas abertas](img/m3-colibri-pouso.jpg)
+
+*O 1º estágio na área de pouso, com a marca do beija-flor no alvo.*
+
+![O Colibri inteiro e, ao lado, o 1º estágio de pernas abertas](img/m3-colibri.jpg)
+
+*O foguete pronto para subir e a parte dele que volta.*
+
+![O motor em anel do Colibri](img/m3-colibri-motor.jpg)
+
+*O motor: 16 câmaras pequenas em volta de um tampão de cobre.*
+
+**Por que agora:** o Albatroz volta e pousa nos braços da torre, mas é o maior foguete do jogo. O Colibri traz a mesma ideia para quem está começando, num tamanho que a empresa pequena pode pagar.
+
+**A ideia em palavras simples:** jogar um foguete fora a cada voo é como jogar fora o avião a cada viagem. O Colibri guarda um pouco de combustível, vira, freia e pousa em pé. Isso tem um preço: o combustível da volta ocupa o lugar da carga. Voltando, ele leva 300 quilos; sem voltar, 590. Cabe ao jogador escolher.
+
+O motor também é diferente. Um bocal comum, em forma de sino, só é ideal numa altitude. Aqui, o fogo escorre por fora de um tampão, e o próprio ar em volta dá a forma certa ao jato, do chão até o alto.
+
+**Como sabemos que funciona:**
+
+- **A subida voa:** no simulador do jogo, ele chega a 200 km com a carga prometida, com e sem o combustível da volta.
+- **A descida ainda é uma estimativa:** o simulador não sabe pousar.
+- **As pernas abrem sem bater:** o gerador as gira pelo curso e confere que não encostam no casco, e que o motor fica acima do chão.
+- **Ele cabe na plataforma:** o mastro deita sem encostar no foguete.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#colibri).
+
+**O que fica para depois:** o voo de descida, o lugar da área de pouso no mapa e os outros quatro foguetes: Gavião, Jaburu, Guará e Sucuri. Depois deles, as **naves**, que também terão vários modelos.
 
 ### Arte · A fila dos próximos prédios
 
