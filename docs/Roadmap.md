@@ -1993,6 +1993,38 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#albatroz).
 
 **O que fica para depois:** ensinar o simulador a descer e pousar, animar a captura, e os outros seis foguetes.
 
+### Arte · O Quero-quero e a Sonda do tutorial ✅ modelo pronto
+
+**O que entrega:** o foguete mais barato do jogo, o **Quero-quero**, e o primeiro que o jogador vai ver: a **Sonda** do tutorial. Os dois nascem do mesmo desenho.
+
+![O Quero-quero e, ao lado, a Sonda](img/m3-quero-quero.jpg)
+
+*O lançador, de chapa rebitada com janelas, e a Sonda, aberta.*
+
+![As janelas do Quero-quero, com os tanques esféricos por dentro](img/m3-quero-janelas.jpg)
+
+*Pelas janelas se veem os tanques, os canos e as luzes entre eles.*
+
+![A Sonda de perto](img/m3-sonda.jpg)
+
+*A Sonda: tudo parafusado, nada escondido.*
+
+**Por que agora:** é o começo da história da empresa, e o começo do jogo.
+
+**A ideia em palavras simples:** quase todo foguete tem bombas que sugam o combustível, e são a peça mais difícil de fazer. O Quero-quero não tem: um gás sob pressão empurra tudo, como a água numa garrafa de spray. Para aguentar a pressão, o tanque precisa ser forte, e a forma mais forte é a bola. Sai barato e simples, mas pesado, e por isso ele tem 18 toneladas e leva só 190 quilos.
+
+A Sonda é a mesma ideia sem a casca. Ela não chega à órbita: sobe alguns quilômetros, mede o ar e volta. Anos depois, o mesmo desenho aberto pousa na Lua, onde não há ar para atrapalhar.
+
+**Como sabemos que funciona:**
+
+- **O lançador voa:** no simulador do jogo, chega a 200 km com a carga prometida.
+- **A Sonda é uma estimativa:** uns 9 km de altura, numa conta à parte.
+- **Ele cabe:** o gerador o monta na plataforma de nível 1 adaptada e deita o mastro, sem nada encostar.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#quero-quero).
+
+**O que fica para depois:** o voo da Sonda no tutorial, o módulo lunar e os outros cinco foguetes: Colibri, Gavião, Jaburu, Guará e Sucuri. Depois deles, as **naves**, que também terão vários modelos.
+
 ### Arte · A fila dos próximos prédios
 
 Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empresa completa"), a base vai ganhar prédios que não servem para lançar, mas rendem e contam a história da empresa. Esta é a fila, combinada em 17/12/2026. Cada prédio vai sair nos três níveis, como os outros, e o que destrava cada um vai ser definido com a economia do M4.
