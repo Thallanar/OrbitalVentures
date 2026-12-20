@@ -150,7 +150,7 @@ As medidas estão em `Tools/Art/rocket_parts_params.py`, e o gerador é o `Tools
 
 | | Q1 · Básico | Q2 · Padrão | Q3 · Avançado | Q4 · De ponta |
 |---|---|---|---|---|
-| Pré-definido | **Sparrow 1** | **Swallow 5** | **Swift 9** | **Martlet 7** |
+| Pré-definido | **Swift 1** | **Swift 5** | **Swift 9** | **Swift 7M** |
 | Nível da fábrica | 1 | 1 | 2 | 3 |
 | Propelente, com oxigênio líquido | querosene | querosene | querosene | metano |
 | Motores do 1º estágio | 1 × Kite-1 | 5 × Shikra-1 | 9 × Hobby-1 | 7 × Besra-1 |
@@ -187,7 +187,7 @@ Em `/Game/Vehicles/Parts/Medium/`, com 3,66 m de diâmetro: `SM_Part_M_Q<1 a 4>_
 
 | | Q1 · Básico | Q2 · Padrão | Q3 · Avançado | Q4 · De ponta |
 |---|---|---|---|---|
-| Pré-definido | **Buzzard 5** | **Kestrel 9** | **Goshawk 7** | **Peregrine 9** |
+| Pré-definido | **Kestrel 5** | **Kestrel 9** | **Kestrel 7** | **Kestrel 9M** |
 | Propelente, com oxigênio líquido | querosene | querosene | querosene | metano sub-resfriado |
 | Motores do 1º estágio | 5 × Buteo-1 | 9 × Harrier-1 | 7 × Harrier-2 | 9 × Osprey-1 |
 | Empuxo no vácuo, por motor | 1.560 kN | 914 kN | 1.260 kN | 940 kN |
@@ -228,7 +228,7 @@ Em `/Game/Vehicles/Parts/Heavy/`, com 5,2 m de diâmetro: `SM_Part_H_Q<1 a 4>_<p
 
 | | Q1 · Básico | Q2 · Padrão | Q3 · Avançado | Q4 · De ponta |
 |---|---|---|---|---|
-| Pré-definido | **Condor 5** | **Eagle 9** | **Aquila 7** | **Harpia 19** |
+| Pré-definido | **Harpia 5** | **Harpia 9** | **Harpia 7** | **Harpia 19M** |
 | Propelente, com oxigênio líquido | querosene | querosene | querosene | metano sub-resfriado |
 | Motores do 1º estágio | 5 × Talon-1 | 9 × Talon-2 | 7 × Talon-3 | 19 × Garra-1 |
 | Empuxo no vácuo, por motor | 5.100 kN | 2.750 kN | 3.750 kN | 1.180 kN |
@@ -1697,4 +1697,5 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
 - 2026-12-19: as peças de foguete da classe pesada, com o encaixe lateral. Escolhas:
   - **O núcleo lateral é feito das peças que já existem**, e só a ponta é nova. Assim, o jogador passa de um para três núcleos sem aprender outro sistema.
   - **O suporte é um só para as quatro qualidades**, como o adaptador: é a peça que liga, e não a que voa melhor.
-  - O Harpia 19 tem dois anéis de motores em volta do central. Com muitos motores pequenos, a perda de um pesa menos.
+  - O Harpia 19M tem dois anéis de motores em volta do central. Com muitos motores pequenos, a perda de um pesa menos.
+- 2026-12-19: os pré-definidos viraram **versões de um foguete por classe**, por decisão do dono do projeto: quatro qualidades da mesma arquitetura são o mesmo modelo. Os nomes mudaram para mostrar isso: Swift 1, 5, 9 e 7M; Kestrel 5, 9, 7 e 9M; e Harpia 5, 9, 7 e 19M. O número é a quantidade de motores por núcleo, e o M, o metano. Os assets não mudaram. Os outros modelos de cada classe, com desenhos novos, estão em planejamento.
