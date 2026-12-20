@@ -2,7 +2,7 @@
 # Gera os modelos (Kestrel 9, Mirante-1, a plataforma, o galpão de integração, a fábrica, a bancada de teste, o depósito de propelente, o controle de missão, o centro de P&D, a preparação de cargas, a estação de rastreamento, a administração, as construções de apoio, a fazenda solar, o parque eólico, as peças de foguete e a vegetação) no Blender e importa na Unreal, com a verificação do contrato.
 #   Tools/Art/import.sh            FBX + importação + verificação
 #   Tools/Art/import.sh --review   também renderiza Intermediate/Art/review*.png
-#   Tools/Art/import.sh --only teststand   só uma construção (launchpad, hangar, factory, teststand, depot, mission, research, payload, tracking, admin, support, solar, wind, rocket_parts, rocket_parts_medium, rocket_parts_heavy, carcara, tucano, albatroz, quero, colibri, gaviao, jaburu ou guara); os outros assets ficam como estão
+#   Tools/Art/import.sh --only teststand   só uma construção (launchpad, hangar, factory, teststand, depot, mission, research, payload, tracking, admin, support, solar, wind, rocket_parts, rocket_parts_medium, rocket_parts_heavy, carcara, tucano, albatroz, quero, colibri, gaviao, jaburu, guara ou sucuri); os outros assets ficam como estão
 #   Tools/Art/import.sh --only solar,wind  várias de uma vez: construções novas precisam entrar juntas, porque a verificação confere todos os assets
 # Precisa de BLENDER (caminho do executável) e UE_ROOT/UE_DDC_PATH em Tools/local.env.
 set -euo pipefail
@@ -25,7 +25,7 @@ while [[ $# -gt 0 ]]; do
 	shift
 done
 # o prefixo dos assets de cada construção, para o --only
-declare -A PREFIX=([hangar]=SM_IntegrationHangar [factory]=SM_Factory [teststand]=SM_TestStand [depot]=SM_PropellantDepot [mission]=SM_MissionControl [research]=SM_ResearchCenter [payload]=SM_PayloadFacility [tracking]=SM_TrackingStation [admin]=SM_Administration [support]=SM_Support [solar]=SM_SolarFarm [wind]=SM_WindFarm [rocket_parts]=SM_Part_S_ [rocket_parts_medium]=SM_Part_M_ [rocket_parts_heavy]=SM_Part_H_ [carcara]=SM_Carcara_ [tucano]=SM_Tucano_,SM_LaunchPad_Tucano [albatroz]=SM_Albatroz_,SM_LaunchPad_Albatroz [quero]=SM_QueroQuero_,SM_Sonda,SM_LaunchPad_QueroQuero [colibri]=SM_Colibri_,SM_LaunchPad_Colibri,SM_LandingPad [gaviao]=SM_Gaviao_,SM_LaunchPad_Gaviao [jaburu]=SM_Jaburu_,SM_LaunchPad_Jaburu [guara]=SM_Guara_,SM_LaunchPad_Guara [launchpad]=SM_LaunchPad)
+declare -A PREFIX=([hangar]=SM_IntegrationHangar [factory]=SM_Factory [teststand]=SM_TestStand [depot]=SM_PropellantDepot [mission]=SM_MissionControl [research]=SM_ResearchCenter [payload]=SM_PayloadFacility [tracking]=SM_TrackingStation [admin]=SM_Administration [support]=SM_Support [solar]=SM_SolarFarm [wind]=SM_WindFarm [rocket_parts]=SM_Part_S_ [rocket_parts_medium]=SM_Part_M_ [rocket_parts_heavy]=SM_Part_H_ [carcara]=SM_Carcara_ [tucano]=SM_Tucano_,SM_LaunchPad_Tucano [albatroz]=SM_Albatroz_,SM_LaunchPad_Albatroz [quero]=SM_QueroQuero_,SM_Sonda,SM_LaunchPad_QueroQuero [colibri]=SM_Colibri_,SM_LaunchPad_Colibri,SM_LandingPad [gaviao]=SM_Gaviao_,SM_LaunchPad_Gaviao [jaburu]=SM_Jaburu_,SM_LaunchPad_Jaburu [guara]=SM_Guara_,SM_LaunchPad_Guara [sucuri]=SM_Sucuri_,SM_LaunchPad_Sucuri [launchpad]=SM_LaunchPad)
 ART_ONLY=""
 for NAME in ${ONLY//,/ }; do
 	if [[ -z "${PREFIX[$NAME]:-}" ]]; then
@@ -34,7 +34,7 @@ for NAME in ${ONLY//,/ }; do
 	fi
 	ART_ONLY+="${ART_ONLY:+,}${PREFIX[$NAME]}"
 done
-for MODEL in kestrel9 mirante1 launchpad hangar factory teststand depot mission research payload tracking admin support solar wind rocket_parts rocket_parts_medium rocket_parts_heavy carcara tucano albatroz quero colibri gaviao jaburu guara flora; do
+for MODEL in kestrel9 mirante1 launchpad hangar factory teststand depot mission research payload tracking admin support solar wind rocket_parts rocket_parts_medium rocket_parts_heavy carcara tucano albatroz quero colibri gaviao jaburu guara sucuri flora; do
 	[[ -n "$ONLY" && ",$ONLY," != *",$MODEL,"* ]] && continue
 	"$BLENDER" -b --factory-startup -P "$PROJECT_DIR/Tools/Art/build_$MODEL.py" "${BLENDER_ARGS[@]}"
 done

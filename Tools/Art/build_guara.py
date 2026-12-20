@@ -254,8 +254,8 @@ def s1_lox(part):
     conduit(part, name, 0.0, H)
 
 
-def interstage(part, name, slot_n, pod):
-    """O cone preto entre dois estágios: longarinas, a faixa de xadrez, as carenagens dos motores de separação e, por dentro, a estrutura à vista."""
+def interstage(part, name, slot_n, pod, pod_slot=RED):
+    """O cone (ou o cilindro) preto entre dois estágios: longarinas, a faixa de xadrez, as carenagens dos motores de separação e, por dentro, a estrutura à vista."""
     H, r0, r1 = P.PARTS[name]
     T.lay(part, r0, 0.0, lambda k: G.joint(part, 0.0, -1, 0.1))
     e0 = T.ends_edge(r0)
@@ -263,7 +263,7 @@ def interstage(part, name, slot_n, pod):
     part.lathe([(r0, e0), (rad(name, e0), e0 + 0.001)], "Metal", SEG)
     part.lathe([(rad(name, H - 0.22), H - 0.221), (r1, H - 0.20)], "Metal", SEG)
     part.lathe([(r1, H - 0.20), (r1, H)], "Metal", SEG)
-    zc = checker(part, name, 0.42, 2, slot_n)
+    zc = checker(part, name, 0.42, 2, slot_n) if slot_n else 0.42        # sem número, sem xadrez
     stringers(part, name, zc + 0.15, H - 0.35, 72, BLACK, FREE)
     hoop(part, name, zc + 0.08)
     hoop(part, name, H - 0.28)
@@ -282,7 +282,7 @@ def interstage(part, name, slot_n, pod):
         a = TAU * (k + 0.5) / 8
         part.tube(polar(ri(H) - 0.20, a, H - 0.95), polar(ri(H) - 0.20, a, H - 0.01), 0.065, "GlossSilver", 20, caps=True)
         part.box(polar(ri(H) - 0.12, a, H - 0.90), (0.28, 0.22, 0.10), "Metal", rotation_z=a)
-    pods(part, name, zc + 1.15, 8, pod, 0.17, 0.5, RED)
+    pods(part, name, zc + 1.15, 8, pod, 0.17, 0.5, pod_slot)
     conduit(part, name, 0.03, H - 0.05)
 
 
@@ -470,24 +470,30 @@ def escape_tower(part):
     part.lathe(curve[19:], "Metal", 64)
 
 
-def fairing(half):
-    """A carenagem da carga: escarlate, com a ponta preta."""
+PAINT = SimpleNamespace(bands=((0.2, 2.0, RED), (2.0, 2.12, WHITE), (2.12, 5.4, RED), (5.4, 5.55, WHITE), (5.55, 8.6, "Livery"), (8.6, 8.75, WHITE), (8.75, P.FAIRING_CYL, RED)), hoops=(2.9, 4.4, 9.8, 11.2),
+                        tip=((0.50, RED), (0.53, WHITE), (1.0, BLACK)), tip_r=0.22)
+
+
+def fairing(half, paint=PAINT):
+    """A carenagem da carga: escarlate, com a ponta preta. `paint`: as faixas do trecho reto, os anéis e as cores da ogiva, até que fração dela."""
     H, r, _ = P.PARTS["Fairing"]
     w, z0 = P.FAIRING_WALL, P.FAIRING_CYL
     part = artlib.Part(P.asset(f"Fairing_{half}"))
     t0, t1 = (0.0, math.pi) if half == "A" else (math.pi, TAU)
-    curve = artlib.ogive(r, z0, H - z0, 0.22)
+    curve = artlib.ogive(r, z0, H - z0, paint.tip_r)
     outer = [(r, 0.0), (r, 0.2)] + curve
     inner = offset_inward(outer, w)
     inner[0] = (r - w, 0.0)
     part.lathe(outer[:2], "Metal", SEG, t0, t1)
-    for a, b, s in ((0.2, 2.0, RED), (2.0, 2.12, WHITE), (2.12, 5.4, RED), (5.4, 5.55, WHITE), (5.55, 8.6, "Livery"), (8.6, 8.75, WHITE), (8.75, z0, RED)):
+    for a, b, s in paint.bands:
         part.lathe([(r, a), (r, b)], s, SEG, t0, t1)
     at = lambda f: next(k for k, (_, z) in enumerate(curve) if z > z0 + (H - z0) * f)  # noqa: E731
-    c1, c2 = at(0.50), at(0.53)
-    for a, b, s in ((0, c1, RED), (c1, c2, WHITE), (c2, len(curve) - 1, BLACK)):
+    a = 0
+    for f, s in paint.tip:
+        b = at(f) if f < 1 else len(curve) - 1
         part.lathe(curve[a:b + 1], s, SEG, t0, t1)
-    for z in (2.9, 4.4, 9.8, 11.2):
+        a = b
+    for z in paint.hoops:
         part.lathe([(r, z - 0.03), (r + 0.008, z - 0.012), (r + 0.008, z + 0.012), (r, z + 0.03)], "Metal", SEG, t0, t1)
     part.lathe(inner[::-1], "Livery2", SEG, t0, t1)
     part.lathe([(r - w, 0.0), (r, 0.0)], "Metal", SEG, t0, t1)
@@ -502,10 +508,11 @@ def fairing(half):
             if len(pts) > 2:
                 part.quad(pts, "Metal", normal=Vector((-s, c, 0)) * want)
     q = r - w
-    for k in range(12):                         # as cavernas e as mantas de som, por dentro
+    n = int((z0 - 0.3) / 1.02) + 1
+    for k in range(n):                          # as cavernas e as mantas de som, por dentro
         z = 0.4 + k * 1.02
         part.lathe([(q, z + 0.04), (q - 0.06, z + 0.04), (q - 0.06, z - 0.04), (q, z - 0.04)], "Metal", SEG, t0 + 0.02, t1 - 0.02, smooth=False)
-        if k < 11:
+        if k < n - 1:
             for j in range(9):
                 a0, a1 = t0 + 0.05 + (t1 - t0 - 0.10) * j / 9 + 0.015, t0 + 0.05 + (t1 - t0 - 0.10) * (j + 1) / 9 - 0.015
                 part.lathe([(q - 0.035, z + 0.94), (q - 0.035, z + 0.08)], "Body", SEG, a0, a1)
@@ -514,7 +521,7 @@ def fairing(half):
         part.tube(polar(r - 0.01, a, 1.1), polar(r + 0.012, a, 1.1), 0.14, "Metal", 28, caps=True)
         part.tube(polar(r + 0.010, a, 1.1), polar(r + 0.016, a, 1.1), 0.11, "Dark", 24, caps=True)
     for s in (0.10, math.pi - 0.10):            # os trincos da emenda entre as metades
-        for k in range(9):
+        for k in range(int((z0 - 0.9) / 1.3) + 1):
             part.box(polar(r + 0.01, t0 + s, 0.9 + k * 1.3), (0.035, 0.12, 0.20), "Metal", rotation_z=t0 + s)
     return part
 
@@ -549,11 +556,11 @@ def fin(part):
             part.tube((0.12, s * 0.32, 0.30 + k * 0.33), (0.12, s * 0.36, 0.30 + k * 0.33), 0.035, "Dark", 6, caps=True, smooth=False)
 
 
-def engine(name):
+def engine(name, quality=None):
     d, length = P.ENGINES[name]
     G.use(G.P.HEAVY)
     e = SimpleNamespace(exit_d=d, length=length)
-    part, _ = G.engine(SimpleNamespace(q=2 if name == "Engine" else 4, engine=e, vac=e, asset=lambda n: P.asset(name)), name != "Engine")
+    part, _ = G.engine(SimpleNamespace(q=quality or (2 if name == "Engine" else 4), engine=e, vac=e, asset=lambda n: P.asset(name)), name != "Engine")
     G.to_metres(part)
     G.use(G.P.SMALL)
     return part
