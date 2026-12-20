@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -47,6 +47,7 @@ import carcara_params as CA  # noqa: E402
 import tucano_params as TU  # noqa: E402
 import albatroz_params as AB  # noqa: E402
 import quero_params as QQ  # noqa: E402
+import colibri_params as CB  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -121,6 +122,10 @@ ASSETS = {
     **{QQ.asset(n): f"{PARTS}/QueroQuero" for n in QQ.PIECES},
     QQ.PAD: LAUNCHPAD,
     QQ.MAST: LAUNCHPAD,
+    **{CB.asset(n): f"{PARTS}/Colibri" for n in CB.PIECES},
+    CB.PAD: LAUNCHPAD,
+    CB.MAST: LAUNCHPAD,
+    CB.LANDING: "/Game/Sites/LandingPad",
     **{n: LAUNCHPAD for n in (AB.PAD, AB.ARM, AB.CREW, AB.CARRIAGE, *AB.CATCH.values())},
 }
 ENVIRONMENT = "/Game/Environment"
@@ -686,6 +691,7 @@ def verify(m):
     verify_tucano_pad(check, m)
     verify_albatroz(check, m)
     verify_quero(check, m)
+    verify_colibri(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -925,6 +931,44 @@ def verify_quero(check, m):
     for axis, value, want in (("−X", lo.x, x0 - n1.skirt), ("+X", hi.x, x1 + n1.skirt), ("−Y", lo.y, y0 - n1.skirt), ("+Y", hi.y, y1 + n1.skirt), ("z máximo", hi.z, n1.top)):
         check.near(value, want * CM, f"{QQ.PAD} {axis}")
     check_common(check, QQ.MAST, m[QQ.MAST], [], PAD_SLOTS)
+
+
+def verify_colibri(check, m):
+    """Colibri: encaixes, sockets (pernas e aletas com yaw), altura, a plataforma de nível 1 adaptada e a área de pouso. As pernas são conferidas no gerador."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent")
+    for part in CB.PIECES:
+        key, name = part.split("_")[0], CB.asset(part)
+        mesh, want = m[name], CB.sockets(key)
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if key in CB.PARTS:
+            check.near(lo.z, 0.0, f"{name} z mínimo (o encaixe de baixo)", 0.4)
+            check.near(hi.z, CB.PARTS[key] * CM, f"{name} z máximo (o encaixe de cima)", 0.4)
+        elif key.startswith("Engine"):
+            length = CB.ENGINE[3] if key == "Engine1" else CB.ENGINE2[1]
+            check.near(lo.z, -length * CM, f"{name} z mínimo (o fim do motor)", 0.5)
+        elif key == "Fin":
+            check.near(hi.x, CB.FIN[0] * CM, f"{name}, comprimento em +X", 1.5)
+        else:
+            check(abs(hi.z - CB.LEG_LENGTH * CM) <= CB.FOOT_R * CM + 1.0, f"{name}: ponta a {hi.z:.1f} cm da dobradiça (comprimento {CB.LEG_LENGTH * CM:.0f}, mais o pé)")
+    top = sum((socket_location(m[CB.asset(p)], "Top").z for p in CB.STACK if p != "Fairing"), CB.REST * CM) + CB.PARTS["Fairing"] * CM
+    check(top <= CB.MAX_HEIGHT * CM, f"Colibri montado pelos encaixes com {top / CM:.2f} m (máximo {CB.MAX_HEIGHT:.0f})")
+    pad, n1 = m[CB.PAD], LL.N1
+    check_common(check, CB.PAD, pad, list(n1.sockets), PAD_SLOTS)
+    verify_sockets(check, pad, n1.sockets, TOL)
+    lo, hi = bounds(pad)
+    x0, x1, y0, y1 = n1.foot
+    for axis, value, want in (("−X", lo.x, x0 - n1.skirt), ("+X", hi.x, x1 + n1.skirt), ("−Y", lo.y, y0 - n1.skirt), ("+Y", hi.y, y1 + n1.skirt), ("z máximo", hi.z, n1.top)):
+        check.near(value, want * CM, f"{CB.PAD} {axis}")
+    check_common(check, CB.MAST, m[CB.MAST], [], PAD_SLOTS)
+    land = m[CB.LANDING]
+    check_common(check, CB.LANDING, land, ["Touchdown"], PAD_SLOTS)
+    verify_sockets(check, land, {"Touchdown": (0.0, 0.0, CB.LAND_Z)}, TOL)
+    lo, hi = bounds(land)
+    side = (CB.LAND_HALF + CB.LAND_SKIRT) * CM
+    for axis, value, want in (("−X", lo.x, -side), ("+X", hi.x, side), ("−Y", lo.y, -side), ("+Y", hi.y, side), ("z máximo", hi.z, CB.LAND_TOP * CM)):
+        check.near(value, want, f"{CB.LANDING} {axis}")
 
 
 def verify_albatroz(check, m):
