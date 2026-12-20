@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -52,6 +52,7 @@ import gaviao_params as GV  # noqa: E402
 import jaburu_params as JB  # noqa: E402
 import guara_params as GU  # noqa: E402
 import sucuri_params as SU  # noqa: E402
+import jabuti_params as JT  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -87,6 +88,7 @@ SUPPORT = "/Game/Buildings/Support"
 SOLAR = "/Game/Buildings/SolarFarm"
 WIND = "/Game/Buildings/WindFarm"
 PARTS = "/Game/Vehicles/Parts"
+SHIPS = "/Game/Vehicles/Ships"
 ASSETS = {
     "SM_Kestrel9_Stage1": KESTREL,
     "SM_Kestrel9_Stage2": KESTREL,
@@ -139,6 +141,7 @@ ASSETS = {
     **{n: LAUNCHPAD for n in (GU.PAD, *GU.ARM_LENGTHS)},
     **{SU.asset(n): f"{PARTS}/Sucuri" for n in SU.PIECES},
     **{n: LAUNCHPAD for n in (SU.PAD, SU.ARM)},
+    **{JT.asset(n): f"{SHIPS}/Jabuti" for n in JT.PIECES},
     **{n: LAUNCHPAD for n in (AB.PAD, AB.ARM, AB.CREW, AB.CARRIAGE, *AB.CATCH.values())},
 }
 ENVIRONMENT = "/Game/Environment"
@@ -711,6 +714,7 @@ def verify(m):
     verify_jaburu(check, m)
     verify_guara(check, m)
     verify_sucuri(check, m)
+    verify_jabuti(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -1018,6 +1022,30 @@ def verify_gaviao(check, m):
         check.near(value, w * CM, f"{GV.PAD} {axis}")
     check_common(check, GV.ARM, m[GV.ARM], [], PAD_SLOTS)
     check.near(bounds(m[GV.ARM])[1].x, GV.ARM_LENGTH * CM, f"{GV.ARM}, comprimento em +X")
+
+
+def verify_jabuti(check, m):
+    """Jabuti, a cápsula da Lua: sockets (os painéis e os gomos com yaw), alturas e o lugar dela no Guará. As folgas são conferidas no gerador."""
+    slots = ROCKET_SLOTS + GLOSS + GROUND + ("Foil", "Livery2", "Accent", "Glass", "Solar")
+    for part in JT.PIECES:
+        name, want = JT.asset(part), JT.sockets(part)
+        mesh = m[name]
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if part == "Capsule":
+            check.near(lo.z, -(JT.SHIELD + JT.SHIELD_TILE) * CM, f"{name} z mínimo (o escudo)", 1.0)
+            check.near(hi.z, (JT.CAPSULE_H + JT.DOCK_TOP) * CM, f"{name} z máximo (o encaixe)", 2.0)
+        elif part == "Service":
+            check.near(hi.z, JT.SERVICE_H * CM, f"{name} z máximo (a base da cápsula)", 1.0)
+        elif part == "Engine":
+            check.near(lo.z, -JT.ENGINE[1] * CM, f"{name} z mínimo (a saída do bocal)", 1.0)
+        elif part == "WingArm":
+            check.near(hi.x, (JT.ARM + 0.286) * CM, f"{name}, comprimento em +X", 1.0)
+        else:
+            check.near(hi.x, JT.FAN_R * CM * math.cos(math.pi / JT.GORES), f"{name}, comprimento em +X", 4.0)
+    ship = socket_location(m[GU.asset("ShipAdapter")], "Ship").z + socket_location(m[JT.asset("Service")], "Top").z
+    check.near(ship, (GU.PARTS["ShipAdapter"][0] + 0.10) * CM, "a base da cápsula no Guará, pelos encaixes", 0.5)
 
 
 def verify_sucuri(check, m):

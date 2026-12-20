@@ -486,7 +486,7 @@ O foguete pesado **da Lua**: três estágios em degraus, escarlate com as pontas
 | Tripulada | `SM_Guara_ShipAdapter` (4,6 m), `SM_Guara_EscapeCover` (5,8 m) e `SM_Guara_EscapeTower` (11,5 m) | 108,4 m |
 | De carga | `SM_Guara_Fairing_A` (+Y) e `SM_Guara_Fairing_B` (−Y), de 20 m | 106,5 m |
 
-- **A nave de dentro ainda não existe:** ela vem com o pacote das naves. Até lá, o adaptador e a capa são cascas vazias.
+- **A nave de dentro** é o [Jabuti](#jabuti), no socket `Ship` do `ShipAdapter`, a 1,95 m do encaixe de baixo. O adaptador é aberto em cima, com o anel de apoio por dentro.
 - **A capa e a torre de escape saem juntas,** depois da separação do 1º estágio ou numa emergência. O adaptador fica, e o desenho dele prevê quatro painéis, mas a malha é inteira.
 - **Diâmetros:** 8,4 m no 1º estágio, 7,0 m no 2º e 5,4 m no 3º. São próprios do Guará.
 - **As aletas** vão nos sockets `Fin_*`, **que têm yaw** (45°, 135°, 225° e 315°). O pivô é o pé da raiz, com +X para fora.
@@ -557,6 +557,41 @@ O foguete da **maior carga de todas**: um núcleo largo, verde com as manchas da
 - **Dois braços iguais,** `SM_LaunchPad_Sucuri_Arm`, em `Arm_S2` (74 m, o 2º estágio) e em `Arm_Fairing` (90 m, o ar da carenagem). Recolhem 70° para o −Y.
 - **Sem passarela da tripulação:** ele só leva carga. O socket `Arm_Crew` continua lá, vazio.
 - **Verificação:** no gerador, medidas, os motores de cima dentro do interestágio, os sólidos contra o núcleo, o primeiro deles também se soltando, o foguete na plataforma e os braços recolhendo, contra o foguete e contra a torre; na importação, encaixes, sockets com o yaw, a altura do núcleo e a dos sólidos, os limites da plataforma e o comprimento do braço.
+
+### Jabuti
+
+A primeira **nave**: a cápsula da Lua, para quatro astronautas. O casco tem escamas como as do jabuti, e os painéis solares abrem em leque. Vai dentro da ponta tripulada do [Guará](#guará). As medidas estão em `Tools/Art/jabuti_params.py`, e o gerador é o `Tools/Art/build_jabuti.py`. As peças ficam em `/Game/Vehicles/Ships/Jabuti/`.
+
+| Peça | O que é | Tamanho | Sockets |
+|---|---|---|---|
+| `SM_Jabuti_Capsule` | A cápsula, que volta à Terra, com o escudo térmico embaixo | 3,4 m de altura com o encaixe, 4,3 m de diâmetro com as escamas | `Dock` |
+| `SM_Jabuti_Service` | O módulo de serviço: tanques, radiadores e jatos. Fica para trás antes da volta | 2,75 m de altura | `Top`, `Engine_00`, `Wing_A`, `Wing_B` |
+| `SM_Jabuti_Engine` | O motor do serviço | 1,75 m | `Exhaust` |
+| `SM_Jabuti_WingArm` | Braço de um painel, com o tambor do leque | 3,1 m | `Gore_00` a `Gore_11` |
+| `SM_Jabuti_WingGore` | Um gomo do leque, **a mesma malha doze vezes em cada painel** | 2,1 m | — |
+
+- **Eixos:** +X é a frente, com as duas janelas. −X é a escotilha, de frente para a passarela da torre. Os painéis saem em ±Y.
+- **A cápsula** vai no socket `Top` do serviço, e o `Engine`, no `Engine_00`. **O escudo desce 31 cm abaixo da base dela,** para dentro do serviço.
+- **Onde ela vai no Guará:** o serviço, no socket `Ship` do `SM_Guara_ShipAdapter`, que agora é aberto em cima e tem o anel em que a nave apoia.
+
+**Como os painéis abrem:**
+
+| Movimento | Peça | Pivô | Dobrado | Aberto |
+|---|---|---|---|---|
+| 1. O braço levanta | `WingArm`, em `Wing_A` e `Wing_B`, **que têm yaw** (90° e 270°) | O socket, em torno do Y local | Braço para baixo, rente ao casco (a ponta do +X aponta para −Z) | Braço na horizontal, sem rotação |
+| 2. O leque abre | `WingGore`, em `Gore_00` a `Gore_11`, **que têm yaw** | O centro do tambor, em torno do Z local | Os doze a 180°, um sobre o outro | Cada um no yaw do seu socket, de 30° em 30° |
+| 3. O painel segue o Sol | `WingArm` | O mesmo socket, em torno do X local | — | Qualquer ângulo: as células olham para o +Z do braço. **Os dois lados giram em sentidos opostos:** com +90° no `Wing_A` e −90° no `Wing_B`, os dois olham para o +X da nave |
+
+| Massa e motor (proposta) | |
+|---|---|
+| Cápsula | 9.000 kg |
+| Módulo de serviço, vazio | 6.000 kg |
+| Propelente | 12.200 kg |
+| Motor | 90 kN, Isp de 325 s |
+
+- **São 27,2 t no total.** O Guará leva 45 t a caminho da Lua, e sobram 17,8 t para um módulo de pouso.
+- **O serviço muda a velocidade da nave em 1.900 m/s.** Entrar na órbita da Lua e sair dela pede, em números redondos, 900 m/s cada. É conta, e não voo: o simulador ainda não vai à Lua.
+- **Verificação:** no gerador, a nave dobrada dentro da ponta do Guará, com pelo menos 5 cm de folga, e o braço e o leque abrindo passo a passo, sem tocar na nave; na importação, sockets com o yaw, alturas e o lugar da cápsula no Guará, pelos encaixes.
 
 ### Quero-quero
 
@@ -1309,6 +1344,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Gaviao_*`, `SM_LaunchPad_Gaviao` e `SM_LaunchPad_Gaviao_Arm` | Ainda não usados: o Gavião entra com as peças nos dados, no M3. | — |
 | `SM_Jaburu_*`, `SM_LaunchPad_Jaburu`, `SM_LaunchPad_Jaburu_Arm_S2` e `SM_LaunchPad_Jaburu_Arm_Fairing` | Ainda não usados: o Jaburu entra com as peças nos dados, no M3. | — |
 | `SM_Guara_*`, `SM_LaunchPad_Guara` e as peças `_Arm_S2`, `_Arm_S3` e `_CrewArm` | Ainda não usados: o Guará entra com as peças nos dados (M3), e a ida à Lua, com o reacendimento do 3º estágio. | — |
+| `SM_Jabuti_*` | Ainda não usados: o Jabuti entra com as missões tripuladas à Lua (M6+). | — |
 | `SM_Sucuri_*`, `SM_LaunchPad_Sucuri` e `SM_LaunchPad_Sucuri_Arm` | Ainda não usados: o Sucuri entra com as peças nos dados, no M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
@@ -1865,6 +1901,11 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: a volta do Colibri.** O mesmo voo de descida, terminando em pernas: elas abrem pouco antes do toque, e o alvo é o socket `Touchdown` da `SM_LandingPad`. É o caso mais simples dos dois e um bom primeiro passo. Os ângulos estão em [Colibri](#colibri). Falta também escolher onde a área de pouso fica no mapa da base.
 - **Para o código: um braço por socket.** O `LaunchPadActor` põe a mesma malha em `Arm_S2` e `Arm_Fairing`. O Jaburu e o Guará precisam de duas, com comprimentos diferentes. Veja [Jaburu](#jaburu) e [Guará](#guará).
 - **Para o código: a ida à Lua do Guará.** Três coisas que o `FLaunchSimulation` ainda não faz: esperar em órbita e reacender o 3º estágio, soltar a capa com a torre de escape (hoje só há a carenagem) e o escape numa emergência. Os números estão em [Guará](#guará).
+- **Para a arte e o código: os jatos de manobra, nas naves e nos foguetes.** Pedido do dono do projeto em 20/12/2026. São os bocais pequenos, em grupos de quatro, que giram a nave e a movem de lado no espaço.
+  - **Do código:** um sopro branco e curto em cada jato que empurra, só nos que fazem aquele giro. Sem ar, o gás abre num leque e some logo, e não há som.
+  - **Da arte, antes disso:** um socket `Rcs_*` por grupo, com o yaw para fora do casco. O Jabuti já tem os jatos na malha, quatro grupos no serviço e quatro pares na cápsula, mas ainda **sem esses sockets**.
+  - **Nos foguetes:** os jatos entram nos estágios de cima, que precisam se apontar entre uma queima e outra, no [repasse de detalhes](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-planejado). O 3º estágio do Guará já tem os módulos, também sem sockets.
+- **Para o código: os painéis do Jabuti.** Três movimentos: o braço levanta, o leque abre e o painel segue o Sol, como o código já faz com as asas do Mirante-1. Os pivôs estão em [Jabuti](#jabuti).
 - **Para o código: o diâmetro da carenagem no arrasto.** `FLaunchSimulation::ReferenceArea` olha só os estágios. Uma carenagem mais larga que o corpo, como a do Jaburu e a do Gavião, precisa de um campo próprio nos dados.
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
 - **Para o código: foguetes laterais no simulador (M3).** O `FLaunchSimulation` queima um estágio por vez. O triplo da classe pesada precisa de estágios em paralelo: núcleos que queimam juntos, o central com o empuxo reduzido, a separação dos laterais como evento, e a área frontal dos três no arrasto. As peças e os encaixes estão em [Classe pesada](#classe-pesada). O Tucano, o Gavião e o [Sucuri](#sucuri) também dependem disso.
@@ -2148,3 +2189,9 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Um segmento só, repetido quatro vezes:** é como os sólidos reais são montados, e custa uma malha.
   - **As manchas são malha, e não textura:** duas camadas rentes ao casco, sem repetição visível. Elas não atravessam os encaixes, para cada peça poder ser vista sozinha no editor.
   - A mesa do `launchpad_n3.py` passou a aceitar um furo de outra forma e garras fora dos núcleos. A original, a do Albatroz e a do Guará, geradas de novo, saíram iguais, vértice a vértice.
+- 2026-12-20: o estudo das naves e o Jabuti em peças. Escolhas:
+  - **Nomes de bichos de casco, de patas e de carga:** Tatu, Jabuti, Saúva, Quero-quero Lunar, Caranguejeira, Arraia e a nave do Albatroz, redesenhada. Os foguetes ficaram com as aves e a cobra.
+  - **O primeiro estudo foi refeito com acabamento,** a pedido do dono do projeto: os painéis solares eram retângulos lisos. As peças detalhadas viraram uma biblioteca, o `Tools/Art/ship_props.py`, que vai servir também ao repasse dos foguetes.
+  - **O leque é feito de gomos soltos,** e não de uma malha só, para abrir de verdade e caber dobrado ao lado do módulo de serviço.
+  - **O Guará mudou por dentro:** o adaptador da nave era um cilindro fechado. Ficou aberto, com um anel de apoio e um socket novo, o `Ship`.
+  - **O casco afinou uns 10 cm no diâmetro** em relação ao estudo, para as escamas não tocarem na capa.
