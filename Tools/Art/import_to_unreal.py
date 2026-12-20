@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -50,6 +50,7 @@ import quero_params as QQ  # noqa: E402
 import colibri_params as CB  # noqa: E402
 import gaviao_params as GV  # noqa: E402
 import jaburu_params as JB  # noqa: E402
+import guara_params as GU  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -133,6 +134,8 @@ ASSETS = {
     GV.ARM: LAUNCHPAD,
     **{JB.asset(n): f"{PARTS}/Jaburu" for n in JB.PIECES},
     **{n: LAUNCHPAD for n in (JB.PAD, *JB.ARMS)},
+    **{GU.asset(n): f"{PARTS}/Guara" for n in GU.PIECES},
+    **{n: LAUNCHPAD for n in (GU.PAD, *GU.ARM_LENGTHS)},
     **{n: LAUNCHPAD for n in (AB.PAD, AB.ARM, AB.CREW, AB.CARRIAGE, *AB.CATCH.values())},
 }
 ENVIRONMENT = "/Game/Environment"
@@ -701,6 +704,7 @@ def verify(m):
     verify_colibri(check, m)
     verify_gaviao(check, m)
     verify_jaburu(check, m)
+    verify_guara(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -1008,6 +1012,38 @@ def verify_gaviao(check, m):
         check.near(value, w * CM, f"{GV.PAD} {axis}")
     check_common(check, GV.ARM, m[GV.ARM], [], PAD_SLOTS)
     check.near(bounds(m[GV.ARM])[1].x, GV.ARM_LENGTH * CM, f"{GV.ARM}, comprimento em +X")
+
+
+def verify_guara(check, m):
+    """Guará: encaixes, sockets (as aletas com yaw), a altura com as duas cabeças, a plataforma de nível 3 adaptada, os braços e a passarela. As folgas são
+    conferidas no gerador."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass")
+    for part in GU.PIECES:
+        key, name = part.split("_")[0], GU.asset(part)
+        mesh, want = m[name], GU.sockets(key)
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if key in GU.PARTS:
+            check.near(lo.z, 0.0, f"{name} z mínimo (o encaixe de baixo)", 0.6)
+            check.near(hi.z, GU.PARTS[key][0] * CM, f"{name} z máximo (o encaixe de cima)", 0.6)
+        elif key == "Fin":
+            check.near(hi.x, GU.FIN[0] * CM, f"{name}, comprimento em +X", 0.5)
+        else:
+            check.near(lo.z, -GU.ENGINES[key][1] * CM, f"{name} z mínimo (a saída do bocal)", 1.0)
+    for head, tip in (("crew", "EscapeTower"), ("cargo", "Fairing")):
+        top = sum((socket_location(m[GU.asset(p)], "Top").z for p in GU.BODY + GU.HEADS[head] if p != tip), GU.REST * CM) + GU.PARTS[tip][0] * CM
+        check(top <= GU.MAX_HEIGHT * CM, f"Guará montado pelos encaixes ({head}) com {top / CM:.2f} m (máximo {GU.MAX_HEIGHT:.0f})")
+    pad, n3 = m[GU.PAD], LL.N3
+    check_common(check, GU.PAD, pad, list(GU.pad_sockets()), PAD_SLOTS)
+    verify_sockets(check, pad, GU.pad_sockets(), TOL)
+    lo, hi = bounds(pad)
+    x0, x1, y0, y1 = n3.foot
+    for axis, value, want in (("−X", lo.x, x0 - n3.skirt), ("+X", hi.x, x1 + n3.skirt), ("−Y", lo.y, y0 - n3.skirt), ("+Y", hi.y, y1 + n3.skirt), ("z máximo", hi.z, n3.top)):
+        check.near(value, want * CM, f"{GU.PAD} {axis}")
+    for name, length in GU.ARM_LENGTHS.items():
+        check_common(check, name, m[name], [], PAD_SLOTS)
+        check.near(bounds(m[name])[1].x, length * CM, f"{name}, comprimento em +X", 6.0)
 
 
 def verify_jaburu(check, m):
