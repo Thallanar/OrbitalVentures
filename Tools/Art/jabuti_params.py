@@ -24,6 +24,9 @@ ARM, FAN_R, GORES = 2.80, 2.15, 12              # do pivô ao centro do leque, o
 GORE_STEP = 0.004               # cada gomo fica um pouco acima do anterior, para não brigarem na tela
 WING_YAWS = (90.0, 270.0)
 
+RCS_YAWS = (45.0, 135.0, 225.0, 315.0)
+RCS_Z, RCS_CAPSULE_Z, VENT_Z, VENT_TURN = 2.10, 0.16, 2.02, 5.7          # altura dos jatos e dos respiros; graus de cada respiro até o eixo X
+
 MASS = {"capsule": 9000, "service_dry": 6000, "propellant": 12200}      # kg
 ENGINE_ISP, ENGINE_KN = 325, 90
 CREW = 4
@@ -36,14 +39,19 @@ def asset(part):
     return f"SM_Jabuti_{part}"
 
 
+def ring_sockets(name, yaws, r, z):
+    return {f"{name}_{k + 1}": ((r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), z), a % 360.0) for k, a in enumerate(yaws)}
+
+
 def sockets(part):
     """Nome -> (posição, yaw em graus)."""
     if part == "Capsule":
-        return {"Dock": ((0.0, 0.0, CAPSULE_H), 0.0)}
+        return {"Dock": ((0.0, 0.0, CAPSULE_H), 0.0), **ring_sockets("Rcs", RCS_YAWS, 2.15, RCS_CAPSULE_Z)}
     if part == "Service":
         r, z = WING_AT
         return {"Top": ((0.0, 0.0, SERVICE_H), 0.0), "Engine_00": ((0.0, 0.0, GIMBAL), 0.0),
-                **{f"Wing_{k}": ((r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), z), a) for k, a in zip("AB", WING_YAWS)}}
+                **{f"Wing_{k}": ((r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), z), a) for k, a in zip("AB", WING_YAWS)},
+                **ring_sockets("Rcs", RCS_YAWS, R + 0.10, RCS_Z), **ring_sockets("Vent", (-VENT_TURN, VENT_TURN, 180.0 - VENT_TURN, 180.0 + VENT_TURN), R + 0.11, VENT_Z - 0.06)}
     if part == "WingArm":
         return {f"Gore_{k:02d}": ((ARM, 0.0, GORE_STEP * k), (180.0 + 360.0 / GORES * k) % 360.0) for k in range(GORES)}
     if part == "Engine":

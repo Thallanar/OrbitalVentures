@@ -10,6 +10,7 @@ import random
 
 from mathutils import Matrix, Vector
 
+import artlib
 import build_rocket_parts as G
 from lab_props import solid_lathe
 
@@ -60,6 +61,17 @@ def engine(part, d, length, at, q=4, vac=True, tilt=None):
         G.to_metres(_ENGINES[key])
         G.use(G.P.SMALL)
     merge(part, _ENGINES[key], Matrix.Translation(at) @ (tilt or Matrix()))
+
+
+def thruster(p, at, d, length):
+    """Motor auxiliar, pequeno: a cabeça, a câmara e o bocal com o anel da saída."""
+    prof = artlib.bell(d * 0.13, d / 2, -length * 0.36, -length, 16)
+    p.transformed(Matrix.Translation(at), lambda: (
+        solid_lathe(p, [(0.0, 0.0), (d * 0.22, 0.0), (d * 0.22, -length * 0.10), (d * 0.30, -length * 0.12), (d * 0.30, -length * 0.20)][::-1], "Metal", 28),
+        p.lathe([(d * 0.30, -length * 0.20), (d * 0.24, -length * 0.28), (d * 0.13, -length * 0.36)][::-1], "Metal", 32),
+        p.lathe(prof[::-1], "Nozzle", 40), p.lathe([(x * 0.94, z) for x, z in prof], "Dark", 40),
+        solid_lathe(p, [(d * 0.49, -length * 0.97), (d * 0.53, -length * 0.97), (d * 0.53, -length), (d * 0.47, -length)][::-1], "Metal", 40),
+        [p.tube(polar(d * 0.34, TAU * k / 3, -length * 0.02), polar(d * 0.26, TAU * k / 3, -length * 0.30), d * 0.035, "GlossSilver", 10) for k in range(3)]))
 
 
 # --- Casco -----------------------------------------------------------------------------------------------------------------------------------
@@ -235,7 +247,7 @@ def dock(part, z, r=0.62, at=(0.0, 0.0)):
         for k in range(3):
             a = TAU * k / 3
             up = (math.cos(a), math.sin(a), 0)
-            pts = [(r * 0.79, -0.24, 0.20), (r * 0.79, 0.24, 0.20), (r * 0.60, 0.12, 0.44), (r * 0.60, -0.12, 0.44)]
+            pts = [(r * 0.79, -0.24, 0.217), (r * 0.79, 0.24, 0.217), (r * 0.60, 0.12, 0.44), (r * 0.60, -0.12, 0.44)]
             rot = Matrix.Rotation(a, 4, "Z")
             q = [rot @ Vector((x, y * r / 0.62, h)) for x, y, h in pts]
             for off, way in ((0.0, 1), (-0.022, -1)):
@@ -527,3 +539,44 @@ def fan_arm(part, L, fan_r):
             part.tube(polar(0.232, TAU * k / 12, 0.095), polar(0.232, TAU * k / 12, 0.108), 0.012, "Dark", 6, caps=True, smooth=False)
         part.box((-0.02, 0, -0.17), (0.12, 0.10, 0.03), "Dark")
     part.transformed(Matrix.Translation((L, 0, 0)), hub)
+
+
+def shield(part, b, depth, rng, rows=9, tile=0.012, slot="Oak"):
+    """O escudo térmico no fundo de uma cápsula: a calota de blocos, com a borda de raio `b` em z = 0."""
+    sr = (b * b + depth ** 2) / (2 * depth)
+    cap = lambda r: sr - depth - math.sqrt(sr * sr - r * r)  # noqa: E731
+    part.lathe([(b * k / 24, cap(b * k / 24)) for k in range(25)][::-1], "Dark", 128)
+    for j in range(rows):
+        r0, r1 = b * (j + 0.02) / rows, b * (j + 0.98) / rows
+        n = max(1, 6 * j)
+        for k in range(n):
+            t0, t1 = (TAU * (k + 0.02) / n, TAU * (k + 0.98) / n) if n > 1 else (0.0, TAU)
+            q = 3 if n > 1 else 24
+            g = [[polar(r, t0 + (t1 - t0) * u / q, cap(r) - tile) for u in range(q, -1, -1)] for r in (max(r0, 0.001), (r0 + r1) / 2, r1)]
+            part.grid(g, slot, [[(rng.random(), 0.0)] * (q + 1)] * 3)
+
+
+def vent(part, rf, a, z, slot="Accent"):
+    """O respiro de um tanque: a placa, o cano curvado para baixo e a etiqueta na cor do propelente."""
+    on(part, rf, a, z, lambda: (part.box((0.02, 0, 0), (0.05, 0.16, 0.20), "Metal"), part.tube((0.04, 0, 0.0), (0.10, 0, -0.05), 0.035, "GlossSilver", 18, caps=True),
+                                part.tube((0.10, 0, -0.05), (0.112, 0, -0.06), 0.026, "Dark", 16, caps=True), part.box((0.047, 0, 0.075), (0.006, 0.12, 0.025), slot)))
+
+
+def rim_jets(part, rf, a, z, d=0.05):
+    """O par de jatos rentes que vira uma cápsula na volta."""
+    for s in (-d, d):
+        on(part, rf, a + s, z, lambda: part.transformed(Matrix.Rotation(math.pi / 2, 4, "Y"), lambda: (solid_lathe(part, [(0.055, -0.02), (0.055, 0.092), (0.040, 0.092)], "Metal", 20), part.lathe([(0.040, 0.092), (0.0, 0.05)], "Dark", 20))))
+
+
+def leaf_panel(part, rng, w, l, gap, mid, outer=None):
+    """Uma folha de painel dobrável. O pivô é a dobradiça de dentro, e ela se estende em +X, com as células para +Z. `mid`: a altura do meio da folha;
+    `outer`: a altura do pino da dobradiça de fora."""
+    part.transformed(Matrix.Translation((0, 0, mid)) @ Matrix.Rotation(-math.pi / 2, 4, "Z"), lambda: rigid_panel(part, rng, w, gap / 2, gap / 2 + l))
+    for s in (-0.34, 0.34):
+        for x, z, slot, side in ((0.0, 0.0, "GlossSilver", 1), (l + gap, outer, "Accent", -1)):
+            if z is None:
+                continue
+            y = s * w + side * 0.035                # metade do pino em cada folha, lado a lado
+            part.tube((x, y - 0.03, z), (x, y + 0.03, z), 0.012, slot, 14, caps=True)
+            edge = x + side * (gap / 2 + 0.02)
+            part.beam((x, y, z), (edge, y, mid + math.copysign(0.017, z - mid) if abs(z - mid) > 1e-6 else mid), 0.045, slot, height=0.010)

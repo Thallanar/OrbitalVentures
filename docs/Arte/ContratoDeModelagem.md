@@ -564,8 +564,8 @@ A primeira **nave**: a cápsula da Lua, para quatro astronautas. O casco tem esc
 
 | Peça | O que é | Tamanho | Sockets |
 |---|---|---|---|
-| `SM_Jabuti_Capsule` | A cápsula, que volta à Terra, com o escudo térmico embaixo | 3,4 m de altura com o encaixe, 4,3 m de diâmetro com as escamas | `Dock` |
-| `SM_Jabuti_Service` | O módulo de serviço: tanques, radiadores e jatos. Fica para trás antes da volta | 2,75 m de altura | `Top`, `Engine_00`, `Wing_A`, `Wing_B` |
+| `SM_Jabuti_Capsule` | A cápsula, que volta à Terra, com o escudo térmico embaixo | 3,4 m de altura com o encaixe, 4,3 m de diâmetro com as escamas | `Dock`, `Rcs_1` a `Rcs_4` |
+| `SM_Jabuti_Service` | O módulo de serviço: tanques, radiadores e jatos. Fica para trás antes da volta | 2,75 m de altura | `Top`, `Engine_00`, `Wing_A`, `Wing_B`, `Rcs_1` a `Rcs_4`, `Vent_1` a `Vent_4` |
 | `SM_Jabuti_Engine` | O motor do serviço | 1,75 m | `Exhaust` |
 | `SM_Jabuti_WingArm` | Braço de um painel, com o tambor do leque | 3,1 m | `Gore_00` a `Gore_11` |
 | `SM_Jabuti_WingGore` | Um gomo do leque, **a mesma malha doze vezes em cada painel** | 2,1 m | — |
@@ -592,6 +592,42 @@ A primeira **nave**: a cápsula da Lua, para quatro astronautas. O casco tem esc
 - **São 27,2 t no total.** O Guará leva 45 t a caminho da Lua, e sobram 17,8 t para um módulo de pouso.
 - **O serviço muda a velocidade da nave em 1.900 m/s.** Entrar na órbita da Lua e sair dela pede, em números redondos, 900 m/s cada. É conta, e não voo: o simulador ainda não vai à Lua.
 - **Verificação:** no gerador, a nave dobrada dentro da ponta do Guará, com pelo menos 5 cm de folga, e o braço e o leque abrindo passo a passo, sem tocar na nave; na importação, sockets com o yaw, alturas e o lugar da cápsula no Guará, pelos encaixes.
+
+### Tatu
+
+A cápsula pequena, para **dois astronautas em órbita**: um ovo com a carapaça em cintas laranja e pretas, como a do tatu-bola. Vai dentro da carenagem do Kestrel 9, no mesmo flange do Mirante-1. As medidas estão em `Tools/Art/tatu_params.py`, e o gerador é o `Tools/Art/build_tatu.py`. As peças ficam em `/Game/Vehicles/Ships/Tatu/`.
+
+| Peça | O que é | Tamanho | Sockets |
+|---|---|---|---|
+| `SM_Tatu_Capsule` | A cápsula, que volta à Terra, com o escudo térmico embaixo | 2,9 m de altura com o encaixe, 3,2 m de diâmetro | `Dock`, `Rcs_1` a `Rcs_4` |
+| `SM_Tatu_Service` | O módulo de serviço, com os quatro motores. Fica para trás antes da volta | 2,35 m de altura, 2,56 m de diâmetro | `Top`, `Exhaust_00` a `_03`, `Wing_A`, `Wing_B`, `Rcs_1` a `Rcs_4`, `Vent_1`, `Vent_2` |
+| `SM_Tatu_WingArm` | A junta que gira a asa | 9 cm | `Panel_1` |
+| `SM_Tatu_WingPanel_1`, `_2` e `_3` | As três folhas de cada asa, **as mesmas malhas dos dois lados** | 1 m cada | `Panel_2` na folha 1, `Panel_3` na folha 2 |
+
+- **Eixos:** +X é a frente, com as duas janelas. −X é a escotilha, do lado da torre. Os painéis saem em ±Y.
+- **O z = 0 do serviço é a interface de carga:** vai no socket `Top` do `SM_Kestrel9_Stage2`, como o Mirante-1. A cápsula vai no `Top` do serviço, e o escudo dela desce 23 cm abaixo da base.
+- **Os motores são parte da malha do serviço.** Os sockets `Exhaust_*` marcam a saída de cada um.
+
+**Como os painéis abrem,** em sanfona. `α` vai de 90° (dobrado) a 0° (aberto):
+
+| Peça | Vai em | Giro em torno do Y local |
+|---|---|---|
+| `WingArm` | `Wing_A` e `Wing_B`, **que têm yaw** (90° e 270°) | Não dobra. Gira em torno do X local, para o Sol, **em sentidos opostos dos dois lados** |
+| `WingPanel_1` | `Panel_1` | α: a ponta do +X vai para −Z |
+| `WingPanel_2` | `Panel_2` | 2α, no sentido contrário |
+| `WingPanel_3` | `Panel_3` | 2α, no sentido da primeira |
+
+| Massa e motor (proposta) | |
+|---|---|
+| Cápsula | 3.000 kg |
+| Módulo de serviço, vazio | 800 kg |
+| Propelente | 500 kg |
+| Isp | 310 s |
+
+- **São 4,3 t no total.** O Kestrel 9 leva 10 t a 200 km.
+- **O serviço muda a velocidade da nave em 380 m/s,** o que basta para se aproximar de uma estação e voltar. É conta, e não voo.
+- **Não há escape de emergência.** Dentro da carenagem, a tripulação não tem como fugir de uma falha na subida. O GDD prevê o aborto com torre de escape, e a decisão está nos Pedidos.
+- **Verificação:** no gerador, a nave dobrada no espaço da carenagem, as folhas abrindo passo a passo sem se tocar, e a asa girando sem bater na nave; na importação, sockets com o yaw, alturas e o espaço da carenagem.
 
 ### Quero-quero
 
@@ -1345,6 +1381,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Jaburu_*`, `SM_LaunchPad_Jaburu`, `SM_LaunchPad_Jaburu_Arm_S2` e `SM_LaunchPad_Jaburu_Arm_Fairing` | Ainda não usados: o Jaburu entra com as peças nos dados, no M3. | — |
 | `SM_Guara_*`, `SM_LaunchPad_Guara` e as peças `_Arm_S2`, `_Arm_S3` e `_CrewArm` | Ainda não usados: o Guará entra com as peças nos dados (M3), e a ida à Lua, com o reacendimento do 3º estágio. | — |
 | `SM_Jabuti_*` | Ainda não usados: o Jabuti entra com as missões tripuladas à Lua (M6+). | — |
+| `SM_Tatu_*` | Ainda não usados: o Tatu entra com as missões tripuladas em órbita. | — |
 | `SM_Sucuri_*`, `SM_LaunchPad_Sucuri` e `SM_LaunchPad_Sucuri_Arm` | Ainda não usados: o Sucuri entra com as peças nos dados, no M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
@@ -1903,9 +1940,10 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: a ida à Lua do Guará.** Três coisas que o `FLaunchSimulation` ainda não faz: esperar em órbita e reacender o 3º estágio, soltar a capa com a torre de escape (hoje só há a carenagem) e o escape numa emergência. Os números estão em [Guará](#guará).
 - **Para a arte e o código: os jatos de manobra, nas naves e nos foguetes.** Pedido do dono do projeto em 20/12/2026. São os bocais pequenos, em grupos de quatro, que giram a nave e a movem de lado no espaço.
   - **Do código:** um sopro branco e curto em cada jato que empurra, só nos que fazem aquele giro. Sem ar, o gás abre num leque e some logo, e não há som.
-  - **Da arte, antes disso:** um socket `Rcs_*` por grupo, com o yaw para fora do casco. O Jabuti já tem os jatos na malha, quatro grupos no serviço e quatro pares na cápsula, mas ainda **sem esses sockets**.
+  - **Da arte, antes disso:** um socket `Rcs_*` por grupo, com o yaw para fora do casco. **Atendido nas naves em 20/12/2026:** o Jabuti e o Tatu têm quatro grupos no serviço e quatro pares na cápsula, cada um com o socket. Os respiros dos tanques também têm o deles, `Vent_*`.
   - **Nos foguetes:** os jatos entram nos estágios de cima, que precisam se apontar entre uma queima e outra, no [repasse de detalhes](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-planejado). O 3º estágio do Guará já tem os módulos, também sem sockets.
-- **Para o código: os painéis do Jabuti.** Três movimentos: o braço levanta, o leque abre e o painel segue o Sol, como o código já faz com as asas do Mirante-1. Os pivôs estão em [Jabuti](#jabuti).
+- **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
+- **Para o dono do projeto: o escape do Tatu.** Dentro da carenagem, a tripulação não escapa de uma falha na subida. Duas saídas: uma capa com torre de escape, como a do Guará, ou motores de escape no módulo de serviço. Nos dois casos, o Tatu voaria à mostra, no lugar da carenagem, com uma peça de ligação para o Kestrel 9.
 - **Para o código: o diâmetro da carenagem no arrasto.** `FLaunchSimulation::ReferenceArea` olha só os estágios. Uma carenagem mais larga que o corpo, como a do Jaburu e a do Gavião, precisa de um campo próprio nos dados.
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
 - **Para o código: foguetes laterais no simulador (M3).** O `FLaunchSimulation` queima um estágio por vez. O triplo da classe pesada precisa de estágios em paralelo: núcleos que queimam juntos, o central com o empuxo reduzido, a separação dos laterais como evento, e a área frontal dos três no arrasto. As peças e os encaixes estão em [Classe pesada](#classe-pesada). O Tucano, o Gavião e o [Sucuri](#sucuri) também dependem disso.
@@ -2195,3 +2233,9 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O leque é feito de gomos soltos,** e não de uma malha só, para abrir de verdade e caber dobrado ao lado do módulo de serviço.
   - **O Guará mudou por dentro:** o adaptador da nave era um cilindro fechado. Ficou aberto, com um anel de apoio e um socket novo, o `Ship`.
   - **O casco afinou uns 10 cm no diâmetro** em relação ao estudo, para as escamas não tocarem na capa.
+- 2026-12-20: o Tatu em peças. Escolhas:
+  - **O mesmo flange do Mirante-1:** o Tatu entra no Kestrel 9 sem mudar nada no foguete. O módulo de serviço ganhou um anel de apoio embaixo, e os motores foram para fora dele.
+  - **As dobradiças ficam ora na frente, ora nas costas das folhas,** para elas se empilharem dobradas. Por isso são três malhas, e não uma repetida.
+  - **Os painéis encurtaram em relação ao estudo,** de 1,10 para 0,96 m de largura: dobrados, os cantos precisam caber na carenagem.
+  - **A escotilha foi para −X,** o lado da torre, como no Jabuti.
+  - **Sockets `Rcs_*` e `Vent_*`** no Tatu e no Jabuti, para o código soltar os sopros de gás.
