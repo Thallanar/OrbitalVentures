@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -49,6 +49,7 @@ import albatroz_params as AB  # noqa: E402
 import quero_params as QQ  # noqa: E402
 import colibri_params as CB  # noqa: E402
 import gaviao_params as GV  # noqa: E402
+import jaburu_params as JB  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -130,6 +131,8 @@ ASSETS = {
     **{GV.asset(n): f"{PARTS}/Gaviao" for n in GV.PIECES},
     GV.PAD: LAUNCHPAD,
     GV.ARM: LAUNCHPAD,
+    **{JB.asset(n): f"{PARTS}/Jaburu" for n in JB.PIECES},
+    **{n: LAUNCHPAD for n in (JB.PAD, *JB.ARMS)},
     **{n: LAUNCHPAD for n in (AB.PAD, AB.ARM, AB.CREW, AB.CARRIAGE, *AB.CATCH.values())},
 }
 ENVIRONMENT = "/Game/Environment"
@@ -697,6 +700,7 @@ def verify(m):
     verify_quero(check, m)
     verify_colibri(check, m)
     verify_gaviao(check, m)
+    verify_jaburu(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -1004,6 +1008,35 @@ def verify_gaviao(check, m):
         check.near(value, w * CM, f"{GV.PAD} {axis}")
     check_common(check, GV.ARM, m[GV.ARM], [], PAD_SLOTS)
     check.near(bounds(m[GV.ARM])[1].x, GV.ARM_LENGTH * CM, f"{GV.ARM}, comprimento em +X")
+
+
+def verify_jaburu(check, m):
+    """Jaburu: encaixes, sockets (as aletas com yaw), altura, a plataforma de nível 2 adaptada e os dois braços. As folgas são conferidas no gerador."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent")
+    for part in JB.PIECES:
+        key, name = part.split("_")[0], JB.asset(part)
+        mesh, want = m[name], JB.sockets(key)
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if key in JB.PARTS:
+            check.near(lo.z, 0.0, f"{name} z mínimo (o encaixe de baixo)", 13.0 if key == "Tail" else 0.4)     # a manta dos motores desce 12 cm
+            check.near(hi.z, JB.PARTS[key] * CM, f"{name} z máximo (o encaixe de cima)", 0.4)
+        elif key == "Fin":
+            check.near(hi.x, JB.FIN[0] * CM, f"{name}, comprimento em +X", 0.5)
+        else:
+            check.near(lo.z, -(JB.ENGINE if key == "Engine" else JB.UPPER_ENGINE)[1] * CM, f"{name} z mínimo (a saída do bocal)", 0.6)
+    top = sum((socket_location(m[JB.asset(p)], "Top").z for p in JB.STACK if p != "Fairing"), JB.REST * CM) + JB.PARTS["Fairing"] * CM
+    check(top <= JB.MAX_HEIGHT * CM, f"Jaburu montado pelos encaixes com {top / CM:.2f} m (máximo {JB.MAX_HEIGHT:.1f})")
+    pad = m[JB.PAD]
+    check_common(check, JB.PAD, pad, list(JB.pad_sockets()), PAD_SLOTS)
+    verify_sockets(check, pad, JB.pad_sockets(), TOL)
+    lo, hi = bounds(pad)
+    for axis, value, w in (("−X", lo.x, L.FOOTPRINT_X[0]), ("+X", hi.x, L.FOOTPRINT_X[1]), ("−Y", lo.y, L.FOOTPRINT_Y[0]), ("+Y", hi.y, L.FOOTPRINT_Y[1]), ("z mínimo", lo.z, L.BASE_BOTTOM_Z), ("z máximo", hi.z, L.LIGHTNING_TOP_Z + 0.65)):
+        check.near(value, w * CM, f"{JB.PAD} {axis}")
+    for name, (_, _, length) in JB.ARMS.items():
+        check_common(check, name, m[name], [], PAD_SLOTS)
+        check.near(bounds(m[name])[1].x, length * CM, f"{name}, comprimento em +X")
 
 
 def verify_albatroz(check, m):

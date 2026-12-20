@@ -2086,7 +2086,36 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#colibri).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#gavião).
 
-**O que fica para depois:** a queima de foguetes lado a lado no simulador e os outros três modelos: Jaburu, Guará e Sucuri. Depois deles, as **naves**.
+**O que fica para depois:** a queima de foguetes lado a lado no simulador e os outros modelos, a começar pelo [Jaburu](#arte--o-jaburu-das-cargas-volumosas--modelo-pronto).
+
+### Arte · O Jaburu, das cargas volumosas ✅ modelo pronto
+
+**O que entrega:** o **Jaburu**, o último foguete médio, e a plataforma de nível 2 preparada para ele. Com ele, a classe média fica completa: Kestrel, Tucano, Gavião e Jaburu.
+
+![O Jaburu na plataforma](img/m3-jaburu.jpg)
+
+*O Jaburu na plataforma, com um braço para o corpo fino e outro para a carenagem.*
+
+![A carenagem do Jaburu](img/m3-jaburu-cabeca.jpg)
+
+*A cabeça preta e o colar vermelho, como os da ave.*
+
+![A carenagem se abrindo](img/m3-jaburu-abrindo.jpg)
+
+*No espaço, as duas metades se abrem e soltam a carga.*
+
+**Por que agora:** nem toda carga difícil é pesada. Um telescópio ou um módulo de estação pode pesar pouco e, mesmo assim, não caber na ponta de um foguete comum.
+
+**A ideia em palavras simples:** é a diferença entre mudar uma geladeira e mudar um sofá. O sofá pesa menos, mas não passa na porta. O Jaburu tem a porta larga: cabem nele 188 metros cúbicos, quase quatro vezes o Kestrel. O preço é o ar, que empurra contra uma cabeça maior, e por isso ele leva só 7 toneladas.
+
+**Como sabemos que funciona:**
+
+- **Ele voa:** no simulador do jogo, chega a 200 km com a carga prometida, já com o arrasto da carenagem larga.
+- **Ele cabe na plataforma:** nada encosta no foguete, e os dois braços recolhem livres.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jaburu).
+
+**O que fica para depois:** os dois modelos pesados, Guará e Sucuri, e depois deles as **naves**.
 
 ### Arte · A fila dos próximos prédios
 
