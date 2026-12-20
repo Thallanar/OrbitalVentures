@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -54,6 +54,7 @@ import guara_params as GU  # noqa: E402
 import sucuri_params as SU  # noqa: E402
 import jabuti_params as JT  # noqa: E402
 import tatu_params as TT  # noqa: E402
+import quero_lunar_params as QL  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -144,6 +145,7 @@ ASSETS = {
     **{n: LAUNCHPAD for n in (SU.PAD, SU.ARM)},
     **{JT.asset(n): f"{SHIPS}/Jabuti" for n in JT.PIECES},
     **{TT.asset(n): f"{SHIPS}/Tatu" for n in TT.PIECES},
+    **{QL.asset(n): f"{SHIPS}/QueroQueroLunar" for n in QL.PIECES},
     **{n: LAUNCHPAD for n in (AB.PAD, AB.ARM, AB.CREW, AB.CARRIAGE, *AB.CATCH.values())},
 }
 ENVIRONMENT = "/Game/Environment"
@@ -718,6 +720,7 @@ def verify(m):
     verify_sucuri(check, m)
     verify_jabuti(check, m)
     verify_tatu(check, m)
+    verify_quero_lunar(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -1025,6 +1028,28 @@ def verify_gaviao(check, m):
         check.near(value, w * CM, f"{GV.PAD} {axis}")
     check_common(check, GV.ARM, m[GV.ARM], [], PAD_SLOTS)
     check.near(bounds(m[GV.ARM])[1].x, GV.ARM_LENGTH * CM, f"{GV.ARM}, comprimento em +X")
+
+
+def verify_quero_lunar(check, m):
+    """Quero-quero Lunar, o módulo de pouso: sockets (pernas, braços, painéis, jatos e respiros com yaw), as sapatas no chão e a altura no Guará. As folgas
+    são conferidas no gerador."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass", "Solar", "LightPanel")
+    for part in QL.PIECES:
+        name, want = QL.asset(part), QL.sockets(part)
+        mesh = m[name]
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if part == "Leg":
+            hip = socket_location(m[QL.asset("Body")], "Leg_1").z
+            check.near(hip + lo.z, 0.0, "a sapata do Quero-quero Lunar, com a perna aberta, no chão", 0.5)
+            check.near(hi.x, (QL.LEG[0] + QL.PAD_R) * CM, f"{name}, comprimento em +X", 1.0)
+        elif part == "Engine":
+            check.near(lo.z, -QL.ENGINE[1] * CM, f"{name} z mínimo (a saída do bocal)", 1.0)
+        elif part == "Cradle":
+            check.near(lo.z, 0.0, f"{name} z mínimo (o encaixe no foguete)", 0.5)
+    top = socket_location(m[QL.asset("Cradle")], "Ship").z + bounds(m[QL.asset("Body")])[1].z
+    check(top <= GU.FAIRING_CYL * CM, f"Quero-quero Lunar no berço com {top / CM:.2f} m (a carenagem do Guará tem {GU.FAIRING_CYL:.0f} m retos)")
 
 
 def verify_tatu(check, m):

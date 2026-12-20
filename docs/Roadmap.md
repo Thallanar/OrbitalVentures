@@ -2209,7 +2209,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#sucuri).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jabuti).
 
-**O que fica para depois:** as outras seis naves, na ordem [Tatu](#arte--o-tatu-a-primeira-cápsula-da-empresa--modelo-pronto), Quero-quero Lunar, Caranguejeira, Saúva, a nave do Albatroz e a Arraia, que precisa de uma pista de pouso na base.
+**O que fica para depois:** as outras seis naves, na ordem [Tatu](#arte--o-tatu-a-primeira-cápsula-da-empresa--modelo-pronto), [Quero-quero Lunar](#arte--o-quero-quero-lunar-que-pousa-na-lua--modelo-pronto), Caranguejeira, Saúva, a nave do Albatroz e a Arraia, que precisa de uma pista de pouso na base.
 
 ### Arte · O Tatu, a primeira cápsula da empresa ✅ modelo pronto
 
@@ -2240,6 +2240,36 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jabuti).
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#tatu).
 
 **O que fica para depois:** como a tripulação escapa se o foguete falhar na subida, que ainda precisa ser decidido, e as próximas naves, a começar pelo Quero-quero Lunar.
+
+### Arte · O Quero-quero Lunar, que pousa na Lua ✅ modelo pronto
+
+**O que entrega:** o **Quero-quero Lunar**, o módulo que leva dois astronautas ao chão da Lua e os traz de volta à órbita.
+
+![O Quero-quero Lunar pousado](img/naves/quero-quero-lunar/m6-quero-lunar.jpg)
+
+*Pousado, com a escada para o chão e os painéis abertos.*
+
+![A perna de perto](img/naves/quero-quero-lunar/m6-quero-lunar-perna.jpg)
+
+*A perna e o braço que a trava aberta.*
+
+![Dobrado na carenagem do Guará](img/naves/quero-quero-lunar/m6-quero-lunar-guara.jpg)
+
+*Com as pernas e os painéis dobrados, ele cabe na carenagem do Guará. Metade dela foi tirada, para mostrar a nave.*
+
+**Por que agora:** o Jabuti leva a tripulação até a órbita da Lua, mas não pousa. Faltava o último trecho.
+
+**A ideia em palavras simples:** é a terceira vez que o Quero-quero aparece na história da empresa. A Sonda do tutorial já era assim: aberta, com os tanques redondos à mostra. Na Terra, esse desenho não chega longe, porque o ar segura. Na Lua não há ar, e a nave não precisa ser lisa nem pontuda. Só precisa ser leve e ficar de pé. O Jabuti espera em órbita, como um navio ao largo, e o Quero-quero é o bote que vai à praia e volta.
+
+**Como sabemos que funciona:**
+
+- **As pernas abrem e travam:** o gerador abre cada uma em onze passos e confere que o braço acerta o pino, que nada se toca e que as sapatas chegam ao chão.
+- **Ele cabe no Guará,** dobrado, com folga em toda a volta.
+- **O combustível fecha a conta** para descer e subir. O voo até a Lua ainda não existe no simulador.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#quero-quero-lunar).
+
+**O que fica para depois:** o que freia o módulo na chegada à Lua, e a Caranguejeira, que leva a carga pesada ao chão.
 
 ### Arte · Repasse de detalhes nos foguetes (planejado)
 
