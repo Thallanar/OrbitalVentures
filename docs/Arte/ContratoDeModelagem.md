@@ -332,6 +332,58 @@ O foguete médio de **hidrogênio**: um tanque largo coberto de espuma laranja, 
 - **Uma esfera de hidrogênio** foi posta longe da de oxigênio.
 - **Verificação no gerador:** o foguete montado contra a plataforma, e cada braço no curso inteiro, sem nada encostar.
 
+### Albatroz
+
+O foguete pesado de ponta: aço inteiriço, 7 m de diâmetro e 107 m de altura, com **os dois estágios que voltam e pousam nos braços da torre**. Decisão do dono do projeto em 19/12/2026: ele pousa na torre, e as pernas ficam para o Colibri. As medidas estão em `Tools/Art/albatroz_params.py`, e o gerador é o `Tools/Art/build_albatroz.py`. As peças ficam em `/Game/Vehicles/Parts/Albatroz/`: `SM_Albatroz_<peça>`. Há uma versão só, de ponta (fábrica nível 3).
+
+| Peça | O que é | Comprimento | Sockets |
+|---|---|---|---|
+| `BoosterTail` | Saia do 1º estágio, com a placa térmica | 4,5 m | `Top`, `Engine_00` a `Engine_18` |
+| `BoosterLower` | Tanque de baixo | 22 m | `Top` |
+| `BoosterUpper` | Tanque de cima | 24,5 m | `Top` |
+| `BoosterTop` | Topo do 1º estágio, com os pinos de captura e as grades | 6 m | `Top`, `Pin_A`, `Pin_B`, `GridFin_1` a `GridFin_4` |
+| `HotRing` | Anel vazado da separação a quente | 2 m | `Top` |
+| `ShipTail` | Saia da nave, com os seis motores por dentro | 5 m | `Top`, `Engine_00` a `_02`, `EngineVac_00` a `_02`, `AftFlap_A`, `AftFlap_B` |
+| `ShipTank` | Tanques da nave | 17 m | `Top` |
+| `ShipBay` | Porão de carga, com a porta grande, a escotilha da tripulação e os pinos | 10 m | `Top`, `Pin_A`, `Pin_B` |
+| `ShipNose` | Nariz, com as janelas | 13 m | `ForeFlap_A`, `ForeFlap_B` |
+| `Engine`, `EngineVac` | Motores a metano, de nível do mar e de vácuo | 2,9 e 3,4 m | `Exhaust` |
+
+- **Eixos:** −X é o lado da torre, de aço à vista. +X é a barriga, que enfrenta o ar na volta e leva as telhas pretas. As asas e os pinos ficam em ±Y.
+- **Não há carenagem:** a carga vai no porão da nave. O modelo da porta é fechado.
+
+| Peça que se move | Vai em | Pivô e movimento |
+|---|---|---|
+| `SM_Albatroz_AftFlap_A` e `_B` | `AftFlap_A` (+Y) e `AftFlap_B` (−Y) | A dobradiça de baixo. Gira em torno do **Z**, para o lado −X, até 75°. O A gira com o yaw positivo, e o B, com o negativo |
+| `SM_Albatroz_ForeFlap_A` e `_B` | `ForeFlap_A` e `ForeFlap_B` | Idem, até 45° |
+| `SM_Albatroz_GridFin` | `GridFin_1` a `GridFin_4`, **que têm yaw** (45°, 135°, 225° e 315°) | O eixo no casco. A peça se estende em +X e gira em torno do X do socket |
+
+| | 1º estágio | Nave |
+|---|---|---|
+| Motores | 19, de 1.900 kN | 3 de mar e 3 de vácuo, de 1.750 kN |
+| Isp | 327 s no mar, 350 s no vácuo | 368 s, nos de vácuo |
+| Massa seca | 130.000 kg | 78.000 kg |
+| Propelente | 1.650.000 kg | 560.000 kg |
+| Reserva para voltar, já incluída | 115.000 kg | 24.000 kg |
+
+- **Carga a 200 km: 38 t voltando, ou 88 t sem voltar.** A subida foi voada no simulador do jogo, com a reserva contada como massa seca, e com os seis motores da nave iguais aos de vácuo. **A volta e o pouso não foram simulados:** o simulador ainda não tem esse voo. A reserva é uma estimativa, de uns 2.100 m/s para o 1º estágio e 870 m/s para a nave.
+
+**A plataforma dele** é a `SM_LaunchPad_Albatroz`, em `/Game/Sites/LaunchPad/`: a de nível 3, com os mesmos limites, pivô e nomes de sockets. A `SM_LaunchPad_N3` não mudou. O que é diferente:
+
+- **A mesa** tem um lugar só, para o casco de 7 m, com oito garras.
+- **Três braços na torre:** `SM_LaunchPad_Albatroz_Arm` em `Arm_S2` (70 m, o propelente da nave) e em `Arm_Fairing` (80 m), e `SM_LaunchPad_Albatroz_CrewArm` em `Arm_Crew` (89 m), de frente para a escotilha. Recolhem 70° para o −Y.
+- **Os trilhos da captura,** na frente da torre, de 34 a 65 m.
+
+| Peça da captura | Vai em | Movimento |
+|---|---|---|
+| `SM_LaunchPad_Albatroz_Carriage` | `Carriage`, em (-16,65; 0; 55,19) | Sobe e desce em Z. No socket, o topo dos braços está 15 cm abaixo dos pinos do 1º estágio na mesa. O curso vai de 38,4 a 64 m |
+| `SM_LaunchPad_Albatroz_Catch_A` | `Catch_A`, no carro | Gira em torno do Z: 0° fechado, e yaw **positivo** até 35° para abrir |
+| `SM_LaunchPad_Albatroz_Catch_B` | `Catch_B`, no carro | O espelho: abre com o yaw **negativo** |
+
+- **Como a captura acontece:** o estágio chega entre os braços abertos, eles fecham, e os pinos (`Pin_A` e `Pin_B`) apoiam nos trilhos. O carro então desce o 1º estágio até a mesa. A nave é pega pelos pinos dela, com a base a uns 25 m do chão, e o guindaste da torre a põe em cima do 1º estágio.
+- **Fora da captura,** os braços ficam abertos. Antes dela, os três braços da torre ficam recolhidos.
+- **Verificação no gerador:** o foguete na mesa; os três braços recolhendo; os de captura abrindo e fechando com o foguete na mesa e segurando a nave; o carro no curso inteiro; e as asas dobrando. Nada encosta.
+
 ## Satélite Mirante-1
 
 A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameModePayloadMass`). Desde o passo 7c, a tela de pré-voo deixa a massa da carga ir de 1 a 25 t, só para testes: o modelo continua o mesmo, e nada nele depende da massa. As medidas estão em `Tools/Art/mirante1_params.py`, e o espaço disponível é derivado de `kestrel9_params.py`.
@@ -995,6 +1047,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Part_S_Q1_*` a `_Q4_*` `SM_Part_M_*` e `SM_Part_H_*` (peças de foguete das três classes) | Ainda não usadas: os dados do jogo só têm o Kestrel 9, e o editor é o M3. | — |
 | `SM_Carcara_V1_*`, `SM_Carcara_V2_*` e `SM_Carcara_Collar` | Ainda não usados: o Carcará entra com as peças nos dados, no M3. | — |
 | `SM_Tucano_V1_*`, `SM_Tucano_V2_*`, `SM_Tucano_Link`, `SM_LaunchPad_Tucano` e `SM_LaunchPad_Tucano_Arm` | Ainda não usados: o Tucano entra com as peças nos dados, no M3. | — |
+| `SM_Albatroz_*`, `SM_LaunchPad_Albatroz` e as peças `_Arm`, `_CrewArm`, `_Carriage`, `_Catch_A` e `_Catch_B` | Ainda não usados: o Albatroz entra com as peças nos dados (M3), e a captura, com o voo de descida. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1545,6 +1598,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - sem pressa: abrir a cancela quando algo chega, e mandar os caminhões de bombeiro ao local de uma falha (veja o M2.6 no [roadmap](../Roadmap.md)).
 - **Para a arte e o código, depois dos prédios no mapa: as pessoas com movimento.** O plano está em [Pessoas](#pessoas-plano).
 - **Para o código: as peças de foguete nos dados (M3).** Hoje o `FVehicleDef` só conhece estágios inteiros. O editor precisa de peças com tipo, diâmetro, comprimento, massa, propelente, qualidade e nome do asset, e de uma função que some uma pilha delas num `FVehicleDef`. A proposta de números das três classes está em [Peças de foguete](#peças-de-foguete); quando entrarem em `Source/VehicleSim/`, os dados passam a mandar, e o modelo obedece.
+- **Para o código: a volta e a captura do Albatroz.** O simulador precisa de um voo de descida: a manobra de retorno, a reentrada com as grades e as asas, a frenagem e a chegada aos braços da torre. Só com ele a reserva de propelente da tabela deixa de ser estimativa. Os movimentos da torre estão em [Albatroz](#albatroz).
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
 - **Para o código: foguetes laterais no simulador (M3).** O `FLaunchSimulation` queima um estágio por vez. O triplo da classe pesada precisa de estágios em paralelo: núcleos que queimam juntos, o central com o empuxo reduzido, a separação dos laterais como evento, e a área frontal dos três no arrasto. As peças e os encaixes estão em [Classe pesada](#classe-pesada).
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
@@ -1790,3 +1844,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Mais estreito que no estudo:** o núcleo passou de 5,4 para 4,6 m, e os sólidos, de 3,1 para 2,4 m, para os três jatos caírem dentro da vala de 11 m que já existe.
   - **Uma plataforma própria, e não uma mesa solta:** a mesa faz parte da malha da `SM_LaunchPad`, que o jogo usa hoje. O gerador reaproveita todas as outras partes dela.
   - A espuma ganhou um slot, porque o laranja dela é do material e não muda com as cores da empresa.
+- 2026-12-19: o Albatroz em peças e a plataforma com os braços de captura. Escolhas:
+  - **Os braços de captura ficam abaixo dos outros.** Se o carro corresse a torre inteira, bateria nos braços de propelente. O curso curto basta: o 1º estágio é pego poucos metros acima da mesa, e o guindaste, que a torre já tinha, levanta a nave.
+  - **As grades ficam acima dos pinos,** para os braços passarem por baixo delas.
+  - A mesa do `launchpad_n3.py` passou a aceitar outro raio de casco e outros núcleos. As plataformas antigas, geradas de novo, saíram iguais.
+  - A asa da frente dobra só 45°: com mais, ela encosta no casco.

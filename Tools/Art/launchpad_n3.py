@@ -82,9 +82,11 @@ def slot_radius(t, r, a):
     return a * s + math.sqrt(max(r * r - a * a * c * c, 0.0))
 
 
-def table(part):
+def table(part, cores=None, grip=0.0, degs=(28, -28, 152, 208)):
+    """A mesa. `cores`: os eixos dos núcleos em Y (padrão: os do foguete de projeto); `grip`: quanto afastar as garras, para um casco mais largo."""
+    cores = CORES if cores is None else cores
     hx, hy = P.table
-    zt, zb, a, n = P.table_top, D + 0.95, CORES[-1], 128
+    zt, zb, a, n = P.table_top, D + 0.95, cores[-1], 128
     ts = [TAU * (k + 0.5) / n for k in range(n + 1)]
     inner = lambda t, g=0.0: (slot_radius(t, P.hole + g, a) * math.cos(t), slot_radius(t, P.hole + g, a) * math.sin(t))  # noqa: E731
 
@@ -130,8 +132,8 @@ def table(part):
             R.rounded(part, x, y, 0.75, 0.55, 0.08, zt, zt + 0.03, "Metal")
             part.box((x, y - 0.38, zt + 0.06), (0.30, 0.04, 0.04), "Accent")
     # garras: duas de cada lado de cada núcleo, entre os vizinhos
-    for dy in CORES:
-        for deg in (28, -28, 152, 208):
+    for dy in cores:
+        for deg in degs:
             def clamp():
                 span(part, 2.45, 4.6, -0.34, 0.34, zt, P.rest, "Dark")
                 part.quad([(3.05, -0.30, P.rest), (4.5, -0.30, P.rest), (4.1, -0.30, 4.5), (3.05, -0.30, 4.9)], "Body", normal=(0, -1, 0))
@@ -142,9 +144,9 @@ def table(part):
                 part.tube((5.4, 0, zt + 0.25), (4.3, 0, 3.7), 0.16, "Metal", 20, caps=True)
                 part.tube((5.7, 0, zt + 0.10), (5.0, 0, zt + 0.72), 0.24, "Livery", 22, caps=True)
             x, y = 0.0, dy
-            part.transformed(Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(deg), 4, "Z"), clamp)
+            part.transformed(Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(deg), 4, "Z") @ Matrix.Translation((grip, 0, 0)), clamp)
     # mastros da cauda: um por núcleo, do lado da torre, com as mangueiras e a cobertura que fecha na decolagem
-    for dy in CORES:
+    for dy in cores:
         def tail():
             R.rounded(part, -8.6, 0, 1.0, 0.95, 0.18, zt, 8.8, "Body", bevel=0.2)
             span(part, -9.0, -7.58, -0.96, 0.96, 7.4, 7.9, "Livery")
@@ -673,10 +675,10 @@ def lightning(part):
     wire(part, tips[1], tips[2], 6.0, 0.035)
 
 
-def build():
-    part = G.new(L.N3_ASSET)
+def build(name=L.N3_ASSET, mesa=table):
+    part = G.new(name)
     pit(part)
-    table(part)
+    mesa(part)
     tower(part)
     water_tower(part)
     basin(part)
