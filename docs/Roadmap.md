@@ -2209,7 +2209,37 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#sucuri).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jabuti).
 
-**O que fica para depois:** as outras seis naves, na ordem Tatu, Quero-quero Lunar, Caranguejeira, Saúva, a nave do Albatroz e a Arraia, que precisa de uma pista de pouso na base.
+**O que fica para depois:** as outras seis naves, na ordem [Tatu](#arte--o-tatu-a-primeira-cápsula-da-empresa--modelo-pronto), Quero-quero Lunar, Caranguejeira, Saúva, a nave do Albatroz e a Arraia, que precisa de uma pista de pouso na base.
+
+### Arte · O Tatu, a primeira cápsula da empresa ✅ modelo pronto
+
+**O que entrega:** o **Tatu**, a cápsula pequena, para dois astronautas. É a nave com que a empresa começa a levar gente ao espaço.
+
+![O Tatu com os painéis abertos](img/naves/tatu/m6-tatu.jpg)
+
+*O Tatu em órbita. As cintas laranja e pretas são a carapaça, como a do tatu-bola.*
+
+![O Tatu no topo do Kestrel 9](img/naves/tatu/m6-tatu-kestrel.jpg)
+
+*Com os painéis dobrados, ele cabe na carenagem do Kestrel 9. Metade dela foi tirada, para mostrar a nave.*
+
+![Os painéis abrindo](img/naves/tatu/m6-tatu-abrindo.jpg)
+
+*Os painéis abrem em sanfona, três folhas de cada lado.*
+
+**Por que agora:** o Jabuti é para a Lua, e ninguém começa por lá. Antes, a empresa precisa aprender a levar e a trazer duas pessoas de perto da Terra, com um foguete que ela já tem.
+
+**A ideia em palavras simples:** o Tatu é um táxi pequeno. Não tem espaço para morar nem combustível para ir longe, mas é leve, barato e cabe num foguete médio. Leva dois passageiros até a órbita, encosta numa estação e os traz de volta. Na volta, o módulo de baixo é largado, e o fundo da cápsula, com o escudo, enfrenta o calor.
+
+**Como sabemos que funciona:**
+
+- **Ele cabe no Kestrel 9:** o gerador põe a nave dobrada no espaço da carenagem e mede a folga, de 15 cm até a parede.
+- **Os painéis abrem sem bater:** as folhas são conferidas passo a passo, uma contra a outra e contra a nave.
+- **O peso fecha a conta:** são 4,3 toneladas, e o foguete leva 10.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#tatu).
+
+**O que fica para depois:** como a tripulação escapa se o foguete falhar na subida, que ainda precisa ser decidido, e as próximas naves, a começar pelo Quero-quero Lunar.
 
 ### Arte · Repasse de detalhes nos foguetes (planejado)
 

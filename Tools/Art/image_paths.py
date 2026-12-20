@@ -13,6 +13,7 @@ SUBJECTS = {
         "carcara": "carcara", "tucano": "tucano", "albatroz": "albatroz", "quero": "quero-quero", "colibri": "colibri", "gaviao": "gaviao", "jaburu": "jaburu",
         "guara": "guara", "sucuri": "sucuri"}.items()},
     "jabuti": "naves/jabuti",
+    "tatu": "naves/tatu",
     "mirante": "satelites/mirante1",
     "flora": "cenario/vegetacao",
     **{k: f"base/{v}" for k, v in {

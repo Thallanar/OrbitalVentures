@@ -49,6 +49,32 @@ def shape(profile):
 
 # --- As naves ------------------------------------------------------------------------------------------------------------------------------
 
+def carapace(p, r, z0, rng):
+    """A carapaça do Tatu: cinco cintas de placas curvas, a partir da altura `z0`. `r(z)`: o raio do casco, contado dali."""
+    rc = lambda z: r(z - z0)  # noqa: E731
+    p.lathe([(rc(z0 + 1.36 * k / 20), z0 + 1.36 * k / 20) for k in range(21)], "Dark", 128)
+    n, m = 5, 30                                # as cintas: cada placa é curva, com a borda de baixo por cima da seguinte
+    for k in range(n):
+        a, b = 0.03 + 1.32 * k / n, 0.03 + 1.32 * (k + 1) / n
+        for j in range(m):
+            t0, t1 = TAU * (j + 0.5 * (k % 2) + 0.03) / m, TAU * (j + 0.5 * (k % 2) + 0.97) / m
+            lift = lambda f: 0.035 + 0.045 * (1 - f)  # noqa: E731
+            zz = [a + (b - a) * 0.985 * f / 4 for f in range(5)]
+            g = [[polar(r(z) + lift(f / 4), t0 + (t1 - t0) * q / 3, z0 + z) for q in range(4)] for f, z in enumerate(zz)]
+            slot = "GlossBlack" if k % 2 else "Foam"
+            tone = rng.random()
+            p.grid(g, slot, [[(tone, 0.0)] * 4] * 5)
+            low = [(polar(r(a) + 0.002, t0 + (t1 - t0) * q / 3, z0 + a), g[0][q]) for q in range(4)]
+            for (u0, u1), (v0, v1) in zip(low, low[1:]):
+                p.quad([u0, v0, v1, u1], "Dark", normal=(0, 0, -1))
+            for e in (0, 3):
+                for f in range(4):
+                    q = t0 if e == 0 else t1
+                    p.quad([g[f][e], g[f + 1][e], polar(r(zz[f + 1]), q, z0 + zz[f + 1]), polar(r(zz[f]), q, z0 + zz[f])], "Dark", normal=(math.sin(q) * (1 if e == 0 else -1), -math.cos(q) * (1 if e == 0 else -1), 0))
+            c = (t0 + t1) / 2
+            p.tube(polar(r(zz[3]) + lift(0.75), c, z0 + zz[3]), polar(r(zz[3]) + lift(0.75) + 0.008, c, z0 + zz[3]), 0.016, "Metal", 10, caps=True)
+
+
 def tatu(p):
     """Cápsula pequena, para dois: um ovo com a carapaça em cintas sobrepostas, como a do tatu-bola."""
     rng = B.seeded("tatu")
@@ -75,27 +101,7 @@ def tatu(p):
         X.radiator(p, rs, math.pi + s * 0.75 - 0.32, math.pi + s * 0.75 + 0.32, 0.98, 1.86, 7)
     r = shape([(0.0, 1.36), (0.35, 1.50), (0.9, 1.50), (1.5, 1.28), (2.1, 0.86), (2.45, 0.66)])
     rc = lambda z: r(z - z0)  # noqa: E731
-    p.lathe([(rc(z0 + 1.36 * k / 20), z0 + 1.36 * k / 20) for k in range(21)], "Dark", 128)
-    n, m = 5, 30                                # as cintas: cada placa é curva, com a borda de baixo por cima da seguinte
-    for k in range(n):
-        a, b = 0.03 + 1.32 * k / n, 0.03 + 1.32 * (k + 1) / n
-        for j in range(m):
-            t0, t1 = TAU * (j + 0.5 * (k % 2) + 0.03) / m, TAU * (j + 0.5 * (k % 2) + 0.97) / m
-            lift = lambda f: 0.035 + 0.045 * (1 - f)  # noqa: E731
-            zz = [a + (b - a) * 0.985 * f / 4 for f in range(5)]
-            g = [[polar(r(z) + lift(f / 4), t0 + (t1 - t0) * q / 3, z0 + z) for q in range(4)] for f, z in enumerate(zz)]
-            slot = "GlossBlack" if k % 2 else "Foam"
-            tone = rng.random()
-            p.grid(g, slot, [[(tone, 0.0)] * 4] * 5)
-            low = [(polar(r(a) + 0.002, t0 + (t1 - t0) * q / 3, z0 + a), g[0][q]) for q in range(4)]
-            for (u0, u1), (v0, v1) in zip(low, low[1:]):
-                p.quad([u0, v0, v1, u1], "Dark", normal=(0, 0, -1))
-            for e in (0, 3):
-                for f in range(4):
-                    q = t0 if e == 0 else t1
-                    p.quad([g[f][e], g[f + 1][e], polar(r(zz[f + 1]), q, z0 + zz[f + 1]), polar(r(zz[f]), q, z0 + zz[f])], "Dark", normal=(math.sin(q) * (1 if e == 0 else -1), -math.cos(q) * (1 if e == 0 else -1), 0))
-            c = (t0 + t1) / 2
-            p.tube(polar(r(zz[3]) + lift(0.75), c, z0 + zz[3]), polar(r(zz[3]) + lift(0.75) + 0.008, c, z0 + zz[3]), 0.016, "Metal", 10, caps=True)
+    carapace(p, r, z0, rng)
     X.skin(p, rc, z0 + 1.35, z0 + 2.40, "GlossWhite", rng, 0.36, [(z0 + 2.22, z0 + 2.40, "GlossBlack")], vertical=9)
     X.ring(p, rc, z0 + 1.37, 0.05, 0.05, "Metal", 96, 36)
     for a in (-0.42, 0.42):                     # os dois olhos
