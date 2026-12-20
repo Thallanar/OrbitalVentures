@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -48,6 +48,7 @@ import tucano_params as TU  # noqa: E402
 import albatroz_params as AB  # noqa: E402
 import quero_params as QQ  # noqa: E402
 import colibri_params as CB  # noqa: E402
+import gaviao_params as GV  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -126,6 +127,9 @@ ASSETS = {
     CB.PAD: LAUNCHPAD,
     CB.MAST: LAUNCHPAD,
     CB.LANDING: "/Game/Sites/LandingPad",
+    **{GV.asset(n): f"{PARTS}/Gaviao" for n in GV.PIECES},
+    GV.PAD: LAUNCHPAD,
+    GV.ARM: LAUNCHPAD,
     **{n: LAUNCHPAD for n in (AB.PAD, AB.ARM, AB.CREW, AB.CARRIAGE, *AB.CATCH.values())},
 }
 ENVIRONMENT = "/Game/Environment"
@@ -692,6 +696,7 @@ def verify(m):
     verify_albatroz(check, m)
     verify_quero(check, m)
     verify_colibri(check, m)
+    verify_gaviao(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -969,6 +974,36 @@ def verify_colibri(check, m):
     side = (CB.LAND_HALF + CB.LAND_SKIRT) * CM
     for axis, value, want in (("−X", lo.x, -side), ("+X", hi.x, side), ("−Y", lo.y, -side), ("+Y", hi.y, side), ("z máximo", hi.z, CB.LAND_TOP * CM)):
         check.near(value, want, f"{CB.LANDING} {axis}")
+
+
+def verify_gaviao(check, m):
+    """Gavião: encaixes, sockets (os laterais com yaw), altura e a plataforma de nível 2 adaptada. As folgas são conferidas no gerador."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent")
+    engines = {"BoosterEngine": GV.BOOSTER_ENGINE, "CoreEngine": GV.CORE_ENGINE, "UpperEngine": GV.UPPER_ENGINE}
+    for part in GV.PIECES:
+        key, name = part.split("_")[0], GV.asset(part)
+        mesh, want = m[name], GV.sockets(key)
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if key in GV.PARTS:
+            check.near(lo.z, 0.0, f"{name} z mínimo (o encaixe de baixo)", 2.5 if key == "CoreTail" else 0.4)
+            check.near(hi.z, GV.PARTS[key] * CM, f"{name} z máximo (o encaixe de cima)", 0.4)
+        elif key == "Booster":
+            check.near(hi.z, GV.BOOSTER_H * CM, f"{name} z máximo (a ponta)", 0.4)
+            check.near(hi.x, (GV.RB + GV.FIN[0]) * CM, f"{name}, a ponta da aleta em +X", 1.0)
+        else:
+            check.near(lo.z, -engines[key][1] * CM, f"{name} z mínimo (a saída do bocal)", 0.6)
+    top = sum((socket_location(m[GV.asset(p)], "Top").z for p in GV.STACK if p != "Fairing"), GV.REST * CM) + GV.PARTS["Fairing"] * CM
+    check(top <= GV.MAX_HEIGHT * CM, f"Gavião montado pelos encaixes com {top / CM:.2f} m (máximo {GV.MAX_HEIGHT:.1f})")
+    pad = m[GV.PAD]
+    check_common(check, GV.PAD, pad, list(GV.pad_sockets()), PAD_SLOTS)
+    verify_sockets(check, pad, GV.pad_sockets(), TOL)
+    lo, hi = bounds(pad)
+    for axis, value, w in (("−X", lo.x, L.FOOTPRINT_X[0]), ("+X", hi.x, L.FOOTPRINT_X[1]), ("−Y", lo.y, L.FOOTPRINT_Y[0]), ("+Y", hi.y, L.FOOTPRINT_Y[1]), ("z mínimo", lo.z, L.BASE_BOTTOM_Z), ("z máximo", hi.z, L.LIGHTNING_TOP_Z + 0.65)):
+        check.near(value, w * CM, f"{GV.PAD} {axis}")
+    check_common(check, GV.ARM, m[GV.ARM], [], PAD_SLOTS)
+    check.near(bounds(m[GV.ARM])[1].x, GV.ARM_LENGTH * CM, f"{GV.ARM}, comprimento em +X")
 
 
 def verify_albatroz(check, m):
