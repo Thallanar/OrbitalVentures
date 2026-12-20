@@ -373,6 +373,43 @@ O foguete médio robusto: um núcleo e **quatro laterais em cone que se inclinam
 - **Os braços** são o `SM_LaunchPad_Gaviao_Arm`, com 7,75 m, e ficam mais baixos: `Arm_S2` a 34,12 m e `Arm_Fairing` a 46 m. O código já lê a altura dos sockets.
 - **Verificação:** no gerador, medidas, os laterais contra o núcleo e entre si, o foguete contra a plataforma e os braços recolhendo, contra o foguete e contra a torre; na importação, encaixes, sockets com o yaw e os limites da plataforma.
 
+### Jaburu
+
+O foguete médio das **cargas volumosas**: um corpo fino de aço polido, com um colar vermelho e uma carenagem de 5,5 m, bem mais larga que ele. Tem 64,6 m de altura na plataforma, usa querosene, e nada volta. As medidas estão em `Tools/Art/jaburu_params.py`, e o gerador é o `Tools/Art/build_jaburu.py`. As peças ficam em `/Game/Vehicles/Parts/Jaburu/`. Há uma versão só, padrão (fábrica nível 1).
+
+| Peça | O que é | Comprimento | Sockets |
+|---|---|---|---|
+| `SM_Jaburu_Tail` | Cauda, com a placa dos cinco motores | 2,4 m | `Top`, `Engine_00` a `Engine_04`, `Fin_1` a `Fin_4` |
+| `SM_Jaburu_Tank1` | Tanques do 1º estágio | 22,6 m | `Top` |
+| `SM_Jaburu_Interstage` | Interestágio, aberto em cima | 4,2 m | `Top` |
+| `SM_Jaburu_Stage2` | 2º estágio | 10,6 m | `Top`, `Engine_00` |
+| `SM_Jaburu_Collar` | O colar vermelho: computadores e o adaptador largo da carga | 2,6 m | `Top`, `Payload` |
+| `SM_Jaburu_Fairing` | Metades da carenagem, `Fairing_A` (+Y) e `Fairing_B` (−Y) | 20 m | — |
+| `SM_Jaburu_Engine` | Motor do 1º estágio, cinco por foguete | 2,6 m | `Exhaust` |
+| `SM_Jaburu_UpperEngine` | Motor do 2º estágio | 3,4 m | `Exhaust` |
+| `SM_Jaburu_Fin` | Aleta, quatro por foguete | 4,1 m de altura | — |
+
+- **Diâmetros:** 3,04 m no corpo, 3,4 m na base da cauda e 5,5 m na carenagem. São próprios do Jaburu.
+- **O espaço é o que ele vende:** 188 m³ no trecho reto da carenagem, contra 52 m³ do Kestrel na mesma conta.
+- **As aletas** vão nos sockets `Fin_*`, **que têm yaw** (45°, 135°, 225° e 315°). O pivô é o pé da raiz, com +X para fora.
+- **O vermelho do colar é do modelo,** e não da empresa (`GlossRed`): é a marca da ave. As faixas `Livery` e `Accent` mudam com a empresa.
+
+| Estágio | Empuxo no vácuo | Isp | Propelente | Massa seca |
+|---|---|---|---|---|
+| 1º | 3.800 kN (5 × 760) | 283 s no mar, 312 s no vácuo | 155.000 kg | 9.800 kg |
+| 2º | 420 kN | 348 s no vácuo | 46.000 kg | 4.200 kg |
+
+- **Carga: 7 t a 200 km e 0,8 t a 800 km,** voada no simulador do jogo, saindo de Alcântara, com uma carenagem de 4,2 t.
+- **O arrasto da carenagem larga está na conta.** O simulador usa o maior diâmetro entre os estágios e não lê o da carenagem. Por isso, a simulação deu 5,5 m aos dois estágios. Com o diâmetro do corpo, a carga seria de 7,6 t.
+- **Com a carga máxima, ele não aguenta perder um motor:** o propelente acaba antes da órbita.
+
+**A plataforma dele** é a `SM_LaunchPad_Jaburu`, em `/Game/Sites/LaunchPad/`. É a de nível 2 gerada com outras medidas, e a `SM_LaunchPad` não mudou:
+
+- **Iguais:** o pátio, o fosso, a torre, os para-raios, os limites e os nomes dos sockets.
+- **A mesa** tem um furo de 4,4 m e quatro garras a 0°, 90°, 180° e 270°, entre as aletas. Os mastros da cauda chegaram mais perto da torre.
+- **Dois braços diferentes,** porque o corpo é fino e a carenagem, larga: `SM_LaunchPad_Jaburu_Arm_S2`, de 8,33 m, no socket `Arm_S2` (34,12 m de altura), e `SM_LaunchPad_Jaburu_Arm_Fairing`, de 7,1 m, no `Arm_Fairing` (51,94 m).
+- **Verificação:** no gerador, medidas, o foguete contra a plataforma e cada braço recolhendo, contra o foguete e contra a torre; na importação, encaixes, sockets com o yaw, os limites da plataforma e o comprimento dos braços.
+
 ### Albatroz
 
 O foguete pesado de ponta: aço inteiriço, 7 m de diâmetro e 107 m de altura, com **os dois estágios que voltam e pousam nos braços da torre**. Decisão do dono do projeto em 19/12/2026: ele pousa na torre, e as pernas ficam para o Colibri. As medidas estão em `Tools/Art/albatroz_params.py`, e o gerador é o `Tools/Art/build_albatroz.py`. As peças ficam em `/Game/Vehicles/Parts/Albatroz/`: `SM_Albatroz_<peça>`. Há uma versão só, de ponta (fábrica nível 3).
@@ -1174,6 +1211,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_QueroQuero_*`, `SM_Sonda*`, `SM_LaunchPad_QueroQuero` e o mastro dela | Ainda não usados: o Quero-quero entra com as peças nos dados (M3), e a Sonda, com o tutorial. | — |
 | `SM_Colibri_*`, `SM_LaunchPad_Colibri`, o mastro dela e `SM_LandingPad` | Ainda não usados: o Colibri entra com as peças nos dados (M3), e as pernas e a área de pouso, com o voo de descida. | — |
 | `SM_Gaviao_*`, `SM_LaunchPad_Gaviao` e `SM_LaunchPad_Gaviao_Arm` | Ainda não usados: o Gavião entra com as peças nos dados, no M3. | — |
+| `SM_Jaburu_*`, `SM_LaunchPad_Jaburu`, `SM_LaunchPad_Jaburu_Arm_S2` e `SM_LaunchPad_Jaburu_Arm_Fairing` | Ainda não usados: o Jaburu entra com as peças nos dados, no M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1727,6 +1765,8 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: o voo da Sonda (tutorial).** Uma subida vertical sem guiagem para órbita, com o arrasto de um corpo aberto, e a descida de paraquedas. O `FLaunchSimulation` hoje só sabe ir para a órbita.
 - **Para o código: a volta e a captura do Albatroz.** O simulador precisa de um voo de descida: a manobra de retorno, a reentrada com as grades e as asas, a frenagem e a chegada aos braços da torre. Só com ele a reserva de propelente da tabela deixa de ser estimativa. Os movimentos da torre estão em [Albatroz](#albatroz).
 - **Para o código: a volta do Colibri.** O mesmo voo de descida, terminando em pernas: elas abrem pouco antes do toque, e o alvo é o socket `Touchdown` da `SM_LandingPad`. É o caso mais simples dos dois e um bom primeiro passo. Os ângulos estão em [Colibri](#colibri). Falta também escolher onde a área de pouso fica no mapa da base.
+- **Para o código: um braço por socket.** O `LaunchPadActor` põe a mesma malha em `Arm_S2` e `Arm_Fairing`. O Jaburu precisa de duas, com comprimentos diferentes. Veja [Jaburu](#jaburu).
+- **Para o código: o diâmetro da carenagem no arrasto.** `FLaunchSimulation::ReferenceArea` olha só os estágios. Uma carenagem mais larga que o corpo, como a do Jaburu e a do Gavião, precisa de um campo próprio nos dados.
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
 - **Para o código: foguetes laterais no simulador (M3).** O `FLaunchSimulation` queima um estágio por vez. O triplo da classe pesada precisa de estágios em paralelo: núcleos que queimam juntos, o central com o empuxo reduzido, a separação dos laterais como evento, e a área frontal dos três no arrasto. As peças e os encaixes estão em [Classe pesada](#classe-pesada).
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
@@ -1993,3 +2033,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Três motores por lateral, o peito barrado e o bico na carenagem** dão a ele uma cara própria: foguetes reais com laterais em cone têm outro desenho.
   - **A caixa de ligações do 2º estágio** chega ao raio da carenagem, que é mais larga que o corpo. Assim, um braço só serve aos dois encaixes.
   - A mesa do Tucano passou a aceitar outros apoios. Gerada de novo, a dele saiu idêntica, vértice a vértice.
+- 2026-12-20: o Jaburu em peças e a plataforma de nível 2 adaptada. Escolhas:
+  - **O limite dele é o espaço, e não o peso.** A classe média já tinha quem levasse mais carga, e faltava quem levasse algo grande.
+  - **A cabeça preta e o colar vermelho** vêm da ave. No estudo de silhueta, a carenagem era quase toda branca.
+  - **Dois braços na torre:** um só, como no Gavião, exigiria uma caixa de 1,2 m saindo do corpo fino.
+  - A plataforma sai inteira do gerador de nível 2, com as medidas trocadas só durante a geração.
