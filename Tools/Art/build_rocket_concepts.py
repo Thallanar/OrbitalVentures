@@ -1,7 +1,7 @@
 """Estudo de volumes dos foguetes pré-definidos novos, lado a lado com os que já existem, para aprovar o visual antes de modelar as peças.
 Não exporta nada: só renderiza Intermediate/Art/conceito_<classe>.png (em cor) e conceito_<classe>_silhueta.png.
 
-    blender -b -P Tools/Art/build_rocket_concepts.py               # as três classes
+    blender -b -P Tools/Art/build_rocket_concepts.py               # as três classes e os três usos do Quero-quero
     blender -b -P Tools/Art/build_rocket_concepts.py -- --classe=S
 
 Medidas aproximadas, em metros, com z = 0 no plano dos bocais. As definitivas vêm com as peças, em rocket_parts_params.py.
@@ -99,28 +99,110 @@ def colibri(p):
         fin(p, [(r(8.2) - 0.03, 7.9), (r(8.2) + 0.34, 8.0), (r(8.2) + 0.34, 8.45), (r(8.6) - 0.03, 8.6)], b, 0.05, "Dark")
 
 
-def quero_quero(p):
-    """Tanques esféricos à mostra numa treliça; só a ponta é fechada."""
-    bell(p, 0.36, 0.0, 0.8)
+def ball(p, z, r, slot, at=(0.0, 0.0)):
+    """Tanque esférico, com a cinta no meio."""
+    p.lathe([(r * math.cos(t), z + r * math.sin(t)) for t in (math.pi * (k / 24 - 0.5) for k in range(25))], slot, 56, offset=at)
+    p.lathe([(r * 1.01, z - 0.03), (r * 1.01, z + 0.03)], "Metal", 56, offset=at)
 
-    def ball(z, r, slot):
-        p.lathe([(r * math.cos(t), z + r * math.sin(t)) for t in (math.pi * (k / 24 - 0.5) for k in range(25))], slot, 56)
-        p.lathe([(r * 1.01, z - 0.04), (r * 1.01, z + 0.04)], "Metal", 56)
-    for z in (1.15, 5.55, 8.6):
-        p.lathe([(0.56, z - 0.06), (0.60, z - 0.06), (0.60, z + 0.06), (0.56, z + 0.06), (0.56, z - 0.06)], "Accent", 48, smooth=False)
-    ball(2.25, 0.54, "GlossSilver")
-    ball(3.40, 0.54, "Foil")
-    ball(4.55, 0.54, "GlossSilver")
-    bell(p, 0.26, 5.75, 0.55)
-    ball(7.0, 0.44, "Foil")
-    ball(7.95, 0.44, "GlossSilver")
-    for z0, z1, n in ((1.15, 5.55, 5), (5.55, 8.6, 4)):
-        SP.lattice(p, (0, 0, z0), (0, 0, z1), 0.86, 0.045, n, "Metal")
+
+def window_wall(p, r, z0, z1, windows, slot, seg=144, dz=0.03):
+    """Parede cilíndrica com janelas redondas abertas: [(ângulo, z, raio)], cada uma com o aro e os parafusos."""
+    n = round((z1 - z0) / dz)
+    for k in range(n):
+        a, b = z0 + (z1 - z0) * k / n, z0 + (z1 - z0) * (k + 1) / n
+        for q in range(seg):
+            t0, t1 = TAU * q / seg, TAU * (q + 1) / seg
+            t, z = (t0 + t1) / 2, (a + b) / 2
+            if any(math.hypot(math.remainder(t - w, TAU) * r, z - wz) < wr for w, wz, wr in windows):
+                continue
+            c = [(r * math.cos(x), r * math.sin(x), y) for x, y in ((t0, a), (t1, a), (t1, b), (t0, b))]
+            p.quad(c, slot, normal=(math.cos(t), math.sin(t), 0))
+    for w, wz, wr in windows:
+        pt = lambda x, rr, off: Vector(((r + off) * math.cos(w + rr * math.cos(x) / r), (r + off) * math.sin(w + rr * math.cos(x) / r), wz + rr * math.sin(x)))  # noqa: E731
+        p.sweep([pt(TAU * k / 48, wr + 0.02, 0.0) for k in range(49)], [0.045] * 49, "Accent", sides=10)
+        for k in range(12):
+            e = pt(TAU * k / 12, wr + 0.02, 0.04)
+            p.tube(e, e + Vector((math.cos(w), math.sin(w), 0)) * 0.018, 0.014, "Metal", 8, caps=True)
+
+
+def quero_quero(p):
+    """O lançador: baixo e gordo, de chapa rebitada, com janelas redondas por onde se veem os tanques esféricos."""
+    r = 0.80
+    bell(p, 0.46, 0.0, 0.9)
+    body(p, [(1.1, r, "Metal"), (1.5, r, "Body")])
+    rows = ((2.15, 0.70, "GlossSilver"), (3.60, 0.70, "Foil"), (5.05, 0.70, "GlossSilver"), (7.55, 0.60, "Foil"), (8.75, 0.55, "GlossSilver"))
+    for z, rs, slot in rows:
+        ball(p, z, rs, slot)
+    wins = lambda zs, wr: [(TAU * k / 4, z, wr) for z in zs for k in range(4)]  # noqa: E731
+    window_wall(p, r, 1.5, 5.9, wins((2.15, 3.60, 5.05), 0.36), "Body")
+    body(p, [(5.9, r, "Dark"), (6.6, r, "Dark")])
+    window_wall(p, r, 6.6, 9.4, wins((7.55, 8.75), 0.30), "Body")
+    for z in (1.5, 2.87, 4.32, 5.88, 6.62, 8.15, 9.4):       # as emendas rebitadas
+        p.lathe([(r, z - 0.05), (r + 0.015, z - 0.05), (r + 0.015, z + 0.05), (r, z + 0.05)], "Livery2", 72, smooth=False)
+        for k in range(48):
+            a = TAU * k / 48
+            e = Vector(((r + 0.012) * math.cos(a), (r + 0.012) * math.sin(a), z))
+            p.tube(e, e + Vector((math.cos(a), math.sin(a), 0)) * 0.012, 0.014, "Metal", 6, caps=True)
+    body(p, [(9.4, r, "Livery"), (10.2, r, "GlossWhite"), (10.5, r, "GlossWhite")])
+    nose(p, r, 10.5, 1.7, "GlossWhite", tip=0.40, tip_slot="Accent", cut=0.6)
     for k in range(4):
         a = TAU * (k + 0.5) / 4
-        p.tube((0.57 * math.cos(a), 0.57 * math.sin(a), 1.2), (0.57 * math.cos(a), 0.57 * math.sin(a), 8.5), 0.028, "Dark", 10)
-    body(p, [(8.6, 0.60, "Dark"), (9.1, 0.60, "GlossWhite"), (9.5, 0.60, "Livery"), (10.2, 0.60, "GlossWhite"), (10.5, 0.60, "GlossWhite")])
-    nose(p, 0.60, 10.5, 1.5, "GlossWhite", tip=0.35, tip_slot="Accent", cut=0.6)
+        fin(p, [(r - 0.02, 1.15), (r + 0.42, 0.75), (r + 0.42, 1.4), (r - 0.02, 2.5)], a, 0.06, "Accent")
+
+
+def quero_quero_sonda(p):
+    """O primeiro foguete da empresa: um estágio só, aberto, que sobe alguns quilômetros e volta de paraquedas."""
+    bell(p, 0.30, 0.35, 0.65)
+    for z, slot in ((1.95, "GlossSilver"), (2.95, "Foil"), (3.90, "GlossSilver")):
+        ball(p, z, 0.44, slot)
+    SP.lattice(p, (0, 0, 1.25), (0, 0, 4.6), 0.80, 0.045, 4, "Metal")
+    for z in (1.25, 4.6):
+        p.lathe([(0.50, z - 0.05), (0.56, z - 0.05), (0.56, z + 0.05), (0.50, z + 0.05), (0.50, z - 0.05)], "Accent", 48, smooth=False)
+    p.tube((0.50, 0.1, 1.3), (0.50, 0.1, 4.5), 0.03, "Dark", 10)
+    body(p, [(4.65, 0.56, "Dark"), (5.0, 0.56, "Livery"), (5.4, 0.56, "GlossWhite"), (5.7, 0.56, "GlossWhite")])
+    nose(p, 0.56, 5.7, 1.4, "GlossWhite", tip=0.32, tip_slot="Accent", cut=0.55)
+    for k in range(4):                          # pés de apoio com uma aleta de chapa em cada um
+        a = TAU * (k + 0.5) / 4
+        c, s = math.cos(a), math.sin(a)
+        foot = (1.05 * c, 1.05 * s, 0.08)
+        p.tube((0.52 * c, 0.52 * s, 1.3), foot, 0.035, "Metal", 10)
+        p.tube((0.52 * c, 0.52 * s, 2.3), foot, 0.028, "Metal", 10)
+        p.tube((foot[0], foot[1], 0.0), (foot[0], foot[1], 0.08), 0.13, "Dark", 20, caps=True)
+        fin(p, [(0.56, 1.25), (0.98, 0.35), (0.98, 0.55), (0.56, 2.1)], a, 0.02, "Accent")
+
+
+def quero_quero_lunar(p):
+    """O módulo de pouso: as mesmas esferas em volta do motor, quatro pernas abertas e a plataforma de carga em cima."""
+    bell(p, 0.62, 0.75, 0.95)
+    for z in (1.55, 3.05):                      # o quadro octogonal
+        ring = [Vector((1.75 * math.cos(TAU * (k + 0.5) / 8), 1.75 * math.sin(TAU * (k + 0.5) / 8), z)) for k in range(8)]
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            p.beam(a, b, 0.09, "Accent")
+    for k in range(8):
+        a, b = TAU * (k + 0.5) / 8, TAU * (k + 1.5) / 8
+        lo, hi = (1.75 * math.cos(a), 1.75 * math.sin(a)), (1.75 * math.cos(b), 1.75 * math.sin(b))
+        p.tube((*lo, 1.55), (*lo, 3.05), 0.035, "Metal", 10)
+        p.tube((*lo, 1.55), (*hi, 3.05), 0.022, "Metal", 8)
+    for k in range(4):
+        a = TAU * k / 4
+        ball(p, 2.30, 0.66, "Foil" if k % 2 else "GlossSilver", (1.05 * math.cos(a), 1.05 * math.sin(a)))
+    for k in range(4):                          # as pernas, com as sapatas largas
+        a = TAU * (k + 0.5) / 4
+        c, s = math.cos(a), math.sin(a)
+        foot = Vector((3.0 * c, 3.0 * s, 0.12))
+        p.tube((1.72 * c, 1.72 * s, 2.95), foot, 0.075, "GlossSilver", 14)
+        for q in (-0.35, 0.35):
+            b = a + q
+            p.tube((1.72 * math.cos(b), 1.72 * math.sin(b), 1.6), foot.lerp(Vector((1.72 * c, 1.72 * s, 2.95)), 0.22), 0.035, "Metal", 10)
+        p.lathe([(0.0, 0.0), (0.42, 0.03), (0.46, 0.10), (0.10, 0.16)], "Foil", 32, offset=(foot.x, foot.y))
+    body(p, [(3.10, 1.78, "Foil"), (3.22, 1.78, "Foil")], seg=8)
+    p.lathe([(1.78, 3.22), (0.0, 3.22)], "Livery2", 8)
+    body(p, [(3.22, 0.85, "GlossWhite"), (3.7, 0.95, "GlossWhite"), (4.3, 0.95, "Livery"), (4.55, 0.95, "GlossWhite"), (4.9, 0.95, "GlossWhite"), (5.2, 0.60, "GlossWhite")])
+    p.lathe([(0.60, 5.2), (0.0, 5.25)], "Metal", 48)
+    for s in (-1, 1):                           # os painéis e as antenas
+        p.box((0.0, s * 1.55, 4.1), (0.05, 1.0, 1.3), "Solar")
+        p.box((-0.03, s * 1.55, 4.1), (0.03, 1.06, 1.36), "Metal")
+    p.transformed(Matrix.Translation((0.45, 0.45, 5.2)) @ Matrix.Rotation(math.radians(35), 4, "Y"), lambda: (p.tube((0, 0, 0), (0, 0, 0.4), 0.025, "Metal", 8), p.lathe([(0.0, 0.4), (0.30, 0.50)][::-1], "Body", 32), p.lathe([(0.0, 0.39), (0.30, 0.49)], "Body", 32)))
 
 
 # --- Médios ------------------------------------------------------------------------------------------------------------------------------------
@@ -261,7 +343,9 @@ def sucuri(p):
 MODELS = {"S": (("Quero-quero", quero_quero), ("Colibri", colibri), ("Carcará", carcara)),
           "M": (("Jaburu", jaburu), ("Gavião", gaviao), ("Tucano", tucano)),
           "H": (("Sucuri", sucuri), ("Guará", guara), ("Albatroz", albatroz))}
-SPACING = {"S": 5.2, "M": 19.0, "H": 31.0}
+SPACING = {"S": 5.2, "M": 19.0, "H": 31.0, "Q": 6.4}
+# O Quero-quero em três usos: o módulo de pouso, o lançador e a sonda do tutorial
+MODELS["Q"] = (("Quero-quero Lunar", quero_quero_lunar), ("Quero-quero", quero_quero), ("Quero-quero Sonda", quero_quero_sonda))
 
 
 # --- Imagens ---------------------------------------------------------------------------------------------------------------------------------------
@@ -280,9 +364,9 @@ def existing(cls):
 
 def render(letter):
     artlib.reset_scene()
-    cls = P.CLASSES[letter]
-    q, objs = existing(cls)
-    shown, n = [], len(MODELS[letter]) + 1
+    cls = P.CLASSES.get(letter)                 # o conjunto Q não tem um foguete da classe ao lado
+    q, objs = existing(cls) if cls else (None, {})
+    shown, n = [], len(MODELS[letter]) + (1 if cls else 0)
     step = SPACING[letter]
     ys = [(k - (n - 1) / 2) * step for k in range(n)]
     for (name, make), y in zip(MODELS[letter], ys):
@@ -294,11 +378,12 @@ def render(letter):
         obj = part.build(mirror_y=K.FBX_MIRROR_Y)
         obj.location.y = -y if K.FBX_MIRROR_Y else y
         shown.append(obj)
-    shown += G.triple(q, objs, 0.0, ys[-1]) if cls.side else G.assemble(q, objs, 0.0, ys[-1])
-    H = cls.max_height
+    if cls:
+        shown += G.triple(q, objs, 0.0, ys[-1]) if cls.side else G.assemble(q, objs, 0.0, ys[-1])
+    H = cls.max_height if cls else 13.0
     part = artlib.Part("pessoa")                # a régua: uma pessoa de 1,75 m, e nas classes grandes um poste de 10 m
-    for j in range(1 if letter == "S" else 5):
-        part.box((0.0, 0.0, 0.875 if letter == "S" else 1.0 + 2 * j), (0.35, 0.5, 1.75) if letter == "S" else (0.6, 0.6, 2.0), "GlossRed" if j % 2 == 0 else "GlossWhite")
+    for j in range(1 if H < 25.0 else 5):
+        part.box((0.0, 0.0, 0.875 if H < 25.0 else 1.0 + 2 * j), (0.35, 0.5, 1.75) if H < 25.0 else (0.6, 0.6, 2.0), "GlossRed" if j % 2 == 0 else "GlossWhite")
     ruler = part.build()
     ruler.location.y = -(ys[0] - step * 0.62)
     shown.append(ruler)
