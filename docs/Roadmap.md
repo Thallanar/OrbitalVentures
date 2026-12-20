@@ -1929,7 +1929,37 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#classe-pesada).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#carcará).
 
-**O que fica para depois:** as peças dos outros oito, a começar pelo Tucano e pelo Albatroz.
+**O que fica para depois:** as peças dos outros oito, a começar pelo [Tucano](#arte--o-tucano-em-peças--modelo-pronto) e pelo Albatroz.
+
+### Arte · O Tucano em peças ✅ modelo pronto
+
+**O que entrega:** o segundo dos foguetes novos, o **Tucano**: um tanque laranja de hidrogênio com dois foguetes sólidos ao lado, em duas versões. Com ele vem a plataforma de nível 2 adaptada.
+
+![O Tucano na plataforma de nível 2](img/m3-tucano.jpg)
+
+*O Tucano pronto para voar. O nome vem da ponta preta com o bico laranja.*
+
+![A mesa do Tucano: as garras seguram os dois sólidos](img/m3-tucano-mesa.jpg)
+
+*A mesa própria. Quem apoia nela são os sólidos; o tanque fica pendurado entre eles.*
+
+![As peças do Tucano, separadas](img/m3-tucano-desmontado.jpg)
+
+*O Tucano desmontado, com os sólidos dos dois lados.*
+
+**Por que agora:** é o primeiro modelo da classe média que não se parece com o Kestrel, nem por fora nem no jeito de jogar.
+
+**A ideia em palavras simples:** o hidrogênio é o combustível mais leve que existe, e empurra mais por quilo do que qualquer outro. O problema é que ele ocupa muito espaço e só fica líquido a 253 graus abaixo de zero. Daí o tanque enorme, e daí a espuma laranja: é um isopor, para ele não ferver. O motor dele é econômico, mas fraco na saída. Os dois sólidos, baratos e brutos, dão o empurrão dos primeiros minutos e vão embora.
+
+**Como sabemos que funciona:**
+
+- **Ele voa:** numa conta equivalente no simulador do jogo, leva 10 e 17,3 toneladas a 200 km. A 800 km, ainda leva 7,4 e 12, e é aí que o hidrogênio compensa.
+- **Ele cabe:** o gerador monta o foguete na plataforma e recolhe os braços da torre, conferindo que nada encosta.
+- **A plataforma que o jogo usa hoje não mudou:** a do Tucano é outra, feita com as mesmas partes.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#tucano).
+
+**O que fica para depois:** o Albatroz, e depois os outros seis. O simulador ainda precisa aprender a queimar foguetes lado a lado.
 
 ### Arte · A fila dos próximos prédios
 

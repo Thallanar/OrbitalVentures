@@ -287,6 +287,51 @@ O primeiro dos modelos pré-definidos novos: um foguete pequeno de **combustíve
 - **Na plataforma de nível 1:** a mesa é a mesma. As garras dela ficam nas diagonais, e as aletas, nos eixos. O mastro precisa do `SM_Carcara_Collar`, uma meia-lua que preenche o vão da garra de cima, onde o foguete é fino. Ele vai preso ao mastro, em (2,9; 0; 15) a partir da dobradiça, e deita com ele. As mangueiras do mastro não chegam ao casco nos estágios finos, e um foguete sólido quase não precisa delas.
 - **Verificação:** no gerador, as medidas e o foguete montado contra a mesa e o mastro de verdade, com o mastro deitando; na importação, encaixes, sockets com o yaw, saliência e altura.
 
+### Tucano
+
+O foguete médio de **hidrogênio**: um tanque largo coberto de espuma laranja, dois sólidos brancos ao lado e a ponta preta com o bico laranja. Tem 65 m de altura e 10,44 m de largura. As medidas estão em `Tools/Art/tucano_params.py`, e o gerador é o `Tools/Art/build_tucano.py`. As peças ficam em `/Game/Vehicles/Parts/Tucano/`: `SM_Tucano_V<1 ou 2>_<peça>`.
+
+| Peça | O que é | Comprimento | Sockets |
+|---|---|---|---|
+| `CoreTail` | Cauda do núcleo, com a placa térmica e o vão do motor | 2,6 m | `Top`, `Side_A`, `Side_B`, `Engine_00` |
+| `TankLH2` | Tanque de hidrogênio, com a espuma e a tubulação de oxigênio por fora | 20 m | `Top` |
+| `Intertank` | Anel entre os tanques, que recebe o empurrão dos sólidos | 2 m | `Top`, `Side_A`, `Side_B` |
+| `TankLOX` | Tanque de oxigênio | 8 m | `Top` |
+| `Interstage` | Interestágio, aberto em cima | 5,4 m | `Top` |
+| `Upper` | 2º estágio | 8,6 m | `Top`, `Engine_00` |
+| `Avionics` | Computadores e o adaptador da carga | 1,2 m | `Top` |
+| `Fairing` | Metades da carenagem, `Fairing_A` (+Y) e `Fairing_B` (−Y) | 15 m | — |
+| `Booster` | Sólido lateral, com o bocal e a saia que apoia na mesa | 24,6 m | `Top`, `Exhaust` |
+| `BoosterNose` | Ponta do sólido, com os motores que o afastam | 4 m | — |
+| `CoreEngine`, `UpperEngine` | Motores de hidrogênio | 2,9 e 3,6 m | `Exhaust` |
+
+- **Diâmetros:** 4,6 m no núcleo inteiro e na carenagem, e 2,4 m nos sólidos, com a saia de 2,84 m. São próprios do Tucano: as peças dele não encaixam nas da classe média.
+- **A pilha do núcleo** segue a ordem da tabela, de `CoreTail` à carenagem, pelo `Top`. Os motores vão em `Engine_00`.
+- **Os sólidos** ficam a 3,8 m do eixo, em ±Y, com o encaixe de baixo na mesma altura do `CoreTail`. O suporte `SM_Tucano_Link` vai nos sockets `Side_A` e `Side_B` do `CoreTail` e do `Intertank`: são quatro por foguete. **O `Side_B` tem yaw de 180°**, e o código usa a rotação dele.
+- **Quem apoia na mesa são os sólidos,** e o núcleo fica pendurado entre eles.
+- **Slot novo, `Foam`:** a espuma laranja, com o material `MI_VehicleFoam`. Ela é a cor do material, e não da empresa, e por isso não usa `Accent`.
+
+| | Tucano 1 (padrão) | Tucano 2 (avançado) |
+|---|---|---|
+| Nível da fábrica | 1 | 2 |
+| Cada sólido | 2.400 kN; Isp 275 s (246 no mar); 85.000 kg de propelente, 9.500 kg seco | 2.650 kN; Isp 281 s (252 no mar); 95.000 kg de propelente, 7.200 kg seco |
+| Núcleo, com o motor | 1.350 kN; Isp 432 s (330 no mar); 158.000 kg de propelente, 15.500 kg seco | 1.500 kN; Isp 438 s (345 no mar); 160.000 kg de propelente, 13.200 kg seco |
+| 2º estágio, com o motor | 180 kN; Isp 450 s; 26.000 kg de propelente, 3.600 kg seco | 200 kN; Isp 462 s; 28.000 kg de propelente, 3.000 kg seco |
+| Carenagem | 2.300 kg | 1.800 kg |
+| **Carga a 200 km** | **10 t** | **17,3 t** |
+| **Carga a 800 km** | **7,4 t** | **12 t** |
+
+- **Voado no simulador do jogo por um equivalente em série,** como os três núcleos do Harpia: enquanto os sólidos queimam, eles e o núcleo contam como um estágio só, com o Isp médio. O número definitivo depende dos estágios em paralelo no código.
+- **O hidrogênio rende em órbita alta:** de 200 para 800 km, ele perde só de um quarto a um terço da carga.
+
+**A plataforma dele** é a `SM_LaunchPad_Tucano`, em `/Game/Sites/LaunchPad/`. É a de nível 2 com outra mesa, e a `SM_LaunchPad` não mudou:
+
+- **Iguais:** o pátio, o fosso, a torre, os para-raios, os limites, o pivô e os nomes dos sockets. O código pode trocar uma pela outra.
+- **A mesa** tem um furo só para os três jatos e oito garras, quatro em volta da saia de cada sólido.
+- **Os braços** são o `SM_LaunchPad_Tucano_Arm`, com 7,55 m, porque o foguete é mais largo. O `Arm_Fairing` desce de 60 para 55,5 m. Eles recolhem como os outros.
+- **Uma esfera de hidrogênio** foi posta longe da de oxigênio.
+- **Verificação no gerador:** o foguete montado contra a plataforma, e cada braço no curso inteiro, sem nada encostar.
+
 ## Satélite Mirante-1
 
 A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameModePayloadMass`). Desde o passo 7c, a tela de pré-voo deixa a massa da carga ir de 1 a 25 t, só para testes: o modelo continua o mesmo, e nada nele depende da massa. As medidas estão em `Tools/Art/mirante1_params.py`, e o espaço disponível é derivado de `kestrel9_params.py`.
@@ -949,6 +994,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_WindFarm_N1`, `_N2` e `_N3`, com os sockets `View_Control`, `Logo_Controle` e `Turbine_*`, e as peças `_Tower`, `_Nacelle` e `_Rotor` de cada nível | Ainda não usados: o parque eólico ainda não está no mapa da base, e nada gira com o vento. | — |
 | `SM_Part_S_Q1_*` a `_Q4_*` `SM_Part_M_*` e `SM_Part_H_*` (peças de foguete das três classes) | Ainda não usadas: os dados do jogo só têm o Kestrel 9, e o editor é o M3. | — |
 | `SM_Carcara_V1_*`, `SM_Carcara_V2_*` e `SM_Carcara_Collar` | Ainda não usados: o Carcará entra com as peças nos dados, no M3. | — |
+| `SM_Tucano_V1_*`, `SM_Tucano_V2_*`, `SM_Tucano_Link`, `SM_LaunchPad_Tucano` e `SM_LaunchPad_Tucano_Arm` | Ainda não usados: o Tucano entra com as peças nos dados, no M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1740,3 +1786,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - O Tuiuiú do primeiro plano virou Guará, porque tuiuiú e jaburu são a mesma ave.
   - O Quero-quero era aberto, em treliça, e não chegaria à órbita por causa do arrasto. O lançador ganhou casco, com janelas, e o desenho aberto ficou para a sonda do tutorial e para o módulo de pouso na Lua.
   - No Carcará, a conferência contra o mastro achou a aleta de trás encostando nos canos: as aletas ficaram 8 cm mais curtas.
+- 2026-12-20: o Tucano em peças e a plataforma de nível 2 adaptada. Escolhas:
+  - **Mais estreito que no estudo:** o núcleo passou de 5,4 para 4,6 m, e os sólidos, de 3,1 para 2,4 m, para os três jatos caírem dentro da vala de 11 m que já existe.
+  - **Uma plataforma própria, e não uma mesa solta:** a mesa faz parte da malha da `SM_LaunchPad`, que o jogo usa hoje. O gerador reaproveita todas as outras partes dela.
+  - A espuma ganhou um slot, porque o laranja dela é do material e não muda com as cores da empresa.
