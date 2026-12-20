@@ -82,13 +82,16 @@ def slot_radius(t, r, a):
     return a * s + math.sqrt(max(r * r - a * a * c * c, 0.0))
 
 
-def table(part, cores=None, grip=0.0, degs=(28, -28, 152, 208)):
-    """A mesa. `cores`: os eixos dos núcleos em Y (padrão: os do foguete de projeto); `grip`: quanto afastar as garras, para um casco mais largo."""
+def table(part, cores=None, grip=0.0, degs=(28, -28, 152, 208), shape=None, extra=()):
+    """A mesa. `cores`: os eixos dos núcleos em Y (padrão: os do foguete de projeto); `grip`: quanto afastar as garras, para um casco mais largo;
+    `shape(t, folga)`: o raio de um furo de outra forma; `extra`: garras fora dos núcleos, [(x, y, ângulo, quanto afastar)]."""
     cores = CORES if cores is None else cores
     hx, hy = P.table
-    zt, zb, a, n = P.table_top, D + 0.95, cores[-1], 128
+    zt, zb, a, n = P.table_top, D + 0.95, cores[-1], 256 if shape else 128
     ts = [TAU * (k + 0.5) / n for k in range(n + 1)]
-    inner = lambda t, g=0.0: (slot_radius(t, P.hole + g, a) * math.cos(t), slot_radius(t, P.hole + g, a) * math.sin(t))  # noqa: E731
+    edge = shape or (lambda t, g=0.0: slot_radius(t, P.hole + g, a))
+    inner = lambda t, g=0.0: (edge(t, g) * math.cos(t), edge(t, g) * math.sin(t))  # noqa: E731
+    reach = max(edge(t) for t in ts) * 0.75 if shape else 0.0         # até onde um furo em trevo chega em X e em Y
 
     def outer(t, g=0.0):
         c, s = math.cos(t), math.sin(t)
@@ -125,26 +128,26 @@ def table(part, cores=None, grip=0.0, degs=(28, -28, 152, 208)):
     for k in range(1, 11):              # juntas soldadas e tampas de inspeção do tampo
         x = -hx + 2 * hx * k / 11
         half = a + P.hole + 1.1 if abs(x) < P.hole + 1.2 else 0.0
+        if shape:
+            half = reach + 1.2 if abs(x) < reach + 1.2 else 0.0
         for s in (-1, 1):
             part.box((x, s * (hy + half) / 2, zt + 0.004), (0.05, hy - half, 0.008), "Dark")
-    for x in (-10.4, 8.4):
+    for x in (-10.4, 10.2 if shape else 8.4):
         for y in (-6.0, 1.0, 7.0):
             R.rounded(part, x, y, 0.75, 0.55, 0.08, zt, zt + 0.03, "Metal")
             part.box((x, y - 0.38, zt + 0.06), (0.30, 0.04, 0.04), "Accent")
     # garras: duas de cada lado de cada núcleo, entre os vizinhos
-    for dy in cores:
-        for deg in degs:
-            def clamp():
-                span(part, 2.45, 4.6, -0.34, 0.34, zt, P.rest, "Dark")
-                part.quad([(3.05, -0.30, P.rest), (4.5, -0.30, P.rest), (4.1, -0.30, 4.5), (3.05, -0.30, 4.9)], "Body", normal=(0, -1, 0))
-                part.quad([(3.05, 0.30, P.rest), (4.5, 0.30, P.rest), (4.1, 0.30, 4.5), (3.05, 0.30, 4.9)], "Body", normal=(0, 1, 0))
-                part.quad([(4.5, -0.30, P.rest), (4.5, 0.30, P.rest), (4.1, 0.30, 4.5), (4.1, -0.30, 4.5)], "Accent", normal=(1, 0, 0.3))
-                part.quad([(4.1, -0.30, 4.5), (4.1, 0.30, 4.5), (3.05, 0.30, 4.9), (3.05, -0.30, 4.9)], "Body", normal=(0.3, 0, 1))
-                part.quad([(3.05, -0.30, P.rest), (3.05, 0.30, P.rest), (3.05, 0.30, 4.9), (3.05, -0.30, 4.9)], "Dark", normal=(-1, 0, 0))
-                part.tube((5.4, 0, zt + 0.25), (4.3, 0, 3.7), 0.16, "Metal", 20, caps=True)
-                part.tube((5.7, 0, zt + 0.10), (5.0, 0, zt + 0.72), 0.24, "Livery", 22, caps=True)
-            x, y = 0.0, dy
-            part.transformed(Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(deg), 4, "Z") @ Matrix.Translation((grip, 0, 0)), clamp)
+    for dx, dy, deg, far in [(0.0, dy, deg, grip) for dy in cores for deg in degs] + list(extra):
+        def clamp():
+            span(part, 2.45, 4.6, -0.34, 0.34, zt, P.rest, "Dark")
+            part.quad([(3.05, -0.30, P.rest), (4.5, -0.30, P.rest), (4.1, -0.30, 4.5), (3.05, -0.30, 4.9)], "Body", normal=(0, -1, 0))
+            part.quad([(3.05, 0.30, P.rest), (4.5, 0.30, P.rest), (4.1, 0.30, 4.5), (3.05, 0.30, 4.9)], "Body", normal=(0, 1, 0))
+            part.quad([(4.5, -0.30, P.rest), (4.5, 0.30, P.rest), (4.1, 0.30, 4.5), (4.1, -0.30, 4.5)], "Accent", normal=(1, 0, 0.3))
+            part.quad([(4.1, -0.30, 4.5), (4.1, 0.30, 4.5), (3.05, 0.30, 4.9), (3.05, -0.30, 4.9)], "Body", normal=(0.3, 0, 1))
+            part.quad([(3.05, -0.30, P.rest), (3.05, 0.30, P.rest), (3.05, 0.30, 4.9), (3.05, -0.30, 4.9)], "Dark", normal=(-1, 0, 0))
+            part.tube((5.4, 0, zt + 0.25), (4.3, 0, 3.7), 0.16, "Metal", 20, caps=True)
+            part.tube((5.7, 0, zt + 0.10), (5.0, 0, zt + 0.72), 0.24, "Livery", 22, caps=True)
+        part.transformed(Matrix.Translation((dx, dy, 0)) @ Matrix.Rotation(math.radians(deg), 4, "Z") @ Matrix.Translation((far, 0, 0)), clamp)
     # mastros da cauda: um por núcleo, do lado da torre, com as mangueiras e a cobertura que fecha na decolagem
     for dy in cores:
         def tail():

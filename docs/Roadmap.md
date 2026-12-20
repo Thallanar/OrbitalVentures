@@ -2145,7 +2145,37 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jaburu).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#guará).
 
-**O que fica para depois:** a nave que vai dentro da ponta, no pacote das **naves**, o voo até a Lua no simulador e o último modelo pesado, o Sucuri.
+**O que fica para depois:** a nave que vai dentro da ponta, no pacote das **naves**, o voo até a Lua no simulador e o último modelo pesado, o [Sucuri](#arte--o-sucuri-a-maior-carga-de-todas--modelo-pronto).
+
+### Arte · O Sucuri, a maior carga de todas ✅ modelo pronto
+
+**O que entrega:** o **Sucuri**, o último dos nove foguetes novos, e a plataforma de nível 3 preparada para ele. Com ele, a frota planejada fica completa.
+
+![O Sucuri na plataforma](img/m3-sucuri.jpg)
+
+*O Sucuri na plataforma de nível 3, com os quatro foguetes sólidos em volta.*
+
+![As manchas da cobra](img/m3-sucuri-pele.jpg)
+
+*O casco leva as manchas da cobra que dá nome a ele.*
+
+![Os sólidos se soltando](img/m3-sucuri-separacao.jpg)
+
+*Vazios, os quatro sólidos se afastam, e o núcleo segue viagem.*
+
+**Por que agora:** uma estação ou uma base na Lua não sobe inteira. Quanto maior o foguete, menos viagens e menos peças para juntar lá em cima. Faltava na frota um foguete feito só para isso.
+
+**A ideia em palavras simples:** para arrancar um caminhão atolado, chama-se um guincho. Ele é caro e só ajuda no começo, mas sem ele o caminhão nem sai do lugar. Os quatro sólidos são o guincho: fazem mais de dois terços da força na decolagem, acabam em menos de dois minutos e vão embora. O núcleo, que já vinha aceso, continua sozinho.
+
+**Como sabemos que funciona:**
+
+- **Ele voa, por aproximação:** 240 toneladas a 200 km, o peso de uns 160 carros. É o recorde da frota. O simulador do jogo ainda não queima foguetes lado a lado, e os cinco contam como um só enquanto queimam juntos.
+- **Os sólidos se soltam sem bater:** o gerador afasta um deles passo a passo e confere que não toca em nada.
+- **Ele cabe na plataforma:** nada encosta no foguete, e os braços recolhem livres.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#sucuri).
+
+**O que fica para depois:** a queima de foguetes lado a lado no simulador e as **naves**, que são o próximo pacote de modelos.
 
 ### Arte · A fila dos próximos prédios
 

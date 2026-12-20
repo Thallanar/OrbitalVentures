@@ -515,6 +515,49 @@ O foguete pesado **da Lua**: três estágios em degraus, escarlate com as pontas
 
 - **Verificação:** no gerador, medidas, os motores de cima dentro dos interestágios, as duas cabeças na plataforma e cada braço recolhendo, contra o foguete e contra a torre; na importação, encaixes, sockets com o yaw, a altura com cada cabeça, os limites da plataforma e o comprimento dos braços.
 
+### Sucuri
+
+O foguete da **maior carga de todas**: um núcleo largo, verde com as manchas da cobra, e quatro foguetes sólidos em volta. Tem 8,4 m de diâmetro no núcleo, 17,1 m de ponta a ponta dos sólidos e 109 m de altura na plataforma. Nada volta. As medidas estão em `Tools/Art/sucuri_params.py`, e o gerador é o `Tools/Art/build_sucuri.py`. As peças ficam em `/Game/Vehicles/Parts/Sucuri/`. Há uma versão só, de ponta (fábrica nível 3).
+
+| Peça | O que é | Comprimento | Sockets |
+|---|---|---|---|
+| `SM_Sucuri_CoreTail` | Saia do núcleo, com a placa dos sete motores | 6 m | `Top`, `Engine_00` a `_06`, `Booster_1` a `_4`, `Side_1` a `_4` |
+| `SM_Sucuri_CoreLower` | Tanque de baixo do núcleo | 22 m | `Top` |
+| `SM_Sucuri_CoreUpper` | Tanque de cima, com o cinturão dos sólidos | 24 m | `Top`, `Side_1` a `_4` |
+| `SM_Sucuri_Interstage` | Interestágio, aberto em cima | 4,5 m | `Top` |
+| `SM_Sucuri_S2Lower` | 2º estágio, embaixo, com os cinco motores | 8 m | `Top`, `Engine_00` a `_04` |
+| `SM_Sucuri_S2Upper` | Tanque de hidrogênio do 2º estágio | 14 m | `Top` |
+| `SM_Sucuri_Unit` | Anel dos computadores, com o suporte da carga | 1,5 m | `Top` |
+| `SM_Sucuri_Fairing_A` e `_B` | Metades da carenagem (+Y e −Y) | 26 m | — |
+| `SM_Sucuri_Engine`, `_Engine2` | Motores do núcleo e do 2º estágio | 3,6 e 3,4 m | `Exhaust` |
+| `SM_Sucuri_BoosterAft` | Saia do sólido, que apoia na mesa | 3 m | `Top`, `Nozzle` |
+| `SM_Sucuri_BoosterSegment` | Segmento do sólido, **a mesma malha quatro vezes** | 10,2 m | `Top` |
+| `SM_Sucuri_BoosterNose` | Ponta do sólido, com os motores que o afastam | 8 m | — |
+| `SM_Sucuri_BoosterNozzle` | Bocal do sólido | 2,2 m | `Exhaust` |
+| `SM_Sucuri_Link` | Suporte entre o núcleo e um sólido, oito por foguete | 0,4 m | — |
+
+- **Os sólidos** vão nos sockets `Booster_*` do `CoreTail`, **que têm yaw** (45°, 135°, 225° e 315°), a 6,45 m do eixo. De baixo para cima: a saia, quatro segmentos e a ponta.
+- **Os suportes** vão nos sockets `Side_*` do `CoreTail` e do `CoreUpper`, também com yaw. O pivô é o casco do núcleo, com +X para fora.
+- **A pele da cobra é do modelo,** e não da empresa: `GlossGreen`, `GlossYellow` e `GlossBlack`. As faixas `Livery` mudam com a empresa.
+- **O espaço da carenagem:** 800 m³ no trecho reto, contra 188 m³ do Jaburu na mesma conta.
+
+| | Empuxo no vácuo | Isp | Propelente | Massa seca |
+|---|---|---|---|---|
+| Cada sólido | 16.000 kN | 248 s no mar, 278 s no vácuo | 600.000 kg | 82.000 kg |
+| Núcleo, metano | 7 × 3.300 kN | 325 s no mar, 352 s no vácuo | 1.900.000 kg | 150.000 kg |
+| 2º estágio, hidrogênio | 5 × 1.150 kN | 440 s no vácuo | 360.000 kg | 36.000 kg |
+
+- **Carga: 240 t a 200 km,** saindo de Alcântara, com uma carenagem de 16 t. Sobram uns 200 m/s. São 5.430 t na decolagem.
+- **Voado no simulador do jogo por um equivalente em série,** como o Tucano: enquanto os sólidos queimam (102 s), eles e o núcleo contam como um estágio só, com o Isp médio. O número definitivo depende dos estágios em paralelo no código.
+- **A perda de um motor não foi conferida:** o equivalente junta todos num só.
+
+**A plataforma dele** é a `SM_LaunchPad_Sucuri`, em `/Game/Sites/LaunchPad/`: a de nível 3, com os mesmos limites, pivô e nomes de sockets. A `SM_LaunchPad_N3` não mudou. O que é diferente:
+
+- **A mesa** tem um furo em trevo, para o jato do núcleo e os dos quatro sólidos. São 18 garras: seis no núcleo e três em volta de cada saia.
+- **Dois braços iguais,** `SM_LaunchPad_Sucuri_Arm`, em `Arm_S2` (74 m, o 2º estágio) e em `Arm_Fairing` (90 m, o ar da carenagem). Recolhem 70° para o −Y.
+- **Sem passarela da tripulação:** ele só leva carga. O socket `Arm_Crew` continua lá, vazio.
+- **Verificação:** no gerador, medidas, os motores de cima dentro do interestágio, os sólidos contra o núcleo, o primeiro deles também se soltando, o foguete na plataforma e os braços recolhendo, contra o foguete e contra a torre; na importação, encaixes, sockets com o yaw, a altura do núcleo e a dos sólidos, os limites da plataforma e o comprimento do braço.
+
 ### Quero-quero
 
 O foguete pequeno mais barato e mais arriscado: baixo e gordo, de chapa rebitada, com **janelas redondas que mostram os tanques**. Tem 1,8 m de diâmetro e 17,8 m de altura na plataforma. O mesmo desenho aparece três vezes na história da empresa: a Sonda do tutorial, este lançador e, mais tarde, o módulo de pouso na Lua. As medidas estão em `Tools/Art/quero_params.py`, e o gerador é o `Tools/Art/build_quero.py`. As peças ficam em `/Game/Vehicles/Parts/QueroQuero/`. Há uma versão só, básica (fábrica nível 1).
@@ -917,7 +960,7 @@ De onde os lançamentos são acompanhados. As medidas estão em `Tools/Art/missi
 | `ScreenWarm` | Os traços de destaque das telas e os relógios |
 | `LightPanel` | Luminárias, lâmpadas, postes e a luz diurna dos carros |
 
-- **Pintura dos carros:** `GlossWhite`, `GlossBlack`, `GlossSilver`, `GlossRed` (também as lanternas) e `GlossBlue`, com rugosidade de 0,08 a 0,22. A pintura das paredes (0,45) deixava a lataria com cara de plástico.
+- **Pintura dos carros:** `GlossWhite`, `GlossBlack`, `GlossSilver`, `GlossRed` (também as lanternas) e `GlossBlue`, com rugosidade de 0,08 a 0,22. O `GlossGreen` e o `GlossYellow` são do foguete Sucuri. A pintura das paredes (0,45) deixava a lataria com cara de plástico.
 
 - **Outros slots:** os das construções, mais `Lamp`, `Solar` e, do cenário, `Leaf`, `Bark` e `Wood` (os materiais `MI_Env*`).
 - **Tamanho:** 90 mil, 570 mil e 1,5 milhão de triângulos, com Nanite. Boa parte é folha de árvore e carro (uns 32 mil cada).
@@ -1266,6 +1309,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Gaviao_*`, `SM_LaunchPad_Gaviao` e `SM_LaunchPad_Gaviao_Arm` | Ainda não usados: o Gavião entra com as peças nos dados, no M3. | — |
 | `SM_Jaburu_*`, `SM_LaunchPad_Jaburu`, `SM_LaunchPad_Jaburu_Arm_S2` e `SM_LaunchPad_Jaburu_Arm_Fairing` | Ainda não usados: o Jaburu entra com as peças nos dados, no M3. | — |
 | `SM_Guara_*`, `SM_LaunchPad_Guara` e as peças `_Arm_S2`, `_Arm_S3` e `_CrewArm` | Ainda não usados: o Guará entra com as peças nos dados (M3), e a ida à Lua, com o reacendimento do 3º estágio. | — |
+| `SM_Sucuri_*`, `SM_LaunchPad_Sucuri` e `SM_LaunchPad_Sucuri_Arm` | Ainda não usados: o Sucuri entra com as peças nos dados, no M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1823,7 +1867,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: a ida à Lua do Guará.** Três coisas que o `FLaunchSimulation` ainda não faz: esperar em órbita e reacender o 3º estágio, soltar a capa com a torre de escape (hoje só há a carenagem) e o escape numa emergência. Os números estão em [Guará](#guará).
 - **Para o código: o diâmetro da carenagem no arrasto.** `FLaunchSimulation::ReferenceArea` olha só os estágios. Uma carenagem mais larga que o corpo, como a do Jaburu e a do Gavião, precisa de um campo próprio nos dados.
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
-- **Para o código: foguetes laterais no simulador (M3).** O `FLaunchSimulation` queima um estágio por vez. O triplo da classe pesada precisa de estágios em paralelo: núcleos que queimam juntos, o central com o empuxo reduzido, a separação dos laterais como evento, e a área frontal dos três no arrasto. As peças e os encaixes estão em [Classe pesada](#classe-pesada).
+- **Para o código: foguetes laterais no simulador (M3).** O `FLaunchSimulation` queima um estágio por vez. O triplo da classe pesada precisa de estágios em paralelo: núcleos que queimam juntos, o central com o empuxo reduzido, a separação dos laterais como evento, e a área frontal dos três no arrasto. As peças e os encaixes estão em [Classe pesada](#classe-pesada). O Tucano, o Gavião e o [Sucuri](#sucuri) também dependem disso.
 - **Diâmetro da carenagem:** lançadores desse porte costumam usar carenagem mais larga que o estágio, como 5,2 m. Isso muda o arrasto, então precisa entrar nos dados (`FairingDiameter`) antes do modelo. Até lá, a carenagem tem 3,66 m.
 
 ## Registro
@@ -2098,3 +2142,9 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Os estágios de cima engordaram,** de 6,6 para 7,0 m e de 5,0 para 5,4 m: com tanques finos e compridos, a torre de escape não cabia nos 110 m do galpão.
   - **O batente da escotilha é vertical,** embora a capa seja um cone, para o fole da passarela encostar por inteiro.
   - Defeitos achados nas imagens: as soldas apareciam como tracejado entre as longarinas, e os painéis da empresa no adaptador eram chapas retas, descoladas da curva.
+- 2026-12-20: o Sucuri em peças e a plataforma de nível 3 adaptada. Escolhas:
+  - **O recorde de carga é dele:** 240 t, contra 228 t do Harpia 19M de três núcleos.
+  - **Os sólidos nas diagonais,** para os braços da torre e os mastros da cauda passarem entre eles.
+  - **Um segmento só, repetido quatro vezes:** é como os sólidos reais são montados, e custa uma malha.
+  - **As manchas são malha, e não textura:** duas camadas rentes ao casco, sem repetição visível. Elas não atravessam os encaixes, para cada peça poder ser vista sozinha no editor.
+  - A mesa do `launchpad_n3.py` passou a aceitar um furo de outra forma e garras fora dos núcleos. A original, a do Albatroz e a do Guará, geradas de novo, saíram iguais, vértice a vértice.
