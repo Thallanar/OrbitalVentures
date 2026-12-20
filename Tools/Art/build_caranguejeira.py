@@ -193,7 +193,7 @@ def top(p, rng):
             X.strut(p, (cx + 0.62 * math.cos(t), cy + 0.62 * math.sin(t), zt + 0.02), (cx + cr * 0.78 * math.cos(t), cy + cr * 0.78 * math.sin(t), cz - cr * 0.62), 0.034)
         p.tube((cx, cy, zt), (cx, cy, cz - cr * 1.08), 0.07, "Metal", 16, caps=True)
         s = 1 if cy > 0 else -1                 # o cano de pressão, do topo do metano ao do oxigênio
-        p.sweep([(cx, cy, cz + cr * 1.10), (cx - 0.2, cy * 0.9, cz + cr * 1.25), (x + 0.9, y + s * 0.55, P.LOX[2] + 0.95), (x + 0.35, y + s * 0.15, P.LOX[2] + r * 1.02)], [0.030] * 4, "Metal", sides=10, cap=True)
+        p.sweep([(cx, cy, cz + cr * 1.10), (cx - 0.2, cy * 0.9, cz + cr * 1.25), (x + 0.9, y + s * 0.55, P.LOX[2] + r * 0.95), (x + 0.40, y + s * 0.10, z + r * 1.08), (x + r * 0.10, y + s * 0.05, z + r * 1.05)], [0.030] * 5, "Metal", sides=10, cap=True)
     for cx, cy in ((-2.05, 0.95), (-2.05, -0.95)):     # as garrafas de hélio, atrás
         X.tank(p, (cx, cy, zt + 0.32), 0.27, "GlossBlack", rng)
         p.box((cx, cy, zt + 0.03), (0.30, 0.30, 0.06), "Metal")
