@@ -394,22 +394,29 @@ def make(v, name):
 
 # --- A plataforma --------------------------------------------------------------------------------------------------------------------------------------
 
-def table(part):
-    """A mesa do Tucano: um furo só para os três jatos, e as garras em volta da saia de cada sólido."""
+def feet():
+    """Quem apoia na mesa: [(x, y, ângulos das garras em graus)]."""
+    return [(0.0, s * P.OFFSET, tuple(s * d for d in P.HOLD_ANGLES)) for s in (-1, 1)]
+
+
+def table(part, q=P, stands=None, beam_x=3.3, masts=None):
+    """A mesa do Tucano: um furo só para os três jatos, e as garras em volta da saia de cada sólido. Outro foguete com laterais passa as medidas dele
+    em `q` (hole, HOLE_BOOSTER, RS e REST), os apoios em `stands`, as vigas e os mastros da cauda."""
+    stands = stands or feet()
     h, z1 = L.TABLE_HALF, L.TABLE_TOP_Z
     z0 = z1 - L.TABLE_PLATE
     zg = z0 - L.TABLE_GIRDER_DEPTH
     n = 288
     for z, up in ((z1, 1), (z0, -1)):
         for j in range(n):
-            q = []
+            pts = []
             for a, outer in ((TAU * j / n, 0), (TAU * j / n, 1), (TAU * (j + 1) / n, 1), (TAU * (j + 1) / n, 0)):
-                r = h / max(abs(math.cos(a)), abs(math.sin(a))) if outer else P.hole(a)
-                q.append((r * math.cos(a), r * math.sin(a), z))
-            part.quad(q, "Metal", normal=(0, 0, up))
+                r = h / max(abs(math.cos(a)), abs(math.sin(a))) if outer else q.hole(a)
+                pts.append((r * math.cos(a), r * math.sin(a), z))
+            part.quad(pts, "Metal", normal=(0, 0, up))
     for j in range(n):                          # a parede do furo e o friso escuro em volta
         a, b = TAU * j / n, TAU * (j + 1) / n
-        pa, pb = (P.hole(a) * math.cos(a), P.hole(a) * math.sin(a)), (P.hole(b) * math.cos(b), P.hole(b) * math.sin(b))
+        pa, pb = (q.hole(a) * math.cos(a), q.hole(a) * math.sin(a)), (q.hole(b) * math.cos(b), q.hole(b) * math.sin(b))
         part.quad([(*pa, zg), (*pb, zg), (*pb, z1), (*pa, z1)], "Dark", normal=(-(pa[0] + pb[0]), -(pa[1] + pb[1]), 0))
     for s in (-1, 1):
         span(part, -h, h, s * h - 0.01, s * h + 0.01, z0, z1, "Metal")
@@ -417,27 +424,27 @@ def table(part):
         span(part, -h, h, s * (h - 0.5) - 0.5, s * (h - 0.5) + 0.5, zg, z0, "Metal")
         span(part, s * (h - 0.5) - 0.5, s * (h - 0.5) + 0.5, -h + 1, h - 1, zg, z0, "Metal")
         span(part, -h + 1, h - 1, s * 5.35 - 0.28, s * 5.35 + 0.28, zg, z0, "Metal")        # as vigas que levam os sólidos, por cima da vala
-        for x in (-3.3, 3.3):
+        for x in (-beam_x, beam_x):
             span(part, x - 0.3, x + 0.3, s * 5.07, 0.0, zg, z0, "Metal")
         for t in (-1, 1):
             c = L.TABLE_LEG_XY
             span(part, s * c - 0.8, s * c + 0.8, t * c - 0.8, t * c + 0.8, D, zg, "Concrete")
             span(part, s * c - 0.9, s * c + 0.9, t * c - 0.9, t * c + 0.9, zg, zg + 0.1, "Metal")
-    for s in (-1, 1):                           # as garras: a sapata sob a saia, o poste e o cilindro que solta
-        for deg in P.HOLD_ANGLES:
+    for fx, fy, angles in stands:               # as garras: a sapata sob a saia, o poste e o cilindro que solta
+        for deg in angles:
             a = math.radians(deg)
 
             def hold():
-                span(part, P.HOLE_BOOSTER + 0.02, P.RS + 0.30, -0.20, 0.20, z1, P.REST, "Dark")
-                span(part, P.RS + 0.06, P.RS + 0.42, -0.18, 0.18, P.REST, P.REST + 0.85, "Accent")
-                part.tube((P.RS + 0.95, 0, z1 + 0.18), (P.RS + 0.40, 0, P.REST + 0.65), 0.085, "Metal", 16, caps=True)
-                part.tube((P.RS + 1.15, 0, z1 + 0.12), (P.RS + 0.85, 0, z1 + 0.32), 0.14, "Livery", 18, caps=True)
-            part.transformed(Matrix.Translation((0, s * P.OFFSET, 0)) @ Matrix.Rotation(s * a, 4, "Z"), hold)
+                span(part, q.HOLE_BOOSTER + 0.02, q.RS + 0.30, -0.20, 0.20, z1, q.REST, "Dark")
+                span(part, q.RS + 0.06, q.RS + 0.42, -0.18, 0.18, q.REST, q.REST + 0.85, "Accent")
+                part.tube((q.RS + 0.95, 0, z1 + 0.18), (q.RS + 0.40, 0, q.REST + 0.65), 0.085, "Metal", 16, caps=True)
+                part.tube((q.RS + 1.15, 0, z1 + 0.12), (q.RS + 0.85, 0, z1 + 0.32), 0.14, "Livery", 18, caps=True)
+            part.transformed(Matrix.Translation((fx, fy, 0)) @ Matrix.Rotation(a, 4, "Z"), hold)
     for k in range(72):                         # os parafusos em volta do furo
         a = TAU * (k + 0.5) / 72
-        r = P.hole(a) + 0.45
+        r = q.hole(a) + 0.45
         x, y = r * math.cos(a), r * math.sin(a)
-        if min(math.hypot(x, y - P.OFFSET), math.hypot(x, y + P.OFFSET)) > P.RS + 0.55:
+        if min(math.hypot(x - fx, y - fy) for fx, fy, _ in stands) > q.RS + 0.55:
             part.tube((x, y, z1), (x, y, z1 + 0.05), 0.045, "Dark", 6, caps=True, smooth=False)
     for x, y in ((6.6, -3.0), (6.6, 3.0), (4.2, 6.9), (4.2, -6.9), (-4.2, 6.9), (-4.2, -6.9)):
         PP.nozzle(part, x, y, z1, 1.5, math.degrees(math.atan2(-y, -x)), 0.20)
@@ -448,9 +455,11 @@ def table(part):
         rail(part, (-e, s * e, z1), (e, s * e, z1))
     for k in range(7):                          # a escada, no canto que cai fora da vala
         part.box((h + 0.2 + k * 0.28, 6.6, z1 - 0.16 - k * 0.25), (0.30, 1.2, 0.04), "Metal")
-    for q in (-1, 1):
-        part.beam((h, 6.6 + q * 0.63, z1 - 0.1), (h + 2.05, 6.6 + q * 0.63, D), 0.06, "Body", height=0.26)
-        part.beam((h, 6.6 + q * 0.63, z1 + 0.95), (h + 2.05, 6.6 + q * 0.63, D + 1.05), 0.05, "Accent")
+    for t in (-1, 1):
+        part.beam((h, 6.6 + t * 0.63, z1 - 0.1), (h + 2.05, 6.6 + t * 0.63, D), 0.06, "Body", height=0.26)
+        part.beam((h, 6.6 + t * 0.63, z1 + 0.95), (h + 2.05, 6.6 + t * 0.63, D + 1.05), 0.05, "Accent")
+    if masts:
+        return masts(part)
     for deg in L.TSM_ANGLES_DEG:                # os mastros da cauda: hidrogênio de um lado, oxigênio do outro
         def tsm():
             r, t = L.TSM_RADIUS, L.TSM_SIZE / 2

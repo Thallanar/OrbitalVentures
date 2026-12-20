@@ -2056,7 +2056,37 @@ O motor também é diferente. Um bocal comum, em forma de sino, só é ideal num
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#colibri).
 
-**O que fica para depois:** o voo de descida, o lugar da área de pouso no mapa e os outros quatro foguetes: Gavião, Jaburu, Guará e Sucuri. Depois deles, as **naves**, que também terão vários modelos.
+**O que fica para depois:** o voo de descida, o lugar da área de pouso no mapa e os outros foguetes, a começar pelo [Gavião](#arte--o-gavião-o-robusto--modelo-pronto).
+
+### Arte · O Gavião, o robusto ✅ modelo pronto
+
+**O que entrega:** o **Gavião**, o foguete médio de quatro laterais, e a plataforma de nível 2 preparada para ele.
+
+![O Gavião na plataforma](img/m3-gaviao.jpg)
+
+*O Gavião na plataforma de nível 2, entre os braços da torre.*
+
+![A base do Gavião, com os quatro laterais](img/m3-gaviao-base.jpg)
+
+*Treze motores acesos no chão: três em cada lateral e um no núcleo.*
+
+![Os laterais se soltando](img/m3-gaviao-separacao.jpg)
+
+*Os laterais vazios se afastam do núcleo, que segue voando.*
+
+**Por que agora:** a classe média tinha o Kestrel, equilibrado, e o Tucano, de hidrogênio, bom para órbitas altas. Faltava o burro de carga: simples e forte na saída.
+
+**A ideia em palavras simples:** o momento mais difícil de um voo é o começo, quando o foguete está cheio e pesado. O Gavião acende tudo de uma vez, cinco foguetes lado a lado. Dois minutos depois, os quatro de fora estão vazios e caem, e o do meio continua, agora leve. Eles têm forma de cone porque o tanque de cima pode ser menor, e assim a ponta encosta no núcleo e o empurra.
+
+**Como sabemos que funciona:**
+
+- **Ele voa, por aproximação:** 10,4 toneladas a 200 km. O simulador do jogo ainda não queima foguetes lado a lado, e os cinco contam como um só enquanto queimam juntos.
+- **Os laterais se soltam sem bater:** o gerador afasta um deles passo a passo e confere que não toca em nada.
+- **Ele cabe na plataforma:** nada encosta no foguete, e os braços da torre recolhem livres.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#gavião).
+
+**O que fica para depois:** a queima de foguetes lado a lado no simulador e os outros três modelos: Jaburu, Guará e Sucuri. Depois deles, as **naves**.
 
 ### Arte · A fila dos próximos prédios
 

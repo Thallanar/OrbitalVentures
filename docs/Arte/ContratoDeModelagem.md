@@ -332,6 +332,47 @@ O foguete médio de **hidrogênio**: um tanque largo coberto de espuma laranja, 
 - **Uma esfera de hidrogênio** foi posta longe da de oxigênio.
 - **Verificação no gerador:** o foguete montado contra a plataforma, e cada braço no curso inteiro, sem nada encostar.
 
+### Gavião
+
+O foguete médio robusto: um núcleo e **quatro laterais em cone que se inclinam para ele**, todos acesos no chão. Tem 54,2 m de altura na plataforma e 11,1 m de ponta a ponta das aletas. Usa querosene, e nada volta. As medidas estão em `Tools/Art/gaviao_params.py`, e o gerador é o `Tools/Art/build_gaviao.py`. As peças ficam em `/Game/Vehicles/Parts/Gaviao/`. Há uma versão só, padrão (fábrica nível 1).
+
+| Peça | O que é | Comprimento | Sockets |
+|---|---|---|---|
+| `SM_Gaviao_CoreTail` | Cauda do núcleo, com o berço de cada lateral | 2,4 m | `Top`, `Engine_00`, `Booster_1` a `Booster_4` |
+| `SM_Gaviao_CoreTank` | Tanque de baixo, reto, com as conchas onde a ponta dos laterais encaixa | 16 m | `Top` |
+| `SM_Gaviao_CoreFlare` | Onde o núcleo se alarga | 3,6 m | `Top` |
+| `SM_Gaviao_CoreTop` | Tanque de cima | 4,6 m | `Top` |
+| `SM_Gaviao_Truss` | Interestágio de treliça, aberto | 2,8 m | `Top` |
+| `SM_Gaviao_Upper` | 2º estágio, com o peito barrado e a caixa de ligações | 9 m | `Top`, `Engine_00` |
+| `SM_Gaviao_Avionics` | Computadores e o adaptador da carga | 1 m | `Top` |
+| `SM_Gaviao_Fairing` | Metades da carenagem, `Fairing_A` (+Y) e `Fairing_B` (−Y) | 12,6 m | — |
+| `SM_Gaviao_Booster` | Lateral, quatro por foguete | 18,35 m | `Engine_00` a `Engine_02` |
+| `SM_Gaviao_BoosterEngine` | Motor do lateral, três em cada | 1,75 m | `Exhaust` |
+| `SM_Gaviao_CoreEngine`, `SM_Gaviao_UpperEngine` | Motores do núcleo e do 2º estágio | 2,3 e 2,35 m | `Exhaust` |
+
+- **Diâmetros:** o núcleo tem 2,3 m embaixo e 3,2 m em cima; a carenagem, 4,2 m; a base de cada lateral, 3 m. São próprios do Gavião.
+- **Os laterais** vão nos sockets `Booster_*` do `CoreTail`, **que têm yaw** (45°, 135°, 225° e 315°). O pivô é o centro da base, com +X para fora. Só o corpo se inclina: a base é plana, e os motores ficam na vertical.
+- **A separação:** o lateral se afasta para fora e para baixo, com a ponta abrindo. O gerador confere o caminho: até 3,5 m e 25°, ele não toca no núcleo nem no vizinho.
+- **O 2º motor acende antes de o núcleo se soltar,** e o jato sai pelos vãos da treliça. O escudo dourado protege o núcleo.
+- **A treliça aberta cria arrasto, e a conta da carga não o inclui:** o simulador usa o diâmetro, e não os detalhes da forma. A perda deve ser pequena, porque são 2,8 m entre dois cilindros da mesma largura, num foguete de 355 t. No primeiro Quero-quero, o foguete inteiro era aberto e pesava 18 t, e por isso ele não chegaria à órbita.
+
+| | Empuxo no vácuo | Isp | Propelente | Massa seca |
+|---|---|---|---|---|
+| Cada lateral | 1.080 kN (3 × 360) | 268 s no mar, 312 s no vácuo | 42.000 kg | 3.900 kg |
+| Núcleo | 1.150 kN | 258 s no mar, 320 s no vácuo | 105.000 kg | 8.300 kg |
+| 2º estágio | 380 kN | 350 s no vácuo | 42.000 kg | 3.900 kg |
+
+- **Carga: 10,4 t a 200 km e 4,1 t a 800 km,** com uma carenagem de 2 t. Ele rende bem em órbita baixa e mal em órbita alta, o contrário do Tucano.
+- **Voado no simulador do jogo por um equivalente em série,** como o Tucano: enquanto os laterais queimam (119 s), eles e o núcleo contam como um estágio só, com o Isp médio. O número definitivo depende dos estágios em paralelo no código.
+- **Com a carga máxima, ele não aguenta perder um motor** nessa conta: o propelente acaba antes da órbita.
+
+**A plataforma dele** é a `SM_LaunchPad_Gaviao`, em `/Game/Sites/LaunchPad/`. É a de nível 2 com outra mesa, e a `SM_LaunchPad` não mudou:
+
+- **Iguais:** o pátio, o fosso, a torre, os para-raios, os limites e os nomes dos sockets.
+- **A mesa** tem um furo em trevo para os treze jatos e oito garras, duas na base de cada lateral. Os mastros da cauda foram para os vãos entre os laterais, e cada um abastece o núcleo e os dois vizinhos.
+- **Os braços** são o `SM_LaunchPad_Gaviao_Arm`, com 7,75 m, e ficam mais baixos: `Arm_S2` a 34,12 m e `Arm_Fairing` a 46 m. O código já lê a altura dos sockets.
+- **Verificação:** no gerador, medidas, os laterais contra o núcleo e entre si, o foguete contra a plataforma e os braços recolhendo, contra o foguete e contra a torre; na importação, encaixes, sockets com o yaw e os limites da plataforma.
+
 ### Albatroz
 
 O foguete pesado de ponta: aço inteiriço, 7 m de diâmetro e 107 m de altura, com **os dois estágios que voltam e pousam nos braços da torre**. Decisão do dono do projeto em 19/12/2026: ele pousa na torre, e as pernas ficam para o Colibri. As medidas estão em `Tools/Art/albatroz_params.py`, e o gerador é o `Tools/Art/build_albatroz.py`. As peças ficam em `/Game/Vehicles/Parts/Albatroz/`: `SM_Albatroz_<peça>`. Há uma versão só, de ponta (fábrica nível 3).
@@ -1132,6 +1173,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Albatroz_*`, `SM_LaunchPad_Albatroz` e as peças `_Arm`, `_CrewArm`, `_Carriage`, `_Catch_A` e `_Catch_B` | Ainda não usados: o Albatroz entra com as peças nos dados (M3), e a captura, com o voo de descida. | — |
 | `SM_QueroQuero_*`, `SM_Sonda*`, `SM_LaunchPad_QueroQuero` e o mastro dela | Ainda não usados: o Quero-quero entra com as peças nos dados (M3), e a Sonda, com o tutorial. | — |
 | `SM_Colibri_*`, `SM_LaunchPad_Colibri`, o mastro dela e `SM_LandingPad` | Ainda não usados: o Colibri entra com as peças nos dados (M3), e as pernas e a área de pouso, com o voo de descida. | — |
+| `SM_Gaviao_*`, `SM_LaunchPad_Gaviao` e `SM_LaunchPad_Gaviao_Arm` | Ainda não usados: o Gavião entra com as peças nos dados, no M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1945,3 +1987,9 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **As pernas são peças soltas,** e não parte do casco, porque precisam se mexer.
   - **A perna dobrada fica a 1° da vertical,** e não colada no cone: colada, o pé encostava no casco.
   - **A área de pouso não é do Colibri:** tem nome próprio e serve a outros foguetes com pernas.
+- 2026-12-20: o Gavião em peças e a plataforma de nível 2 adaptada. Escolhas:
+  - **O núcleo só se alarga acima dos laterais.** No estudo de silhueta, a ponta deles entrava no casco.
+  - **Base plana e motores na vertical:** se o lateral inteiro se inclinasse, um lado da base ficaria 23 cm mais alto que o outro, e ele não apoiaria na mesa.
+  - **Três motores por lateral, o peito barrado e o bico na carenagem** dão a ele uma cara própria: foguetes reais com laterais em cone têm outro desenho.
+  - **A caixa de ligações do 2º estágio** chega ao raio da carenagem, que é mais larga que o corpo. Assim, um braço só serve aos dois encaixes.
+  - A mesa do Tucano passou a aceitar outros apoios. Gerada de novo, a dele saiu idêntica, vértice a vértice.
