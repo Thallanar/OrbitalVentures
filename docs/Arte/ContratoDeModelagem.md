@@ -384,6 +384,52 @@ O foguete pesado de ponta: aço inteiriço, 7 m de diâmetro e 107 m de altura, 
 - **Fora da captura,** os braços ficam abertos. Antes dela, os três braços da torre ficam recolhidos.
 - **Verificação no gerador:** o foguete na mesa; os três braços recolhendo; os de captura abrindo e fechando com o foguete na mesa e segurando a nave; o carro no curso inteiro; e as asas dobrando. Nada encosta.
 
+### Quero-quero
+
+O foguete pequeno mais barato e mais arriscado: baixo e gordo, de chapa rebitada, com **janelas redondas que mostram os tanques**. Tem 1,8 m de diâmetro e 17,8 m de altura na plataforma. O mesmo desenho aparece três vezes na história da empresa: a Sonda do tutorial, este lançador e, mais tarde, o módulo de pouso na Lua. As medidas estão em `Tools/Art/quero_params.py`, e o gerador é o `Tools/Art/build_quero.py`. As peças ficam em `/Game/Vehicles/Parts/QueroQuero/`. Há uma versão só, básica (fábrica nível 1).
+
+| Peça | O que é | Comprimento | Sockets |
+|---|---|---|---|
+| `SM_QueroQuero_Tail` | Saia do 1º motor, com as bases das aletas | 1,3 m | `Top`, `Engine_00`, `Fin_1`, `Fin_2`, `Fin_3`, `Fin_4` |
+| `SM_QueroQuero_Stage1` | 1º estágio: quatro tanques esféricos e 16 janelas | 7,2 m | `Top` |
+| `SM_QueroQuero_Inter12` | Interestágio, aberto em cima | 1,4 m | `Top` |
+| `SM_QueroQuero_Stage2` | 2º estágio: dois tanques e 8 janelas | 3,3 m | `Top`, `Engine_00` |
+| `SM_QueroQuero_Inter23` | Anel para o 3º motor | 0,5 m | `Top` |
+| `SM_QueroQuero_Stage3` | 3º estágio: quatro tanques pequenos, os computadores e o adaptador da carga | 0,9 m | `Top`, `Engine_00` |
+| `SM_QueroQuero_Fairing` | Metades da carenagem, `Fairing_A` (+Y) e `Fairing_B` (−Y) | 2 m | — |
+| `SM_QueroQuero_Engine1`, `2` e `3` | Os motores, sem bombas | 1,9, 1,15, 0,5 m | `Exhaust` |
+| `SM_QueroQuero_Fin` | Aleta, quatro por foguete | 1,9 m de altura | — |
+
+- **Sem bombas:** água oxigenada e querosene, empurrados por gás sob pressão. Por isso os tanques são esferas, e o foguete é pesado para o que leva.
+- **As janelas são vãos abertos,** sem vidro, porque o Nanite não aceita material translúcido. O forro, os canos e anéis de luz entre os tanques aparecem por dentro.
+- **As aletas** vão nos sockets `Fin_1` a `Fin_4`, **que têm yaw** (45°, 135°, 225° e 315°).
+- **O diâmetro é próprio:** as peças dele não encaixam nas da classe pequena, de 1,2 m.
+
+| Estágio | Empuxo no vácuo | Isp | Propelente | Massa seca |
+|---|---|---|---|---|
+| 1º | 300 kN | 236 s no mar, 266 s no vácuo | 12.000 kg | 1.500 kg |
+| 2º | 62 kN | 290 s no vácuo | 3.700 kg | 480 kg |
+| 3º | 7 kN | 298 s no vácuo | 520 kg | 115 kg |
+
+- **Carga a 200 km: 190 kg,** voada no simulador do jogo, saindo de Alcântara, com uma carenagem de 60 kg.
+
+**A Sonda** é o primeiro foguete da empresa, para o tutorial: um estágio aberto, em treliça, de 7,1 m, de pé sobre as próprias pernas. Não precisa de plataforma.
+
+| Peça | O que é | Sockets |
+|---|---|---|
+| `SM_SondaFrame` | A treliça com os três tanques, 3,4 m | `Top`, `Engine_00`, `Leg_1` a `Leg_4` |
+| `SM_SondaNose` | A ponta, com o compartimento do paraquedas e a haste de medição, 2,45 m | — |
+| `SM_SondaEngine` | O motor, 0,95 m | `Exhaust` |
+| `SM_SondaLeg` | Perna com aleta, quatro por foguete | — |
+
+- **As pernas** usam o yaw dos sockets `Leg_*`. O anel de baixo da treliça fica a 1,25 m do chão.
+- **Números propostos:** 13,5 kN, Isp de 225 s, 420 kg de propelente e 420 kg secos. Numa conta simples, fora do simulador, ela sobe uns 9 km. O resultado vai de 7 a 12 km conforme o arrasto da treliça, que ninguém mediu.
+- O paraquedas não foi modelado.
+
+**A plataforma dele** é a `SM_LaunchPad_QueroQuero`, com o mastro `SM_LaunchPad_QueroQuero_Mast`, em `/Game/Sites/LaunchPad/`: a de nível 1, com as garras 30 cm mais afastadas e um mastro de 14,6 m, que segura o foguete entre as janelas. Limites, pivôs, sockets e movimentos são os da `SM_LaunchPad_N1`, que não mudou.
+
+- **Verificação:** no gerador, medidas, o foguete contra a mesa e o mastro deitando; na importação, encaixes, sockets com o yaw e os limites da plataforma.
+
 ## Satélite Mirante-1
 
 A carga do M2: um satélite de observação da Terra, fictício, de 10 t (`GameModePayloadMass`). Desde o passo 7c, a tela de pré-voo deixa a massa da carga ir de 1 a 25 t, só para testes: o modelo continua o mesmo, e nada nele depende da massa. As medidas estão em `Tools/Art/mirante1_params.py`, e o espaço disponível é derivado de `kestrel9_params.py`.
@@ -1048,6 +1094,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Carcara_V1_*`, `SM_Carcara_V2_*` e `SM_Carcara_Collar` | Ainda não usados: o Carcará entra com as peças nos dados, no M3. | — |
 | `SM_Tucano_V1_*`, `SM_Tucano_V2_*`, `SM_Tucano_Link`, `SM_LaunchPad_Tucano` e `SM_LaunchPad_Tucano_Arm` | Ainda não usados: o Tucano entra com as peças nos dados, no M3. | — |
 | `SM_Albatroz_*`, `SM_LaunchPad_Albatroz` e as peças `_Arm`, `_CrewArm`, `_Carriage`, `_Catch_A` e `_Catch_B` | Ainda não usados: o Albatroz entra com as peças nos dados (M3), e a captura, com o voo de descida. | — |
+| `SM_QueroQuero_*`, `SM_Sonda*`, `SM_LaunchPad_QueroQuero` e o mastro dela | Ainda não usados: o Quero-quero entra com as peças nos dados (M3), e a Sonda, com o tutorial. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
 | Chuva e nevoeiro (`Content/Effects/M_Rain`, `M_RainSplash`) | Do código, sem modelo da arte: as gotas são o cubo das formas básicas da Unreal, esticado, e os respingos, o quadrado delas, deitado no chão. A neblina e o nevoeiro são a névoa do terreno da base. Nenhum modelo de vegetação ou prédio reage à chuva ainda (sem folha molhada, sem poça). | M2.5 passos 4i e 4j |
@@ -1598,6 +1645,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - sem pressa: abrir a cancela quando algo chega, e mandar os caminhões de bombeiro ao local de uma falha (veja o M2.6 no [roadmap](../Roadmap.md)).
 - **Para a arte e o código, depois dos prédios no mapa: as pessoas com movimento.** O plano está em [Pessoas](#pessoas-plano).
 - **Para o código: as peças de foguete nos dados (M3).** Hoje o `FVehicleDef` só conhece estágios inteiros. O editor precisa de peças com tipo, diâmetro, comprimento, massa, propelente, qualidade e nome do asset, e de uma função que some uma pilha delas num `FVehicleDef`. A proposta de números das três classes está em [Peças de foguete](#peças-de-foguete); quando entrarem em `Source/VehicleSim/`, os dados passam a mandar, e o modelo obedece.
+- **Para o código: o voo da Sonda (tutorial).** Uma subida vertical sem guiagem para órbita, com o arrasto de um corpo aberto, e a descida de paraquedas. O `FLaunchSimulation` hoje só sabe ir para a órbita.
 - **Para o código: a volta e a captura do Albatroz.** O simulador precisa de um voo de descida: a manobra de retorno, a reentrada com as grades e as asas, a frenagem e a chegada aos braços da torre. Só com ele a reserva de propelente da tabela deixa de ser estimativa. Os movimentos da torre estão em [Albatroz](#albatroz).
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
 - **Para o código: foguetes laterais no simulador (M3).** O `FLaunchSimulation` queima um estágio por vez. O triplo da classe pesada precisa de estágios em paralelo: núcleos que queimam juntos, o central com o empuxo reduzido, a separação dos laterais como evento, e a área frontal dos três no arrasto. As peças e os encaixes estão em [Classe pesada](#classe-pesada).
@@ -1849,3 +1897,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **As grades ficam acima dos pinos,** para os braços passarem por baixo delas.
   - A mesa do `launchpad_n3.py` passou a aceitar outro raio de casco e outros núcleos. As plataformas antigas, geradas de novo, saíram iguais.
   - A asa da frente dobra só 45°: com mais, ela encosta no casco.
+- 2026-12-19: o Quero-quero e a Sonda em peças. Escolhas:
+  - **Três estágios, e não dois:** com tanques pesados e motores fracos, dois não chegavam à órbita. O casco passou de 1,6 para 1,8 m, para caberem tanques maiores.
+  - **Parede dupla nas janelas:** a Unreal não desenha o verso de uma face. Sem o forro de dentro, pela janela se veria o céu do outro lado.
+  - A mesa e o mastro do `launchpad_n1.py` passaram a aceitar outro raio de casco e outra altura de mangueiras.
+  - **Ideia anotada para depois, do dono do projeto:** as naves também terão vários modelos. A do Albatroz ficou perto demais de uma nave real e será redesenhada com elas (veja o GDD).

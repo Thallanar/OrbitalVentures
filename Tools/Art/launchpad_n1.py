@@ -36,8 +36,9 @@ def pit(part):
         span(part, P.pit_x, 3.2, s * h, s * (h + 0.16), D, D + 0.05, "Metal")
 
 
-def table(part):
-    """Mesa de perfis de aço aparafusados: quatro pés, o tampo com o furo, as garras e o anel de água feito de tubo de obra."""
+def table(part, grip=0.0):
+    """Mesa de perfis de aço aparafusados: quatro pés, o tampo com o furo, as garras e o anel de água feito de tubo de obra. `grip`: quanto
+    afastar as garras, para um casco mais largo."""
     h, zt, r = P.table_half, P.table_top, P.hole
     n = 48
     for z, up in ((zt, 1), (zt - 0.05, -1)):
@@ -75,7 +76,7 @@ def table(part):
             part.tube((1.42, 0, zt + 0.10), (0.95, 0, P.rest + 0.30), 0.045, "Metal", 14, caps=True)
             part.tube((1.62, 0, zt + 0.06), (1.28, 0, zt + 0.22), 0.075, "Livery", 16, caps=True)
             part.box((1.62, 0, zt + 0.05), (0.16, 0.22, 0.10), "Metal")
-        put(part, 0, 0, 0, deg, clamp)
+        put(part, grip * math.cos(math.radians(deg)), grip * math.sin(math.radians(deg)), 0, deg, clamp)
     ring = [(1.12 * math.cos(TAU * k / 40), 1.12 * math.sin(TAU * k / 40), zt - 0.40) for k in range(41)]
     part.sweep(ring, [0.05] * 41, "Livery", sides=10)
     for k in range(12):
@@ -118,7 +119,10 @@ def hinge(part):
     part.box((x, 0, hz - 0.025), (0.26, 1.4, 0.05), "Dark")
 
 
-def mast(part):
+HOSES = ((-0.42, 0.055, 12.2, "Body"), (-0.22, 0.045, 12.0, "Livery"), (0.0, 0.03, 16.6, "Metal"), (0.40, 0.11, 17.2, "Livery2"))     # y, raio, altura e cor
+
+
+def mast(part, hoses=HOSES):
     """O mastro: pivô na dobradiça, em pé com rotação zero, o foguete em +X. As garras são meias-luas abertas para +X, e saem de ré quando ele
     deita para −X."""
     x0, x1 = P.mast_x
@@ -158,7 +162,7 @@ def mast(part):
             part.tube((x1 - 0.5, s * 0.30, zj), (x1 + 0.35, s * 0.36, zj), 0.05, "Metal", 14, caps=True)
         part.box((xc, 0, zj - 0.5), (wx, w, 0.04), "Metal")
     # umbilicais: sobem pelo mastro e fazem a barriga até o casco
-    for k, (y, r, zu, slot) in enumerate(((-0.42, 0.055, 12.2, "Body"), (-0.22, 0.045, 12.0, "Livery"), (0.0, 0.03, 16.6, "Metal"), (0.40, 0.11, 17.2, "Livery2"))):
+    for k, (y, r, zu, slot) in enumerate(hoses):
         part.tube((x1 + 0.09, y, 0.3), (x1 + 0.09, y, zu), r, slot, 14)
         for j in range(int(zu / 1.3)):
             part.box((x1 + 0.06, y, 0.9 + j * 1.3), (0.10, r * 2.8, 0.05), "Dark")
@@ -339,11 +343,11 @@ def jersey(part, x, y, yaw):
     put(part, x, y, D, yaw, make)
 
 
-def build():
-    part = G.new(L.N1_ASSET)
+def build(name=L.N1_ASSET, mesa=table):
+    part = G.new(name)
     rng = B.seeded("plataforma1")
     pit(part)
-    table(part)
+    mesa(part)
     hinge(part)
     propellants(part, rng)
     water_point(part, rng)

@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -46,6 +46,7 @@ import rocket_parts_params as RP  # noqa: E402
 import carcara_params as CA  # noqa: E402
 import tucano_params as TU  # noqa: E402
 import albatroz_params as AB  # noqa: E402
+import quero_params as QQ  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -117,6 +118,9 @@ ASSETS = {
     TU.PAD_ASSET: LAUNCHPAD,
     TU.ARM_ASSET: LAUNCHPAD,
     **{AB.asset(n): f"{PARTS}/Albatroz" for n in AB.PIECES},
+    **{QQ.asset(n): f"{PARTS}/QueroQuero" for n in QQ.PIECES},
+    QQ.PAD: LAUNCHPAD,
+    QQ.MAST: LAUNCHPAD,
     **{n: LAUNCHPAD for n in (AB.PAD, AB.ARM, AB.CREW, AB.CARRIAGE, *AB.CATCH.values())},
 }
 ENVIRONMENT = "/Game/Environment"
@@ -681,6 +685,7 @@ def verify(m):
         verify_tucano(check, v, m)
     verify_tucano_pad(check, m)
     verify_albatroz(check, m)
+    verify_quero(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -886,6 +891,40 @@ def verify_sockets(check, mesh, want, tol=0.5):
         p = socket_location(mesh, sock)
         if p is not None:
             check(math.dist((p.x, p.y, p.z), (x * CM, y * CM, z * CM)) <= tol, f"{sock} em ({p.x:.1f}, {p.y:.1f}, {p.z:.1f}), esperado ({x * CM:.1f}, {y * CM:.1f}, {z * CM:.1f})")
+
+
+def verify_quero(check, m):
+    """Quero-quero e a Sonda: encaixes, sockets (aletas e pernas com yaw), altura, e a plataforma de nível 1 adaptada, com os limites da original."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "LightPanel", "ScreenLine")
+    for part in QQ.PIECES:
+        key, name = part.split("_")[0], QQ.asset(part)
+        mesh, want = m[name], QQ.sockets(key)
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        stack = {**QQ.PARTS, **QQ.SONDA}
+        if key in stack:
+            check.near(lo.z, 0.0, f"{name} z mínimo (o encaixe de baixo)", 0.4)
+            check.near(hi.z, stack[key] * CM, f"{name} z máximo (o encaixe de cima)", 0.4)
+            if key in QQ.PARTS:
+                side = (QQ.R + QQ.PROTRUSION) * CM
+                check(max(-lo.x, hi.x, -lo.y, hi.y) <= side + 0.1, f"{name} até {max(-lo.x, hi.x, -lo.y, hi.y):.1f} cm do eixo (máximo {side:.0f})")
+        elif key in QQ.ENGINES or key == "SondaEngine":
+            check.near(lo.z, -(QQ.ENGINES.get(key) or QQ.SONDA_ENGINE)[1] * CM, f"{name} z mínimo (a saída do bocal)", 0.4)
+        elif key == "Fin":
+            check.near(hi.x, QQ.FIN[0] * CM, f"{name}, comprimento em +X", 1.5)
+        else:
+            check.near(lo.z, -QQ.SONDA_REST * CM, f"{name}, o pé no chão", 0.4)
+    top = sum((socket_location(m[QQ.asset(p)], "Top").z for p in QQ.STACK if p != "Fairing"), QQ.REST * CM) + QQ.PARTS["Fairing"] * CM
+    check(top <= QQ.MAX_HEIGHT * CM, f"Quero-quero montado pelos encaixes com {top / CM:.2f} m (máximo {QQ.MAX_HEIGHT:.0f})")
+    pad, n1 = m[QQ.PAD], LL.N1
+    check_common(check, QQ.PAD, pad, list(n1.sockets), PAD_SLOTS)
+    verify_sockets(check, pad, n1.sockets, TOL)
+    lo, hi = bounds(pad)
+    x0, x1, y0, y1 = n1.foot
+    for axis, value, want in (("−X", lo.x, x0 - n1.skirt), ("+X", hi.x, x1 + n1.skirt), ("−Y", lo.y, y0 - n1.skirt), ("+Y", hi.y, y1 + n1.skirt), ("z máximo", hi.z, n1.top)):
+        check.near(value, want * CM, f"{QQ.PAD} {axis}")
+    check_common(check, QQ.MAST, m[QQ.MAST], [], PAD_SLOTS)
 
 
 def verify_albatroz(check, m):
