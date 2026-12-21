@@ -1139,7 +1139,7 @@ def verify_arraia(check, m):
     arm = m[AR.CREW_ARM]
     check_common(check, AR.CREW_ARM, arm, [], PAD_SLOTS)
     lo, hi = bounds(arm)
-    check.near(hi.x, AR.crew_arm_length() * CM, f"{AR.CREW_ARM}, comprimento em +X", 3.0)
+    check.near(hi.x, (AR.crew_arm_length() - 0.04) * CM, f"{AR.CREW_ARM}, até o fole, em +X", 1.0)         # o fole acaba 4 cm antes da ponta
 
 
 def verify_tatu(check, m):
