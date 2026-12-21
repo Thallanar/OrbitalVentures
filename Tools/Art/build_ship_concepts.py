@@ -22,6 +22,7 @@ import artlib  # noqa: E402
 import build_albatroz as AL  # noqa: E402
 import build_hangar as B  # noqa: E402
 import build_support as SP  # noqa: E402
+import encaixe  # noqa: E402
 import guara_params as GU  # noqa: E402
 import kestrel9_params as K  # noqa: E402
 import build_rocket_parts as G  # noqa: E402
@@ -754,9 +755,10 @@ def capivara(p):
     up = math.pi                                # o dorso fica em −X local (para cima, deitada)
 
     def build():
-        X.skin(p, rr, 0.5, 15.2, "Body", rng, 0.9, [(6.4, 7.5, "Livery"), (6.2, 6.4, "Accent"), (7.5, 7.7, "Accent")], 128, vertical=10)
+        p.lathe([(rr(0.5 + 1.2 * k / 12), 0.5 + 1.2 * k / 12) for k in range(13)], "Body", 128)       # a traseira curva, lisa: os rebites da pele ficavam no ar
+        X.skin(p, rr, 1.7, 15.2, "Body", rng, 0.9, [(6.4, 7.5, "Livery"), (6.2, 6.4, "Accent"), (7.5, 7.7, "Accent")], 128, vertical=10)
         X.blanket(p, rr, 1.2, 13.6, rng, "Foil", 16, 4, 0.02, -1.0, 1.0)            # a barriga, de manta
-        for z in (1.7, 4.6, 9.6, 12.4):
+        for z in (1.9, 4.6, 9.6, 12.3):          # as cintas, só onde o casco é reto: na curva, os parafusos ficavam no ar
             X.ring(p, rr, z, 0.10, 0.04, "Metal", 128, 48)
         p.lathe([(rr(15.2), 15.2), (rr(15.9), 15.9), (1.0, 16.3)], "GlossBlack", 96)
         p.lathe([(1.0, 16.3), (0.0, 16.3)], "Metal", 48)
@@ -764,7 +766,9 @@ def capivara(p):
         for a in (up - 0.62, up + 0.62):        # os olhos
             X.window(p, rr, a, 14.7, 0.30, "GlossBlack")
         for a in (up - 0.40, up + 0.40):        # as orelhas
-            X.dish(p, Matrix.Translation(polar(rr(14.4) + 0.35, a, 14.4)) @ Matrix.Rotation(a + math.pi, 4, "Z") @ Matrix.Rotation(math.radians(-55), 4, "Y"), 0.40, 0.35)      # depois do berço da frente
+            turn = Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.radians(35), 4, "Y")          # o prato olha para fora e para cima
+            foot = Vector(polar(rr(14.4) - 0.04, a, 14.4))                 # o pé do mastro, dentro do casco
+            X.dish(p, Matrix.Translation(foot + turn.to_3x3() @ Vector((0, 0, 0.35))) @ turn, 0.40, 0.35)      # depois do berço da frente
         for a in (-0.55, 0.55, up - 1.2, up + 1.2):     # as narinas: os jatos do focinho
             X.rcs(p, rr, a, 15.0, 1.3)
         for k in range(4):                      # os jatos de trás
@@ -927,6 +931,8 @@ def render(name):
         if make not in made:
             part = artlib.Part(label)
             make(part)
+            for c, size, slot in encaixe.floating(part):         # a conferência de encaixe vale também para o estudo
+                print(f"SOLTA;{label};{slot};{100 * size:.0f} cm;({c.x:.2f}, {c.y:.2f}, {c.z:.2f})")
             made[make] = part.build(mirror_y=K.FBX_MIRROR_Y)
         obj = made[make]
         vs = [v.co for v in obj.data.vertices]
