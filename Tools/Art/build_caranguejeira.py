@@ -204,7 +204,7 @@ def top(p, rng):
         p.box(c + Vector((0, 0, 0.18)), (0.38, 0.54, 0.03), "Metal", rotation_z=a)
         for q in (-0.16, 0.16):
             p.box(c + Vector((-math.sin(a), math.cos(a), 0)) * q + Vector(polar(0.19, a, 0.04)), (0.02, 0.06, 0.08), "Metal", rotation_z=a)
-    X.dish(p, Tr((2.20, 0.0, zt + 0.08)) @ R(35, "Y"), 0.40, 0.70)          # a antena, na frente, entre os dois tanques de metano
+    X.dish(p, Tr((1.85, 0.0, zt + 0.08)) @ R(35, "Y"), 0.36, 0.70)          # a antena, na frente, entre os dois tanques de metano, por dentro do guarda-corpo
     for a in (math.radians(75), math.radians(285)):     # os sensores de estrelas, com os para-sóis
         c = Vector(polar(2.25, a, zt + 0.12))
         p.box(c, (0.16, 0.16, 0.18), "Metal", rotation_z=a)
