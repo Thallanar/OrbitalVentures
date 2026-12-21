@@ -2417,7 +2417,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#albatroz).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#arraia).
 
-**O que fica para depois:** a [pista de pouso](#arte--a-pista-de-pouso-da-arraia--modelo-pronto), o próximo passo; o código que move as peças e troca o braço da torre; e as naves grandes novas, a Capivara e o Jacaré.
+**O que fica para depois:** a [pista de pouso](#arte--a-pista-de-pouso-da-arraia--modelo-pronto), o próximo passo; o código que move as peças e troca o braço da torre; e as naves grandes novas, a [Capivara](#arte--a-capivara-o-rebocador-da-lua--modelo-pronto), o Jacaré-açu e o Teiú.
 
 ### Arte · A pista de pouso da Arraia ✅ modelo pronto
 
@@ -2467,7 +2467,41 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#pista-de-pouso).
 
 **Decisão pendente: o tamanho dela no cenário.** Com as luzes de aproximação, a pista tem 3,8 km, num mapa de 5 km: ela cabe, mas ocupa quase toda a faixa a oeste da plataforma, num chão que varia 50 m de altura. Se ficar apertado, dá para encurtá-la (uns 2 km devem bastar para a Arraia), tirar as luzes de uma ponta ou aumentar o mapa. Fica para decidir quando o jogo posicionar os prédios e der para vê-la no terreno; as opções estão nos [Pedidos do contrato](Arte/ContratoDeModelagem.md#pedidos).
 
-**O que fica para depois:** o código que aplaina o chão onde o jogador puser a pista, abre a porta e traz a Arraia; os números de cabeceira, como decalque, calculados pela direção da pista; e as naves grandes novas, a Capivara e o Jacaré.
+**O que fica para depois:** o código que aplaina o chão onde o jogador puser a pista, abre a porta e traz a Arraia; os números de cabeceira, como decalque, calculados pela direção da pista; e as naves grandes novas, a [Capivara](#arte--a-capivara-o-rebocador-da-lua--modelo-pronto), o Jacaré-açu e o Teiú.
+
+### Arte · A Capivara, o rebocador da Lua ✅ modelo pronto
+
+**O que entrega:** a **Capivara**, uma nave grande, sem tripulação, que mora no espaço e leva as outras naves da órbita da Terra até a da Lua, presas nas costas dela.
+
+![A Capivara com tudo aberto](img/naves/capivara/m6-capivara.jpg)
+
+*A Capivara em órbita. No dorso, os três berços com o encaixe de acoplamento; dos lados, os radiadores em sanfona, abertos; atrás, os dois painéis em leque. No focinho preto, o encaixe principal; acima dele, os olhos (as câmeras) e as orelhas (as antenas).*
+
+![A Capivara levando um Quero-quero Lunar e um Jabuti](img/naves/capivara/m6-capivara-carga.jpg)
+
+*Uma viagem à Lua: o Quero-quero Lunar no berço da frente e o Jabuti no de trás, cada um preso pelo próprio encaixe. O gerador confere cada nave em cada berço e as duplas que cabem juntas.*
+
+![A Capivara dobrada na carenagem da Sucuri](img/naves/capivara/m6-capivara-sucuri.jpg)
+
+*Na subida, ela vai inteira na carenagem da Sucuri, sobre um adaptador que fica no foguete. Os radiadores dobram por cima da barriga, e os leques deitam no casco. Metade da carenagem foi tirada, para mostrar a nave.*
+
+**Por que agora:** até aqui, cada nave da Lua precisava de um foguete inteiro para chegar lá. Com um rebocador que fica no espaço, o foguete só precisa pôr a nave em órbita baixa, que é o trecho mais barato; o resto da viagem é da Capivara, que volta e é usada de novo. É o tipo de coisa que faz uma empresa espacial ficar autossuficiente.
+
+**A ideia em palavras simples:** pense num rebocador de porto, que não leva carga própria e serve para puxar os navios. A Capivara é basicamente um tanque enorme com motores: as naves se prendem no dorso dela, como os passarinhos nas costas da capivara, e ela as leva. Quando o propelente acaba, um tanque em órbita a reabastece pelo engate da barriga.
+
+Duas coisas tiveram de mudar em relação ao estudo para ela caber na Sucuri. O casco afinou de 6,8 m para 6 m, e os radiadores, que no estudo eram chapas de 5,4 m, viraram **sanfonas** de duas folhas, que dobram uma sobre a outra por cima da barriga.
+
+**Como sabemos que funciona:**
+
+- **Nada no ar:** a conferência de encaixe passa por todas as peças. Os closes das dobradiças, dos garfos dos leques, das antenas e dos pés dos berços mostram cada parte encostada onde deve, sem atravessar nada.
+- **Tudo se move sem bater:** o gerador abre as duas folhas de cada radiador em doze passos, levanta, abre e gira os leques, e gira as antenas, conferindo contra o casco e contra as outras peças.
+- **As naves cabem no dorso:** o Jabuti e o Quero-quero Lunar, com os painéis abertos, em cada berço e aos pares. Dois Jabutis só cabem nos berços 1 e 3; vizinhos, eles se tocam.
+- **Ela cabe na Sucuri:** dobrada, com 14 cm de folga até a carenagem, e os bocais a 25 cm do adaptador.
+- **O peso fecha a conta:** são 142 t cheia, e a Sucuri leva 240 t a 200 km. Com um Jabuti preso, ela muda a velocidade em 4,5 km/s, e a ida até a órbita da Lua pede uns 4 km/s.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#capivara).
+
+**O que fica para depois:** o código que abre os radiadores e os leques e prende as naves nos berços; o tanque em órbita que a reabastece; e as próximas naves grandes, o Jacaré-açu, que viaja até Marte, e o Teiú, que desce lá.
 
 ### Arte · Revisão de encaixe em todos os modelos (obrigatória, a fazer)
 
@@ -2478,6 +2512,8 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#pista-de-pouso).
 **A ideia em palavras simples:** é como conferir se cada parafuso de uma estante está mesmo encostado na madeira. Uma conferência automática, `Tools/Art/encaixe.py`, separa cada peça nas partes soltas e mede a distância de cada uma até as outras; a que fica a mais de 2 cm de tudo é apontada. Ela já roda na Arraia e na Caranguejeira, onde achou e ajudou a corrigir os canos da coxa, as caixas dos quadris, as escoras do estágio de frenagem e os corrimãos da porta.
 
 **O defeito ao contrário:** uma parte que invade a outra e a atravessa, como a antena da Caranguejeira, cortada pelo guarda-corpo do convés (já corrigida). Encostar é certo; atravessar, não. Esse a conferência automática não separa de um encaixe certo, porque um tubo que entra num tambor também cruza as faces dele, e por isso pede olho, com muita cautela, em cada cruzamento.
+
+**A conferência melhorou em 21/12/2026:** a primeira versão só exigia que cada parte encostasse em alguma outra, e um grupo de partes presas entre si, mas longe do corpo, passava. Agora ela junta as partes em grupos ligados e aponta todo grupo que não chega ao corpo. A Arraia, a Caranguejeira e a pista passaram pela versão antiga e precisam passar de novo.
 
 **O que falta:** ligar a conferência no gerador de cada modelo antigo (foguetes, prédios, plataformas, naves e cenário), corrigir o que ela achar e olhar os closes de cada um com zoom, porque a conferência não pega um vão menor que 2 cm, uma peça encostada no lugar errado nem uma peça atravessando outra. Desde já, todo modelo novo ou alterado passa por ela (regra no `CLAUDE.md`).
 

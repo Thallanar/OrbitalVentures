@@ -749,6 +749,44 @@ O **cargueiro de contêineres**: uma espinha fina de treliça que leva seis cont
 - **A viagem:** o Jaburu leva 7 t a 200 km, e ela pesa 7 t. Daí sobe sozinha até a estação, perto de 400 km, com 536 m/s cheia (cerca de 115 m/s para subir, mais o encontro e a queima de volta). É conta, e não voo.
 - **Verificação:** no gerador, o motor contra o corpo; os quatro tipos em cada um dos seis lugares, contra o corpo e entre si; os painéis abrindo em doze passos e girando até 180°, contra a nave carregada; e a nave dobrada na carenagem do Jaburu, com a folga. Na importação, os sockets com o yaw, o anel em z = 0, a saída do bocal, a altura na carenagem e a medida dos contêineres.
 
+### Capivara
+
+O **rebocador reutilizável entre a Terra e a Lua**, que mora no espaço: um barril de tanques de metano e oxigênio, com 6 m de diâmetro e 16,4 m até o topo do encaixe do focinho. Sobe uma vez, inteira, na carenagem da Sucuri, e depois é reabastecida em órbita. No dorso, três berços com o encaixe de acoplamento, onde as outras naves se prendem para a viagem; no focinho, o encaixe principal, os olhos (as câmeras), os faróis e as orelhas (as antenas); dos lados, os radiadores em sanfona; atrás, os quatro motores e os dois painéis em leque. Não leva tripulação. As medidas estão em `Tools/Art/capivara_params.py`, e o gerador é o `Tools/Art/build_capivara.py`. As peças ficam em `/Game/Vehicles/Ships/Capivara/`.
+
+| Peça | O que é | Sockets |
+|---|---|---|
+| `SM_Capivara_Body` | O casco, a traseira com a placa dos motores, os três berços, as dobradiças dos radiadores, os mastros das orelhas, os garfos dos leques, os jatos, os olhos, o engate de abastecimento e o encaixe do focinho | `Dock`, `Engine_1` a `_4`, `Cradle_1` a `_3`, `Radiator_A1` a `_A4` e `_B1` a `_B4`, `Ear_1`, `Ear_2`, `Wing_A`, `Wing_B` |
+| `SM_Capivara_Engine` | Um dos quatro motores, com o gimbal na origem | `Exhaust`, a 1,90 m abaixo |
+| `SM_Capivara_Adapter` | O adaptador, que fica no foguete: o cone curto do suporte da Sucuri até a traseira, com o anel de separação e as molas | `Ship`, no topo |
+| `SM_Capivara_RadiatorInner` | A folha de dentro de um radiador, com as juntas da ponta, onde a de fora gira | `Leaf` |
+| `SM_Capivara_RadiatorOuter` | A folha de fora | — |
+| `SM_Capivara_Ear` | A orelha: a junta, o braço e a antena | — |
+| `SM_Capivara_WingArm` | O braço do leque, com o tambor | `Gore_00` a `_11` |
+| `SM_Capivara_WingGore` | Um gomo do leque, de 2,6 m de raio | — |
+
+- **Eixos:** **+Z é o eixo da nave**, com o focinho em cima, **z = 0 é o plano da traseira**, que assenta no topo do adaptador, e **o dorso, com os berços, fica em +X**. Os radiadores saem em ±Y e dobram para a barriga (−X).
+- **Na Sucuri:** o adaptador vai no topo do `SM_Sucuri_Unit` (o suporte da carga, o mesmo plano da base da carenagem), e a nave no `Ship` dele, com tudo dobrado. A menor folga até a carenagem é de 14 cm, e os bocais passam a 25 cm do adaptador.
+- **As naves presas no dorso:** cada berço tem o encaixe de acoplamento a 3,48 m do eixo, virado para +X. A nave presa fica com o encaixe dela de frente para o do berço, 43 cm mais para fora (os anéis macios se tocam, e as pétalas se cruzam), com o eixo dela para −X. O gerador confere o Jabuti e o Quero-quero Lunar, com os painéis abertos: **os dois cabem em qualquer berço, e dois Quero-quero Lunar em quaisquer dois; dois Jabutis, só nos berços 1 e 3.** A Saúva não se prende: as antenas dela passam do encaixe e batem no berço. A Caranguejeira não tem encaixe.
+
+| Peça que se move | Vai em | Pivô e movimento |
+|---|---|---|
+| `SM_Capivara_RadiatorInner` | `Radiator_*` | A dobradiça, no eixo Z local. Aberta, a folha sai para fora do casco (0°). **Dobrada, gira 90° para a barriga:** no lado B, −90° em Z; **no lado A, +90° em Z e a folha vai virada 180° em X**, para as duas dobrarem por fora do casco nos dois lados |
+| `SM_Capivara_RadiatorOuter` | `Leaf` da folha de dentro | Gira em Z: **0° aberta**, na continuação da de dentro, e **180° dobrada**, deitada por fora dela. No movimento, as duas giram juntas: a de dentro `±90° × (1 − u)` e a de fora `180° × (1 − u)`, de u = 0 (dobrado) a 1 |
+| `SM_Capivara_Ear` | `Ear_1` e `Ear_2` | Gira em Z, na ponta do mastro, até ±60° |
+| `SM_Capivara_WingArm` | `Wing_A` e `Wing_B` (60° e 300°) | Gira em Y: **−90° dobrado** (deitado no casco, para o focinho) e 0° aberto; depois gira em X para seguir o Sol, em sentidos opostos dos dois lados |
+| `SM_Capivara_WingGore` | `Gore_*` do braço | Como no Jabuti: fechados, todos a 180°; abertos, cada um no yaw do socket |
+| `SM_Capivara_Engine` | `Engine_*` | O gimbal, na origem |
+
+| Massa e motores (proposta) | Capivara |
+|---|---|
+| Vazia | 22.000 kg |
+| Propelente | até 120.000 kg (metano e oxigênio, 144 m³) |
+| Motores | 4, com Isp de 370 s |
+| Adaptador | fica no foguete |
+
+- **A viagem:** são 142 t, e a Sucuri leva 240 t a 200 km. Cheia, ela muda a velocidade em 6,8 km/s sozinha e em 4,5 km/s com um Jabuti preso (27 t): dá a ida da órbita da Terra até a da Lua, que pede uns 4 km/s, e a volta vazia. É conta, e não voo.
+- **Verificação:** no gerador, o encaixe de cada peça; os motores encostando na placa sem atravessar; a nave assentada no adaptador; as duas folhas de cada radiador abrindo em doze passos, contra o casco e uma contra a outra; os leques levantando, abrindo e girando até 180°, contra a nave aberta; as antenas girando; o Jabuti e o Quero-quero Lunar em cada berço e aos pares; e a nave dobrada na carenagem da Sucuri, com a folga. Na importação, os sockets com o yaw, as alturas, o adaptador e as medidas das folhas.
+
 ### Arraia
 
 O **avião espacial do turismo**: um corpo achatado que vira asa, como o peixe, com 13 m de comprimento e 11,5 m de envergadura, as costas brancas, a barriga de telhas pretas, as pontas das asas curvadas para as costas e duas derivas. Leva 6 turistas e 2 pilotos à órbita baixa, por 1 a 3 dias, e volta planando até a pista. As medidas estão em `Tools/Art/arraia_params.py`, e o gerador é o `Tools/Art/build_arraia.py`. As peças ficam em `/Game/Vehicles/Ships/Arraia/`.
@@ -1567,6 +1605,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_QueroLunar_*` | Ainda não usados: o Quero-quero Lunar entra com o pouso na Lua (M6+). | — |
 | `SM_Caranguejeira_*` e `SM_LunarBrake_*` | Ainda não usados: a Caranguejeira e o estágio de frenagem entram com a base na Lua (M6+). | — |
 | `SM_Sauva_*` | Ainda não usados: a Saúva entra com a estação em órbita (M6+). | — |
+| `SM_Capivara_*` | Ainda não usados: a Capivara entra com as viagens à Lua (M6+). | — |
 | `SM_Arraia_*` e `SM_LaunchPad_Tucano_CrewArm` | Ainda não usados: a Arraia entra com o turismo e a pista de pouso (M6+). | — |
 | `SM_Runway` e `SM_Runway_HangarDoor` | Ainda não usados: a pista entra com a Arraia e a colocação dos prédios. | — |
 | `SM_Sucuri_*`, `SM_LaunchPad_Sucuri` e `SM_LaunchPad_Sucuri_Arm` | Ainda não usados: o Sucuri entra com as peças nos dados, no M3. | — |
@@ -2136,6 +2175,8 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o dono do projeto: o que a Caranguejeira faz depois de descer a carga.** Ela fica parada sobre o módulo. Pode servir de abrigo para ele, ou, com propelente feito na Lua, saltar para o lado e voltar à órbita.
 - **Para o código: os contêineres e os painéis da Saúva.** Na estação, um contêiner sai do `Container_*` para fora, puxado pelo pino do teto, e o código escolhe o tipo de cada lugar pela carga. Os painéis abrem no cotovelo e seguem o Sol na junta do braço; os ângulos estão em [Saúva](#saúva).
 - **Para o dono do projeto e a arte: a estação.** A Saúva tem onde encaixar, mas ainda não há estação. Ela entra com os módulos da empresa "dona dos destinos", com o mesmo encaixe de acoplamento e um braço que alcance o pino dos contêineres.
+- **Para o código: a Capivara.** Os radiadores abrem em sanfona, com as duas folhas girando juntas, e no lado A a folha vai virada; os leques levantam, abrem e seguem o Sol, como os do Jabuti; e as naves presas no dorso ficam de frente para o encaixe do berço. Os ângulos estão em [Capivara](#capivara).
+- **Para o dono do projeto: as travas dos berços.** Na proposta, elas abriam e fechavam. Ficaram fixas, nas caixas dos cantos, e quem segura a nave presa são os ganchos do próprio encaixe de acoplamento: uma trava que se fechasse sobre a nave presa atravessaria o casco do Jabuti, que se alarga logo abaixo do encaixe.
 - **Para o código: a Arraia.** O braço da tripulação troca o da carenagem no Tucano quando ele leva a Arraia. Os elevons giram em torno de uma linha inclinada, entre dois sockets; o trem, a porta e o paraquedas, em torno do Y. Na pista, ela fica deitada de barriga, com o chão em x = 1,75 m da peça. Os ângulos estão em [Arraia](#arraia).
 - **Para a arte: a pista de pouso da Arraia.** É a construção seguinte, aprovada em 21/12/2026: a pista de 3 km por 60 m, as luzes de aproximação, o taxiamento, o pátio, uma torre de controle pequena e o hangar da Arraia, num nível só. **Atendido em 21/12/2026:** está em [Pista de pouso](#pista-de-pouso).
 - **Para o dono do projeto: o tamanho da pista no cenário (decisão pendente, 21/12/2026).** Com as luzes de aproximação, a pista tem 3,8 km, e o mapa da base de Alcântara tem 5 km; ela só cabe paralela à costa, a oeste da plataforma, e o chão ali varia de −42 a 10 m. Três saídas, se ficar apertado: encurtar a pista (a Arraia é leve e pousa devagar, e uns 2 km devem bastar, 2,6 km com as luzes); tirar as luzes de aproximação da ponta que dá para a base; ou aumentar o mapa da base. A decisão fica para quando o código posicionar os prédios e der para ver a pista no terreno. Mudar o comprimento é um número no `runway_params.py`, e as conferências refazem o resto.
@@ -2472,6 +2513,15 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Cada elevon gira em torno de uma linha entre dois sockets.** A dobradiça é a borda de trás da asa, que é inclinada, e um socket só tem yaw.
   - **Revisão do dono do projeto, no mesmo dia:** na imagem do voo, as portas do trem furavam as costas, e o elevon parecia solto. As portas e o tirante iam presos na perna, e saíam do corpo quando ela deitava; viraram peças próprias, que fecham rentes à barriga, e o tirante ficou curto, do lado para onde a perna deita. O elevon era uma faixa diagonal da asa, com a dobradiça para fora e a borda solta para dentro; agora é uma lâmina que sai da borda de trás, com a dobradiça nela. As pernas de trás foram para 1 m do meio e recolhem para o nariz, onde o corpo é mais grosso; a conferência nova recolhe o trem e procura qualquer ponto fora do corpo.
   - **Segunda revisão do dono do projeto: partes no ar.** Num close, os corrimãos da porta flutuavam (eram só o tubo, sem pés), e a maçaneta ficava 1 cm acima da tampa. Os corrimãos ganharam os pés, e a maçaneta, dois pés na tampa. O mesmo defeito apareceu na Caranguejeira, e daí veio a conferência de encaixe, `Tools/Art/encaixe.py`, que agora roda nos geradores das duas.
+- 2026-12-21: a Capivara em peças. A proposta foi aprovada pelo dono do projeto; as mudanças nela saíram das conferências:
+  - **Rebocador reutilizável entre a Terra e a Lua, que mora no espaço,** sem tripulação: sobe uma vez e é reabastecido em órbita, pelo engate da barriga.
+  - **Sobe inteira na Sucuri,** e não dobrada, como no estudo: com 6 m de diâmetro e 18,7 m com o adaptador, cabe na carenagem.
+  - **O casco afinou** de 6,8 m no estudo para 6 m, para os radiadores dobrados caberem na carenagem. A curva suave do perfil estufava 5 cm no meio do trecho reto, e as folhas dobradas raspavam: o perfil ganhou dois pontos que o seguram reto.
+  - **Os radiadores viraram sanfonas** de duas folhas de 2 m, quatro de cada lado, que dobram por cima da barriga; no estudo, eram chapas de 5,4 m, que não caberiam. Abertos, vão a 7,3 m do eixo.
+  - **Os leques foram para 60° do dorso,** e não para os lados: dobrados, deitam no casco entre os berços e os radiadores.
+  - **As naves presas:** o Jabuti e o Quero-quero Lunar, conferidos em cada berço e aos pares. A Saúva ficou de fora (as antenas dela batem no berço), e a Caranguejeira não tem encaixe.
+  - **A massa:** 22 t vazia e 120 t de propelente. Na proposta, a conta da velocidade saiu errada (3,5 km/s); a certa é 6,8 km/s vazia e 4,5 km/s com um Jabuti.
+  - **As travas dos berços ficaram fixas** (veja os Pedidos).
 - 2026-12-21: a pista de pouso da Arraia. Escolhas:
   - **Uma construção só,** com a pista, o taxiamento, o pátio, o hangar, a torre e o prédio dos passageiros, numa laje única: o jogador a põe inteira, e o código aplaina o chão embaixo.
   - **O talude contorna a união dos retângulos do piso,** e não cada um: em cada borda, só os trechos que dão para fora. Nas quinas de dentro, a sobra de um fica por baixo do outro.
