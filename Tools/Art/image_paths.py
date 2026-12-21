@@ -22,7 +22,7 @@ SUBJECTS = {
     "flora": "cenario/vegetacao",
     **{k: f"base/{v}" for k, v in {
         "pad": "plataforma", "launchpad": "plataforma", "hangar": "galpao", "factory": "fabrica", "teststand": "bancada-teste", "depot": "deposito", "mission": "controle",
-        "research": "ped", "payload": "cargas", "tracking": "rastreio", "admin": "administracao", "support": "apoio", "solar": "energia", "wind": "energia", "museum": "museu"}.items()},
+        "research": "ped", "payload": "cargas", "tracking": "rastreio", "admin": "administracao", "support": "apoio", "solar": "energia", "wind": "energia", "museum": "museu", "runway": "pista"}.items()},
 }
 
 
