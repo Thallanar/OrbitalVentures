@@ -457,21 +457,23 @@ def put(objs, items, base=Matrix()):
 
 def review(objs, fits):
     shoot = G.big_scene(objs)
-    lie = Tr((0, 0, P.R + 1.6)) @ R(90, "Y") @ Tr((0, 0, -8.0))           # deitada, como num estudo: o dorso para cima, o focinho para +X
+    lie = Tr((0, 0, P.R + 1.6)) @ R(180, "X") @ R(90, "Y") @ Tr((0, 0, -8.0))           # deitada, como num estudo: o dorso para cima, o focinho para +X
     H = S.PARTS["Unit"][0]
-    pick = [n for n in GUESTS if fits[(n, 1)]]
-    guests = guest_items(pick[0], 1) if pick else []
+    guests = (guest_items("QueroLunar", 0) if fits[("QueroLunar", 0)] else []) + (guest_items("Jabuti", 2) if fits[("Jabuti", 2)] else [])     # um par que cabe
 
     def boom(n, g):
         if g.startswith("Radiator_"):
             q, yaw = P.sockets("Body")[g]
-            return Vector((q[0], q[1], 0)).normalized() * 1.2
-        return {"Engine": Vector((0, 0, -1.6))}.get(n, Vector((0, 0, 0)) if not g.startswith(("Ear", "Wing")) else Vector(P.sockets("Body")[g][0]).normalized() * 0.8)
+            return Vector((q[0], q[1], 0)).normalized() * (2.0 if n == "RadiatorInner" else 3.5)
+        if g.startswith(("Ear", "Wing")):
+            q = Vector(P.sockets("Body")[g][0])
+            return Vector((q.x, q.y, 0)).normalized() * 2.0
+        return {"Engine": Vector((0, 0, -3.0))}.get(n, Vector())
     sets = {"nave": put(objs, transforms(), lie), "dobrada": put(objs, transforms(0.0, 0.0, 0.0), lie), "abrindo": put(objs, transforms(0.5, 0.5, 0.3), lie),
             "carga": put(objs, transforms() + guests, lie),
             "sucuri": put(objs, [(n, Tr((0, 0, P.ADAPTER_H)) @ m, g) for n, m, g in transforms(0.0, 0.0, 0.0)] + [("Adapter", Tr((0, 0, P.ADAPTER_H)), "")], Tr((0, 0, H)))
             + put(objs, [("Sucuri:Unit", Matrix(), ""), ("Sucuri:Fairing_B", Tr((0, 0, H)), "")]),
-            "explodida": put(objs, [(n, Tr(boom(n, g)) @ m, g) for n, m, g in transforms(1.0, 1.0, 1.0)] + [("Adapter", Tr((0, 0, -2.0)), "")], lie)}
+            "explodida": put(objs, [(n, Tr(boom(n, g)) @ m, g) for n, m, g in transforms(1.0, 1.0, 1.0)] + [("Adapter", Tr((0, 0, -5.5)), "")], lie)}
     for g in sets.values():
         for o in g:
             o.hide_render = True
@@ -482,7 +484,10 @@ def review(objs, fits):
              ("radiadores", (0.0, -14.0, zl + 6.0), (0.0, -5.0, zl), 32, 0.1, "nave"), ("leque", (-9.0, -10.0, zl + 6.0), (-6.0, -4.5, zl + 1.5), 34, 0.1, "nave"),
              ("dobrada", (14.0, -14.0, 10.0), (0.0, 0.0, zl), 32, 0.0), ("dobrada_barriga", (6.0, -11.0, 0.8), (0.0, 0.0, zl - 1.5), 30, 0.2, "dobrada"),
              ("abrindo", (16.0, -16.0, 12.0), (0.0, 0.0, zl), 30, 0.0), ("carga", (22.0, -26.0, 20.0), (0.0, 0.0, zl + 3.0), 30, 0.0),
-             ("sucuri", (16.0, 20.0, 14.0), (0.0, 0.0, 11.0), 30, 0.0), ("explodida", (20.0, -26.0, 16.0), (0.0, 0.0, zl), 30, 0.0)]
+             ("sucuri", (30.0, 34.0, 18.0), (0.0, 0.0, 12.0), 30, 0.0), ("explodida", (20.0, -26.0, 16.0), (0.0, 0.0, zl), 30, 0.0),
+             ("dobradica", (-0.4, -5.2, zl + 1.4), (-1.65, -3.1, zl), 45, 0.2, "nave"), ("dobradica_fechada", (-0.6, -5.0, zl - 0.6), (-1.65, -3.1, zl - 0.8), 45, 0.2, "dobrada"),
+             ("garfo", (-4.2, -5.4, zl + 3.2), (-6.0, -2.9, zl + 1.6), 45, 0.2, "nave"), ("orelha", (7.6, 4.8, zl + 3.2), (6.0, 2.5, zl + 1.9), 45, 0.2, "nave"),
+             ("pes", (1.6, -4.8, zl + 3.6), (-0.8, -1.3, zl + 3.0), 40, 0.2, "nave")]
     for name, eye, aim, lens, light, *use in shots:
         if only and name not in only:
             continue

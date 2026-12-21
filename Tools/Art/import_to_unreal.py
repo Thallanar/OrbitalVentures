@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py, sauva_params.py, arraia_params.py, runway_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py, sauva_params.py, capivara_params.py, arraia_params.py, runway_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -57,6 +57,7 @@ import tatu_params as TT  # noqa: E402
 import quero_lunar_params as QL  # noqa: E402
 import caranguejeira_params as CJ  # noqa: E402
 import sauva_params as SV  # noqa: E402
+import capivara_params as CV  # noqa: E402
 import arraia_params as AR  # noqa: E402
 import runway_params as RW  # noqa: E402
 
@@ -153,6 +154,7 @@ ASSETS = {
     **{CJ.asset(n): f"{SHIPS}/Caranguejeira" for n in CJ.PIECES},
     **{CJ.stage_asset(n): f"{SHIPS}/LunarBrake" for n in CJ.STAGE_PIECES},
     **{SV.asset(n): f"{SHIPS}/Sauva" for n in SV.PIECES},
+    **{CV.asset(n): f"{SHIPS}/Capivara" for n in CV.PIECES},
     **{AR.asset(n): f"{SHIPS}/Arraia" for n in AR.PIECES},
     AR.CREW_ARM: LAUNCHPAD,
     RW.ASSET: "/Game/Buildings/Runway",
@@ -734,6 +736,7 @@ def verify(m):
     verify_quero_lunar(check, m)
     verify_caranguejeira(check, m)
     verify_sauva(check, m)
+    verify_capivara(check, m)
     verify_arraia(check, m)
     verify_runway(check, m)
     verify_flora(check, m)
@@ -1118,6 +1121,36 @@ def verify_sauva(check, m):
             check.near(hi.y - lo.y, d * CM, f"{name}, largura em volta da espinha", 6.0)
             check.near(lo.z, -h / 2 * CM, f"{name} z mínimo (o centro na origem)", 2.0)
             check(-lo.x <= (w / 2 + 0.02) * CM, f"{name}: a face de dentro, a {-lo.x / CM:.3f} m do centro, longe das garras")
+
+
+def verify_capivara(check, m):
+    """Capivara, o rebocador da Lua: sockets (motores, berços, radiadores, orelhas e leques com yaw), alturas, o adaptador e o tamanho das folhas.
+    As folgas, os movimentos, as naves presas no dorso e a carenagem da Sucuri são conferidos no gerador."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass", "LightPanel", "Solar")
+    for part in CV.PIECES:
+        name, want = CV.asset(part), CV.sockets(part)
+        mesh = m[name]
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if part == "Body":
+            check.near(lo.z, 0.0, f"{name} z mínimo (a traseira, sobre o adaptador)", 0.5)
+            check.near(hi.z, (CV.NOSE_Z + CV.DOCK_TOP) * CM, f"{name} z máximo (o encaixe do focinho)", 2.0)
+        elif part == "Engine":
+            check.near(lo.z, -CV.ENGINE_DROP * CM, f"{name} z mínimo (a saída do bocal)", 1.0)
+        elif part == "Adapter":
+            check.near(lo.z, -CV.ADAPTER_H * CM, f"{name} z mínimo (o suporte da Sucuri)", 0.5)
+            check.near(hi.z, 0.0, f"{name} z máximo (a traseira da nave)", 0.5)
+        elif part == "RadiatorInner":
+            check.near(hi.x, (CV.RADIATOR_W + 0.11) * CM, f"{name}, até a junta da ponta, em +X", 1.0)
+        elif part == "RadiatorOuter":
+            check.near(hi.x, CV.RADIATOR_W * CM, f"{name}, comprimento em +X", 1.0)
+        elif part == "WingArm":
+            check.near(hi.x, (CV.ARM + 0.286) * CM, f"{name}, comprimento em +X", 1.0)
+        elif part == "WingGore":
+            check.near(hi.x, CV.FAN_R * CM * math.cos(math.pi / CV.GORES), f"{name}, comprimento em +X", 4.0)
+        if part.startswith("Radiator"):
+            check.near(hi.z - lo.z, CV.RADIATOR_H * CM, f"{name}, altura", 1.0)
 
 
 def verify_arraia(check, m):
