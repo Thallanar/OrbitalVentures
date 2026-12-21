@@ -135,10 +135,20 @@ def lamp(p, x, y, h=0.36, slot="LightPanel"):
     p.transformed(Tr((x, y, D)), lambda: solid_lathe(p, [(0.0, h - 0.10), (0.075, h - 0.10), (0.07, h - 0.02), (0.0, h)], slot, 16))
 
 
-def inset(p, x, y):
+def inset(p, x, y, slot="LightPanel"):
     """Uma luz embutida no piso: o aro de aço e a lente."""
     p.transformed(Tr((x, y, D)), lambda: (solid_lathe(p, [(0.0, 0.0), (0.19, 0.0), (0.17, 0.018), (0.0, 0.02)], "Metal", 16),
-                                          p.box((0.0, 0.0, 0.021), (0.12, 0.05, 0.006), "LightPanel")))
+                                          p.box((0.0, 0.0, 0.021), (0.12, 0.05, 0.006), slot)))
+
+
+def sign(p, x, y, w, face, way=-1):
+    """Uma placa de orientação, baixa e quebrável: os pés, a caixa e a face na cor da regra (vermelha, obrigatória; amarela, de posição). A face olha
+    para `way` em Y."""
+    for dx in (-w / 2 + 0.3, w / 2 - 0.3):
+        p.tube((x + dx, y, D), (x + dx, y, D + 0.45), 0.04, "Metal", 10, caps=True)
+    p.box((x, y, D + 0.95), (w, 0.30, 1.0), "Dark")
+    p.box((x, y + way * 0.16, D + 0.95), (w - 0.12, 0.02, 0.88), face)
+    p.box((x - w / 4, y + way * 0.175, D + 0.95), (w / 2 - 0.4, 0.01, 0.5), "Dark" if face != "Dark" else "GlossYellow")
 
 
 def runway_lights(p):
@@ -173,12 +183,65 @@ def runway_lights(p):
                 for y in (-half, half):
                     p.tube((x, y, D + h), (x, y, D + h - 0.6), 0.05, "Metal", 10, caps=True)
                     p.beam((x, y, D + h - 0.6), (x, y * 0.25, D + h - 0.06), 0.05, "Metal", height=0.05)
+            p.tube((x, 0.0, D + h + 0.06), (x, 0.0, D + h + 0.45), 0.04, "Metal", 8, caps=True)        # o flash sequencial, no meio da barra
+            p.box((x, 0.0, D + h + 0.55), (0.30, 0.30, 0.22), "GlossWhite")
+            p.box((x - s * 0.16, 0.0, D + h + 0.55), (0.02, 0.22, 0.14), "LightPanel")
             q = -half + 0.5
             while q <= half - 0.5 + 1e-6:
                 p.box((x, q, D + h + 0.12), (0.22, 0.30, 0.14), "Metal")
                 p.box((x - s * 0.12, q, D + h + 0.12), (0.02, 0.24, 0.10), "LightPanel")
                 q += 1.0
             k += 1
+        e = s * L2                              # as luzes da zona de toque: barras de três, dos dois lados do eixo
+        d = P.TDZ[1]
+        while d <= P.TDZ[0] + 1e-6:
+            for w in (-1, 1):
+                for q in (9.0, 10.5, 12.0):
+                    inset(p, e - s * d, w * q)
+            d += P.TDZ[1]
+        for w in (-1, 1):                       # as barras de asa da cabeceira, além das bordas
+            for q in range(5):
+                lamp(p, e - s * 0.6, w * (W2 + 2.2 + 1.2 * q), 0.40)
+        x = P.localizer_x(s)                    # o localizador: a fileira de antenas, o quadro e a casa dos equipamentos
+        hw, h = P.LOCALIZER
+        for k in range(15):
+            y = -hw / 2 + hw * k / 14
+            p.tube((x, y, D), (x, y, D + h), 0.05, "Metal", 10, caps=True)
+            for z in (0.8, 1.5, 2.2):
+                p.beam((x - 0.5, y, D + z), (x + 0.5, y, D + z), 0.05, "GlossWhite", height=0.05)
+                p.beam((x - 0.5, y, D + z), (x, y, D + z + 0.30), 0.02, "Metal", height=0.02)
+                p.beam((x + 0.5, y, D + z), (x, y, D + z + 0.30), 0.02, "Metal", height=0.02)
+        for z in (0.5, h - 0.1):
+            p.beam((x, -hw / 2, D + z), (x, hw / 2, D + z), 0.10, "Metal", height=0.10)
+        for y in (-hw / 2, -hw / 4, 0.0, hw / 4, hw / 2):
+            p.box((x, y, D + 0.08), (0.6, 0.6, 0.16), "Concrete")
+        hut = (x, hw / 2 + 3.2)
+        p.box((hut[0], hut[1], D + 1.3), (3.0, 4.0, 2.6), "GlossWhite")
+        p.box((hut[0], hut[1], D + 2.66), (3.3, 4.3, 0.12), "Metal")
+        p.box((hut[0] - s * 1.52, hut[1], D + 1.05), (0.04, 0.9, 2.0), "Dark")
+        p.box((hut[0] + s * 1.0, hut[1] - 2.02, D + 1.6), (0.6, 0.04, 0.5), "Metal")
+        gx, gy, gh = P.glide_x(s), P.GLIDE[1], P.GLIDE[2]          # a rampa de planeio: o mastro em treliça, as três antenas e a casa
+        for k in range(4):
+            a = TAU * (k + 0.5) / 4
+            p.box((gx + 0.9 * math.cos(a), gy + 0.9 * math.sin(a), D + 0.15), (0.5, 0.5, 0.3), "Concrete")
+        import build_support as SP
+        SP.lattice(p, (gx, gy, D + 0.3), (gx, gy, D + gh), 1.2, 0.08, 8, "Metal", w1=0.6)
+        for z in (gh * 0.35, gh * 0.62, gh * 0.9):
+            p.box((gx + 0.6, gy, D + z), (0.15, 1.6, 1.2), "GlossWhite")
+            p.box((gx + 0.69, gy, D + z), (0.02, 1.4, 1.0), "Dark")
+            p.beam((gx + 0.3, gy, D + z), (gx + 0.53, gy, D + z), 0.08, "Metal", height=0.08)
+        p.tube((gx, gy, D + gh), (gx, gy, D + gh + 1.2), 0.03, "Metal", 8, caps=True)
+        p.tube((gx, gy, D + gh + 1.2), (gx, gy, D + gh + 1.35), 0.08, "GlossRed", 12, caps=True)
+        p.box((gx - 3.0, gy + 2.5, D + 1.3), (2.6, 3.0, 2.6), "GlossWhite")
+        p.box((gx - 3.0, gy + 2.5, D + 2.66), (2.9, 3.3, 0.12), "Metal")
+        p.box((gx - 3.0, gy + 0.98, D + 1.05), (0.9, 0.04, 2.0), "Dark")
+        rng = B.seeded(f"pneus{s}")             # as marcas de pneu, escuras, onde as rodas tocam
+        for k in range(46):
+            a = e - s * rng.uniform(150.0, 650.0)
+            ln = rng.uniform(8.0, 45.0)
+            y = rng.choice((-1, 1)) * rng.uniform(1.6, 7.5)
+            wdt = rng.uniform(0.25, 0.7)
+            flat(p, min(a, a - s * ln), max(a, a - s * ln), y - wdt / 2, y + wdt / 2, "Dark", 0.007, rng.random())
         px = P.papi_x(s)                        # as luzes de rampa: quatro caixas, cada uma com a lente
         for k in range(4):
             x = px + (k - 1.5) * 3.2
@@ -217,6 +280,26 @@ def taxiway(p):
         while x + 1.0 < w - 0.4:
             flat(p, x, x + 1.0, y - 0.075, y + 0.075, "GlossYellow", 0.012)
             x += 2.0
+    y = y0 + 2.0
+    while y < y1 - 2.0:                         # as luzes verdes do eixo, a cada 15 m
+        inset(p, 0.35, y, "GlossGreen")
+        y += 15.0
+    for k in range(4):                          # e na curva até o eixo da pista, dos dois lados
+        a = math.pi / 2 * (k + 0.5) / 4
+        for s in (-1, 1):
+            inset(p, s * 32.0 - s * 32.0 * math.cos(a) + 0.35 * s, y0 - 32.0 * math.sin(a), "GlossGreen")
+    x = -w + 1.5
+    while x < w - 1.0:                          # a barra de parada vermelha, na faixa de espera
+        inset(p, x, yh - 1.0, "GlossRed")
+        x += 3.0
+    for s in (-1, 1):                           # as luzes de guarda, piscantes, e as placas da faixa de espera
+        gx = s * (w + P.TAXI_SHOULDER - 0.7)     # no acostamento do taxiamento, onde há piso
+        p.tube((gx, yh + 3.0, D), (gx, yh + 3.0, D + 0.6), 0.06, "Metal", 10, caps=True)
+        p.box((gx, yh + 3.0, D + 0.85), (0.5, 0.30, 0.4), "Dark")
+        for dx in (-0.12, 0.12):
+            p.transformed(Tr((gx + dx, yh + 2.85, D + 0.85)) @ Matrix.Rotation(math.pi / 2, 4, "X"), lambda: solid_lathe(p, [(0.0, 0.0), (0.09, 0.0), (0.09, 0.03), (0.0, 0.05)], "GlossYellow", 16))
+        sign(p, s * (w + P.TAXI_SHOULDER / 2 - 0.3), yh + 6.0, 3.4, "GlossRed")
+        sign(p, s * (w + P.TAXI_SHOULDER / 2 - 0.3), y1 - 20.0, 2.6, "GlossYellow")
     y = y0 + 6.0
     while y < y1:                               # as luzes azuis de borda
         for s in (-1, 1):
@@ -235,6 +318,14 @@ def apron(p):
     hx = P.ARRAIA_HANGAR[0]
     flat(p, hx - 0.075, hx + 0.075, sy + 8.0, P.APRON[3], "GlossYellow", 0.012)           # a linha do reboque até o hangar
     flat(p, min(hx, sx), max(hx, sx), sy + 7.925, sy + 8.075, "GlossYellow", 0.012)
+    x0, x1, y0, y1 = P.APRON                    # as luzes azuis de borda do pátio, fora da entrada do taxiamento e do piso dos prédios
+    for k in range(int((x1 - x0) / 20) + 1):
+        x = x0 + 20.0 * k
+        if abs(x) > P.TAXI[1] + 2.0:
+            lamp(p, x, y0 + 1.0, 0.30, "GlossBlue")
+    for k in range(1, int((y1 - y0) / 20)):
+        for x in (x0 + 1.0, x1 - 1.0):
+            lamp(p, x, y0 + 20.0 * k, 0.30, "GlossBlue")
     for k, x in enumerate((-110.0, -60.0, 60.0, 110.0)):          # os mastros de iluminação do pátio
         y = P.APRON[2] + 8.0 if abs(x) > 80 else P.APRON[3] - 8.0
         if P.HANGAR[0] - 2 < x < P.HANGAR[1] + 2 and y > P.APRON[3] - 10:
@@ -501,7 +592,9 @@ def review(objs, arraia_objs):
     shots = [("geral", (-900.0, -1300.0, 700.0), (300.0, 60.0, 0.0), 30, 0.0), ("cabeceira", (1350.0, -140.0, 45.0), (1700.0, 0.0, 0.0), 30, 0.0, "geral"),
              ("aproximacao", (2050.0, 30.0, 12.0), (1650.0, 0.0, 2.0), 30, 0.1, "geral"), ("luzes", (1170.0, -70.0, 6.0), (1160.0, -40.0, 0.5), 30, 0.1, "geral"),
              ("patio", (120.0, 60.0, 70.0), (-20.0, 260.0, 4.0), 30, 0.0), ("hangar", (-40.0, 200.0, 12.0), (-40.0, 300.0, 6.0), 30, 0.1, "patio"),
-             ("torre", (110.0, 250.0, 30.0), (67.0, 291.0, 22.0), 32, 0.1, "patio"), ("taxi", (40.0, 20.0, 18.0), (0.0, 90.0, 0.0), 30, 0.1, "patio")]
+             ("torre", (110.0, 250.0, 30.0), (67.0, 291.0, 22.0), 32, 0.1, "patio"), ("taxi", (40.0, 20.0, 18.0), (0.0, 90.0, 0.0), 30, 0.1, "patio"),
+             ("toque", (1430.0, -70.0, 22.0), (1150.0, 0.0, 0.0), 30, 0.0, "geral"), ("localizador", (1662.0, -32.0, 7.0), (1632.0, 0.0, 1.6), 30, 0.1, "geral"),
+             ("rampa", (1228.0, -152.0, 9.0), (1200.0, -125.0, 7.0), 30, 0.1, "geral"), ("espera", (26.0, 52.0, 5.0), (0.0, 72.0, 0.6), 30, 0.1, "patio")]
     for name, eye, aim, lens, light, *use in shots:
         if only and name not in only:
             continue

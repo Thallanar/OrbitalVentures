@@ -2435,6 +2435,14 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#arraia).
 
 *Uma cabeceira: a área de escape, com as divisas amarelas, as faixas brancas e, ao fundo, as barras das luzes de aproximação.*
 
+![A zona de toque](img/base/pista/m6-pista-toque.jpg)
+
+*A zona de toque: as faixas brancas, as barras de luz embutidas dos dois lados do eixo e as marcas escuras dos pneus. À direita, o mastro da rampa de planeio, que guia a descida.*
+
+![A faixa de espera do taxiamento](img/base/pista/m6-pista-espera.jpg)
+
+*Onde o taxiamento encontra a pista: a faixa de espera amarela, a barra de parada vermelha embutida, as luzes de guarda, que piscam, e as placas.*
+
 ![Onde ela cabe em Alcântara](img/base/pista/m6-pista-alcantara.jpg)
 
 *No mapa de Alcântara, com o norte em cima: a pista cabe paralela à costa, a 1,5 km a oeste da plataforma (o círculo vermelho).*
@@ -2444,7 +2452,8 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#arraia).
 **A ideia em palavras simples:** é um aeroporto pequeno, de uma pista só. A Arraia chega planando, sem poder arremeter, e por isso a pista é comprida e cheia de luzes que a guiam:
 - **As barras de aproximação** apontam o caminho até a pista.
 - **As luzes de rampa** mostram se ela está alta ou baixa.
-- **As faixas brancas** dizem onde tocar o chão.
+- **As faixas brancas e as barras de luz da zona de toque** dizem onde tocar o chão, e o **ILS** (o localizador, além da cabeceira, e a rampa de planeio, ao lado) guia a descida mesmo sem ver a pista.
+- **No taxiamento,** as luzes verdes levam ao pátio, e a barra vermelha e as luzes de guarda mandam esperar antes de entrar na pista.
 
 Depois, ela é rebocada pelo taxiamento até o pátio, onde os turistas descem, e de lá para o hangar.
 

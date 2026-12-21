@@ -25,6 +25,11 @@ APPROACH = (300.0, 30.0)                        # as luzes de aproximação: at�
 EDGE_LIGHTS = 60.0                              # de quanto em quanto ficam as luzes de borda
 CENTER_LIGHTS = 15.0
 PAPI_AT = 330.0                                 # as quatro luzes de rampa, depois de cada cabeceira, do lado −Y
+TDZ = (900.0, 30.0)                             # as luzes da zona de toque: até onde vão, a partir da cabeceira, e de quanto em quanto
+LOCALIZER_AT = 12.0                             # a antena do localizador, logo depois da área de escape de cada lado
+LOCALIZER = (28.0, 2.6)                         # largura e altura da fileira de antenas
+GLIDE = (300.0, -125.0, 16.0)                   # o mastro da rampa de planeio: distância da cabeceira, y e altura
+GLIDE_PAD = (10.0, 10.0)
 
 HALF = WIDTH / 2 + SHOULDER
 RUNWAY = (-(LENGTH / 2 + BLAST), LENGTH / 2 + BLAST, -HALF, HALF)
@@ -63,10 +68,25 @@ def slabs():
         out.append((papi_x(s) - PAPI_PAD[0] / 2, papi_x(s) + PAPI_PAD[0] / 2, PAPI_Y - PAPI_PAD[1] / 2, RUNWAY[2]))
     for x, y in WINDSOCKS:
         out.append((x - WINDSOCK_PAD / 2, x + WINDSOCK_PAD / 2, RUNWAY[3], y + WINDSOCK_PAD / 2))
+    for s in (-1, 1):                           # a base de cada localizador, de través na faixa das luzes de aproximação
+        x = localizer_x(s)
+        out.append((x - 2.5, x + 2.5, -LOCALIZER[0] / 2 - 2.0, LOCALIZER[0] / 2 + 6.0))
+    for s in (-1, 1):                           # a base de cada mastro da rampa de planeio, com o caminho até a pista
+        x = glide_x(s)
+        out.append((x - GLIDE_PAD[0] / 2, x + GLIDE_PAD[0] / 2, GLIDE[1] - GLIDE_PAD[1] / 2, GLIDE[1] + GLIDE_PAD[1] / 2))
+        out.append((x - 1.5, x + 1.5, GLIDE[1] + GLIDE_PAD[1] / 2, PAPI_Y - PAPI_PAD[1] / 2 if abs(x - papi_x(s)) < PAPI_PAD[0] / 2 else RUNWAY[2]))
     return out
 
 
-FOOTPRINT = (RUNWAY[0] - APPROACH[0], RUNWAY[1] + APPROACH[0], PAPI_Y - PAPI_PAD[1] / 2, PAD[3])
+def localizer_x(s):
+    return s * (LENGTH / 2 + BLAST + LOCALIZER_AT)
+
+
+def glide_x(s):
+    return s * (LENGTH / 2 - GLIDE[0])
+
+
+FOOTPRINT = (RUNWAY[0] - APPROACH[0], RUNWAY[1] + APPROACH[0], GLIDE[1] - GLIDE_PAD[1] / 2, PAD[3])
 
 # O que ocupa o chão (o "nível" é sempre 1)
 SOLIDS = {
