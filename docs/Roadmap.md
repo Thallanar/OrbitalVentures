@@ -2392,7 +2392,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#albatroz).
 
 ![O pouso, com o paraquedas de frenagem](img/naves/arraia/m6-arraia-pouso.jpg)
 
-*Depois do toque, o paraquedas de frenagem ajuda a parar. Os elevons, na ponta de trás das asas, estão baixados.*
+*Depois do toque, o paraquedas de frenagem ajuda a parar. Os elevons, na borda de trás das asas, estão baixados.*
 
 ![A Arraia no Tucano 2, na plataforma](img/naves/arraia/m6-arraia-tucano.jpg)
 
@@ -2411,7 +2411,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#albatroz).
 
 **Como sabemos que funciona:**
 
-- **As peças que se movem não batem em nada:** os elevons, o trem e a porta são conferidos em todo o curso, e as rodas chegam ao chão.
+- **As peças que se movem não batem em nada:** os elevons, o trem, as portas dele e a porta dos passageiros são conferidos em todo o curso. O trem recolhido fica inteiro dentro do corpo, e as rodas baixadas chegam ao chão.
 - **Ela cabe na plataforma do Tucano:** o gerador a monta no foguete e recolhe os braços da torre, sem nada encostar. A passarela chega a 37 cm da porta.
 - **O peso fecha a conta:** são 15,8 t com o adaptador, e o Tucano 2 leva 17,3 t. Esta conta ainda não foi voada: o simulador ainda não voa foguetes com sólidos ao lado.
 

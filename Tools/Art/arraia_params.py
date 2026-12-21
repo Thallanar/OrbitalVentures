@@ -83,11 +83,13 @@ FIN_V = 0.33                                    # a raiz das derivas, por dentro
 DOCK_U = 0.235                                  # o encaixe de acoplamento, nas costas, atrás da cabine
 
 # As peças que se movem
-ELEVON = (0.90, 0.62, 0.92)                     # u da dobradiça e a faixa de v de cada elevon
-GEAR = {"GearNose": (4.2, 0.0), "GearMain_A": (-2.6, 1.2), "GearMain_B": (-2.6, -1.2)}      # x e y do estudo de cada perna, com a dobradiça em Z0 + 0.1
-GEAR_SWING = 90.0                               # graus até a perna deitar para o nariz, dentro do corpo
+ELEVON = (2.20, 3.80, 0.75)                     # cada elevon: de y a y na borda de trás da asa, que é a dobradiça, e a corda, para trás dela
+GEAR = {"GearNose": (4.2, 0.0), "GearMain_A": (-2.6, 1.0), "GearMain_B": (-2.6, -1.0)}      # x e y do estudo de cada perna, com a dobradiça em Z0 + 0.1
+GEAR_WAY = {"GearNose": 1, "GearMain_A": -1, "GearMain_B": -1}   # para onde cada perna recolhe: a do nariz para a cauda (−Z), as de trás para o nariz (+Z),
+                                                                 # sempre para onde o corpo é mais grosso
+GEAR_SWING = 90.0                               # graus até a perna deitar dentro do corpo (veja GEAR_WAY)
 WHEEL_R = 0.34
-SWING = {"Elevon": 25.0, "Hatch": 100.0}
+SWING = {"Elevon": 25.0, "Hatch": 100.0, "Door": 90.0}
 
 # Os motores: dois, de escape e de manobra, que empurram para longe do foguete
 ENGINES = (0.66, 0.92, 0.62)                    # diâmetro da saída, comprimento pedido e |y|
@@ -114,10 +116,42 @@ def crew_arm_length():
     return -L.TOWER_FACE_X + back - 0.12
 
 
+def trailing(y):
+    """O ponto da borda de trás da asa a |y| do meio, na peça: onde a meia largura do corpo vale y, entre a ponta (u = 0,8) e a cauda."""
+    lo, hi = 0.80, 1.0
+    for _ in range(50):
+        m = (lo + hi) / 2
+        lo, hi = (m, hi) if half(m) > abs(y) else (lo, m)
+    return point((lo + hi) / 2, 1.0 if y > 0 else -1.0, True)
+
+
+def surface_at(y, z, top, off=0.0):
+    """O ponto da pele em (y, z) da peça, nas costas ou na barriga."""
+    u = 1 - (z - LENGTH / 2 + LENGTH / 2 + 0.9 * (abs(y) / 5.75) ** 2) / LENGTH
+    u = min(1.0, max(0.0, u))
+    return point(u, max(-1.0, min(1.0, y / max(0.05, half(u)))), top, off)
+
+
 def elevon_axis(s):
-    """As duas pontas da dobradiça do elevon do lado `s`, no meio da espessura: a peça gira em torno da linha entre elas."""
-    u, v0, v1 = ELEVON
-    return mid(u, s * v0), mid(u, s * v1)
+    """As duas pontas da dobradiça do elevon do lado `s`, na borda de trás da asa: a peça gira em torno da linha entre elas."""
+    return trailing(s * ELEVON[0]), trailing(s * ELEVON[1])
+
+
+def wells():
+    """O vão de cada perna do trem na barriga, na peça: (y0, y1, z0, z1), para o lado em que ela recolhe."""
+    out = {}
+    for name in GEAR:
+        _, y, z = gear_pivot(name)
+        out[name] = (y - 0.42, y + 0.42, z - 1.95, z + 0.10) if GEAR_WAY[name] > 0 else (y - 0.42, y + 0.42, z - 0.10, z + 1.95)
+    return out
+
+
+def door_hinge(name, side):
+    """A dobradiça de uma porta do vão `name`, na borda do lado `side` (A, +Y; B, −Y), rente à barriga."""
+    y0, y1, z0, z1 = wells()[name]
+    y = y1 if side == "A" else y0
+    belly = max(surface_at(y0 + (y1 - y0) * a / 6, z0 + (z1 - z0) * b / 8, False, 0.05)[0] for a in range(7) for b in range(9))      # a porta é plana: rente ao ponto mais baixo
+    return (belly, y, z0)
 
 
 def gear_pivot(name):
@@ -135,7 +169,8 @@ def chute_spot():
     return to_model((x, 0.0, Z0 + dz))
 
 
-PIECES = ("Body", "Engine", "Elevon_A", "Elevon_B", "GearNose", "GearMain", "Hatch", "Chute", "Adapter")
+DOOR = (0.42, 2.05)                             # cada porta do vão: largura e comprimento
+PIECES = ("Body", "Engine", "Elevon_A", "Elevon_B", "GearNose", "GearMain", "GearDoor_A", "GearDoor_B", "Hatch", "Chute", "Adapter")
 
 
 def asset(part):
@@ -150,6 +185,7 @@ def sockets(part):
             a, b = elevon_axis(s)
             out[f"Elevon_{c}"], out[f"ElevonAxis_{c}"] = (a, 0.0), (b, 0.0)
         out.update({n: (gear_pivot(n), 0.0) for n in GEAR})
+        out.update({f"Door_{n}_{c}": (door_hinge(n, c), 0.0) for n in GEAR for c in "AB"})
         out["Hatch"] = (hatch_hinge(), 0.0)
         out["Chute"] = (chute_spot(), 0.0)
         out["Dock"] = (point(DOCK_U, 0.0, True, 0.10), 0.0)

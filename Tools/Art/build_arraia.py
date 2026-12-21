@@ -73,45 +73,26 @@ def line(p, pts, r=0.008, slot="Dark"):
 # --- O corpo (no sistema do estudo) --------------------------------------------------------------------------------------------------------------
 
 N_U, N_V = 150, 144
-US = sorted({(k / N_U) ** 1.15 for k in range(N_U + 1)} | {P.ELEVON[0]})
-VS = sorted({math.sin(math.pi / 2 * (2 * j / N_V - 1)) for j in range(N_V + 1)} | {s * P.ELEVON[k] for s in (-1, 1) for k in (1, 2)})
+US = sorted({(k / N_U) ** 1.15 for k in range(N_U + 1)})
+VS = sorted({math.sin(math.pi / 2 * (2 * j / N_V - 1)) for j in range(N_V + 1)})
 
 
-def in_elevon(u, v):
-    return u > P.ELEVON[0] + 1e-9 and P.ELEVON[1] - 1e-9 < abs(v) < P.ELEVON[2] + 1e-9
+def to_study(q):
+    """Da peça para o estudo (o inverso de to_model)."""
+    x, y, z = q
+    return Vector((z - P.LENGTH / 2, y, P.Z0 - x))
 
 
 def skin(p):
-    """As duas faces do corpo, em blocos, com os vãos dos elevons; e a parede da cauda."""
-    ub = [0.0, P.ELEVON[0], 1.0]
-    vb = [-1.0, -P.ELEVON[2], -P.ELEVON[1], P.ELEVON[1], P.ELEVON[2], 1.0]
+    """As duas faces do corpo e a parede da cauda."""
     for top, slot in ((True, "GlossWhite"), (False, "Dark")):
-        for u0, u1 in zip(ub, ub[1:]):
-            for v0, v1 in zip(vb, vb[1:]):
-                if u0 >= P.ELEVON[0] and in_elevon((u0 + u1) / 2, (v0 + v1) / 2):
-                    continue
-                us = [u for u in US if u0 - 1e-9 <= u <= u1 + 1e-9]
-                vs = [v for v in VS if v0 - 1e-9 <= v <= v1 + 1e-9]
-                surf(p, [[at(u, v, top) for v in vs] for u in us], slot, lambda c, t=top: Vector((0, 0, 1 if t else -1)))
-    for v0, v1 in zip(vb, vb[1:]):              # a cauda, fora dos elevons
-        if in_elevon(0.99, (v0 + v1) / 2):
-            continue
-        vs = [v for v in VS if v0 - 1e-9 <= v <= v1 + 1e-9]
-        surf(p, [[at(1.0, v, True) for v in vs], [at(1.0, v, False) for v in vs]], "Dark", lambda c: Vector((-1, 0, 0)))
-    for s in (-1, 1):                           # as paredes do vão de cada elevon
-        vs = [v for v in VS if P.ELEVON[1] - 1e-9 <= abs(v) <= P.ELEVON[2] + 1e-9 and v * s > 0]
-        surf(p, [[at(P.ELEVON[0], v, True) for v in vs], [at(P.ELEVON[0], v, False) for v in vs]], "Dark", lambda c: Vector((-1, 0, 0)))
-        for v in (P.ELEVON[1], P.ELEVON[2]):
-            us = [u for u in US if u >= P.ELEVON[0] - 1e-9]
-            surf(p, [[at(u, s * v, True) for u in us], [at(u, s * v, False) for u in us]], "Dark", lambda c, w=v, q=s: Vector((0, q * (1 if w == P.ELEVON[1] else -1), 0)))
+        surf(p, [[at(u, v, top) for v in VS] for u in US], slot, lambda c, t=top: Vector((0, 0, 1 if t else -1)))
+    surf(p, [[at(1.0, v, True) for v in VS], [at(1.0, v, False) for v in VS]], "Dark", lambda c: Vector((-1, 0, 0)))
 
 
 def wells():
-    """Os vãos do trem na barriga: (x0, x1, y0, y1) no estudo."""
-    out = []
-    for name, (x, y) in P.GEAR.items():
-        out.append((x - 0.10, x + 1.95, y - 0.42, y + 0.42))
-    return out
+    """Os vãos do trem na barriga, no estudo: (x0, x1, y0, y1)."""
+    return [(z0 - P.LENGTH / 2, z1 - P.LENGTH / 2, y0, y1) for y0, y1, z0, z1 in P.wells().values()]
 
 
 def tiles(p, rng):
@@ -122,8 +103,6 @@ def tiles(p, rng):
             u0, u1 = 0.03 + 0.95 * i / 58, 0.03 + 0.95 * (i + 1) / 58
             o = 0.5 if i % 2 else 0.0
             v0, v1 = -0.95 + 1.9 * (j + o) / 44.5, -0.95 + 1.9 * (j + o + 1) / 44.5
-            if any(in_elevon(u, v) or (u > P.ELEVON[0] - 0.006 and P.ELEVON[1] - 0.03 < abs(v) < P.ELEVON[2] + 0.03) for u in (u0, u1) for v in (v0, v1)):
-                continue
             c = at((u0 + u1) / 2, (v0 + v1) / 2, False)
             if any(x0 < c.x < x1 and y0 < c.y < y1 for x0, x1, y0, y1 in holes):
                 continue
@@ -138,7 +117,7 @@ def tiles(p, rng):
         ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
         for (xa, ya), (xb, yb) in zip(ring, ring[1:]):
             pts = [Vector((xa + (xb - xa) * k / 8, ya + (yb - ya) * k / 8, 0)) for k in range(9)]
-            line(p, [Vector((q.x, q.y, belly_z(q.x, q.y) - 0.02)) for q in pts], 0.025, "Metal")
+            line(p, [Vector((q.x, q.y, belly_z(q.x, q.y) - 0.010)) for q in pts], 0.015, "Metal")          # a moldura, abaixo das portas fechadas
 
 
 def belly_z(x, y):
@@ -162,7 +141,7 @@ def body_study(p):
     tiles(p, rng)
     for k in range(1, 20):                      # as emendas das mantas do dorso
         u = 0.10 + 0.86 * k / 20
-        line(p, [at(u, v * 0.93, True, 0.003) for v in VS[4:-4] if not in_elevon(u, v)], 0.006, "Metal")
+        line(p, [at(u, v * 0.93, True, 0.003) for v in VS[4:-4]], 0.006, "Metal")
     for v in (-0.72, -0.45, 0.45, 0.72):
         line(p, [at(0.30 + 0.58 * k / 90, v, True, 0.003) for k in range(91)], 0.006, "Metal")
     for s in (-1, 1):
@@ -170,11 +149,14 @@ def body_study(p):
             u0, u1 = 0.275 + 0.0240 * k, 0.275 + 0.0240 * (k + 1)
             pts = [[at(u0 + (u1 - u0) * a / 6, s * min(0.93, (1.86 + 0.26 * b / 8) / P.half(u0 + (u1 - u0) * a / 6)), True, 0.016) for b in range(9)] for a in range(7)]
             surf(p, pts, "Livery", lambda c: Vector((0, 0, 1)))
-        for u in (P.ELEVON[0],):                 # as carenagens dos atuadores dos elevons
-            for f in (0.35, 0.75):
-                v = s * (P.ELEVON[1] + (P.ELEVON[2] - P.ELEVON[1]) * f)
-                c = at(u - 0.005, v, True)
-                p.sweep([c + Vector((0.55, 0, -0.01)), c + Vector((0.25, 0, 0.06)), c + Vector((0.02, 0, 0.03))], [0.02, 0.06, 0.03], "GlossWhite", sides=12)
+        for f in (0.30, 0.75):                  # as carenagens dos atuadores dos elevons, nas costas, até a dobradiça
+            y = s * (P.ELEVON[0] + (P.ELEVON[1] - P.ELEVON[0]) * f)
+            e = to_study(P.trailing(y))
+            c = to_study(P.surface_at(y, P.trailing(y)[2] + 0.6, True))
+            p.sweep([c + (c - e) * 0.3, c, c.lerp(e, 0.6) + Vector((0, 0, 0.04)), e + Vector((0.03, 0, 0.03))], [0.02, 0.07, 0.06, 0.03], "GlossWhite", sides=12)
+        for k in range(9):                      # a borda de trás reforçada, na dobradiça do elevon
+            y0, y1 = s * (P.ELEVON[0] + (P.ELEVON[1] - P.ELEVON[0]) * k / 9), s * (P.ELEVON[0] + (P.ELEVON[1] - P.ELEVON[0]) * (k + 1) / 9)
+            p.tube(to_study(P.trailing(y0)), to_study(P.trailing(y1)), 0.035, "Metal" if k % 2 else "Dark", 12, caps=True)
     for k in range(5):                          # o para-brisa, com a moldura
         v = (k - 2) * 0.235
         c = [(0.113, v - 0.100), (0.113, v + 0.100), (0.158, v + 0.092), (0.158, v - 0.092)]
@@ -246,29 +228,31 @@ def body(p):
 # --- As peças que se movem -------------------------------------------------------------------------------------------------------------------------
 
 def elevon(p, s):
-    """O elevon do lado `s`: a ponta de trás da asa, entre u da dobradiça e a cauda, com o tubo da dobradiça."""
-    u0, v0, v1 = P.ELEVON
-    va, vb = v0 + 0.035, v1 - 0.02
-    us = [u for u in US if u >= u0 - 1e-9]
-    vs = [v for v in VS if va <= abs(v) <= vb and v * s > 0]
-
-    def build():
-        for top, slot in ((True, "GlossWhite"), (False, "Dark")):
-            surf(p, [[at(u, v, top) for v in vs] for u in us], slot, lambda c, t=top: Vector((0, 0, 1 if t else -1)))
-        surf(p, [[at(1.0, v, True) for v in vs], [at(1.0, v, False) for v in vs]], "Dark", lambda c: Vector((-1, 0, 0)))
-        for v in (vs[0], vs[-1]):
-            surf(p, [[at(u, v, True) for u in us], [at(u, v, False) for u in us]], "Dark", lambda c, w=v: Vector((0, s * (-1 if w == vs[0] else 1), 0)))
-        rng = B.seeded(f"elevon{s}")
-        for i in range(6):                       # as telhas de baixo
-            for j in range(8):
-                a0, a1 = u0 + 0.004 + (1 - u0 - 0.012) * i / 6, u0 + 0.004 + (1 - u0 - 0.012) * (i + 1) / 6
-                b0, b1 = va + (vb - va) * (j + 0.06) / 8, va + (vb - va) * (j + 0.94) / 8
-                q = [at(a, s * b, False, 0.016) for a, b in ((a0, b0), (a0, b1), (a1, b1), (a1, b0))]
-                p.quad(q, "GlossBlack", normal=(0, 0, -1), panel=rng.random())
-        a, b = Vector(P.study(u0, s * v0, True)) * 0.5 + Vector(P.study(u0, s * v0, False)) * 0.5, Vector(P.study(u0, s * v1, True)) * 0.5 + Vector(P.study(u0, s * v1, False)) * 0.5
-        r = lambda v: (P.study(u0, s * v, True)[2] - P.study(u0, s * v, False)[2]) / 2  # noqa: E731
-        p.sweep([a.lerp(b, k / 10) for k in range(11)], [r(v0 + (v1 - v0) * k / 10) for k in range(11)], "Metal", sides=14, cap=True)
-    p.transformed(MODEL, build)
+    """O elevon do lado `s`, na peça: uma lâmina que sai da borda de trás da asa, com o tubo da dobradiça na frente e as telhas embaixo."""
+    a, b = Vector(P.trailing(s * P.ELEVON[0])), Vector(P.trailing(s * P.ELEVON[1]))
+    d = (b - a).normalized()
+    back = Vector((0, d.z * s, -abs(d.y))).normalized()          # para trás, no plano da asa, de través à dobradiça
+    back = back if back.z < 0 else -back
+    c = P.ELEVON[2]
+    n = 12
+    th = lambda f: 0.05 * (1 - f) + 0.008  # noqa: E731
+    rows = lambda way, off=0.0: [[a.lerp(b, i / n) + back * (c * f) + Vector((way * (th(f) + off), 0, 0)) for f in (k / 6 for k in range(7))] for i in range(n + 1)]  # noqa: E731
+    surf(p, rows(-1), "GlossWhite", lambda q: Vector((-1, 0, 0)))
+    surf(p, rows(1), "Dark", lambda q: Vector((1, 0, 0)))
+    surf(p, [[a.lerp(b, i / n) + back * c + Vector((w * th(1.0), 0, 0)) for w in (-1, 1)] for i in range(n + 1)], "GlossBlack", lambda q: back)
+    for e, way in ((a, -1), (b, 1)):
+        surf(p, [[e + back * (c * f) + Vector((w * th(f), 0, 0)) for w in (-1, 1)] for f in (k / 6 for k in range(7))], "Dark", lambda q, t=way: d * t)
+    p.sweep([a.lerp(b, i / n) for i in range(n + 1)], [0.05] * (n + 1), "Metal", sides=14, cap=True)
+    rng = B.seeded(f"elevon{s}")
+    for i in range(8):                          # as telhas de baixo
+        for j in range(3):
+            q0, q1 = a.lerp(b, (i + 0.06) / 8), a.lerp(b, (i + 0.94) / 8)
+            f0, f1 = 0.12 + 0.86 * j / 3 + 0.01, 0.12 + 0.86 * (j + 1) / 3 - 0.01
+            quad = [q + back * (c * f) + Vector((th(f) + 0.008, 0, 0)) for q, f in ((q0, f0), (q1, f0), (q1, f1), (q0, f1))]
+            p.quad(quad, "GlossBlack", normal=(1, 0, 0), panel=rng.random())
+    for f in (0.3, 0.75):                       # as orelhas dos atuadores
+        q = a.lerp(b, f) + back * 0.18
+        p.box(q + Vector((-0.07, 0, 0)), (0.10, 0.08, 0.22), "Metal")
 
 
 def hatch(p):
@@ -344,8 +328,10 @@ def make(name):
     elif name.startswith("Elevon"):
         s = 1 if name.endswith("A") else -1
         part.transformed(Tr(-Vector(P.sockets("Body")[name][0])), lambda: elevon(part, s))
+    elif name.startswith("GearDoor"):
+        door(part, 1 if name.endswith("A") else -1)
     elif name.startswith("Gear"):
-        gear_piece(part)
+        gear_piece(part, P.GEAR_WAY["GearNose" if name == "GearNose" else "GearMain_A"])
     elif name == "Hatch":
         hatch(part)
     elif name == "Chute":
@@ -357,22 +343,40 @@ def make(name):
     return part
 
 
-def gear_piece(p):
+def door(p, s):
+    """Uma porta do vão do trem: a placa com as telhas por fora, as dobradiças na borda e as nervuras por dentro. Fechada, ela fica rente à barriga,
+    estendida de lado (para −Y na A e +Y na B) a partir da dobradiça, ao longo de +Z."""
+    w, L_ = P.DOOR
+    dy = -s * w
+    rng = B.seeded(f"porta{s}")
+    p.box((0.0, dy / 2, L_ / 2), (0.03, w - 0.01, L_ - 0.02), "Dark")
+    for i in range(6):
+        for j in range(2):
+            z0, z1 = 0.03 + (L_ - 0.06) * i / 6 + 0.008, 0.03 + (L_ - 0.06) * (i + 1) / 6 - 0.008
+            y0, y1 = dy * (0.04 + 0.92 * j / 2) + 0.004 * s, dy * (0.04 + 0.92 * (j + 1) / 2) - 0.004 * s
+            p.quad([(0.018, y0, z0), (0.018, y1, z0), (0.018, y1, z1), (0.018, y0, z1)], "GlossBlack", normal=(1, 0, 0), panel=rng.random())
+    for k in (1, 2):                            # as nervuras por dentro, rasas, para não entrarem na barriga fechada
+        p.box((-0.018, dy * k / 3, L_ / 2), (0.006, 0.04, L_ - 0.30), "Metal")
+    for z in (0.25, L_ / 2, L_ - 0.25):
+        p.tube((0.0, 0.0, z - 0.08), (0.0, 0.0, z + 0.08), 0.025, "Metal", 12, caps=True)
+
+
+def gear_piece(p, way):
     """A perna, com a dobradiça na origem. No estudo ela desce em −Z; na peça, em +X."""
     pivot = Vector(P.to_model((0.0, 0.0, P.Z0 + 0.1)))
 
     def build():
-        gear_geometry(p)
+        gear_geometry(p, way)
     p.transformed(Tr(-pivot) @ MODEL, build)
 
 
-def gear_geometry(p):
+def gear_geometry(p, way):
     x, y, z0 = 0.0, 0.0, P.Z0 + 0.1
     top = Vector((x, y, z0))
     p.tube(top + Vector((0, -0.18, 0)), top + Vector((0, 0.18, 0)), 0.10, "Accent", 24, caps=True)
     p.tube(top, (x, y, 0.95), 0.085, "GlossSilver", 22, caps=True)
     p.tube((x, y, 1.0), (x, y, P.WHEEL_R + 0.02), 0.055, "Metal", 18, caps=True)
-    X.strut(p, (x + 0.85, y, z0 - 0.12), (x, y, 1.02), 0.035)
+    X.strut(p, (x - way * 0.30, y, z0 - 0.12), (x, y, 1.02), 0.035)          # o tirante fica do lado para onde a perna deita, e entra no corpo com ela
     for dx in (0.10, 0.18):
         p.beam((x - 0.06, y, 0.92), (x - 0.06 - dx, y, 0.70), 0.06, "Metal", height=0.03)
         p.beam((x - 0.06 - dx, y, 0.70), (x - 0.04, y, 0.48), 0.06, "Metal", height=0.03)
@@ -383,7 +387,6 @@ def gear_geometry(p):
                                       solid_lathe(p, [(0.20, 0.11), (0.18, 0.07), (0.07, 0.05), (0.06, 0.12), (0.0, 0.12)], "GlossSilver", 36),
                                       solid_lathe(p, [(0.20, -0.11), (0.18, -0.07), (0.07, -0.05), (0.06, -0.12), (0.0, -0.12)][::-1], "GlossSilver", 36),
                                       [p.tube(polar(0.13, TAU * q / 8, -0.075), polar(0.13, TAU * q / 8, 0.075), 0.016, "Dark", 8, caps=True) for q in range(8)]))
-        p.beam((x + 1.20, y + s * 0.40, z0 - 0.30), (x + 0.10, y + s * 0.40, z0 - 0.30), 0.03, "GlossBlack", height=0.50)        # as portas, abertas
 
 
 # --- O braço da tripulação -----------------------------------------------------------------------------------------------------------------------
@@ -413,7 +416,9 @@ def transforms(gear=1.0, elevon=0.0, hatch=0.0, chute=False):
         axis = (b - a).normalized()
         out.append((f"Elevon_{c}", Tr(a) @ Matrix.Rotation(math.radians(elevon), 4, axis), f"Elevon_{c}"))
     for name in P.GEAR:
-        out.append(("GearNose" if name == "GearNose" else "GearMain", Tr(socks[name][0]) @ R(-P.GEAR_SWING * (1 - gear), "Y"), name))
+        out.append(("GearNose" if name == "GearNose" else "GearMain", Tr(socks[name][0]) @ R(P.GEAR_WAY[name] * P.GEAR_SWING * (1 - gear), "Y"), name))
+        for c, sg in (("A", 1), ("B", -1)):
+            out.append((f"GearDoor_{c}", Tr(socks[f"Door_{name}_{c}"][0]) @ R(sg * P.SWING["Door"] * min(1.0, 2 * gear), "Z"), f"Door_{name}"))
     out.append(("Hatch", Tr(socks["Hatch"][0]) @ R(P.SWING["Hatch"] * hatch, "Y"), "Hatch"))
     if chute:
         out.append(("Chute", Tr(socks["Chute"][0]), "Chute"))
@@ -450,7 +455,7 @@ def check_all(parts, tucano, pad_arm, crew):
             a, b = Vector(socks[f"Elevon_{c}"][0]), Vector(socks[f"ElevonAxis_{c}"][0])
             d = (b - a).normalized()
             bm = GV.merged([x for x in transforms(elevon=deg) if x[2] == f"Elevon_{c}"], parts)
-            need(f"elevon {c} a {deg:g}°", GV.hits(bm, btree, body, lambda q: ((q - a) - d * (q - a).dot(d)).length < 0.30))
+            need(f"elevon {c} a {deg:g}°", GV.hits(bm, btree, body, lambda q: ((q - a) - d * (q - a).dot(d)).length < 0.09))
             bm.free()
     for f in (0.0, 0.5, 1.0):
         items = transforms(gear=f)
@@ -460,6 +465,17 @@ def check_all(parts, tucano, pad_arm, crew):
                 need(f"trem {100 * f:.0f}% baixado, pernas {i} e {j}", GV.hits(legs[i], BVHTree.FromBMesh(legs[j]), legs[j]))
         for bm in legs:
             bm.free()
+    up = GV.merged([x for x in transforms(gear=0.0) if x[2] in P.GEAR], parts)
+    need("o trem recolhido fura o corpo", GV.hits(up, btree, body, lambda q: any((q - Vector(socks[n][0])).length < 0.16 for n in P.GEAR)))
+    for g in (0.0, 1.0):
+        legs = GV.merged([x for x in transforms(gear=g) if x[2] in P.GEAR], parts)
+        doors = GV.merged([x for x in transforms(gear=g) if x[2].startswith("Door_")], parts)
+        need(f"o trem {'baixado' if g else 'recolhido'} bate nas portas", GV.hits(legs, BVHTree.FromBMesh(doors), doors))
+        need(f"as portas {'abertas' if g else 'fechadas'} entram no corpo", GV.hits(doors, btree, body, lambda q: any(abs(q.x - socks[k][0][0]) < 0.06 and abs(q.y - socks[k][0][1]) < 0.06
+                                                                                                                for k in socks if k.startswith("Door_"))))
+        legs.free()
+        doors.free()
+    up.free()
     low = GV.merged([x for x in transforms(gear=1.0) if x[2] in P.GEAR], parts)
     reach = max(v.co.x for v in low.verts)
     low.free()
@@ -540,7 +556,7 @@ def review(objs):
             "tucano": put(objs, stack()) + tucano() + [objs[TU.PAD_ASSET]] + arms(0.0),
             "embarque": put(objs, stack()) + tucano() + [objs[TU.PAD_ASSET]] + arms(0.0),
             "explodida": put(objs, [(n, Tr(Vector({"Engine": (0, 0, -1.4), "GearNose": (1.4, 0, 0), "GearMain": (1.4, 0, 0), "Hatch": (-1.2, 0, 0), "Elevon_A": (0, 0.8, -0.8),
-                                                    "Elevon_B": (0, -0.8, -0.8)}.get(n, (0, 0, 0)))) @ m, g) for n, m, g in transforms(gear=1.0)], lie)}
+                                                    "Elevon_B": (0, -0.8, -0.8), "GearDoor_A": (0.8, 0.3, 0), "GearDoor_B": (0.8, -0.3, 0)}.get(n, (0, 0, 0)))) @ m, g) for n, m, g in transforms(gear=1.0)], lie)}
     for g in sets.values():
         for o in g:
             o.hide_render = True

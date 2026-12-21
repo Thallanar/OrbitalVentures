@@ -753,10 +753,11 @@ O **avião espacial do turismo**: um corpo achatado que vira asa, como o peixe, 
 
 | Peça | O que é | Sockets |
 |---|---|---|
-| `SM_Arraia_Body` | O corpo e as asas: a cabine com o para-brisa, as seis janelas grandes de cada lado, o encaixe de acoplamento nas costas, a moldura da porta, as derivas, as naceles dos motores, a caixa do paraquedas e os vãos do trem | `Engine_1`, `Engine_2`, `Elevon_A`/`ElevonAxis_A`, `Elevon_B`/`ElevonAxis_B`, `GearNose`, `GearMain_A`, `GearMain_B`, `Hatch`, `Chute`, `Dock`, `Rcs_1` a `_6` |
+| `SM_Arraia_Body` | O corpo e as asas: a cabine com o para-brisa, as seis janelas grandes de cada lado, o encaixe de acoplamento nas costas, a moldura da porta, as derivas, as naceles dos motores, a caixa do paraquedas e os vãos do trem | `Engine_1`, `Engine_2`, `Elevon_A`/`ElevonAxis_A`, `Elevon_B`/`ElevonAxis_B`, `GearNose`, `GearMain_A`, `GearMain_B`, `Door_<perna>_A` e `_B` de cada perna, `Hatch`, `Chute`, `Dock`, `Rcs_1` a `_6` |
 | `SM_Arraia_Engine` | Um dos dois motores, de escape e de manobra | `Exhaust` |
-| `SM_Arraia_Elevon_A` e `_B` | A ponta de trás de cada asa | — |
-| `SM_Arraia_GearNose` e `SM_Arraia_GearMain` | As pernas do trem, baixadas, com as rodas e as portas. A de trás serve aos dois lados | — |
+| `SM_Arraia_Elevon_A` e `_B` | A lâmina que sai da borda de trás de cada asa, entre 2,2 e 3,8 m do meio | — |
+| `SM_Arraia_GearNose` e `SM_Arraia_GearMain` | As pernas do trem, baixadas, com as rodas e o tirante. A de trás serve aos dois lados | — |
+| `SM_Arraia_GearDoor_A` e `_B` | As portas dos vãos do trem, duas por vão, com as telhas por fora | — |
 | `SM_Arraia_Hatch` | A porta dos passageiros, nas costas | — |
 | `SM_Arraia_Chute` | O paraquedas de frenagem, aberto, com os tirantes | — |
 | `SM_Arraia_Adapter` | O adaptador de treliça, no topo do Tucano 2 | `Ship` |
@@ -767,8 +768,9 @@ O **avião espacial do turismo**: um corpo achatado que vira asa, como o peixe, 
 
 | Peça que se move | Vai em | Pivô e movimento |
 |---|---|---|
-| `SM_Arraia_Elevon_A` e `_B` | `Elevon_A` e `Elevon_B` | O tubo da dobradiça. **Gira em torno da linha de `Elevon_*` a `ElevonAxis_*`** (a dobradiça é inclinada, e os sockets só têm yaw), até ±25° |
-| `SM_Arraia_GearNose` e `SM_Arraia_GearMain` | `GearNose`, `GearMain_A` e `GearMain_B` | A dobradiça, em cima. Baixada, a perna desce em +X. Gira em torno do **Y** até −90° para recolher, deitando para o nariz, dentro do corpo |
+| `SM_Arraia_Elevon_A` e `_B` | `Elevon_A` e `Elevon_B` | A dobradiça é a borda de trás da asa. **Gira em torno da linha de `Elevon_*` a `ElevonAxis_*`** (a borda é inclinada, e os sockets só têm yaw), até ±25° |
+| `SM_Arraia_GearNose` e `SM_Arraia_GearMain` | `GearNose`, `GearMain_A` e `GearMain_B` | A dobradiça, em cima. Baixada, a perna desce em +X. Gira em torno do **Y** para recolher, deitando dentro do corpo: a do nariz até **+90°** (para a cauda), e as de trás até **−90°** (para o nariz), onde o corpo é mais grosso |
+| `SM_Arraia_GearDoor_A` e `_B` | `Door_<perna>_A` (a borda +Y do vão) e `Door_<perna>_B` (a borda −Y) | Fechada, rente à barriga. Gira em torno do **Z** até 90° para abrir: a A com o yaw positivo, a B com o negativo. Abre antes de a perna baixar |
 | `SM_Arraia_Hatch` | `Hatch` | A dobradiça, na borda de cima (para o nariz). Gira em torno do **Y** até 100° para abrir |
 | `SM_Arraia_Chute` | `Chute` | Aparece depois do toque, estendido para −Z (para trás); o código o solta no fim da pista |
 
@@ -782,7 +784,7 @@ O **avião espacial do turismo**: um corpo achatado que vira asa, como o peixe, 
 
 - **A viagem:** são 15,8 t com o adaptador. O Tucano 2 leva 17,3 t a 200 km com carenagem, e aqui não leva a dele, de 1,8 t. A Arraia tem 668 m/s para ajustar a órbita, manobrar e frear na volta. É conta: o simulador ainda não voa foguetes de sólidos ao lado, nem a volta planando.
 - **O escape:** os dois motores ficam na cauda, com os bocais para o adaptador, que é aberto no meio. Numa falha na subida, eles empurram a Arraia para longe do foguete.
-- **Verificação:** no gerador, os motores contra o corpo; os elevons de −25° a 25°; as pernas do trem baixando sem se tocar, com as rodas no chão; a porta abrindo; e, no Tucano 2 da plataforma, a Arraia e o adaptador sem tocar no foguete, e o braço do 2º estágio e o da tripulação recolhendo sem bater nela. Na importação, os sockets com o yaw, a envergadura, as rodas no chão, o adaptador e o braço.
+- **Verificação:** no gerador, os motores contra o corpo; os elevons de −25° a 25°; as pernas do trem baixando sem se tocar, com as rodas no chão, e recolhidas sem furar o corpo nem as portas; as portas do trem fechadas e abertas; a porta dos passageiros abrindo; e, no Tucano 2 da plataforma, a Arraia e o adaptador sem tocar no foguete, e o braço do 2º estágio e o da tripulação recolhendo sem bater nela. Na importação, os sockets com o yaw, a envergadura, as rodas no chão, o adaptador e o braço.
 
 ### Quero-quero
 
@@ -2439,4 +2441,5 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Escapa com os próprios motores,** sem torre: eles ficam na cauda e também manobram e freiam na volta. No estudo, eles saíam rentes à barriga e entravam no corpo, que é fino na cauda; subiram para as costas, em naceles.
   - **O braço da tripulação é a passarela de vidro do nível 3,** encurtada, e entra no lugar do braço da carenagem do Tucano. A porta foi para as costas, na altura dele. As costas são abauladas acima dela, e o braço termina a 12 cm do ponto mais saliente.
   - **As derivas foram para dentro e encurtaram atrás,** e os elevons para fora: no estudo, a deriva ficava em cima do elevon.
-  - **Cada elevon gira em torno de uma linha entre dois sockets.** A dobradiça segue a forma da asa e é inclinada, e um socket só tem yaw.
+  - **Cada elevon gira em torno de uma linha entre dois sockets.** A dobradiça é a borda de trás da asa, que é inclinada, e um socket só tem yaw.
+  - **Revisão do dono do projeto, no mesmo dia:** na imagem do voo, as portas do trem furavam as costas, e o elevon parecia solto. As portas e o tirante iam presos na perna, e saíam do corpo quando ela deitava; viraram peças próprias, que fecham rentes à barriga, e o tirante ficou curto, do lado para onde a perna deita. O elevon era uma faixa diagonal da asa, com a dobradiça para fora e a borda solta para dentro; agora é uma lâmina que sai da borda de trás, com a dobradiça nela. As pernas de trás foram para 1 m do meio e recolhem para o nariz, onde o corpo é mais grosso; a conferência nova recolhe o trem e procura qualquer ponto fora do corpo.
