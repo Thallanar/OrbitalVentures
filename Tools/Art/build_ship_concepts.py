@@ -865,11 +865,12 @@ def croc_eyes(p, at, z, t, r=0.7):
                                                                                           [p.sweep([polar(r, TAU * q / 6, 0.22), polar(r * 0.47, TAU * q / 6, 0.65), (0, 0, 0.72)], [0.025] * 3, "Metal", sides=6) for q in range(6)]))
 
 
-def jacare_couraca(p):
-    """Jacaré de couraça: a nave da viagem a Marte, um corpo só, comprido e baixo. As placas das costas são os tanques de água, que protegem da
-    radiação; a barriga de telhas enfrenta a atmosfera de Marte; o focinho achatado tem as cúpulas de observação (os olhos); as patas são os
+def jacare_acu(p):
+    """Jacaré-açu: a nave da viagem a Marte, para seis, um corpo só, comprido e baixo, que fica em órbita e nunca pousa: quem desce é o Teiú,
+    que viaja preso a ela. As placas das costas são os tanques de água, que protegem da
+    radiação; a barriga de telhas a protege ao frear de raspão na atmosfera de Marte, na chegada; o focinho achatado tem as cúpulas de observação (os olhos); as patas são os
     painéis solares, abertos dos lados; e a cauda afina até os motores."""
-    rng = B.seeded("jacare-couraca")
+    rng = B.seeded("jacare-acu")
     L = 42.0
     half = shape([(0.0, 1.6), (3.0, 2.6), (8.0, 3.7), (14.0, 3.9), (30.0, 3.9), (35.0, 3.2), (39.5, 1.9), (42.0, 0.4)])
     top = shape([(0.0, 1.4), (3.0, 1.9), (8.0, 2.5), (14.0, 2.7), (30.0, 2.7), (34.0, 2.2), (39.0, 1.2), (42.0, 0.3)])
@@ -913,10 +914,10 @@ def jacare_couraca(p):
     lying(p, L, 2.6 + 0.12, build)
 
 
-def jacare_pouso(p):
-    """Jacaré que pousa: a nave que desce inteira em Marte e volta à órbita, para seis. Desce de barriga, com o escudo de telhas, e pousa nas
+def teiu(p):
+    """Teiú: a nave de pouso do Jacaré-açu, para seis. Viaja presa a ele, desce em Marte e traz a tripulação de volta à órbita, até ele. Desce de barriga, com o escudo de telhas, e pousa nas
     quatro patas curtas, abertas para os lados, com os motores de pouso nos ombros. Sobe de volta com o motor da cauda."""
-    rng = B.seeded("jacare-pouso")
+    rng = B.seeded("teiu")
     L = 19.0
     half = shape([(0.0, 1.6), (2.0, 2.8), (6.0, 3.4), (13.0, 3.4), (16.5, 2.4), (19.0, 0.3)])
     top = shape([(0.0, 1.3), (2.0, 2.0), (6.0, 2.5), (13.0, 2.5), (16.5, 1.7), (19.0, 0.25)])
@@ -967,7 +968,7 @@ SETS = {
     "lua": (("Tatu", tatu, 11.5), ("Jabuti", jabuti, 15.0), ("Quero-quero Lunar", quero_quero_lunar, 8.6), ("Caranguejeira", caranguejeira, 15.6)),
     "orbita": (("Saúva", sauva, 17.6), ("Arraia", arraia, 16.0)),
     "albatroz": (("Nave atual", albatroz_atual, 22.0), ("Nave nova, barriga", albatroz_novo, 29.0), ("Nave nova, costas", albatroz_novo, 29.0)),
-    "grandes": (("Capivara", capivara, 24.0), ("Jacaré de couraça", jacare_couraca, 46.0), ("Jacaré que pousa", jacare_pouso, 24.0)),
+    "grandes": (("Capivara", capivara, 24.0), ("Jacaré-açu", jacare_acu, 46.0), ("Teiú", teiu, 24.0)),
 }
 
 
@@ -987,7 +988,7 @@ def check():
     print(f"Jabuti no Guará: {low:.2f} m de folga embaixo, {inner - 2.08:.2f} m em volta do serviço e {min(gaps):.2f} m sob a capa")
 
 
-LYING = ("Capivara", "Jacaré de couraça", "Jacaré que pousa")                  # as naves desenhadas deitadas, que o conjunto mostra de lado
+LYING = ("Capivara", "Jacaré-açu", "Teiú")                  # as naves desenhadas deitadas, que o conjunto mostra de lado
 
 CLOSE = {                       # câmera e alvo relativos à nave, lente e giro: o close de cada uma
     "Tatu": [("tatu", (9.5, -5.2, 5.2), (0.0, 0.0, 2.5), 40, 0)],
@@ -997,8 +998,8 @@ CLOSE = {                       # câmera e alvo relativos à nave, lente e giro
     "Saúva": [("sauva", (17.0, -8.0, 8.0), (0.0, 0.0, 5.4), 36, 0), ("sauva_painel", (5.2, 2.6, 4.4), (0.0, 4.9, 2.9), 34, 0)],
     "Arraia": [("arraia", (12.5, -9.0, 5.2), (0.3, 0.0, 2.0), 34, 0), ("arraia_costas", (-11.5, -9.0, 6.2), (-0.8, 0.0, 2.2), 34, 0)],
     "Capivara": [("capivara", (16.0, -16.0, 9.0), (0.0, 0.0, 3.6), 34, 0), ("capivara_dorso", (-2.0, -9.0, 10.5), (2.0, 0.0, 7.6), 34, 0)],
-    "Jacaré de couraça": [("jacare_couraca", (26.0, -24.0, 12.0), (0.0, 0.0, 3.0), 34, 0), ("jacare_couraca_cabeca", (22.0, -9.0, 8.0), (15.0, 0.0, 3.6), 34, 0), ("jacare_couraca_costas", (2.0, -10.0, 10.0), (0.0, 0.0, 5.4), 34, 0)],
-    "Jacaré que pousa": [("jacare_pouso", (15.0, -14.0, 7.0), (0.0, 0.0, 3.0), 34, 0), ("jacare_pouso_pata", (6.0, -9.0, 3.0), (-4.5, -4.0, 1.6), 34, 0)],
+    "Jacaré-açu": [("jacare_acu", (26.0, -24.0, 12.0), (0.0, 0.0, 3.0), 34, 0), ("jacare_acu_cabeca", (22.0, -9.0, 8.0), (15.0, 0.0, 3.6), 34, 0), ("jacare_acu_costas", (2.0, -10.0, 10.0), (0.0, 0.0, 5.4), 34, 0)],
+    "Teiú": [("teiu", (15.0, -14.0, 7.0), (0.0, 0.0, 3.0), 34, 0), ("teiu_pata", (6.0, -9.0, 3.0), (-4.5, -4.0, 1.6), 34, 0)],
     "Nave nova, barriga": [("albatroz_asas", (44.0, -32.0, 24.0), (0.0, 0.0, 15.5), 34, 0), ("albatroz_costas", (-50.0, -30.0, 30.0), (0.0, 0.0, 19.0), 34, 0), ("albatroz_nariz", (-17.0, -11.0, 37.0), (0.0, 0.0, 35.5), 34, 0), ("albatroz_base", (-24.0, -15.0, 8.0), (0.0, 0.0, 7.5), 34, 0), ("albatroz_telhas", (17.0, -10.0, 20.0), (1.0, -2.5, 17.0), 34, 0)],
 }
 
@@ -1027,7 +1028,7 @@ def render(name):
         yc = y + wide / 2
         obj.location.y = -yc if K.FBX_MIRROR_Y else yc
         obj.rotation_euler.z = {"Arraia": math.radians(-32), "Nave nova, barriga": math.radians(-28), "Nave nova, costas": math.radians(150), "Nave atual": math.radians(-28),
-                                "Capivara": math.radians(90), "Jacaré": math.radians(90)}.get(label, 0.0)
+                                "Capivara": math.radians(90), "Jacaré-açu": math.radians(90), "Teiú": math.radians(90)}.get(label, 0.0)
         shown.append(obj)
         rows.append((label, yc))
         tall = max(tall, top)
