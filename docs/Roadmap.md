@@ -2209,7 +2209,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#sucuri).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jabuti).
 
-**O que fica para depois:** as outras seis naves, na ordem [Tatu](#arte--o-tatu-a-primeira-cápsula-da-empresa--modelo-pronto), [Quero-quero Lunar](#arte--o-quero-quero-lunar-que-pousa-na-lua--modelo-pronto), [Caranguejeira](#arte--a-caranguejeira-que-pousa-a-carga-pesada-na-lua--modelo-pronto), [Saúva](#arte--a-saúva-o-cargueiro-de-contêineres--modelo-pronto), a nave do Albatroz e a Arraia, que precisa de uma pista de pouso na base.
+**O que fica para depois:** as outras seis naves, na ordem [Tatu](#arte--o-tatu-a-primeira-cápsula-da-empresa--modelo-pronto), [Quero-quero Lunar](#arte--o-quero-quero-lunar-que-pousa-na-lua--modelo-pronto), [Caranguejeira](#arte--a-caranguejeira-que-pousa-a-carga-pesada-na-lua--modelo-pronto), [Saúva](#arte--a-saúva-o-cargueiro-de-contêineres--modelo-pronto), a [nave do Albatroz](#arte--a-nave-nova-do-albatroz--modelo-pronto) e a Arraia, que precisa de uma pista de pouso na base.
 
 ### Arte · O Tatu, a primeira cápsula da empresa ✅ modelo pronto
 
@@ -2342,7 +2342,45 @@ Os contêineres são trocáveis e têm a mesma medida por fora. A cor diz o que 
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#saúva).
 
-**O que fica para depois:** a estação onde ela encaixa, que entra com os módulos da empresa "dona dos destinos"; o código que solta os contêineres e abre os painéis; e as próximas naves, a do Albatroz e a Arraia.
+**O que fica para depois:** a estação onde ela encaixa, que entra com os módulos da empresa "dona dos destinos"; o código que solta os contêineres e abre os painéis; e as próximas naves, a [do Albatroz](#arte--a-nave-nova-do-albatroz--modelo-pronto) e a Arraia.
+
+### Arte · A nave nova do Albatroz ✅ modelo pronto
+
+**O que entrega:** a nave do Albatroz redesenhada, com as asas, o bico e a cauda da ave. A de antes, de aço com quatro abas, ficou perto demais de uma nave real que existe hoje. O contrato do jogo proíbe copiar um veículo real.
+
+![As costas da nave nova](img/foguetes/albatroz/m6-albatroz-nave.jpg)
+
+*As costas: brancas, cobertas de mantas, com a faixa da empresa, a porta do porão e a cabine com as janelas. O bico amarelo se curva para a barriga.*
+
+![A barriga, de telhas pretas](img/foguetes/albatroz/m6-albatroz-nave-barriga.jpg)
+
+*A barriga, que enfrenta o calor da volta, coberta de telhas pretas, também por baixo das asas.*
+
+![A ponta da asa dobrada](img/foguetes/albatroz/m6-albatroz-nave-dobra.jpg)
+
+*A ponta da asa dobrada para as costas, como a do albatroz no chão. Embaixo, a cauda em V, com o leme azul.*
+
+![A nave no foguete, na torre](img/foguetes/albatroz/m6-albatroz-nave-torre.jpg)
+
+*No foguete, na plataforma: nada mais mudou no 1º estágio, na torre ou na captura.*
+
+**Por que agora:** as naves do jogo estão sendo feitas uma a uma, e esta era a última que ainda lembrava um veículo de verdade.
+
+**A ideia em palavras simples:** o albatroz é a ave que voa mais longe planando, com asas compridas e finas, e que no chão as dobra. A nave faz o mesmo:
+
+- **Na volta,** ela desce de barriga, e as asas freiam e dão sustentação. É isso que deixa a nave escolher onde descer. Os elevons, na borda de trás das asas, e os lemes, na cauda, a manobram.
+- **Perto do chão,** ela vira e é pega pelos pinos na torre, como antes.
+- **No chão,** as pontas das asas dobram, e a nave ocupa menos lugar.
+- **O bico:** as narinas de tubo da ave viram os jatos de manobra.
+
+**Como sabemos que funciona:**
+
+- **Nada encosta:** o gerador confere a nave na torre, com os três braços recolhendo, com as pontas das asas abertas e dobradas. Também confere a captura segurando a nave pelos pinos, as pontas dobrando e os elevons e os lemes indo de −25° a 25°.
+- **O peso fecha a conta:** as asas pesam mais que as quatro abas de antes. A nave ficou 4 t mais pesada, e a subida, voada de novo no simulador do jogo, leva 34 t voltando (eram 38) e 84 t sem voltar (eram 88).
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#albatroz).
+
+**O que fica para depois:** o código que dobra as asas e move os elevons e os lemes; a volta e o pouso no simulador; e a última nave do plano, a Arraia, com a pista de pouso.
 
 ### Arte · Repasse de detalhes nos foguetes (planejado)
 

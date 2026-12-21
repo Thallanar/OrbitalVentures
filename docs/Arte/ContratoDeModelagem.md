@@ -421,30 +421,34 @@ O foguete pesado de ponta: aço inteiriço, 7 m de diâmetro e 107 m de altura, 
 | `BoosterUpper` | Tanque de cima | 24,5 m | `Top` |
 | `BoosterTop` | Topo do 1º estágio, com os pinos de captura e as grades | 6 m | `Top`, `Pin_A`, `Pin_B`, `GridFin_1` a `GridFin_4` |
 | `HotRing` | Anel vazado da separação a quente | 2 m | `Top` |
-| `ShipTail` | Saia da nave, com os seis motores por dentro | 5 m | `Top`, `Engine_00` a `_02`, `EngineVac_00` a `_02`, `AftFlap_A`, `AftFlap_B` |
-| `ShipTank` | Tanques da nave | 17 m | `Top` |
+| `ShipTail` | Saia da nave, com os seis motores por dentro | 5 m | `Top`, `Engine_00` a `_02`, `EngineVac_00` a `_02`, `Tail_A`, `Tail_B`, `Rcs_1`, `Rcs_2` |
+| `ShipTank` | Tanques da nave | 17 m | `Top`, `Wing_A`, `Wing_B` |
 | `ShipBay` | Porão de carga, com a porta grande, a escotilha da tripulação e os pinos | 10 m | `Top`, `Pin_A`, `Pin_B` |
-| `ShipNose` | Nariz, com as janelas | 13 m | `ForeFlap_A`, `ForeFlap_B` |
+| `ShipNose` | Nariz: a cabine com as janelas e o bico amarelo, curvo para a barriga, com as narinas de tubo | 13 m | `Rcs_3` a `Rcs_6` |
 | `Engine`, `EngineVac` | Motores a metano, de nível do mar e de vácuo | 2,9 e 3,4 m | `Exhaust` |
 
-- **Eixos:** −X é o lado da torre, de aço à vista. +X é a barriga, que enfrenta o ar na volta e leva as telhas pretas. As asas e os pinos ficam em ±Y.
+- **Eixos:** −X é o lado da torre: no 1º estágio, de aço à vista; na nave, as costas brancas, cobertas de mantas, com a faixa da empresa. +X é a barriga, que enfrenta o ar na volta e leva as telhas pretas. As asas e os pinos ficam em ±Y, e a cauda em V, nas costas.
+- **A nave foi redesenhada em 21/12/2026,** para não lembrar uma nave real: as asas compridas e finas da ave, com a ponta preta que dobra, o bico amarelo curvo, cujas narinas de tubo são os jatos de manobra, e a cauda em V. O diâmetro, os motores, os pinos, o porão e a escotilha não mudaram. O desenho dela está em `Tools/Art/albatroz_ship.py`.
 - **Não há carenagem:** a carga vai no porão da nave. O modelo da porta é fechado.
 
 | Peça que se move | Vai em | Pivô e movimento |
 |---|---|---|
-| `SM_Albatroz_AftFlap_A` e `_B` | `AftFlap_A` (+Y) e `AftFlap_B` (−Y) | A dobradiça de baixo. Gira em torno do **Z**, para o lado −X, até 75°. O A gira com o yaw positivo, e o B, com o negativo |
-| `SM_Albatroz_ForeFlap_A` e `_B` | `ForeFlap_A` e `ForeFlap_B` | Idem, até 45° |
+| `SM_Albatroz_Wing_A` e `_B` | `Wing_A` (+Y) e `Wing_B` (−Y), no `ShipTank` | Fixa: a asa de dentro, da raiz à dobra, com a carenagem da raiz |
+| `SM_Albatroz_WingTip_A` e `_B` | `Fold`, na asa | O eixo da dobra, nas costas da asa. Gira em torno do **Z**, para as costas (−X), até 90°. O A gira com o yaw positivo, e o B, com o negativo |
+| `SM_Albatroz_Elevon_A` e `_B` | `Elevon`, na asa | O tubo da dobradiça, na borda de trás. Gira em torno do **Y**, até ±25° |
+| `SM_Albatroz_Tail` | `Tail_A` e `Tail_B`, no `ShipTail`, **que têm yaw** (142° e 218°) | Fixa: uma deriva da cauda em V, que se estende em +X |
+| `SM_Albatroz_Rudder` | `Rudder`, na deriva | O leme, a faixa de baixo. Gira em torno do **X** do socket, até ±25° |
 | `SM_Albatroz_GridFin` | `GridFin_1` a `GridFin_4`, **que têm yaw** (45°, 135°, 225° e 315°) | O eixo no casco. A peça se estende em +X e gira em torno do X do socket |
 
 | | 1º estágio | Nave |
 |---|---|---|
 | Motores | 19, de 1.900 kN | 3 de mar e 3 de vácuo, de 1.750 kN |
 | Isp | 327 s no mar, 350 s no vácuo | 368 s, nos de vácuo |
-| Massa seca | 130.000 kg | 78.000 kg |
+| Massa seca | 130.000 kg | 82.000 kg |
 | Propelente | 1.650.000 kg | 560.000 kg |
 | Reserva para voltar, já incluída | 115.000 kg | 24.000 kg |
 
-- **Carga a 200 km: 38 t voltando, ou 88 t sem voltar.** A subida foi voada no simulador do jogo, com a reserva contada como massa seca, e com os seis motores da nave iguais aos de vácuo. **A volta e o pouso não foram simulados:** o simulador ainda não tem esse voo. A reserva é uma estimativa, de uns 2.100 m/s para o 1º estágio e 870 m/s para a nave.
+- **Carga a 200 km: 34 t voltando, ou 84 t sem voltar.** Com a nave de antes, que pesava 4 t a menos, eram 38 e 88 t. A subida foi voada no simulador do jogo, com a reserva contada como massa seca, e com os seis motores da nave iguais aos de vácuo. **A volta e o pouso não foram simulados:** o simulador ainda não tem esse voo. A reserva é uma estimativa, de uns 2.100 m/s para o 1º estágio e 870 m/s para a nave.
 
 **A plataforma dele** é a `SM_LaunchPad_Albatroz`, em `/Game/Sites/LaunchPad/`: a de nível 3, com os mesmos limites, pivô e nomes de sockets. A `SM_LaunchPad_N3` não mudou. O que é diferente:
 
@@ -460,7 +464,7 @@ O foguete pesado de ponta: aço inteiriço, 7 m de diâmetro e 107 m de altura, 
 
 - **Como a captura acontece:** o estágio chega entre os braços abertos, eles fecham, e os pinos (`Pin_A` e `Pin_B`) apoiam nos trilhos. O carro então desce o 1º estágio até a mesa. A nave é pega pelos pinos dela, com a base a uns 25 m do chão, e o guindaste da torre a põe em cima do 1º estágio.
 - **Fora da captura,** os braços ficam abertos. Antes dela, os três braços da torre ficam recolhidos.
-- **Verificação no gerador:** o foguete na mesa; os três braços recolhendo; os de captura abrindo e fechando com o foguete na mesa e segurando a nave; o carro no curso inteiro; e as asas dobrando. Nada encosta.
+- **Verificação no gerador:** o foguete na mesa; os três braços recolhendo, com as pontas das asas abertas e dobradas; os de captura abrindo e fechando com o foguete na mesa e segurando a nave; o carro no curso inteiro; as pontas das asas dobrando, e os elevons e os lemes indo de −25° a 25°. Nada encosta.
 
 ### Guará
 
@@ -2381,3 +2385,11 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Os painéis saem do anel dos jatos,** num braço que passa por baixo dos contêineres, e a folha dobra em pé, por fora deles. No estudo, eles saíam em ±Y; aqui, em ±X, onde um contêiner de baixo e um vão de cima deixam a folha passar reta. A folha ficou com 1,8 m de largura, contra 2,7 m no estudo, para caber entre os contêineres e a carenagem.
   - **Os contêineres afastaram do eixo,** de 1,42 m no estudo para 1,5 m, e afinaram para 1,45 m: antes, a espinha encostava neles, e dois do mesmo anel ficavam a 3 cm um do outro.
   - **As antenas encolheram:** a ponta delas tocava na carenagem.
+- 2026-12-21: a nave nova do Albatroz. Escolhas, aprovadas pelo dono do projeto:
+  - **Ela substitui a de antes no mesmo foguete,** com os mesmos encaixes, motores, pinos, porão e escotilha. As quatro abas (`AftFlap`, `ForeFlap`) saíram, e os assets delas foram apagados.
+  - **Desce de barriga,** com as asas freando e dando sustentação; perto do chão, vira e é pega pelos pinos na torre, como antes. Os elevons e os lemes são peças soltas.
+  - **As pontas das asas dobram para as costas,** como as da ave no chão. O eixo fica nas costas da asa, para a ponta dobrar sem entrar na raiz. Abertas, as asas têm 25,6 m de ponta a ponta; dobradas, 17,8 m.
+  - **As peças continuam em quatro trechos,** e as asas, a cauda e o bico, que atravessam os trechos, foram desenhados nas alturas da nave inteira (`Tools/Art/albatroz_ship.py`).
+  - **A massa seca subiu 4 t,** para 82 t, e a carga, voada de novo no simulador com a mesma sobra de 73 m/s, caiu para 34 t voltando e 84 t sem voltar.
+  - **A cauda em V é mais baixa que a do estudo** (6,6 m, contra 10,2 m), e o elevon começa 0,8 m depois da raiz: a carenagem da raiz batia nele.
+  - **O friso entre a barriga e as costas é interrompido nos pinos,** onde passam os braços de captura.

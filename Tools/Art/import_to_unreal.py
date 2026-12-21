@@ -1253,7 +1253,7 @@ def verify_jaburu(check, m):
 
 def verify_albatroz(check, m):
     """Albatroz: os encaixes e os sockets do foguete, a altura da pilha e as peças da plataforma dele. As folgas da captura são conferidas no gerador."""
-    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass")
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass", "LightPanel")
     for part in AB.PIECES:
         name, want = AB.asset(part), AB.sockets(part)
         mesh = m[name]
@@ -1268,9 +1268,14 @@ def verify_albatroz(check, m):
         elif part.startswith("Engine"):
             length = (AB.ENGINE_VAC if part == "EngineVac" else AB.ENGINE)[1]
             check.near(lo.z, -length * CM, f"{name} z mínimo (a saída do bocal)", 1.0)
-        elif "Flap" in part:
-            reach = (AB.AFT_FLAP if part.startswith("Aft") else AB.FORE_FLAP)[0] * CM
-            check.near(hi.y if part.endswith("A") else -lo.y, reach, f"{name}, alcance para o lado dela", 1.0)
+        elif part.startswith("Wing_"):
+            reach = (abs(AB.fold_axis(1)[1]) - AB.R + 0.11) * CM         # até as dobradiças da dobra, no eixo
+            check.near(hi.y if part.endswith("A") else -lo.y, reach, f"{name}, alcance até as dobradiças da dobra", 2.0)
+        elif part.startswith("WingTip_"):
+            reach = (AB.WING_SPAN - AB.FOLD_Y - AB.FOLD_GAP / 2) * CM
+            check.near(hi.y if part.endswith("A") else -lo.y, reach, f"{name}, alcance da dobra à ponta", 2.0)
+        elif part in ("Tail", "Rudder") or part.startswith("Elevon_"):
+            check(hi.z > lo.z, f"{name} com {(hi.z - lo.z) / CM:.2f} m de altura")
         else:
             check.near(hi.x, AB.GRID_FIN[0] * CM, f"{name}, comprimento em +X", 1.0)
     top = sum((socket_location(m[AB.asset(p)], "Top").z for p in AB.STACK if p != "ShipNose"), AB.REST * CM) + AB.PARTS["ShipNose"] * CM
