@@ -729,10 +729,160 @@ def albatroz_novo(p):
             v.co.x += bend(min(v.co.z, H))
 
 
+# --- As naves grandes (21/12/2026) --------------------------------------------------------------------------------------------------------------------
+
+def lying(p, length, height, build):
+    """Desenha `build` com o eixo em Z local (a cauda em z = 0) e deita a nave: o nariz para +X, e o lado +X local (a barriga) para baixo. `height`:
+    a altura do eixo sobre o chão, nos apoios."""
+    p.transformed(Matrix.Translation((-length / 2, 0.0, height)) @ Matrix.Rotation(math.pi / 2, 4, "Y"), build)
+
+
+def stand(p, z, a, r, h):
+    """Um apoio de exposição sob a barriga (+X local): o pé com a sapata, até o chão, a `h` do eixo."""
+    c = Vector(polar(r - 0.05, a, z))
+    end = Vector((h, c.y, z))
+    X.strut(p, c, end, 0.09)
+    p.transformed(Matrix.Translation(end) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), lambda: solid_lathe(p, [(0.0, 0.0), (0.5, 0.0), (0.5, 0.10), (0.0, 0.12)], "Metal", 24))
+
+
+def capivara(p):
+    """O rebocador da Lua, que mora no espaço: o barril de tanques, o dorso com três encaixes onde as outras naves se prendem, o focinho com o
+    encaixe de acoplamento, os olhos (as câmeras), as orelhas (as antenas), as narinas (os jatos), e os quatro motores atrás."""
+    rng = B.seeded("capivara")
+    L, R = 16.3, 3.4
+    rr = shape([(0.0, 2.3), (0.7, 3.25), (1.7, R), (12.4, R), (14.0, 3.05), (15.5, 2.15), (16.3, 1.0)])
+    up = math.pi                                # o dorso fica em −X local (para cima, deitada)
+
+    def build():
+        X.skin(p, rr, 0.5, 15.2, "Body", rng, 0.9, [(6.4, 7.5, "Livery"), (6.2, 6.4, "Accent"), (7.5, 7.7, "Accent")], 128, vertical=10)
+        X.blanket(p, rr, 1.2, 13.6, rng, "Foil", 16, 4, 0.02, -1.0, 1.0)            # a barriga, de manta
+        for z in (1.7, 4.6, 9.6, 12.4):
+            X.ring(p, rr, z, 0.10, 0.04, "Metal", 128, 48)
+        p.lathe([(rr(15.2), 15.2), (rr(15.9), 15.9), (1.0, 16.3)], "GlossBlack", 96)
+        p.lathe([(1.0, 16.3), (0.0, 16.3)], "Metal", 48)
+        X.dock(p, 16.3, 0.62)
+        for a in (up - 0.62, up + 0.62):        # os olhos
+            X.window(p, rr, a, 14.7, 0.30, "GlossBlack")
+        for a in (up - 0.40, up + 0.40):        # as orelhas
+            X.dish(p, Matrix.Translation(polar(rr(14.4) + 0.35, a, 14.4)) @ Matrix.Rotation(a + math.pi, 4, "Z") @ Matrix.Rotation(math.radians(-55), 4, "Y"), 0.40, 0.35)      # depois do berço da frente
+        for a in (-0.55, 0.55, up - 1.2, up + 1.2):     # as narinas: os jatos do focinho
+            X.rcs(p, rr, a, 15.0, 1.3)
+        for k in range(4):                      # os jatos de trás
+            X.rcs(p, rr, TAU * (k + 0.5) / 4, 2.4, 1.6)
+        p.lathe([(2.3, 0.0), (1.9, 0.0)], "Metal", 96)            # a traseira, com os quatro motores
+        p.lathe([(1.9, 0.0), (1.9, 0.35), (0.0, 0.40)], "Dark", 96)
+        for k in range(4):
+            a = TAU * (k + 0.5) / 4
+            X.engine(p, 1.25, 1.9, (1.15 * math.cos(a), 1.15 * math.sin(a), 0.35), 4, True)
+        for k, z in enumerate((3.4, 7.8, 12.0)):        # o dorso: três encaixes, cada um num berço com as travas
+            def cradle():
+                p.box((0.38, 0.0, 0.0), (0.20, 2.6, 3.4), "Metal")
+                for y in (-1.15, -0.4, 0.4, 1.15):           # os pés do berço, até o casco curvo
+                    for dz in (-1.5, 1.5):
+                        drop = R - math.sqrt(max(0.0, R * R - y * y))
+                        p.box((0.14 - drop / 2, y, dz), (0.48 + drop, 0.16, 0.16), "Metal")
+                for y in (-1.15, 1.15):
+                    for dz in (-1.5, 1.5):
+                        p.box((0.60, y, dz), (0.30, 0.30, 0.25), "Accent")
+                p.transformed(Matrix.Translation((0.48, 0.0, 0.0)) @ Matrix.Rotation(math.pi / 2, 4, "Y"), lambda: X.dock(p, 0.0, 0.55))
+            X.on(p, rr, up, z, cradle)
+        for s in (-1, 1):                       # os corrimãos do dorso
+            X.handrail(p, [polar(rr(z) + 0.01, up + s * 0.55, z) for z in (2.4, 6.0, 9.6, 13.2)], X.radial, off=0.07)
+        for s in (-1, 1):                       # os radiadores abertos, de lado, e os painéis em leque, atrás
+            a = s * math.pi / 2
+            for k in range(3):
+                z0, z1 = 4.8 + k * 2.8, 7.4 + k * 2.8
+                y0, y1 = s * (R + 0.2), s * (R + 5.6)
+                p.box((0.0, (y0 + y1) / 2, (z0 + z1) / 2), (0.07, abs(y1 - y0), z1 - z0 - 0.1), "GlossWhite")
+                for q in range(1, 8):
+                    y = y0 + (y1 - y0) * q / 8
+                    p.box((0.05, y, (z0 + z1) / 2), (0.03, 0.05, z1 - z0 - 0.1), "Metal")
+                p.box((0.0, s * (R + 0.05), (z0 + z1) / 2), (0.25, 0.40, z1 - z0), "Accent")          # a dobradiça, presa ao casco
+            X.fan_wing(p, X.wing_matrix(polar(R - 0.05, a, 1.8), s, 0.0), rng, 2.8)
+        for z in (3.6, 11.6):                   # os apoios da exposição
+            for s in (-1, 1):
+                stand(p, z, s * 0.7, R, R + 1.1)
+    lying(p, L, R + 1.1 + 0.12, build)
+
+
+def jacare(p):
+    """A nave de Marte, para seis: o focinho achatado é o escudo que freia na atmosfera, com as cúpulas de observação no alto (os olhos); o
+    habitáculo atrás dele; a espinha com as escamas (os radiadores) e os painéis; e a cauda, com os tanques e os motores. Sobe em duas viagens da
+    Sucuri: o focinho com o habitáculo, e a espinha com a cauda."""
+    rng = B.seeded("jacare")
+    up = math.pi
+    tail = shape([(0.0, 2.4), (0.8, 3.4), (2.0, 3.6), (11.0, 3.6), (12.4, 2.2), (13.0, 1.6)])
+    hab = lambda z: 3.15  # noqa: E731
+    z_hab, z_nose, z_tip = 29.0, 37.0, 48.0
+
+    def snout(z, t, top):
+        """O focinho, um elipsoide achatado: (x, y) da borda na altura z e no ângulo t; `top` diz se é o dorso (−X) ou a barriga."""
+        f = (z - z_nose) / (z_tip - z_nose)
+        k = max(0.0, 1 - f ** 2.2) ** 0.5
+        a, b = ((3.35 - 1.7 * f) if top else (3.35 - 2.1 * f)) * k + 0.02, 3.9 * k + 0.02         # na base, ele cobre o habitáculo; na ponta, achata
+        return Vector((a * math.cos(t), b * math.sin(t), z))
+
+    def build():
+        X.skin(p, tail, 0.4, 12.4, "GlossWhite", rng, 0.9, [(5.2, 6.4, "Livery")], 128, vertical=10)
+        for k in range(4):                      # os tanques grandes, à mostra, em volta da cauda
+            a = TAU * (k + 0.5) / 4
+            for z in (3.4, 8.6):
+                X.tank(p, polar(3.9, a, z), 1.6, "Foil" if k % 2 else "GlossSilver", rng)
+            X.strut(p, polar(3.0, a, 2.0), polar(3.9, a, 3.4 - 1.5), 0.08)
+        p.lathe([(2.4, 0.0), (1.9, 0.0), (1.9, 0.35), (0.0, 0.4)], "Dark", 96)
+        p.lathe([(tail(12.4), 12.4), (1.6, 13.0), (0.0, 13.1)][::-1], "Metal", 96)            # a frente da cauda, fechada, onde a espinha encaixa
+        for k in range(3):
+            a = TAU * k / 3
+            X.engine(p, 1.6, 2.4, (1.0 * math.cos(a), 1.0 * math.sin(a), 0.4), 4, True)
+        SP.lattice(p, (0, 0, 12.6), (0, 0, z_hab + 0.2), 2.6, 0.12, 12, "GlossSilver")     # a espinha
+        for s in (-1, 1):
+            p.tube((0.4, s * 0.6, 12.6), (0.4, s * 0.6, z_hab), 0.10, "Livery" if s > 0 else "Accent", 12)
+        for k in range(8):                      # as escamas: os radiadores em duas fileiras, inclinados para fora, como as do bicho
+            z = 13.6 + k * 1.95
+            for s in (-1, 1):
+                c = Vector((-1.4, s * 1.0, z + 0.9))
+                pts = [c + Vector((-0.1, s * 0.1, -0.8)), c + Vector((-0.1, s * 0.1, 0.8)), c + Vector((-1.6, s * 1.7, 0.6)), c + Vector((-1.6, s * 1.7, -0.6))]
+                for off, slot, way in ((0.0, "GlossWhite", -1), (0.05, "Dark", 1)):          # a face branca em cima (−X local), a escura por baixo
+                    p.quad([q + Vector((off, 0, 0)) for q in pts], slot, normal=(way * 0.6, -s * 0.8 * way, 0))
+                p.sweep([pts[0].lerp(pts[1], 0.5) + Vector((0.02, 0, 0)), pts[2].lerp(pts[3], 0.5)], [0.05, 0.03], "Metal", sides=8)
+                p.beam(c + Vector((0.6, -s * 0.3, 0)), c + Vector((-0.05, s * 0.05, 0)), 0.10, "Metal", height=0.10)
+        for s in (-1, 1):                       # os painéis compridos, dos lados da espinha
+            X.folding_wing(p, X.wing_matrix((0.0, s * 1.4, 21.0), s, 0.0), rng, 2.4, 2.2, 4)
+        X.skin(p, hab, z_hab, z_nose + 0.4, "GlossWhite", rng, 0.8, [(z_hab + 2.0, z_hab + 2.6, "Accent")], 128, vertical=8)
+        p.lathe([(3.15, z_hab), (1.4, z_hab - 0.6), (1.3, z_hab - 0.6)], "Metal", 96)
+        for k in range(4):
+            X.window(p, hab, up + (k - 1.5) * 0.45, z_hab + 4.4, 0.32, "GlossBlack")
+        X.hatch(p, hab, up + 1.5, z_hab + 4.0, 1.0, 1.6)
+        rows = 24
+        for top, slot in ((True, "GlossWhite"), (False, "GlossBlack")):     # o focinho: o dorso branco e a barriga de telhas pretas
+            t0, t1 = (math.pi / 2, 3 * math.pi / 2) if top else (-math.pi / 2, math.pi / 2)
+            g = [[snout(z_nose + (z_tip - z_nose) * i / rows, t0 + (t1 - t0) * j / 24, top) for j in range(25)] for i in range(rows + 1)]
+            p.grid(g, slot)
+            if not top:                         # as telhas
+                for i in range(rows - 2):
+                    for j in range(1, 23):
+                        q = [snout(z_nose + (z_tip - z_nose) * (i + a) / rows, t0 + (t1 - t0) * (j + b) / 24, top) * 1.0 for a, b in ((0.08, 0.08), (0.08, 0.92), (0.92, 0.92), (0.92, 0.08))]
+                        q = [v + Vector((math.cos(t0 + (t1 - t0) * j / 24) * 0.02, math.sin(t0 + (t1 - t0) * j / 24) * 0.02, 0)) for v in q]
+                        p.quad(q, "Dark", normal=(1, 0, 0), panel=rng.random())
+        p.lathe([(3.15, z_nose - 0.2), (3.3, z_nose)], "Metal", 96)
+        for s in (-1, 1):                       # os olhos: as cúpulas de observação, no alto do focinho
+            c = snout(z_nose + 2.2, math.pi + s * 0.55, True)
+            p.transformed(Matrix.Translation(c) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), lambda: (solid_lathe(p, [(0.0, -0.1), (0.75, -0.1), (0.75, 0.25)], "Metal", 48),
+                                                                                              p.lathe([(0.75, 0.25), (0.6, 0.55), (0.35, 0.72), (0.0, 0.78)], "Glass", 48),
+                                                                                              [p.sweep([polar(0.75, TAU * q / 6, 0.25), polar(0.36, TAU * q / 6, 0.71), (0, 0, 0.78)], [0.025] * 3, "Metal", sides=6) for q in range(6)]))
+            n = snout(z_tip - 0.6, math.pi + s * 0.6, True)     # as narinas: os jatos da ponta
+            p.tube(n, n + Vector((-0.25, 0, 0.1)), 0.10, "Metal", 12, caps=True)
+        for z in (3.0, 10.0, 31.0):             # os apoios da exposição
+            for s in (-1, 1):
+                stand(p, z, s * 0.6, tail(z) if z < 13 else 3.15, 4.6)
+    lying(p, z_tip, 4.6 + 0.12, build)
+
+
 SETS = {
     "lua": (("Tatu", tatu, 11.5), ("Jabuti", jabuti, 15.0), ("Quero-quero Lunar", quero_quero_lunar, 8.6), ("Caranguejeira", caranguejeira, 15.6)),
     "orbita": (("Saúva", sauva, 17.6), ("Arraia", arraia, 16.0)),
     "albatroz": (("Nave atual", albatroz_atual, 22.0), ("Nave nova, barriga", albatroz_novo, 29.0), ("Nave nova, costas", albatroz_novo, 29.0)),
+    "grandes": (("Capivara", capivara, 24.0), ("Jacaré", jacare, 56.0)),
 }
 
 
@@ -752,6 +902,8 @@ def check():
     print(f"Jabuti no Guará: {low:.2f} m de folga embaixo, {inner - 2.08:.2f} m em volta do serviço e {min(gaps):.2f} m sob a capa")
 
 
+LYING = ("Capivara", "Jacaré")                  # as naves desenhadas deitadas, que o conjunto mostra de lado
+
 CLOSE = {                       # câmera e alvo relativos à nave, lente e giro: o close de cada uma
     "Tatu": [("tatu", (9.5, -5.2, 5.2), (0.0, 0.0, 2.5), 40, 0)],
     "Jabuti": [("jabuti", (15.5, -8.0, 7.0), (0.0, 0.0, 3.9), 36, 0), ("jabuti_painel", (4.8, 2.2, 3.6), (0.0, 4.6, 2.3), 34, 0)],
@@ -759,6 +911,8 @@ CLOSE = {                       # câmera e alvo relativos à nave, lente e giro
     "Caranguejeira": [("caranguejeira", (21.0, -2.6, 7.6), (0.0, 0.0, 4.6), 38, 0)],
     "Saúva": [("sauva", (17.0, -8.0, 8.0), (0.0, 0.0, 5.4), 36, 0), ("sauva_painel", (5.2, 2.6, 4.4), (0.0, 4.9, 2.9), 34, 0)],
     "Arraia": [("arraia", (12.5, -9.0, 5.2), (0.3, 0.0, 2.0), 34, 0), ("arraia_costas", (-11.5, -9.0, 6.2), (-0.8, 0.0, 2.2), 34, 0)],
+    "Capivara": [("capivara", (16.0, -16.0, 9.0), (0.0, 0.0, 3.6), 34, 0), ("capivara_dorso", (-2.0, -9.0, 10.5), (2.0, 0.0, 7.6), 34, 0)],
+    "Jacaré": [("jacare", (30.0, -26.0, 13.0), (0.0, 0.0, 4.0), 34, 0), ("jacare_focinho", (26.0, -10.0, 9.0), (18.0, 0.0, 4.6), 34, 0), ("jacare_escamas", (-2.0, -9.0, 11.0), (-2.0, 0.0, 6.6), 34, 0)],
     "Nave nova, barriga": [("albatroz_asas", (44.0, -32.0, 24.0), (0.0, 0.0, 15.5), 34, 0), ("albatroz_costas", (-50.0, -30.0, 30.0), (0.0, 0.0, 19.0), 34, 0), ("albatroz_nariz", (-17.0, -11.0, 37.0), (0.0, 0.0, 35.5), 34, 0), ("albatroz_base", (-24.0, -15.0, 8.0), (0.0, 0.0, 7.5), 34, 0), ("albatroz_telhas", (17.0, -10.0, 20.0), (1.0, -2.5, 17.0), 34, 0)],
 }
 
@@ -784,7 +938,8 @@ def render(name):
             bpy.context.scene.collection.objects.link(obj)
         yc = y + wide / 2
         obj.location.y = -yc if K.FBX_MIRROR_Y else yc
-        obj.rotation_euler.z = {"Arraia": math.radians(-32), "Nave nova, barriga": math.radians(-28), "Nave nova, costas": math.radians(150), "Nave atual": math.radians(-28)}.get(label, 0.0)
+        obj.rotation_euler.z = {"Arraia": math.radians(-32), "Nave nova, barriga": math.radians(-28), "Nave nova, costas": math.radians(150), "Nave atual": math.radians(-28),
+                                "Capivara": math.radians(90), "Jacaré": math.radians(90)}.get(label, 0.0)
         shown.append(obj)
         rows.append((label, yc))
         tall = max(tall, top)
@@ -828,8 +983,9 @@ def render(name):
     back["Color"].default_value, back["Strength"].default_value = (1, 1, 1, 1), 1.0
     bpy.data.objects["Sun"].hide_render = True
     bpy.context.scene.view_settings.view_transform = "Standard"
-    for o in shown:
-        o.rotation_euler.z = 0.0
+    for o, (label, _) in zip(shown, rows):
+        if label not in LYING:                  # as deitadas ficam de lado, para a silhueta mostrar o comprimento
+            o.rotation_euler.z = 0.0
     shoot(B.OUT / f"conceito_naves_{name}_silhueta.png", (d, 0.0, tall * 0.5), (0.0, 0.0, tall * 0.5), 50)
     mark("silhueta")
 
