@@ -835,10 +835,27 @@ def croc_hull(p, length, half, top, bottom, rng, rows=60, cols=48, power=2.6):
     return at
 
 
+CROC_SPOTS = []                                     # as janelas e as placas do casco já feitas, para a conferência de que uma não atravessa a outra
+
+
+def croc_crossings(label, gap=0.08):
+    """As janelas que atravessam uma placa da couraça: a distância do centro da janela a um ponto da base da placa menor que o raio mais `gap`.
+    Esvazia a lista para a próxima nave."""
+    wins = [s for s in CROC_SPOTS if s[0] == "janela"]
+    plates = [s for s in CROC_SPOTS if s[0] == "placa"]
+    for _, c, r, z in wins:
+        for _, pts, pz in plates:
+            if min((q - c).length for q in pts) < r + gap:
+                print(f"COLIDE;{label};janela em z {z:.1f} m e placa em z {pz:.1f} m")
+                break
+    CROC_SPOTS.clear()
+
+
 def croc_window(p, at, z, t, r):
     """Uma janela no casco achatado, virada para fora da pele de verdade (e não do eixo), com o aro e o vidro."""
     n = (at(z, t, 0.2) - at(z, t, 0.0)).normalized()
     c = at(z, t, 0.0) + n * (0.012 + r * r / 3.0)     # o casco é curvo, e o vidro, plano: sobe o bastante para a borda não afundar
+    CROC_SPOTS.append(("janela", at(z, t, 0.0), r, z))
     p.transformed(Matrix.Translation(c) @ n.to_track_quat("Z", "Y").to_matrix().to_4x4(), lambda: (solid_lathe(p, [(r, -0.06), (r, 0.03), (r * 0.8, 0.03), (r * 0.77, 0.01)], "Metal", 32),
                                                                                          p.lathe([(r * 0.77, 0.01), (0.0, 0.02)], "Glass", 32)))
 
@@ -846,6 +863,7 @@ def croc_window(p, at, z, t, r):
 def croc_plate(p, at, z, t, dz, dt, h, slot):
     """Uma placa da couraça: um tronco de pirâmide sobre a pele, com o topo `h` acima dela."""
     base = [at(z - dz, t - dt), at(z - dz, t + dt), at(z + dz, t + dt), at(z + dz, t - dt)]
+    CROC_SPOTS.append(("placa", [at(z + dz * (i / 4 - 1), t + dt * (j / 4 - 1)) for i in range(9) for j in range(9)], z))
     topp = [at(z - dz * 0.7, t - dt * 0.6, h), at(z - dz * 0.7, t + dt * 0.6, h), at(z + dz * 0.7, t + dt * 0.6, h), at(z + dz * 0.7, t - dt * 0.6, h)]
     c = sum(base, Vector()) / 4
     up = (sum(topp, Vector()) / 4 - c).normalized()
@@ -892,8 +910,8 @@ def jacare_acu(p):
                 croc_plate(p, at, z, math.pi + s * 0.30, 0.42, 0.18, 0.30 - 0.03 * k, "GlossWhite")
         croc_eyes(p, at, 34.5, 0.42)
         for s in (-1, 1):                       # a cabine: as janelas dos lados da cabeça e a faixa da empresa
-            for k in range(5):
-                croc_window(p, at, 31.0 + k * 0.9, math.pi / 2 * s + s * 0.55, 0.30)
+            for k in range(5):                  # começam depois da última placa da fileira de baixo, que acaba em z 31,2 m
+                croc_window(p, at, 31.9 + k * 0.9, math.pi / 2 * s + s * 0.55, 0.30)
             p.grid([[at(z, math.pi / 2 * s + s * q, 0.012) for q in (0.80, 0.86, 0.92)] for z in (14.0 + 16.0 * k / 20 for k in range(21))], "Livery")
             n = at(41.4, math.pi + s * 0.5, 0.0)          # as narinas: os jatos da ponta, saindo de dentro do casco
             p.tube(n + Vector((0.15, 0, 0)), n + Vector((-0.30, s * 0.08, 0.10)), 0.10, "Metal", 12, caps=True)
@@ -911,6 +929,7 @@ def jacare_acu(p):
                 c = at(z, s * 0.75, -0.05)
                 p.tube(c, (2.6, c.y, z), 0.09, "Metal", 16, caps=True)
                 p.transformed(Matrix.Translation((2.6, c.y, z)) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), lambda: solid_lathe(p, [(0.0, 0.0), (0.5, 0.0), (0.5, 0.10), (0.0, 0.12)], "Metal", 24))
+        croc_crossings("Jacaré-açu")
     lying(p, L, 2.6 + 0.12, build)
 
 
@@ -962,6 +981,7 @@ def teiu(p):
                 p.tube(pod, pod + Vector((1.0, 0, 0)), 0.5, "GlossWhite", 32, caps=True)
                 p.tube(pod + Vector((0.55, 0, 0)), pod + Vector((0.65, 0, 0)), 0.52, "Accent", 32, caps=True)
                 X.engine(p, 0.5, 0.7, pod + Vector((0.96, 0, 0)), 4, True, Matrix.Rotation(-math.pi / 2, 4, "Y"))
+        croc_crossings("Teiú")
     lying(p, L, ground, build)
 
 SETS = {
