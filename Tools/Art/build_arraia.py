@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arraia_params as P  # noqa: E402
 import artlib  # noqa: E402
 import build_gaviao as GV  # noqa: E402
+import encaixe  # noqa: E402
 import build_hangar as B  # noqa: E402
 import build_rocket_parts as G  # noqa: E402
 import build_tucano as TB  # noqa: E402
@@ -217,8 +218,9 @@ def hatch_frame(p):
     ring = [(u_hi, -w), (u_lo, -w), (u_lo, w), (u_hi, w), (u_hi, -w)]
     for (ua, ya), (ub, yb) in zip(ring, ring[1:]):
         line(p, [at(ua + (ub - ua) * k / 8, (ya + (yb - ya) * k / 8) / P.half(ua + (ub - ua) * k / 8), True, 0.02) for k in range(9)], 0.035, "Accent")
-    for y in (-w - 0.25, w + 0.25):             # os corrimãos da entrada
-        line(p, [at(u_hi + (u_lo - u_hi) * k / 6, y / P.half(u_hi + (u_lo - u_hi) * k / 6), True, 0.07) for k in range(7)], 0.014, "Accent")
+    for y in (-w - 0.25, w + 0.25):             # os corrimãos da entrada, com os pés na pele
+        pts = [at(u_hi + (u_lo - u_hi) * k / 2, y / P.half(u_hi + (u_lo - u_hi) * k / 2), True) for k in range(3)]
+        X.handrail(p, pts, lambda q: Vector((0, 0, 1)), off=0.07)
 
 
 def body(p):
@@ -268,8 +270,10 @@ def hatch(p):
         t = nrm(um, 0.0, True)
         p.transformed(Tr(at(um - 0.012, 0.0, True, 0.05)) @ t.to_track_quat("Z", "Y").to_matrix().to_4x4(),
                       lambda: (solid_lathe(p, [(0.16, 0.0), (0.16, 0.02), (0.12, 0.02), (0.115, 0.008)], "GlossSilver", 32), p.lathe([(0.115, 0.008), (0.0, 0.012)], "Glass", 32)))
-        h = at(u_lo - 0.012, 0.0, True, 0.05)
-        p.beam(h + Vector((0, -0.15, 0.03)), h + Vector((0, 0.15, 0.03)), 0.04, "Accent", height=0.04)
+        h = at(u_lo - 0.04, 0.0, True, 0.05)    # a maçaneta, sobre dois pés na tampa
+        p.beam(h + Vector((0, -0.15, 0.07)), h + Vector((0, 0.15, 0.07)), 0.04, "Accent", height=0.04)
+        for y in (-0.12, 0.12):
+            p.tube(h + Vector((0, y, 0.0)), h + Vector((0, y, 0.07)), 0.014, "Metal", 10, caps=True)
         g = at(u_hi, 0.0, True, 0.02)
         for y in (-0.28, 0.28):
             p.tube(g + Vector((0, y - 0.07, 0)), g + Vector((0, y + 0.07, 0)), 0.03, "Metal", 14, caps=True)
@@ -432,6 +436,7 @@ def stack(gear=0.0):
 
 
 def check_part(name, part):
+    PROBLEMS.extend(encaixe.report(part))
     vs = [v.co for v in part.bm.verts]
     lo, hi = min(v.z for v in vs), max(v.z for v in vs)
     ok = {"Body": hi < P.LENGTH + 0.1 and lo > -1.2, "Engine": abs(lo + P.ENGINE_DROP) < 0.05 and hi < 0.02, "Adapter": abs(lo) < 0.005 and abs(hi - P.ADAPTER_H) < 0.01}.get(name, True)

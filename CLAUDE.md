@@ -35,6 +35,7 @@ Cada implementação só está pronta com tudo isto, no mesmo PR:
    - **Contrato de modelagem:** a tabela "O que o código usa hoje", o que o passo pede da arte, os pedidos atendidos ou novos e uma entrada datada no Registro.
    - Esses documentos servem de portfólio: precisam se explicar sozinhos.
 5. **Modelo novo ou alterado:** rode `Tools/Art/import.sh --review` e mostre as imagens de `Intermediate/Art/Imagens/revisao/<grupo>/<assunto>/` antes de pedir commit ou PR.
+6. **Modelo novo ou alterado: as peças se encontram, sem nada no ar.** É obrigatório conferir que cada parte encosta onde deveria, do jeito que seria na peça de verdade: um corrimão tem pés, um cano entra no tambor ou corre preso numa viga, uma caixa assenta no casco, e nada fica a alguns centímetros do lugar. O gerador chama `encaixe.report(part)` (`Tools/Art/encaixe.py`) no `check_part` de cada peça e para se alguma parte ficar solta, a mais de 2 cm de tudo. A conferência não pega um vão menor que isso, nem uma peça encostada no lugar errado: por isso, olhe também os closes da revisão com zoom, procurando o que flutua. Os modelos antigos ainda passam por essa revisão (veja o Roadmap).
 
 Commit, push e PR só com o pedido ou a autorização do usuário. Nunca faça merge.
 

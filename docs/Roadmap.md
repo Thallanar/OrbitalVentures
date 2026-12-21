@@ -2419,6 +2419,16 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#arraia).
 
 **O que fica para depois:** a pista de pouso, o próximo passo; o código que move as peças e troca o braço da torre; e as naves grandes novas, a Capivara e o Jacaré.
 
+### Arte · Revisão de encaixe em todos os modelos (obrigatória, a fazer)
+
+**O que vai entregar:** todos os modelos já feitos sem nenhuma parte no ar. Pedido do dono do projeto em 21/12/2026, como obrigatório.
+
+**Por que é preciso:** os modelos são gerados por código, peça por peça, e cada corrimão, cano ou caixa é uma parte solta que só parece presa porque encosta nas outras. Quando uma conta erra por alguns centímetros, a parte fica flutuando, e isso só aparece num close. O dono do projeto achou casos assim na Arraia, na Caranguejeira e "em outros cantos".
+
+**A ideia em palavras simples:** é como conferir se cada parafuso de uma estante está mesmo encostado na madeira. Uma conferência automática, `Tools/Art/encaixe.py`, separa cada peça nas partes soltas e mede a distância de cada uma até as outras; a que fica a mais de 2 cm de tudo é apontada. Ela já roda na Arraia e na Caranguejeira, onde achou e ajudou a corrigir os canos da coxa, as caixas dos quadris, as escoras do estágio de frenagem e os corrimãos da porta.
+
+**O que falta:** ligar a conferência no gerador de cada modelo antigo (foguetes, prédios, plataformas, naves e cenário), corrigir o que ela achar e olhar os closes de cada um com zoom, porque a conferência não pega um vão menor que 2 cm nem uma peça encostada no lugar errado. Desde já, todo modelo novo ou alterado passa por ela (regra no `CLAUDE.md`).
+
 ### Arte · Repasse de detalhes nos foguetes (planejado)
 
 **O que vai entregar:** os foguetes que já existem com o mesmo acabamento das naves, por pedido do dono do projeto em 20/12/2026. As formas, as medidas e os encaixes não mudam.
