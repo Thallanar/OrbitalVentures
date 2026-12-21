@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py, sauva_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py, sauva_params.py, arraia_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -57,6 +57,7 @@ import tatu_params as TT  # noqa: E402
 import quero_lunar_params as QL  # noqa: E402
 import caranguejeira_params as CJ  # noqa: E402
 import sauva_params as SV  # noqa: E402
+import arraia_params as AR  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -151,6 +152,8 @@ ASSETS = {
     **{CJ.asset(n): f"{SHIPS}/Caranguejeira" for n in CJ.PIECES},
     **{CJ.stage_asset(n): f"{SHIPS}/LunarBrake" for n in CJ.STAGE_PIECES},
     **{SV.asset(n): f"{SHIPS}/Sauva" for n in SV.PIECES},
+    **{AR.asset(n): f"{SHIPS}/Arraia" for n in AR.PIECES},
+    AR.CREW_ARM: LAUNCHPAD,
     **{n: LAUNCHPAD for n in (AB.PAD, AB.ARM, AB.CREW, AB.CARRIAGE, *AB.CATCH.values())},
 }
 ENVIRONMENT = "/Game/Environment"
@@ -728,6 +731,7 @@ def verify(m):
     verify_quero_lunar(check, m)
     verify_caranguejeira(check, m)
     verify_sauva(check, m)
+    verify_arraia(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -1110,6 +1114,32 @@ def verify_sauva(check, m):
             check.near(hi.y - lo.y, d * CM, f"{name}, largura em volta da espinha", 6.0)
             check.near(lo.z, -h / 2 * CM, f"{name} z mínimo (o centro na origem)", 2.0)
             check(-lo.x <= (w / 2 + 0.02) * CM, f"{name}: a face de dentro, a {-lo.x / CM:.3f} m do centro, longe das garras")
+
+
+def verify_arraia(check, m):
+    """Arraia, o avião espacial: sockets (motores, elevons com os dois pontos do eixo, trem, porta, paraquedas, encaixe e jatos com yaw), o trem
+    chegando ao chão, o adaptador e o braço da tripulação. As folgas são conferidas no gerador."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass", "LightPanel")
+    for part in AR.PIECES:
+        name, want = AR.asset(part), AR.sockets(part)
+        mesh = m[name]
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if part == "Body":
+            check.near(hi.y - lo.y, 2 * AR.half(0.80) * CM, f"{name}, envergadura", 8.0)
+            check(hi.z <= (AR.LENGTH + 0.05) * CM, f"{name} com {hi.z / CM:.2f} m até o nariz")
+        elif part == "Engine":
+            check.near(lo.z, -AR.ENGINE_DROP * CM, f"{name} z mínimo (a saída do bocal)", 3.0)
+        elif part.startswith("Gear"):
+            check.near(hi.x, (AR.GROUND_X - AR.gear_pivot("GearNose")[0]) * CM, f"{name}: as rodas no chão, baixada", 1.5)
+        elif part == "Adapter":
+            check.near(lo.z, 0.0, f"{name} z mínimo (o flange do Tucano)", 0.5)
+            check.near(hi.z, AR.ADAPTER_H * CM, f"{name} z máximo (a cauda da Arraia)", 0.5)
+    arm = m[AR.CREW_ARM]
+    check_common(check, AR.CREW_ARM, arm, [], PAD_SLOTS)
+    lo, hi = bounds(arm)
+    check.near(hi.x, AR.crew_arm_length() * CM, f"{AR.CREW_ARM}, comprimento em +X", 3.0)
 
 
 def verify_tatu(check, m):
