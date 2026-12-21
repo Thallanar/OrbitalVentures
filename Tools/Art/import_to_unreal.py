@@ -1131,6 +1131,8 @@ def verify_arraia(check, m):
             check(hi.z <= (AR.LENGTH + 0.05) * CM, f"{name} com {hi.z / CM:.2f} m até o nariz")
         elif part == "Engine":
             check.near(lo.z, -AR.ENGINE_DROP * CM, f"{name} z mínimo (a saída do bocal)", 3.0)
+        elif part.startswith("GearDoor"):
+            check.near(hi.z - lo.z, (AR.DOOR[1] - 0.02) * CM, f"{name}, comprimento (1 cm de folga em cada ponta)", 1.0)
         elif part.startswith("Gear"):
             check.near(hi.x, (AR.GROUND_X - AR.gear_pivot("GearNose")[0]) * CM, f"{name}: as rodas no chão, baixada", 1.5)
         elif part == "Adapter":
