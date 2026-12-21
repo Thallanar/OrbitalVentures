@@ -668,6 +668,51 @@ O módulo de pouso na Lua, para **dois astronautas**. É o terceiro uso do desen
 - **Pesa 10,1 t.** O Guará leva 45 t a caminho da Lua: sobra lugar para o que o freia na chegada, que ainda não existe.
 - **Verificação:** no gerador, as pernas abrindo em onze passos, com a ponta do braço no pino e sem nada se tocar; as sapatas no chão; os painéis abrindo e girando; o motor; e a nave dobrada no berço, dentro da carenagem do Guará. Na importação, sockets com o yaw, as sapatas no chão e a altura na carenagem.
 
+### Caranguejeira
+
+O módulo que pousa a **carga pesada** na Lua: um corpo de 12 faces sobre seis patas, com os joelhos mais altos que ele, e a carga pendurada embaixo. No chão, guinchos descem a carga, um módulo inteiro da base, sem guindaste. Não leva tripulação. As medidas estão em `Tools/Art/caranguejeira_params.py`, e o gerador é o `Tools/Art/build_caranguejeira.py`. As peças ficam em `/Game/Vehicles/Ships/Caranguejeira/`, e as do estágio de frenagem, em `/Game/Vehicles/Ships/LunarBrake/`.
+
+| Peça | O que é | Sockets |
+|---|---|---|
+| `SM_Caranguejeira_Body` | O corpo com os três tanques (metano e oxigênio), os suportes do quadril, os guinchos, as travas da carga e o convés | `Engine_00` a `_05`, `Leg_1` a `_6`, `Winch_1` a `_6`, `Rcs_1` a `_3`, `Vent_1`, `Vent_2` |
+| `SM_Caranguejeira_Engine` | Um dos seis motores, **com o bocal inclinado 14° para fora** já na malha: o jato não bate na carga | `Exhaust`, na saída inclinada |
+| `SM_Caranguejeira_Thigh` | A coxa: o tambor do quadril e duas longarinas, abertas embaixo para a canela dobrar entre elas | `Knee` |
+| `SM_Caranguejeira_Shin` | A canela, com o tambor do joelho, o amortecedor e o garfo do tornozelo | `Ankle` |
+| `SM_Caranguejeira_Foot` | O pé, com a sapata | — |
+| `SM_Caranguejeira_Cable` | **Um metro** de cabo, do pivô para baixo. O código estica a peça em Z, de cada `Winch_*` até o `Lift_*` da carga | — |
+| `SM_Caranguejeira_Module` | A carga de exemplo: um módulo de habitação da base, com os pés e os olhais | `Lift_1` a `_6` |
+| `SM_Caranguejeira_Cradle` | O berço, que fica no estágio de frenagem: doze tirantes em volta da carga, até o fundo do corpo | `Ship` |
+| `SM_LunarBrake_Stage` | O estágio de frenagem: quatro tanques em cápsula, a saia que esconde o motor e os jatos | `Top`, `Engine_00`, `Rcs_1` a `_4` |
+| `SM_LunarBrake_Engine` | O motor do estágio | `Exhaust` |
+
+- **Eixos:** +X é a frente. **O z = 0 do corpo é o chão,** com as patas abertas. Ela tem 10,5 m de altura e 15 m de ponta a ponta das sapatas. Os sockets `Engine_*`, `Leg_*`, `Winch_*`, `Rcs_*`, `Vent_*` e `Lift_*` **têm yaw**, para fora: os motores e os guinchos ficam a 0°, 60°, 120°…, e as patas, a 30°, 90°, 150°….
+- **A carga presa** fica com o fundo a 1,35 m do chão, e o topo encostado nas travas do corpo. Os cabos saem das polias (`Winch_*`, a 5,46 m) e descem até os olhais (`Lift_*`). Com a carga presa, cada cabo tem 4 cm.
+- **Onde viaja:** na carenagem da Sucuri. O estágio vai no topo do `SM_Sucuri_Unit` (o anel dele assenta no suporte da carga), o berço no `Top` do estágio, e o corpo no `Ship` do berço, com a carga presa e as patas dobradas. A pilha tem 13,3 m, e a carenagem, 16 m retos.
+
+**Como as patas abrem.** Cada pata gira em três juntas, sempre em torno do Y local, em graus: a coxa no `Leg_*`, a canela no `Knee` da coxa, e o pé no `Ankle` da canela. Dobradas, as coxas sobem quase em pé, as canelas descem retas por fora do corpo, e os pés ficam de lado, colados nelas:
+
+| Aberta | `Thigh` | `Shin`, em relação à coxa | `Foot`, em relação à canela |
+|---|---|---|---|
+| 0% | −39,6° | 53,7° | −104,2° |
+| 25% | −29,7° | 40,3° | −78,1° |
+| 50% | −19,8° | 26,9° | −52,1° |
+| 75% | −9,9° | 13,4° | −26,0° |
+| 100% | 0° | 0° | 0° |
+
+- **No chão de verdade, as três juntas servem para acertar cada pé no terreno:** o quadril e o joelho levam o tornozelo ao chão, e o pé gira para a sapata deitar. É o mesmo problema de dois ossos do [Quero-quero Lunar](#quero-quero-lunar), com a coxa de 2,63 m e a canela de 7,76 m.
+- **Os motores das juntas são tambores,** e não cilindros hidráulicos: a coxa gira só 40°, e um cilindro entre o corpo e ela quase não mudaria de comprimento.
+
+| Massa e motores (proposta) | Caranguejeira | Estágio de frenagem |
+|---|---|---|
+| Vazia | 9.500 kg | 2.800 kg, mais 600 kg do berço |
+| Propelente | 23.500 kg (metano e oxigênio) | 19.000 kg (hipergólico) |
+| Carga | 20.000 kg | — |
+| Motores | 6 × 30 kN, Isp de 350 s, estranguláveis | 1 × 100 kN, Isp de 325 s |
+
+- **A viagem:** a Sucuri põe 75 t a caminho da Lua; voada no simulador, ela leva 80 t, com 3.406 m/s de sobra a 200 km, e a ida à Lua pede 3.131. O estágio freia a pilha em 925 m/s, para ela ficar em órbita da Lua, e é descartado com o berço. A Caranguejeira desce sozinha, com 2.011 m/s (4.274 m/s sem carga). Descer da órbita baixa pede, em números redondos, 1.950 m/s. É conta, e não voo.
+- **O mesmo estágio serve ao Quero-quero Lunar,** com menos propelente: com ele, a frenagem tem 2.800 m/s de sobra. Falta a peça de ligação com o suporte de carga do Guará, que é mais estreito que o da Sucuri.
+- **Verificação:** no gerador, os seis motores contra o corpo; as patas abrindo em onze passos, peça contra peça, contra o corpo e contra os motores; as sapatas no chão; a carga presa e no chão sem tocar em nada; e a pilha na carenagem da Sucuri, com o raio, a folga (19 cm) e os encaixes. Na importação, os sockets com o yaw, as sapatas no chão, a carga presa abaixo do corpo e a altura da pilha.
+
 ### Quero-quero
 
 O foguete pequeno mais barato e mais arriscado: baixo e gordo, de chapa rebitada, com **janelas redondas que mostram os tanques**. Tem 1,8 m de diâmetro e 17,8 m de altura na plataforma. O mesmo desenho aparece três vezes na história da empresa: a Sonda do tutorial, este lançador e, mais tarde, o módulo de pouso na Lua. As medidas estão em `Tools/Art/quero_params.py`, e o gerador é o `Tools/Art/build_quero.py`. As peças ficam em `/Game/Vehicles/Parts/QueroQuero/`. Há uma versão só, básica (fábrica nível 1).
@@ -1422,6 +1467,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Jabuti_*` | Ainda não usados: o Jabuti entra com as missões tripuladas à Lua (M6+). | — |
 | `SM_Tatu_*` | Ainda não usados: o Tatu entra com as missões tripuladas em órbita. | — |
 | `SM_QueroLunar_*` | Ainda não usados: o Quero-quero Lunar entra com o pouso na Lua (M6+). | — |
+| `SM_Caranguejeira_*` e `SM_LunarBrake_*` | Ainda não usados: a Caranguejeira e o estágio de frenagem entram com a base na Lua (M6+). | — |
 | `SM_Sucuri_*`, `SM_LaunchPad_Sucuri` e `SM_LaunchPad_Sucuri_Arm` | Ainda não usados: o Sucuri entra com as peças nos dados, no M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
@@ -1980,11 +2026,13 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: a ida à Lua do Guará.** Três coisas que o `FLaunchSimulation` ainda não faz: esperar em órbita e reacender o 3º estágio, soltar a capa com a torre de escape (hoje só há a carenagem) e o escape numa emergência. Os números estão em [Guará](#guará).
 - **Para a arte e o código: os jatos de manobra, nas naves e nos foguetes.** Pedido do dono do projeto em 20/12/2026. São os bocais pequenos, em grupos de quatro, que giram a nave e a movem de lado no espaço.
   - **Do código:** um sopro branco e curto em cada jato que empurra, só nos que fazem aquele giro. Sem ar, o gás abre num leque e some logo, e não há som.
-  - **Da arte, antes disso:** um socket `Rcs_*` por grupo, com o yaw para fora do casco. **Atendido nas naves em 20/12/2026:** o Jabuti, o Tatu e o Quero-quero Lunar têm os sockets. Os dois primeiros têm quatro grupos no serviço e quatro pares na cápsula, cada um com o socket. Os respiros dos tanques também têm o deles, `Vent_*`.
+  - **Da arte, antes disso:** um socket `Rcs_*` por grupo, com o yaw para fora do casco. **Atendido nas naves em 20/12/2026:** o Jabuti, o Tatu, o Quero-quero Lunar, a Caranguejeira e o estágio de frenagem têm os sockets. Os dois primeiros têm quatro grupos no serviço e quatro pares na cápsula, cada um com o socket. Os respiros dos tanques também têm o deles, `Vent_*`.
   - **Nos foguetes:** os jatos entram nos estágios de cima, que precisam se apontar entre uma queima e outra, no [repasse de detalhes](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-planejado). O 3º estágio do Guará já tem os módulos, também sem sockets.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
-- **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso.
+- **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
+- **Para o código: as patas e os cabos da Caranguejeira.** As três juntas de cada pata acertam o pé no terreno (a tabela está em [Caranguejeira](#caranguejeira)). Os cabos são uma peça de um metro que o código estica em Z, da polia até o olhal, enquanto a carga desce. Os motores são inclinados 14° para fora: o jato precisa da direção do bocal, e os sockets só têm yaw, então o código soma a inclinação ao `Exhaust`.
+- **Para o dono do projeto: o que a Caranguejeira faz depois de descer a carga.** Ela fica parada sobre o módulo. Pode servir de abrigo para ele, ou, com propelente feito na Lua, saltar para o lado e voltar à órbita.
 - **Para o dono do projeto: o escape do Tatu.** Dentro da carenagem, a tripulação não escapa de uma falha na subida. Duas saídas: uma capa com torre de escape, como a do Guará, ou motores de escape no módulo de serviço. Nos dois casos, o Tatu voaria à mostra, no lugar da carenagem, com uma peça de ligação para o Kestrel 9.
 - **Para o código: o diâmetro da carenagem no arrasto.** `FLaunchSimulation::ReferenceArea` olha só os estágios. Uma carenagem mais larga que o corpo, como a do Jaburu e a do Gavião, precisa de um campo próprio nos dados.
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
@@ -2286,3 +2334,10 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **As pernas dobram para a vertical,** encostadas no quadro. Um braço com joelho trava cada uma aberta, porque um amortecedor só, entre o quadro e a perna, não encolhia o bastante.
   - **O quadro cresceu 27 cm no raio** em relação ao estudo, e os tanques, 6 cm: antes, as diagonais atravessavam os tanques, e o propelente não dava para descer e subir.
   - **O berço é uma peça do foguete,** e não da nave: as sapatas dobradas não aguentam o peso dela na subida.
+- 2026-12-20: a Caranguejeira e o estágio de frenagem em peças. Escolhas:
+  - **Um estágio de frenagem separado,** e não tanques maiores na nave: ele a põe na órbita da Lua e é descartado, e a nave pousa mais leve. Serve também ao Quero-quero Lunar.
+  - **Ela viaja na Sucuri,** a única que leva 75 t a caminho da Lua. Com 20 t de carga, sobram 4,6 t.
+  - **Três juntas em cada pata,** e não duas: dobradas, as sapatas precisam ficar de lado para caber na carenagem, e no chão o pé acerta o terreno.
+  - **Os motores do quadril e do joelho são tambores,** e não cilindros, porque a coxa gira pouco.
+  - **Os motores ficam inclinados para fora,** como no estudo, para o jato não bater na carga. Os jatos de manobra foram para as quinas dos motores, acima deles, e os respiros e as placas para a chanfradura de baixo: na faixa do meio, os motores do quadril ocupavam quase toda a volta.
+  - **A carga de exemplo** é um módulo de habitação, com o teto em manta térmica: em branco brilhante, o teto refletia o céu como vidro.

@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -55,6 +55,7 @@ import sucuri_params as SU  # noqa: E402
 import jabuti_params as JT  # noqa: E402
 import tatu_params as TT  # noqa: E402
 import quero_lunar_params as QL  # noqa: E402
+import caranguejeira_params as CJ  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -146,6 +147,8 @@ ASSETS = {
     **{JT.asset(n): f"{SHIPS}/Jabuti" for n in JT.PIECES},
     **{TT.asset(n): f"{SHIPS}/Tatu" for n in TT.PIECES},
     **{QL.asset(n): f"{SHIPS}/QueroQueroLunar" for n in QL.PIECES},
+    **{CJ.asset(n): f"{SHIPS}/Caranguejeira" for n in CJ.PIECES},
+    **{CJ.stage_asset(n): f"{SHIPS}/LunarBrake" for n in CJ.STAGE_PIECES},
     **{n: LAUNCHPAD for n in (AB.PAD, AB.ARM, AB.CREW, AB.CARRIAGE, *AB.CATCH.values())},
 }
 ENVIRONMENT = "/Game/Environment"
@@ -721,6 +724,7 @@ def verify(m):
     verify_jabuti(check, m)
     verify_tatu(check, m)
     verify_quero_lunar(check, m)
+    verify_caranguejeira(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -1050,6 +1054,37 @@ def verify_quero_lunar(check, m):
             check.near(lo.z, 0.0, f"{name} z mínimo (o encaixe no foguete)", 0.5)
     top = socket_location(m[QL.asset("Cradle")], "Ship").z + bounds(m[QL.asset("Body")])[1].z
     check(top <= GU.FAIRING_CYL * CM, f"Quero-quero Lunar no berço com {top / CM:.2f} m (a carenagem do Guará tem {GU.FAIRING_CYL:.0f} m retos)")
+
+
+def verify_caranguejeira(check, m):
+    """Caranguejeira, o pouso de carga, e o estágio de frenagem: sockets (motores, patas, guinchos, jatos e respiros com yaw), as sapatas no chão, a carga
+    presa e a altura da pilha na Sucuri. As folgas são conferidas no gerador."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass", "LightPanel")
+    pieces = [(CJ.asset(p), CJ.sockets(p), p) for p in CJ.PIECES] + [(CJ.stage_asset(p), CJ.stage_sockets(p), "Brake" + p) for p in CJ.STAGE_PIECES]
+    for name, want, part in pieces:
+        mesh = m[name]
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if part == "Foot":
+            body, thigh, shin = (m[CJ.asset(n)] for n in ("Body", "Thigh", "Shin"))
+            ankle = socket_location(body, "Leg_1").z + socket_location(thigh, "Knee").z + socket_location(shin, "Ankle").z
+            check.near(ankle + lo.z, 0.0, "a sapata da Caranguejeira, com a pata aberta, no chão", 0.5)
+        elif part == "Engine":
+            check.near(lo.z, CJ.engine_exit()[1] * CM, f"{name} z mínimo (a saída do bocal, inclinado)", 10.0)
+        elif part == "Module":
+            check.near(lo.z, 0.0, f"{name} z mínimo (os pés)", 0.5)
+            check.near(hi.z, (CJ.MODULE_TOP + CJ.EYE_H) * CM, f"{name} z máximo (os olhais)", 0.5)
+        elif part == "Cable":
+            check.near(lo.z, -100.0, f"{name}: um metro, para o código esticar", 0.5)
+        elif part in ("Cradle", "BrakeStage"):
+            check.near(lo.z, 0.0, f"{name} z mínimo (o encaixe de baixo)", 0.5)
+        elif part == "BrakeEngine":
+            check.near(lo.z, -CJ.STAGE_ENGINE[1] * CM, f"{name} z mínimo (a saída do bocal)", 1.0)
+    body = m[CJ.asset("Body")]
+    check(bounds(body)[0].z >= (CJ.MODULE_LOW + CJ.MODULE_TOP) * CM, "o fundo da Caranguejeira acima do topo da carga presa")
+    top = socket_location(m[CJ.stage_asset("Stage")], "Top").z + socket_location(m[CJ.asset("Cradle")], "Ship").z + bounds(body)[1].z - CJ.ZB * CM
+    check(top <= SU.FAIRING_CYL * CM, f"a pilha da Caranguejeira com {top / CM:.2f} m (a carenagem da Sucuri tem {SU.FAIRING_CYL:.0f} m retos)")
 
 
 def verify_tatu(check, m):

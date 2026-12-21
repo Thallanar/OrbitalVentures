@@ -2209,7 +2209,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#sucuri).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jabuti).
 
-**O que fica para depois:** as outras seis naves, na ordem [Tatu](#arte--o-tatu-a-primeira-cápsula-da-empresa--modelo-pronto), [Quero-quero Lunar](#arte--o-quero-quero-lunar-que-pousa-na-lua--modelo-pronto), Caranguejeira, Saúva, a nave do Albatroz e a Arraia, que precisa de uma pista de pouso na base.
+**O que fica para depois:** as outras seis naves, na ordem [Tatu](#arte--o-tatu-a-primeira-cápsula-da-empresa--modelo-pronto), [Quero-quero Lunar](#arte--o-quero-quero-lunar-que-pousa-na-lua--modelo-pronto), [Caranguejeira](#arte--a-caranguejeira-que-pousa-a-carga-pesada-na-lua--modelo-pronto), Saúva, a nave do Albatroz e a Arraia, que precisa de uma pista de pouso na base.
 
 ### Arte · O Tatu, a primeira cápsula da empresa ✅ modelo pronto
 
@@ -2269,7 +2269,40 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#tatu).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#quero-quero-lunar).
 
-**O que fica para depois:** o que freia o módulo na chegada à Lua, e a Caranguejeira, que leva a carga pesada ao chão.
+**O que fica para depois:** o que freia o módulo na chegada à Lua, e a Caranguejeira, que leva a carga pesada ao chão. Os dois vieram no [passo seguinte](#arte--a-caranguejeira-que-pousa-a-carga-pesada-na-lua--modelo-pronto).
+
+### Arte · A Caranguejeira, que pousa a carga pesada na Lua ✅ modelo pronto
+
+**O que entrega:** a **Caranguejeira**, o módulo que leva ao chão da Lua um pedaço inteiro da base, e o **estágio de frenagem**, que a põe na órbita da Lua.
+
+![A Caranguejeira pousada, com a carga no chão](img/naves/caranguejeira/m6-caranguejeira.jpg)
+
+*Pousada, com a carga já no chão: um módulo de habitação de exemplo, de 20 toneladas.*
+
+![Os guinchos baixando a carga](img/naves/caranguejeira/m6-caranguejeira-guinchos.jpg)
+
+*De baixo: os seis motores, inclinados para fora, e os cabos dos guinchos presos no topo da carga.*
+
+![A pilha dobrada na Sucuri](img/naves/caranguejeira/m6-caranguejeira-sucuri.jpg)
+
+*Na viagem, tudo vai dobrado na ponta da Sucuri: o estágio de frenagem embaixo, o berço em volta da carga, e a nave com as patas recolhidas. Metade da carenagem foi tirada, para mostrar a pilha.*
+
+**Por que agora:** o Jabuti e o Quero-quero Lunar levam gente à Lua, mas uma base precisa de módulos grandes, onde morar e trabalhar. Eles não cabem num módulo que leva dois astronautas.
+
+**A ideia em palavras simples:** pense num guindaste que voa. Uma nave comum pousa com a carga em cima, e depois alguém precisa descê-la de lá. A Caranguejeira pousa por cima da carga, como uma aranha sobre a presa: o corpo fica no alto, as seis patas abertas em volta, e a carga pendurada embaixo, a pouco mais de um metro do chão. Seis guinchos a baixam até o chão, e pronto. Os motores apontam um pouco para fora, para o jato não bater na carga.
+
+Ela não freia sozinha na chegada. Um **estágio de frenagem**, por baixo, faz isso e é jogado fora antes da descida. Assim, a nave pousa mais leve, e o mesmo estágio serve ao Quero-quero Lunar.
+
+**Como sabemos que funciona:**
+
+- **As patas abrem sem bater em nada:** o gerador abre cada uma em onze passos e confere a coxa, a canela e o pé contra o corpo, contra os motores e entre si. As sapatas chegam ao chão.
+- **A carga não toca em nada,** presa ou no chão.
+- **A pilha cabe na Sucuri,** dobrada, com 19 cm de folga até a carenagem.
+- **O peso fecha a conta:** são 75 toneladas a caminho da Lua, e o simulador do jogo mostrou que a Sucuri leva 80. O voo até a Lua em si ainda não existe no simulador.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#caranguejeira).
+
+**O que fica para depois:** a ligação do estágio de frenagem com o Guará, para o Quero-quero Lunar; o código que acerta as patas no terreno e estica os cabos; e as próximas naves, a Saúva, a do Albatroz e a Arraia.
 
 ### Arte · Repasse de detalhes nos foguetes (planejado)
 
