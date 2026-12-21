@@ -2209,7 +2209,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#sucuri).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jabuti).
 
-**O que fica para depois:** as outras seis naves, na ordem [Tatu](#arte--o-tatu-a-primeira-cápsula-da-empresa--modelo-pronto), [Quero-quero Lunar](#arte--o-quero-quero-lunar-que-pousa-na-lua--modelo-pronto), [Caranguejeira](#arte--a-caranguejeira-que-pousa-a-carga-pesada-na-lua--modelo-pronto), Saúva, a nave do Albatroz e a Arraia, que precisa de uma pista de pouso na base.
+**O que fica para depois:** as outras seis naves, na ordem [Tatu](#arte--o-tatu-a-primeira-cápsula-da-empresa--modelo-pronto), [Quero-quero Lunar](#arte--o-quero-quero-lunar-que-pousa-na-lua--modelo-pronto), [Caranguejeira](#arte--a-caranguejeira-que-pousa-a-carga-pesada-na-lua--modelo-pronto), [Saúva](#arte--a-saúva-o-cargueiro-de-contêineres--modelo-pronto), a nave do Albatroz e a Arraia, que precisa de uma pista de pouso na base.
 
 ### Arte · O Tatu, a primeira cápsula da empresa ✅ modelo pronto
 
@@ -2302,7 +2302,47 @@ Ela não freia sozinha na chegada. Um **estágio de frenagem**, por baixo, faz i
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#caranguejeira).
 
-**O que fica para depois:** a ligação do estágio de frenagem com o Guará, para o Quero-quero Lunar; o código que acerta as patas no terreno e estica os cabos; e as próximas naves, a Saúva, a do Albatroz e a Arraia.
+**O que fica para depois:** a ligação do estágio de frenagem com o Guará, para o Quero-quero Lunar; o código que acerta as patas no terreno e estica os cabos; e as próximas naves, a [Saúva](#arte--a-saúva-o-cargueiro-de-contêineres--modelo-pronto), a do Albatroz e a Arraia.
+
+### Arte · A Saúva, o cargueiro de contêineres ✅ modelo pronto
+
+**O que entrega:** a **Saúva**, a nave sem tripulação que leva mantimentos, água e experimentos a uma estação em órbita baixa, e os **quatro tipos de contêiner** que ela carrega.
+
+![A Saúva com os painéis abertos](img/naves/sauva/m6-sauva.jpg)
+
+*A Saúva com os seis contêineres. Em cima, o da cor da empresa e um branco; embaixo, outro branco e o aberto, verde, com os experimentos. O tanque e o segundo aberto ficam do outro lado. Os painéis em forma de folha saem do anel dos jatos.*
+
+![Um contêiner saindo da espinha](img/naves/sauva/m6-sauva-troca.jpg)
+
+*Um contêiner saindo do lugar, como o braço da estação o tira. Atrás dele, a espinha de treliça e as garras que o prendiam. Embaixo, à esquerda, o tanque amarelo.*
+
+![A Saúva dobrada no Jaburu](img/naves/sauva/m6-sauva-jaburu.jpg)
+
+*Na subida, ela vai dobrada na carenagem do Jaburu, presa ao colar vermelho. As folhas ficam em pé, coladas aos contêineres. Metade da carenagem foi tirada, para mostrar a nave.*
+
+**Por que agora:** uma estação precisa de abastecimento sempre, e é a primeira coisa que a empresa vende a quem tem gente em órbita. A Saúva também dá função ao Jaburu: ele tem uma carenagem enorme e leva pouco peso, e uma carga de contêineres ocupa muito espaço e pesa pouco.
+
+**A ideia em palavras simples:** pense num caminhão de entregas que leva caçambas. A Saúva é uma espinha fina, com o motor embaixo e a cabeça com o encaixe em cima, e os contêineres vão presos em volta dela, como as folhas que a formiga carrega. Na estação, o braço robótico tira os cheios e põe no lugar os vazios, com o lixo. Na volta, ela queima na atmosfera com eles.
+
+Os contêineres são trocáveis e têm a mesma medida por fora. A cor diz o que levam:
+
+| Cor | Contêiner | Leva |
+|---|---|---|
+| Branco | Pressurizado, com porta | mantimentos e peças, para dentro da estação |
+| Cor da empresa | O mesmo, pintado | o mesmo |
+| Amarelo | Tanque | água ou propelente, com os engates na face de fora |
+| Verde | Aberto | experimentos e carga que ficam do lado de fora |
+
+**Como sabemos que funciona:**
+
+- **Os contêineres não tocam em nada:** o gerador põe os quatro tipos em cada um dos seis lugares e confere cada um contra a espinha, as garras e os vizinhos.
+- **Os painéis abrem sem bater:** o gerador abre cada folha em doze passos e a gira para o Sol, conferindo contra a nave carregada.
+- **Ela cabe no Jaburu,** dobrada, com 8 cm de folga até a carenagem. A folha dobrada passa a 6 cm dos contêineres.
+- **O peso fecha a conta:** são 7 t, o que o Jaburu leva a 200 km. Daí ela sobe sozinha até a estação, perto de 400 km, com 536 m/s no tanque, e sobra para o encontro e a volta.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#saúva).
+
+**O que fica para depois:** a estação onde ela encaixa, que entra com os módulos da empresa "dona dos destinos"; o código que solta os contêineres e abre os painéis; e as próximas naves, a do Albatroz e a Arraia.
 
 ### Arte · Repasse de detalhes nos foguetes (planejado)
 

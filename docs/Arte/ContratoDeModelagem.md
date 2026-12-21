@@ -713,6 +713,36 @@ O módulo que pousa a **carga pesada** na Lua: um corpo de 12 faces sobre seis p
 - **O mesmo estágio serve ao Quero-quero Lunar,** com menos propelente: com ele, a frenagem tem 2.800 m/s de sobra. Falta a peça de ligação com o suporte de carga do Guará, que é mais estreito que o da Sucuri.
 - **Verificação:** no gerador, os seis motores contra o corpo; as patas abrindo em onze passos, peça contra peça, contra o corpo e contra os motores; as sapatas no chão; a carga presa e no chão sem tocar em nada; e a pilha na carenagem da Sucuri, com o raio, a folga (19 cm) e os encaixes. Na importação, os sockets com o yaw, as sapatas no chão, a carga presa abaixo do corpo e a altura da pilha.
 
+### Saúva
+
+O **cargueiro de contêineres**: uma espinha fina de treliça que leva seis contêineres trocáveis, maiores que ela, em dois anéis de três. Embaixo, o módulo de propulsão, com o motor, quatro tanques de hipergólico e o anel dos jatos; em cima, a cabeça preta, com as câmeras de aproximação, as antenas de formiga e o encaixe de acoplamento. Abastece estações em órbita baixa e queima na volta, sem tripulação. As medidas estão em `Tools/Art/sauva_params.py`, e o gerador é o `Tools/Art/build_sauva.py`. As peças ficam em `/Game/Vehicles/Ships/Sauva/`.
+
+| Peça | O que é | Sockets |
+|---|---|---|
+| `SM_Sauva_Body` | O anel que prende no Jaburu, a treliça em cone, os tanques, o anel dos jatos, a espinha com as garras e os engates, e a cabeça | `Engine_00`, `Container_1` a `_6`, `Wing_A`, `Wing_B`, `Rcs_1` a `_8`, `Vent_1`, `Vent_2`, `Dock` |
+| `SM_Sauva_Engine` | O motor, com o gimbal na origem | `Exhaust`, a 1,32 m abaixo |
+| `SM_Sauva_WingArm` | O braço do painel: a junta que gira para o Sol, a viga e o garfo do cotovelo | `Leaf` |
+| `SM_Sauva_WingLeaf` | A folha, de 5 m por 1,8 m, com a nervura e as células | — |
+| `SM_Sauva_Container_Pressurized` | O contêiner branco, pressurizado, com a porta, as trancas e os corrimãos | — |
+| `SM_Sauva_Container_Livery` | O mesmo, na cor da empresa | — |
+| `SM_Sauva_Container_Tank` | O tanque amarelo, na armação com diagonais, com o painel de engates na face de fora | — |
+| `SM_Sauva_Container_Open` | O aberto, de armação verde, com duas prateleiras de experimentos, um sensor e uma antena | — |
+
+- **Eixos:** **o z = 0 é o plano do anel que prende no adaptador do Jaburu**, no socket `Payload` do `SM_Jaburu_Collar`. +X é a frente, para onde apontam as antenas. A nave tem 11,2 m até o topo do encaixe e 11,6 m até a ponta das antenas.
+- **Os contêineres** medem 1,45 m para fora, 1,95 m em volta e 2,95 m de altura (8,3 m³ cada, 50 m³ nos seis). A origem é o centro, com +X para fora; os seis `Container_*` do corpo estão nesse centro, com o yaw para fora (0°, 120° e 240° embaixo; 60°, 180° e 300° em cima). Todos os tipos têm a mesma face de dentro, com os encaixes das quatro garras e o engate, e o pino do braço da estação no teto. Qualquer tipo serve em qualquer lugar.
+- **Os painéis:** o `WingArm` vai no `Wing_*` (yaw 0° e 180°) e gira em torno do X local para seguir o Sol, em sentidos opostos dos dois lados. A `WingLeaf` vai no `Leaf` do braço e gira em torno do Y local: **−90° dobrada** (em pé, colada aos contêineres) e **0° aberta**.
+- **Onde viaja:** na carenagem do Jaburu, com os painéis dobrados. A menor folga é de 8 cm, na ponta das folhas, e a folha dobrada passa a 6 cm dos contêineres.
+
+| Massa e motor (proposta) | Saúva |
+|---|---|
+| Vazia | 2.400 kg |
+| Propelente | 1.100 kg (hipergólico) |
+| Carga | até 3.500 kg, os seis contêineres cheios |
+| Motor | 1, com Isp de 320 s |
+
+- **A viagem:** o Jaburu leva 7 t a 200 km, e ela pesa 7 t. Daí sobe sozinha até a estação, perto de 400 km, com 536 m/s cheia (cerca de 115 m/s para subir, mais o encontro e a queima de volta). É conta, e não voo.
+- **Verificação:** no gerador, o motor contra o corpo; os quatro tipos em cada um dos seis lugares, contra o corpo e entre si; os painéis abrindo em doze passos e girando até 180°, contra a nave carregada; e a nave dobrada na carenagem do Jaburu, com a folga. Na importação, os sockets com o yaw, o anel em z = 0, a saída do bocal, a altura na carenagem e a medida dos contêineres.
+
 ### Quero-quero
 
 O foguete pequeno mais barato e mais arriscado: baixo e gordo, de chapa rebitada, com **janelas redondas que mostram os tanques**. Tem 1,8 m de diâmetro e 17,8 m de altura na plataforma. O mesmo desenho aparece três vezes na história da empresa: a Sonda do tutorial, este lançador e, mais tarde, o módulo de pouso na Lua. As medidas estão em `Tools/Art/quero_params.py`, e o gerador é o `Tools/Art/build_quero.py`. As peças ficam em `/Game/Vehicles/Parts/QueroQuero/`. Há uma versão só, básica (fábrica nível 1).
@@ -1468,6 +1498,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Tatu_*` | Ainda não usados: o Tatu entra com as missões tripuladas em órbita. | — |
 | `SM_QueroLunar_*` | Ainda não usados: o Quero-quero Lunar entra com o pouso na Lua (M6+). | — |
 | `SM_Caranguejeira_*` e `SM_LunarBrake_*` | Ainda não usados: a Caranguejeira e o estágio de frenagem entram com a base na Lua (M6+). | — |
+| `SM_Sauva_*` | Ainda não usados: a Saúva entra com a estação em órbita (M6+). | — |
 | `SM_Sucuri_*`, `SM_LaunchPad_Sucuri` e `SM_LaunchPad_Sucuri_Arm` | Ainda não usados: o Sucuri entra com as peças nos dados, no M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
@@ -2026,13 +2057,15 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: a ida à Lua do Guará.** Três coisas que o `FLaunchSimulation` ainda não faz: esperar em órbita e reacender o 3º estágio, soltar a capa com a torre de escape (hoje só há a carenagem) e o escape numa emergência. Os números estão em [Guará](#guará).
 - **Para a arte e o código: os jatos de manobra, nas naves e nos foguetes.** Pedido do dono do projeto em 20/12/2026. São os bocais pequenos, em grupos de quatro, que giram a nave e a movem de lado no espaço.
   - **Do código:** um sopro branco e curto em cada jato que empurra, só nos que fazem aquele giro. Sem ar, o gás abre num leque e some logo, e não há som.
-  - **Da arte, antes disso:** um socket `Rcs_*` por grupo, com o yaw para fora do casco. **Atendido nas naves em 20/12/2026:** o Jabuti, o Tatu, o Quero-quero Lunar, a Caranguejeira e o estágio de frenagem têm os sockets. Os dois primeiros têm quatro grupos no serviço e quatro pares na cápsula, cada um com o socket. Os respiros dos tanques também têm o deles, `Vent_*`.
+  - **Da arte, antes disso:** um socket `Rcs_*` por grupo, com o yaw para fora do casco. **Atendido nas naves em 20/12/2026:** o Jabuti, o Tatu, o Quero-quero Lunar, a Caranguejeira, o estágio de frenagem e a Saúva têm os sockets. Os dois primeiros têm quatro grupos no serviço e quatro pares na cápsula, cada um com o socket. Os respiros dos tanques também têm o deles, `Vent_*`.
   - **Nos foguetes:** os jatos entram nos estágios de cima, que precisam se apontar entre uma queima e outra, no [repasse de detalhes](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-planejado). O 3º estágio do Guará já tem os módulos, também sem sockets.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
 - **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
 - **Para o código: as patas e os cabos da Caranguejeira.** As três juntas de cada pata acertam o pé no terreno (a tabela está em [Caranguejeira](#caranguejeira)). Os cabos são uma peça de um metro que o código estica em Z, da polia até o olhal, enquanto a carga desce. Os motores são inclinados 14° para fora: o jato precisa da direção do bocal, e os sockets só têm yaw, então o código soma a inclinação ao `Exhaust`.
 - **Para o dono do projeto: o que a Caranguejeira faz depois de descer a carga.** Ela fica parada sobre o módulo. Pode servir de abrigo para ele, ou, com propelente feito na Lua, saltar para o lado e voltar à órbita.
+- **Para o código: os contêineres e os painéis da Saúva.** Na estação, um contêiner sai do `Container_*` para fora, puxado pelo pino do teto, e o código escolhe o tipo de cada lugar pela carga. Os painéis abrem no cotovelo e seguem o Sol na junta do braço; os ângulos estão em [Saúva](#saúva).
+- **Para o dono do projeto e a arte: a estação.** A Saúva tem onde encaixar, mas ainda não há estação. Ela entra com os módulos da empresa "dona dos destinos", com o mesmo encaixe de acoplamento e um braço que alcance o pino dos contêineres.
 - **Para o dono do projeto: o escape do Tatu.** Dentro da carenagem, a tripulação não escapa de uma falha na subida. Duas saídas: uma capa com torre de escape, como a do Guará, ou motores de escape no módulo de serviço. Nos dois casos, o Tatu voaria à mostra, no lugar da carenagem, com uma peça de ligação para o Kestrel 9.
 - **Para o código: o diâmetro da carenagem no arrasto.** `FLaunchSimulation::ReferenceArea` olha só os estágios. Uma carenagem mais larga que o corpo, como a do Jaburu e a do Gavião, precisa de um campo próprio nos dados.
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
@@ -2341,3 +2374,10 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Os motores do quadril e do joelho são tambores,** e não cilindros, porque a coxa gira pouco.
   - **Os motores ficam inclinados para fora,** como no estudo, para o jato não bater na carga. Os jatos de manobra foram para as quinas dos motores, acima deles, e os respiros e as placas para a chanfradura de baixo: na faixa do meio, os motores do quadril ocupavam quase toda a volta.
   - **A carga de exemplo** é um módulo de habitação, com o teto em manta térmica: em branco brilhante, o teto refletia o céu como vidro.
+- 2026-12-21: a Saúva em peças. Escolhas, aprovadas pelo dono do projeto:
+  - **Ela viaja no Jaburu,** e não num foguete pesado: a carenagem de 5,5 m cabe a nave com os contêineres, e as 7 t que ele leva bastam para uma carga que ocupa muito espaço e pesa pouco. O Jaburu ganha função.
+  - **Ela abastece estações em órbita baixa.** A Lua fica para uma variante, depois.
+  - **Os contêineres são peças trocáveis,** com a cor dizendo o tipo. Todos têm a mesma face de dentro e o mesmo pino no teto.
+  - **Os painéis saem do anel dos jatos,** num braço que passa por baixo dos contêineres, e a folha dobra em pé, por fora deles. No estudo, eles saíam em ±Y; aqui, em ±X, onde um contêiner de baixo e um vão de cima deixam a folha passar reta. A folha ficou com 1,8 m de largura, contra 2,7 m no estudo, para caber entre os contêineres e a carenagem.
+  - **Os contêineres afastaram do eixo,** de 1,42 m no estudo para 1,5 m, e afinaram para 1,45 m: antes, a espinha encostava neles, e dois do mesmo anel ficavam a 3 cm um do outro.
+  - **As antenas encolheram:** a ponta delas tocava na carenagem.
