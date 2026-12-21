@@ -2465,6 +2465,8 @@ Depois, ela é rebocada pelo taxiamento até o pátio, onde os turistas descem, 
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#pista-de-pouso).
 
+**Decisão pendente: o tamanho dela no cenário.** Com as luzes de aproximação, a pista tem 3,8 km, num mapa de 5 km: ela cabe, mas ocupa quase toda a faixa a oeste da plataforma, num chão que varia 50 m de altura. Se ficar apertado, dá para encurtá-la (uns 2 km devem bastar para a Arraia), tirar as luzes de uma ponta ou aumentar o mapa. Fica para decidir quando o jogo posicionar os prédios e der para vê-la no terreno; as opções estão nos [Pedidos do contrato](Arte/ContratoDeModelagem.md#pedidos).
+
 **O que fica para depois:** o código que aplaina o chão onde o jogador puser a pista, abre a porta e traz a Arraia; os números de cabeceira, como decalque, calculados pela direção da pista; e as naves grandes novas, a Capivara e o Jacaré.
 
 ### Arte · Revisão de encaixe em todos os modelos (obrigatória, a fazer)
