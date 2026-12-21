@@ -19,6 +19,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import albatroz_params as P  # noqa: E402
+import albatroz_ship as AS  # noqa: E402
 import artlib  # noqa: E402
 import build_carcara as C  # noqa: E402
 import build_hangar as B  # noqa: E402
@@ -29,7 +30,6 @@ import launchpad_n3 as N3  # noqa: E402
 import pad_props as PP  # noqa: E402
 from build_kestrel9 import export  # noqa: E402
 from build_teststand import rail, span  # noqa: E402
-from lab_props import solid_lathe  # noqa: E402
 
 OUT = B.OUT
 TAU = 2 * math.pi
@@ -183,150 +183,7 @@ def hot_ring(part, H):
         part.beam(p(b, 0.18), p(a, H - 0.18), 0.09, "GlossSilver", height=0.13, up=o)
 
 
-# --- Nave ---------------------------------------------------------------------------------------------------------------------------------------------
-
-def ship_tail(part, H):
-    e = T.ends_edge(R)
-    T.lay(part, R, H, lambda k: G.joint(part, 0.0, 1, 0.1))
-    part.lathe([(R - 0.10, 0.0), (R, 0.0), (R, 0.16)], "Metal", SEG, smooth=False)
-    steel(part, 0.16, H - e, seed="n1")
-    part.lathe([(R - 0.10, P.SHIP_GIMBAL + 0.05), (R - 0.10, 0.0)], "Metal", SEG)
-    part.lathe([(0.0, P.SHIP_GIMBAL - 0.05), (R - 0.10, P.SHIP_GIMBAL + 0.05)], "Dark", SEG)
-    boots(part, P.ship_spots(), P.SHIP_GIMBAL - 0.05, 0.30)
-    for k in range(24):                         # as cavernas da saia, por dentro
-        a = TAU * (k + 0.5) / 24
-        part.box(((R - 0.13) * math.cos(a), (R - 0.13) * math.sin(a), 1.8), (0.06, 0.08, 3.4), "Metal", rotation_z=a)
-    tiles(part, lambda z: R, 0.20, H - e)
-    blanket(part, (H - e, H))
-    conduit(part, 0.3, H)
-
-
-def ship_tank(part, H):
-    e = T.ends(part, R, H)
-    steel(part, e, H - e, [(H - 4.5, H - 1.8, "Livery"), (H - 4.9, H - 4.5, "Accent")], seed="n2")
-    tiles(part, lambda z: R, e, H - e)
-    blanket(part, (0.0, e), (H - e, H))
-    low = P.REST + P.base("ShipTank")
-    for z in P.ARMS.values():
-        port(part, z - low, 1.3, 1.5)
-    conduit(part, 0.0, H)
-
-
-def ship_bay(part, H):
-    """O porão de carga, com a porta grande nas costas, a escotilha da tripulação e os pinos."""
-    e = T.ends(part, R, H)
-    steel(part, e, H - e, seed="n3")
-    tiles(part, lambda z: R, e, H - e)
-    blanket(part, (0.0, e), (H - e, H))
-    a0, a1, z0, z1 = math.radians(108), math.radians(160), 1.2, 8.6
-    n = 12
-    for k in range(n):                          # a porta, um painel branco rente ao casco
-        t0, t1 = a0 + (a1 - a0) * k / n, a0 + (a1 - a0) * (k + 1) / n
-        q = R + 0.02
-        part.quad([(q * math.cos(t), q * math.sin(t), z) for t, z in ((t0, z0), (t1, z0), (t1, z1), (t0, z1))], "GlossWhite", normal=(math.cos(t0), math.sin(t0), 0))
-    frame = [(a0, z0), (a1, z0), (a1, z1), (a0, z1), (a0, z0)]
-    for (ta, za), (tb, zb) in zip(frame, frame[1:]):
-        pts = [((R + 0.03) * math.cos(ta + (tb - ta) * k / 12), (R + 0.03) * math.sin(ta + (tb - ta) * k / 12), za + (zb - za) * k / 12) for k in range(13)]
-        part.sweep(pts, [0.05] * 13, "Dark", sides=8)
-    for k in range(5):
-        z = z0 + 0.8 + k * 1.45
-        part.box(((R + 0.04) * math.cos(a0), (R + 0.04) * math.sin(a0), z), (0.10, 0.30, 0.5), "Metal", rotation_z=a0)
-    z = P.CREW_Z - P.REST - P.base("ShipBay") + 0.15        # a escotilha, de frente para a passarela
-    part.box((-(R + 0.005), 0, z), (0.08, 1.5, 2.5), "Accent")
-    part.box((-(R + 0.03), 0, z), (0.08, 1.2, 2.2), "GlossWhite")
-    part.tube((-(R + 0.065), 0, z + 0.5), (-(R + 0.085), 0, z + 0.5), 0.22, "Glass", 28, caps=True)
-    pins(part, P.PIN_Z["ShipBay"])
-    conduit(part, 0.0, H - 0.3)
-
-
-def nose_curve():
-    return artlib.ogive(R, 0.0, P.PARTS["ShipNose"], R * 0.34)
-
-
-def ship_nose(part, H):
-    curve = nose_curve()
-
-    def radius(z):
-        for (r0, z0), (r1, z1) in zip(curve, curve[1:]):
-            if z <= z1:
-                return r0 + (r1 - r0) * (z - z0) / max(z1 - z0, 1e-9)
-        return 0.0
-    T.lay(part, R, 0.0, lambda k: G.joint(part, 0.0, -1))
-    ri = R - 0.055 * R / G.RR
-    part.lathe([(0.0, 0.35), (ri, 0.30)][::-1], "Dark", SEG)
-    part.lathe([(ri, 0.30), (ri, 0.0)], "Dark", SEG)
-    e = T.ends_edge(R)
-    k0 = next(k for k, (_, z) in enumerate(curve) if z > e)
-    part.lathe([(radius(e), e)] + curve[k0:], "GlossSilver", SEG)
-    for k in range(1, 6):
-        z = 1.83 * k
-        part.lathe([(radius(z - 0.02), z - 0.02), (radius(z) + 0.006, z), (radius(z + 0.02), z + 0.02)], "Metal", SEG)
-    tiles(part, radius, e, H - 0.6, 0.30)
-    blanket(part, (0.0, e))
-    for k in range(7):                          # a fileira de janelas, nas costas
-        t = math.radians(180 + (k - 3) * 15)
-        for z, w in ((6.2, 0.42), (7.6, 0.34)):
-            if z > 7 and abs(k - 3) > 2:
-                continue
-            c = Vector((radius(z) * math.cos(t), radius(z) * math.sin(t), z))
-            slope = (radius(z + 0.1) - radius(z - 0.1)) / 0.2
-            nrm = Vector((math.cos(t), math.sin(t), -slope)).normalized()
-            m = Matrix.Translation(c) @ nrm.to_track_quat("Z", "Y").to_matrix().to_4x4()
-            part.transformed(m, lambda: (solid_lathe(part, [(w, -0.10), (w, 0.03), (w * 0.82, 0.04), (w * 0.82, 0.02), (0.0, 0.02)], "Metal", 32), part.lathe([(w * 0.80, 0.025), (0.0, 0.03)], "Glass", 32)))
-    for s in (-1, 1):                           # a carenagem que cobre a dobradiça da asa da frente
-        z0, z1 = P.FORE_FLAP[2] - 0.1, P.FORE_FLAP[2] + P.FORE_FLAP[1] + 0.2
-        n = 10
-        rows = []
-        for k in range(n + 1):
-            z = z0 + (z1 - z0) * k / n
-            y = max(radius(z) - 0.15, 0.1)
-            top = max(P.FORE_HINGE_Y - 0.05, radius(z) + 0.01)
-            rows.append([(-0.55, s * y, z), (-0.30, s * top, z), (0.30, s * top, z), (0.55, s * y, z)])
-        n0 = len(part.bm.faces)
-        part.grid(rows, "GlossSilver", smooth=False)
-        part.quad(rows[0], "GlossSilver", normal=(0, 0, -1))
-        part.quad(rows[-1], "GlossSilver", normal=(0, 0, 1))
-        part.bm.faces.ensure_lookup_table()
-        for f in part.bm.faces[n0:]:
-            f.normal_update()
-            c = f.calc_center_median()
-            if abs(f.normal.z) < 0.9 and f.normal.dot(Vector((c.x, s * 0.6, 0))) < 0:
-                f.normal_flip()
-
-
-def flap(part, size, s, outline):
-    """Asa móvel: aço nas costas (−X), telhas na barriga (+X). O pivô é a dobradiça de baixo, e ela se estende para ±Y."""
-    W, H, _ = size
-    t0, t1 = 0.22, 0.12
-    part.tube((0, 0, 0.0), (0, 0, H), 0.24, "Metal", 28, caps=True)
-    for k in range(1, 6):
-        part.tube((0, 0, H * k / 6 - 0.12), (0, 0, H * k / 6 + 0.12), 0.29, "Dark", 28, caps=True)
-    pts = outline
-    th = lambda y: t0 + (t1 - t0) * y / W  # noqa: E731
-    for way, slot in ((-1, "GlossSilver"), (1, "Dark")):
-        part.quad([(way * th(y), s * y, z) for y, z in pts], slot, normal=(way, 0, 0))
-    for (ya, za), (yb, zb) in zip(pts, pts[1:] + pts[:1]):
-        mid = Vector((0, s * ((ya + yb) / 2 - W * 0.4), (za + zb) / 2 - H * 0.4))
-        part.quad([(-th(ya), s * ya, za), (th(ya), s * ya, za), (th(yb), s * yb, zb), (-th(yb), s * yb, zb)], "GlossBlack", normal=mid)
-
-    def inside(y, z):
-        return all((yb - ya) * (z - za) - (zb - za) * (y - ya) >= 0.0 for (ya, za), (yb, zb) in zip(pts, pts[1:] + pts[:1]))
-    a = 0.30
-    w = math.sqrt(3) * a
-    for j in range(int(H / (1.5 * a)) + 1):
-        for i in range(int(W / w) + 2):
-            y, z = (i + 0.5 * (j % 2)) * w, j * 1.5 * a
-            hexa = [(y + a * 0.93 * math.cos(TAU * (q + 0.5) / 6), z + a * 0.93 * math.sin(TAU * (q + 0.5) / 6)) for q in range(6)]
-            if all(inside(*q) for q in hexa):
-                part.quad([(th(b) + 0.025, s * b, c) for b, c in hexa], "GlossBlack", normal=(1, 0, 0), panel=((i * 3 + j) % 5) / 5)
-    for k in range(1, 5):                       # nervuras nas costas
-        z = H * 0.12 + k * H * 0.14
-        part.beam((-th(0.3) - 0.01, s * 0.3, z), (-th(W * 0.7) - 0.01, s * W * 0.7, z * 0.80 + 0.2), 0.10, "Metal", height=0.04, up=(1, 0, 0))
-
-
-AFT = [(0.10, 0.30), (3.40, 0.0), (4.20, 0.6), (4.20, 4.2), (1.40, 11.6), (0.10, 13.0)]
-FORE = [(0.10, 0.20), (2.00, 0.0), (2.50, 0.4), (2.50, 2.6), (0.80, 5.6), (0.10, 6.0)]
-
+# --- Nave: em albatroz_ship.py -------------------------------------------------------------------------------------------------------------------
 
 def grid_fin(part):
     """Grade aerodinâmica aberta, na horizontal. O pivô é o eixo dela no casco, e ela se estende em +X."""
@@ -368,14 +225,12 @@ def make(name):
     if name in ("Engine", "EngineVac"):
         return engine(name == "EngineVac")
     part = artlib.Part(P.asset(name))
-    if name in P.PARTS:
-        {"BoosterTail": booster_tail, "BoosterLower": booster_lower, "BoosterUpper": booster_upper, "BoosterTop": booster_top, "HotRing": hot_ring, "ShipTail": ship_tail, "ShipTank": ship_tank,
-         "ShipBay": ship_bay, "ShipNose": ship_nose}[name](part, P.PARTS[name])
-    elif name == "GridFin":
-        grid_fin(part)
+    if name.startswith("Ship") or name in P.SHIP_PIECES:
+        AS.make(part, name)
+    elif name in P.PARTS:
+        {"BoosterTail": booster_tail, "BoosterLower": booster_lower, "BoosterUpper": booster_upper, "BoosterTop": booster_top, "HotRing": hot_ring}[name](part, P.PARTS[name])
     else:
-        aft = name.startswith("Aft")
-        flap(part, P.AFT_FLAP if aft else P.FORE_FLAP, 1 if name.endswith("A") else -1, AFT if aft else FORE)
+        grid_fin(part)
     return part
 
 
@@ -498,9 +353,11 @@ def catch_arm(side):
 
 # --- Montagem e conferências ---------------------------------------------------------------------------------------------------------------------------------
 
-def transforms(only=None):
-    """[(peça, matriz)] do foguete na plataforma, com o plano dos bocais em z = 0. `only`: "booster" ou "ship"."""
+def transforms(only=None, fold=0.0, elevon=0.0, rudder=0.0):
+    """[(peça, matriz)] do foguete na plataforma, com o plano dos bocais em z = 0. `only`: "booster" ou "ship". `fold`: de 0 (pontas das asas
+    abertas) a 1 (dobradas); `elevon` e `rudder`: graus."""
     Tr = Matrix.Translation
+    Rot = lambda d, ax: Matrix.Rotation(math.radians(d), 4, ax)  # noqa: E731
     out = []
     for name, z in P.stack_z()[0]:
         if only and (name.startswith("Ship") != (only == "ship")):
@@ -508,12 +365,19 @@ def transforms(only=None):
         at = Tr((0, 0, P.REST + z))
         out.append((name, at))
         for sock, (p, yaw) in P.sockets(name).items():
-            m = at @ Tr(p) @ Matrix.Rotation(math.radians(yaw), 4, "Z")
-            key = sock.split("_")[0]
+            m = at @ Tr(p) @ Rot(yaw, "Z")
+            key, _, side = sock.partition("_")
             if key in ("Engine", "EngineVac", "GridFin"):
                 out.append((key, m))
-            elif key in ("AftFlap", "ForeFlap"):
+            elif key == "Wing":
+                s = 1 if side == "A" else -1
                 out.append((sock, m))
+                ws = P.sockets(sock)
+                out.append((f"WingTip_{side}", m @ Tr(ws["Fold"][0]) @ Rot(s * P.SWING["Fold"] * fold, "Z")))
+                out.append((f"Elevon_{side}", m @ Tr(ws["Elevon"][0]) @ Rot(elevon, "Y")))
+            elif key == "Tail":
+                out.append(("Tail", m))
+                out.append(("Rudder", m @ Tr(P.sockets("Tail")["Rudder"][0]) @ Rot(rudder, "X")))
     return out
 
 
@@ -526,7 +390,8 @@ def check_part(name, part):
             PROBLEMS.append(f"{part.name}: z de {lo:.3f} a {hi:.3f}, raio {max(math.hypot(v.x, v.y) for v in vs):.3f}")
     elif name in P.PARTS:
         H = P.PARTS[name]
-        bad = [v for v in vs if math.hypot(v.x, v.y) > R + P.PROTRUSION + 0.02 and not (abs(v.y) > R - 0.6 and abs(v.x) < 0.8 and abs(v.y) < R + P.PIN_REACH + 0.01)]
+        bad = [v for v in vs if math.hypot(v.x, v.y) > R + P.PROTRUSION + 0.02 and not (abs(v.y) > R - 0.6 and abs(v.x) < 0.8 and abs(v.y) < R + P.PIN_REACH + 0.01)
+               and not (name == "ShipNose" and math.hypot(v.x, v.y) < R)]
         if lo < -5e-3 or lo > 5e-3 or abs(hi - H) > 5e-3 or bad:
             PROBLEMS.append(f"{part.name}: z de {lo:.3f} a {hi:.3f} (0 a {H}), {len(bad)} pontos além do casco" + (f", ex. {tuple(round(c, 2) for c in bad[0])}" if bad else ""))
 
@@ -569,11 +434,15 @@ def check_pad(parts, pad, pieces):
             PROBLEMS.append(f"{what}: bate em {bad}")
     need("plataforma e foguete", hits(still, tree, rocket, lambda q: abs(q.z - P.REST) < 0.03))        # as garras tocam a borda de baixo
     soft = {k: PP.triangulated(v.bm) for k, v in pieces.items()}
+    folded = merged(transforms(fold=1.0), parts)
+    ftree = BVHTree.FromBMesh(folded)
     for sock, z in {**P.ARMS, "Arm_Crew": P.CREW_Z}.items():
         for deg in range(0, -71, -10):
             m = moved(soft[P.CREW if sock == "Arm_Crew" else P.ARM], Tr((P.N3.hinge_x, 0, z)) @ Rz(deg))
             need(f"{sock} a {deg}°", hits(m, tree, rocket))
+            need(f"{sock} a {deg}°, com as pontas das asas dobradas", hits(m, ftree, folded))
             m.free()
+    folded.free()
 
     def catch(z, deg):
         at = Tr((P.RAIL_X, 0, z))
@@ -598,19 +467,39 @@ def check_pad(parts, pad, pieces):
                 q = moved(soft[name], m)
                 need(f"{name} com o carro em {z:.1f} m", hits(q, ptree, still))
                 q.free()
-    for name, sock, tail in (("AftFlap_A", "AftFlap_A", "ShipTail"), ("AftFlap_B", "AftFlap_B", "ShipTail"), ("ForeFlap_A", "ForeFlap_A", "ShipNose"), ("ForeFlap_B", "ForeFlap_B", "ShipNose")):
-        hull = merged([(n, Tr((0, 0, P.base(n)))) for n in ("ShipTail", "ShipTank", "ShipBay", "ShipNose")], parts)
-        htree = BVHTree.FromBMesh(hull)
-        p = Vector(P.sockets(tail)[sock][0]) + Vector((0, 0, P.base(tail)))
-        b = PP.triangulated(parts[name].bm)
-        for deg in (0, 20, 40, P.FLAP_SWING[name.split("_")[0]]):
-            q = moved(b, Tr(p) @ Rz(deg if name.endswith("A") else -deg))
-            need(f"{name} a {deg:g}°", hits(q, htree, hull, lambda v: math.hypot(v.x - p.x, v.y - p.y) < 0.75))
-            q.free()
-        b.free()
-        hull.free()
+    moving(parts, need)
     print(f"Albatroz: conferido na plataforma; na captura da nave, a base dela fica a {P.REST + P.base('ShipTail') + drop:.1f} m do chão")
     for b in (rocket, ship, still, *soft.values()):
+        b.free()
+
+
+def moving(parts, need):
+    """As peças que se movem na nave: as pontas dobrando, os elevons e os lemes, contra o casco e entre si, e a cauda e as asas paradas."""
+    hull_names = ("ShipTail", "ShipTank", "ShipBay", "ShipNose")
+    hull = merged([x for x in transforms("ship") if x[0] in hull_names], parts)
+    htree = BVHTree.FromBMesh(hull)
+    fixed = merged([x for x in transforms("ship") if x[0] in hull_names or x[0].startswith("Wing_") or x[0] == "Tail"], parts)
+    ftree = BVHTree.FromBMesh(fixed)
+    for name in ("Wing_A", "Wing_B", "Tail"):
+        bm = merged([x for x in transforms("ship") if x[0] == name], parts)
+        need(f"{name} no casco", hits(bm, htree, hull, lambda v: math.hypot(v.x, v.y) < R + 0.35))      # a raiz encosta no casco
+        bm.free()
+    for f in (0.0, 0.25, 0.5, 0.75, 1.0):
+        items = transforms("ship", fold=f)
+        for side in "AB":
+            axis = next(m for n, m in items if n == f"WingTip_{side}").translation
+            bm = merged([x for x in items if x[0] == f"WingTip_{side}"], parts)
+            need(f"ponta {side} {100 * f:.0f}% dobrada", hits(bm, ftree, fixed, lambda v: math.hypot(v.x - axis.x, v.y - axis.y) < 0.16))
+            bm.free()
+    for deg in (-P.SWING["Elevon"], -12.0, 12.0, P.SWING["Elevon"]):
+        items = transforms("ship", elevon=deg, rudder=deg)
+        for name in ("Elevon_A", "Elevon_B", "Rudder"):
+            for m in [m for n, m in items if n == name]:
+                axis, d = m.translation, m.to_3x3() @ Vector((0, 1, 0) if name != "Rudder" else (1, 0, 0))
+                bm = merged([(name, m)], parts)
+                need(f"{name} a {deg:g}°", hits(bm, ftree, fixed, lambda v: ((v - axis) - d * (v - axis).dot(d)).length < 0.48))
+                bm.free()
+    for b in (hull, fixed):
         b.free()
 
 
@@ -644,7 +533,7 @@ def explode(objs):
         d = Vector((0, 0, 4.0 * last))
         if name in ("Engine", "EngineVac"):
             d.z -= 3.6
-        if "Flap" in name or name == "GridFin":
+        if name.split("_")[0] in ("Wing", "WingTip", "Elevon", "Tail", "Rudder", "GridFin"):
             p = m.translation
             d += Vector((p.x, p.y, 0)).normalized() * 2.2
         items.append((name, lie @ Matrix.Translation(d) @ m))
@@ -660,14 +549,24 @@ def review(objs):
     sets = {"plataforma": show(objs, transforms()) + show(objs, arms_at(P.CATCH_TABLE_Z, P.CATCH_OPEN)) + pad + crane,
             "captura": show(objs, [x for x in transforms("booster") if x[0] != "HotRing"], Tr((0, 0, lift))) + show(objs, arms_at(P.CATCH_TABLE_Z + P.PIN_CLEAR + lift, 0.0, -70)) + pad,
             "foguete": show(objs, transforms(), Tr((0, 16, 0))) + show(objs, transforms(), Tr((0, -16, 0)) @ Matrix.Rotation(math.pi, 4, "Z")), "explodido": explode(objs)}
+    down = Tr((0, 0, -(P.REST + P.base("ShipTail"))))        # a nave sozinha, com a base no chão
+    sets.update({"nave": show(objs, transforms("ship"), down), "nave_dobrada": show(objs, transforms("ship", fold=1.0), down),
+                 "nave_manobra": show(objs, transforms("ship", fold=0.0, elevon=20.0, rudder=-18.0), down),
+                 "torre_dobrada": show(objs, transforms(fold=1.0)) + show(objs, arms_at(P.CATCH_TABLE_Z, P.CATCH_OPEN)) + pad})
     for g in sets.values():
         for o in g:
             o.hide_render = True
     only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
     shots = [("plataforma", (158.0, -66.0, 46.0), (-8.0, 0.0, 60.0), 29), ("foguete", (185.0, -20.0, 24.0), (0.0, 0.0, 54.0), 32), ("captura", (58.0, -34.0, 50.0), (-6.0, 0.0, 46.0), 25), ("bracos", (25.0, -19.0, 72.0), (-3.0, 0.0, 60.0), 28, 0.1),
              ("pino", (7.5, -10.5, 63.0), (0.0, -3.2, 60.8), 30, 0.1), ("base", (19.0, -15.0, 2.2), (0.0, 0.0, 10.0), 24, 0.3), ("mesa", (25.0, -20.0, 13.0), (0.0, 0.0, 5.0), 26, 0.1), ("escudo", (30.0, -16.0, 84.0), (0.0, 0.0, 82.0), 30), ("costas", (-30.0, 24.0, 96.0), (0.0, 0.0, 90.0), 30, 0.0),
-             ("explodido", (128.0, 62.0, 56.0), (0.0, 71.0, 8.0), 27)]
-    use = {"bracos": "captura", "pino": "captura", "base": "foguete", "mesa": "plataforma", "escudo": "plataforma", "costas": "solo"}
+             ("explodido", (128.0, 62.0, 56.0), (0.0, 71.0, 8.0), 27),
+             ("nave", (58.0, -44.0, 24.0), (0.0, 0.0, 21.0), 30, 0.0), ("nave_costas", (-58.0, 40.0, 26.0), (0.0, 0.0, 21.0), 30, 0.0),
+             ("nave_bico", (11.0, -9.0, 46.0), (0.4, 0.0, 41.0), 30, 0.1), ("nave_cabine", (-11.0, 7.0, 40.0), (-1.5, 0.0, 37.0), 30, 0.1),
+             ("nave_asa", (16.0, -22.0, 10.0), (0.0, -8.5, 12.0), 30, 0.1), ("nave_cauda", (-15.0, -11.0, 5.0), (-3.6, 0.0, 3.4), 30, 0.2),
+             ("nave_dobra", (-12.0, 20.0, 15.0), (-1.0, 9.0, 9.0), 30, 0.1), ("nave_dobrada", (48.0, -50.0, 22.0), (0.0, 0.0, 21.0), 30, 0.0),
+             ("nave_manobra", (26.0, -26.0, 6.0), (0.0, -6.0, 8.0), 30, 0.1), ("torre_dobrada", (120.0, -96.0, 60.0), (-8.0, 0.0, 70.0), 30, 0.0)]
+    use = {"bracos": "captura", "pino": "captura", "base": "foguete", "mesa": "plataforma", "escudo": "plataforma", "costas": "solo", "nave_costas": "nave", "nave_bico": "nave",
+           "nave_cabine": "nave", "nave_asa": "nave", "nave_cauda": "nave", "nave_dobra": "nave_dobrada"}
     sets["solo"] = show(objs, transforms())
     for o in sets["solo"]:
         o.hide_render = True
