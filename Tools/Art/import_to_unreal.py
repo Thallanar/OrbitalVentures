@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py, sauva_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -56,6 +56,7 @@ import jabuti_params as JT  # noqa: E402
 import tatu_params as TT  # noqa: E402
 import quero_lunar_params as QL  # noqa: E402
 import caranguejeira_params as CJ  # noqa: E402
+import sauva_params as SV  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -149,6 +150,7 @@ ASSETS = {
     **{QL.asset(n): f"{SHIPS}/QueroQueroLunar" for n in QL.PIECES},
     **{CJ.asset(n): f"{SHIPS}/Caranguejeira" for n in CJ.PIECES},
     **{CJ.stage_asset(n): f"{SHIPS}/LunarBrake" for n in CJ.STAGE_PIECES},
+    **{SV.asset(n): f"{SHIPS}/Sauva" for n in SV.PIECES},
     **{n: LAUNCHPAD for n in (AB.PAD, AB.ARM, AB.CREW, AB.CARRIAGE, *AB.CATCH.values())},
 }
 ENVIRONMENT = "/Game/Environment"
@@ -725,6 +727,7 @@ def verify(m):
     verify_tatu(check, m)
     verify_quero_lunar(check, m)
     verify_caranguejeira(check, m)
+    verify_sauva(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -1085,6 +1088,28 @@ def verify_caranguejeira(check, m):
     check(bounds(body)[0].z >= (CJ.MODULE_LOW + CJ.MODULE_TOP) * CM, "o fundo da Caranguejeira acima do topo da carga presa")
     top = socket_location(m[CJ.stage_asset("Stage")], "Top").z + socket_location(m[CJ.asset("Cradle")], "Ship").z + bounds(body)[1].z - CJ.ZB * CM
     check(top <= SU.FAIRING_CYL * CM, f"a pilha da Caranguejeira com {top / CM:.2f} m (a carenagem da Sucuri tem {SU.FAIRING_CYL:.0f} m retos)")
+
+
+def verify_sauva(check, m):
+    """Saúva, o cargueiro de contêineres: sockets (contêineres, painéis, jatos e respiros com yaw), alturas, o tamanho dos contêineres e a altura no
+    Jaburu. As folgas são conferidas no gerador."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass", "LightPanel", "Solar")
+    w, d, h = SV.CONTAINER
+    for part in SV.PIECES:
+        name, want = SV.asset(part), SV.sockets(part)
+        mesh = m[name]
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if part == "Body":
+            check.near(lo.z, 0.0, f"{name} z mínimo (o anel que prende no Jaburu)", 0.5)
+            check(hi.z <= SV.ENVELOPE_H * CM, f"{name} com {hi.z / CM:.2f} m (a carenagem do Jaburu tem {SV.ENVELOPE_H:.1f} m retos)")
+        elif part == "Engine":
+            check.near(lo.z, -SV.ENGINE_DROP * CM, f"{name} z mínimo (a saída do bocal)", 1.0)
+        elif part.startswith("Container"):
+            check.near(hi.y - lo.y, d * CM, f"{name}, largura em volta da espinha", 6.0)
+            check.near(lo.z, -h / 2 * CM, f"{name} z mínimo (o centro na origem)", 2.0)
+            check(-lo.x <= (w / 2 + 0.02) * CM, f"{name}: a face de dentro, a {-lo.x / CM:.3f} m do centro, longe das garras")
 
 
 def verify_tatu(check, m):
