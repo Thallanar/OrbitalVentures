@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py, sauva_params.py, arraia_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py, sauva_params.py, arraia_params.py, runway_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -58,6 +58,7 @@ import quero_lunar_params as QL  # noqa: E402
 import caranguejeira_params as CJ  # noqa: E402
 import sauva_params as SV  # noqa: E402
 import arraia_params as AR  # noqa: E402
+import runway_params as RW  # noqa: E402
 
 ROOT = ART.parents[1]
 FBX_DIR = ROOT / "Intermediate" / "Art"
@@ -154,6 +155,8 @@ ASSETS = {
     **{SV.asset(n): f"{SHIPS}/Sauva" for n in SV.PIECES},
     **{AR.asset(n): f"{SHIPS}/Arraia" for n in AR.PIECES},
     AR.CREW_ARM: LAUNCHPAD,
+    RW.ASSET: "/Game/Buildings/Runway",
+    RW.DOOR_ASSET: "/Game/Buildings/Runway",
     **{n: LAUNCHPAD for n in (AB.PAD, AB.ARM, AB.CREW, AB.CARRIAGE, *AB.CATCH.values())},
 }
 ENVIRONMENT = "/Game/Environment"
@@ -732,6 +735,7 @@ def verify(m):
     verify_caranguejeira(check, m)
     verify_sauva(check, m)
     verify_arraia(check, m)
+    verify_runway(check, m)
     verify_flora(check, m)
     return check.errors
 
@@ -1142,6 +1146,27 @@ def verify_arraia(check, m):
     check_common(check, AR.CREW_ARM, arm, [], PAD_SLOTS)
     lo, hi = bounds(arm)
     check.near(hi.x, (AR.crew_arm_length() - 0.04) * CM, f"{AR.CREW_ARM}, até o fole, em +X", 1.0)         # o fole acaba 4 cm antes da ponta
+
+
+def verify_runway(check, m):
+    """A pista de pouso da Arraia: os limites (a pista com as luzes de aproximação, o pátio e o piso dos prédios, com o talude), os sockets e a folha da
+    porta do hangar. A porta correndo e a Arraia passando por ela são conferidas no gerador."""
+    slots = PAD_SLOTS
+    mesh, want = m[RW.ASSET], RW.sockets()
+    check_common(check, RW.ASSET, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+    verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+    lo, hi = bounds(mesh)
+    x0, x1, y0, y1 = RW.FOOTPRINT
+    s = RW.D + RW.SKIRT_DEPTH
+    for axis, value, w in (("−X", lo.x, x0 - s), ("+X", hi.x, x1 + s), ("−Y", lo.y, y0 - s), ("+Y", hi.y, y1 + s)):
+        check.near(value, w * CM, f"{RW.ASSET} {axis} (pé do talude)", 2.0)
+    check.near(lo.z, -RW.SKIRT_DEPTH * CM, f"{RW.ASSET} z mínimo (pé do talude)")
+    check(hi.z <= (RW.D + RW.TOWER[4] + 10.0) * CM, f"{RW.ASSET} com {hi.z / CM:.1f} m de altura (a torre e as antenas)")
+    door = m[RW.DOOR_ASSET]
+    check_common(check, RW.DOOR_ASSET, door, [], slots)
+    lo, hi = bounds(door)
+    check.near(hi.x - lo.x, RW.HANGAR_DOOR[0] / RW.DOOR_LEAVES * CM, f"{RW.DOOR_ASSET}, largura", 2.0)
+    check.near(lo.z, 0.0, f"{RW.DOOR_ASSET} z mínimo (as rodas no trilho)", 1.0)
 
 
 def verify_tatu(check, m):

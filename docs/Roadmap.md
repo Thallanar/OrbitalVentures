@@ -2417,7 +2417,57 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#albatroz).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#arraia).
 
-**O que fica para depois:** a pista de pouso, o próximo passo; o código que move as peças e troca o braço da torre; e as naves grandes novas, a Capivara e o Jacaré.
+**O que fica para depois:** a [pista de pouso](#arte--a-pista-de-pouso-da-arraia--modelo-pronto), o próximo passo; o código que move as peças e troca o braço da torre; e as naves grandes novas, a Capivara e o Jacaré.
+
+### Arte · A pista de pouso da Arraia ✅ modelo pronto
+
+**O que entrega:** a **pista de pouso**, a construção que a Arraia precisa para voltar à base: a pista de 3 km, a pista de taxiamento, o pátio, o hangar da Arraia, a torre de controle e o prédio dos passageiros.
+
+![O pátio, o hangar e a torre](img/base/pista/m6-pista.jpg)
+
+*O pátio, com a Arraia na vaga; atrás, o hangar, com a porta aberta e outra Arraia dentro, o prédio dos passageiros e a torre. À direita, a pista de taxiamento, que leva à pista.*
+
+![O hangar aberto](img/base/pista/m6-pista-hangar.jpg)
+
+*O hangar: as duas folhas da porta correm para os lados, e a linha amarela guia o reboque até a vaga, entre as plataformas de manutenção.*
+
+![A cabeceira e as luzes de aproximação](img/base/pista/m6-pista-cabeceira.jpg)
+
+*Uma cabeceira: a área de escape, com as divisas amarelas, as faixas brancas e, ao fundo, as barras das luzes de aproximação.*
+
+![A zona de toque](img/base/pista/m6-pista-toque.jpg)
+
+*A zona de toque: as faixas brancas, as barras de luz embutidas dos dois lados do eixo e as marcas escuras dos pneus. À direita, o mastro da rampa de planeio, que guia a descida.*
+
+![A faixa de espera do taxiamento](img/base/pista/m6-pista-espera.jpg)
+
+*Onde o taxiamento encontra a pista: a faixa de espera amarela, a barra de parada vermelha embutida, as luzes de guarda, que piscam, e as placas.*
+
+![Onde ela cabe em Alcântara](img/base/pista/m6-pista-alcantara.jpg)
+
+*No mapa de Alcântara, com o norte em cima: a pista cabe paralela à costa, a 1,5 km a oeste da plataforma (o círculo vermelho).*
+
+**Por que agora:** a Arraia volta planando, sem motor, e não tem onde pousar sem ela. É a última peça do plano das naves.
+
+**A ideia em palavras simples:** é um aeroporto pequeno, de uma pista só. A Arraia chega planando, sem poder arremeter, e por isso a pista é comprida e cheia de luzes que a guiam:
+- **As barras de aproximação** apontam o caminho até a pista.
+- **As luzes de rampa** mostram se ela está alta ou baixa.
+- **As faixas brancas e as barras de luz da zona de toque** dizem onde tocar o chão, e o **ILS** (o localizador, além da cabeceira, e a rampa de planeio, ao lado) guia a descida mesmo sem ver a pista.
+- **No taxiamento,** as luzes verdes levam ao pátio, e a barra vermelha e as luzes de guarda mandam esperar antes de entrar na pista.
+
+Depois, ela é rebocada pelo taxiamento até o pátio, onde os turistas descem, e de lá para o hangar.
+
+**Como sabemos que funciona:**
+
+- **A Arraia cabe:** o gerador a reboca da vaga do pátio até a do hangar, passando pela porta aberta, sem tocar em nada.
+- **A porta abre:** as duas folhas correm de fechadas a abertas sem bater no hangar.
+- **Nada no ar:** a conferência de encaixe passa por todas as partes.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#pista-de-pouso).
+
+**Decisão pendente: o tamanho dela no cenário.** Com as luzes de aproximação, a pista tem 3,8 km, num mapa de 5 km: ela cabe, mas ocupa quase toda a faixa a oeste da plataforma, num chão que varia 50 m de altura. Se ficar apertado, dá para encurtá-la (uns 2 km devem bastar para a Arraia), tirar as luzes de uma ponta ou aumentar o mapa. Fica para decidir quando o jogo posicionar os prédios e der para vê-la no terreno; as opções estão nos [Pedidos do contrato](Arte/ContratoDeModelagem.md#pedidos).
+
+**O que fica para depois:** o código que aplaina o chão onde o jogador puser a pista, abre a porta e traz a Arraia; os números de cabeceira, como decalque, calculados pela direção da pista; e as naves grandes novas, a Capivara e o Jacaré.
 
 ### Arte · Revisão de encaixe em todos os modelos (obrigatória, a fazer)
 

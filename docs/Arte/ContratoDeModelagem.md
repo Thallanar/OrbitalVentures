@@ -1397,6 +1397,29 @@ A portaria, a subestação elétrica e os bombeiros, de **nível único**. As me
   - no gerador: as quatro cancelas sobem de 0 a 85° sem bater em nada, cada veículo sai da vaga até a rua com o caminho livre, e de cada ponto de vista se enxerga o interior;
   - na importação: limites, altura, sockets, slots, o comprimento da cancela, e o tamanho e o pivô dos veículos.
 
+## Pista de pouso
+
+A pista da **Arraia**, uma construção de **nível único**, comprada quando o jogador libera a nave. As medidas estão em `Tools/Art/runway_params.py`, e o gerador é o `Tools/Art/build_runway.py`. Piso, laje e talude como nas outras construções, contornando a pista, o pátio e o piso dos prédios.
+
+| Asset, em `/Game/Buildings/Runway/` | O que é | Limites, sem o talude | Ponto mais alto | Sockets |
+|---|---|---|---|---|
+| `SM_Runway` | A pista de 3 km por 60 m, de concreto em placas, com os acostamentos e as áreas de escape (com as divisas amarelas); as pinturas de cabeceira, de eixo, de toque e do ponto de mira; as marcas de pneu nas zonas de toque; as luzes de borda, de eixo, de cabeceira (com as barras de asa), da zona de toque, de rampa e de aproximação (em barras sobre postes, com os flashes sequenciais, até 300 m depois da área de escape); o localizador e a rampa de planeio do ILS, com as casas dos equipamentos; a pista de taxiamento, com as luzes verdes de eixo, a faixa de espera, a barra de parada vermelha, as luzes de guarda, as placas e as luzes azuis de borda; o pátio, com a vaga da Arraia e os mastros de luz; o hangar, com o teto em arco, as claraboias e as plataformas de manutenção; a torre de controle; e o prédio dos pilotos e dos passageiros | x de −1.920 a 1.920, y de −130 a 328 | 35 m | `Door_1`, `Door_2`, `Arraia_Stand`, `Arraia_Hangar`, `Windsock_1`, `Windsock_2`, `View_Tower`, `View_Hangar`, `Logo_Hangar` |
+| `SM_Runway_HangarDoor` | Uma folha da porta do hangar: o quadro, as chapas onduladas, as janelas e as rodas | 18 m de largura e 10 m de altura | — | — |
+
+- **Eixos:** a pista corre em **X**, com o meio dela em (0, 0). O pátio, o hangar e a torre ficam do lado **+Y**. O pivô é o chão do sítio.
+- **O jogador escolhe onde ela fica,** e o código aplaina o chão embaixo. Em Alcântara, ela cabe paralela à costa, a 1,5 km a oeste da plataforma.
+- **Sem números de cabeceira:** eles dependem da direção em que a pista fica. Se o jogo quiser mostrá-los, eles entram como decalque, calculados pelo código.
+- **As folhas da porta** vão em `Door_1` e `Door_2`, fechadas, no plano dos trilhos, 90 cm à frente da parede. Para abrir, a `Door_1` corre 18,6 m em −X, e a `Door_2`, 18,6 m em +X, por trás das mãos-francesas da viga.
+- **A Arraia** fica deitada de barriga, de trem baixado, nas vagas `Arraia_Stand` (no pátio) e `Arraia_Hangar`: o socket é o chão, e o yaw (270°) põe o nariz para −Y, para fora. O código a deita como em [Arraia](#arraia).
+- **As birutas** são as do cenário (`SM_Biruta_*`), postas nos `Windsock_*`, cada um numa base de concreto ao lado da pista.
+- **Slots:** os das construções, das luzes e da pintura brilhante (`GlossYellow` nas faixas amarelas, `GlossBlue` nas luzes do taxiamento, `GlossRed` nos postes de aproximação). Não há slot novo.
+- **Tamanho:** 105 mil triângulos na pista, com Nanite, e 1,2 mil em cada folha.
+- **As placas não têm letras:** a face é a cor da regra (vermelha, obrigatória; amarela, de posição), com o campo escuro da legenda. Os textos dependem do nome que o jogo der à pista e ao taxiamento.
+- **Verificação:**
+  - nas medidas: nada ocupa o lugar de outra coisa; a porta e a pista de taxiamento têm folga para a envergadura da Arraia, e o hangar tem lugar para as duas folhas abertas;
+  - no gerador: as folhas correm de fechadas a abertas sem bater no hangar; a Arraia, rebocada da vaga do pátio até a do hangar, passa pela porta aberta sem tocar em nada; e a conferência de encaixe não acha partes soltas;
+  - na importação: os limites com o talude, a altura, os sockets com o yaw, os slots e a largura da folha.
+
 ## Fazenda solar
 
 **A fazenda é expansível**, por decisão do dono do projeto (19/12/2026): o jogador puxa campos novos a partir do centro, como num jogo de cidade, e cada um custa um valor. O nível do centro libera os modelos de campo até ele, e no nível 3 todos ficam disponíveis. Por isso ela é feita de módulos.
@@ -1545,6 +1568,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Caranguejeira_*` e `SM_LunarBrake_*` | Ainda não usados: a Caranguejeira e o estágio de frenagem entram com a base na Lua (M6+). | — |
 | `SM_Sauva_*` | Ainda não usados: a Saúva entra com a estação em órbita (M6+). | — |
 | `SM_Arraia_*` e `SM_LaunchPad_Tucano_CrewArm` | Ainda não usados: a Arraia entra com o turismo e a pista de pouso (M6+). | — |
+| `SM_Runway` e `SM_Runway_HangarDoor` | Ainda não usados: a pista entra com a Arraia e a colocação dos prédios. | — |
 | `SM_Sucuri_*`, `SM_LaunchPad_Sucuri` e `SM_LaunchPad_Sucuri_Arm` | Ainda não usados: o Sucuri entra com as peças nos dados, no M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
@@ -2113,7 +2137,9 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: os contêineres e os painéis da Saúva.** Na estação, um contêiner sai do `Container_*` para fora, puxado pelo pino do teto, e o código escolhe o tipo de cada lugar pela carga. Os painéis abrem no cotovelo e seguem o Sol na junta do braço; os ângulos estão em [Saúva](#saúva).
 - **Para o dono do projeto e a arte: a estação.** A Saúva tem onde encaixar, mas ainda não há estação. Ela entra com os módulos da empresa "dona dos destinos", com o mesmo encaixe de acoplamento e um braço que alcance o pino dos contêineres.
 - **Para o código: a Arraia.** O braço da tripulação troca o da carenagem no Tucano quando ele leva a Arraia. Os elevons giram em torno de uma linha inclinada, entre dois sockets; o trem, a porta e o paraquedas, em torno do Y. Na pista, ela fica deitada de barriga, com o chão em x = 1,75 m da peça. Os ângulos estão em [Arraia](#arraia).
-- **Para a arte: a pista de pouso da Arraia.** É a construção seguinte, aprovada em 21/12/2026: a pista de 3 km por 60 m, as luzes de aproximação, o taxiamento, o pátio, uma torre de controle pequena e o hangar da Arraia, num nível só.
+- **Para a arte: a pista de pouso da Arraia.** É a construção seguinte, aprovada em 21/12/2026: a pista de 3 km por 60 m, as luzes de aproximação, o taxiamento, o pátio, uma torre de controle pequena e o hangar da Arraia, num nível só. **Atendido em 21/12/2026:** está em [Pista de pouso](#pista-de-pouso).
+- **Para o dono do projeto: o tamanho da pista no cenário (decisão pendente, 21/12/2026).** Com as luzes de aproximação, a pista tem 3,8 km, e o mapa da base de Alcântara tem 5 km; ela só cabe paralela à costa, a oeste da plataforma, e o chão ali varia de −42 a 10 m. Três saídas, se ficar apertado: encurtar a pista (a Arraia é leve e pousa devagar, e uns 2 km devem bastar, 2,6 km com as luzes); tirar as luzes de aproximação da ponta que dá para a base; ou aumentar o mapa da base. A decisão fica para quando o código posicionar os prédios e der para ver a pista no terreno. Mudar o comprimento é um número no `runway_params.py`, e as conferências refazem o resto.
+- **Para o código: a pista de pouso.** O chão embaixo dela precisa ser aplainado onde o jogador a puser, e as folhas da porta do hangar correm em X. A Arraia é deitada nas vagas, e as birutas do cenário vão nos `Windsock_*`.
 - **Para o dono do projeto: o escape do Tatu.** Dentro da carenagem, a tripulação não escapa de uma falha na subida. Duas saídas: uma capa com torre de escape, como a do Guará, ou motores de escape no módulo de serviço. Nos dois casos, o Tatu voaria à mostra, no lugar da carenagem, com uma peça de ligação para o Kestrel 9.
 - **Para o código: o diâmetro da carenagem no arrasto.** `FLaunchSimulation::ReferenceArea` olha só os estágios. Uma carenagem mais larga que o corpo, como a do Jaburu e a do Gavião, precisa de um campo próprio nos dados.
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
@@ -2446,5 +2472,12 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Cada elevon gira em torno de uma linha entre dois sockets.** A dobradiça é a borda de trás da asa, que é inclinada, e um socket só tem yaw.
   - **Revisão do dono do projeto, no mesmo dia:** na imagem do voo, as portas do trem furavam as costas, e o elevon parecia solto. As portas e o tirante iam presos na perna, e saíam do corpo quando ela deitava; viraram peças próprias, que fecham rentes à barriga, e o tirante ficou curto, do lado para onde a perna deita. O elevon era uma faixa diagonal da asa, com a dobradiça para fora e a borda solta para dentro; agora é uma lâmina que sai da borda de trás, com a dobradiça nela. As pernas de trás foram para 1 m do meio e recolhem para o nariz, onde o corpo é mais grosso; a conferência nova recolhe o trem e procura qualquer ponto fora do corpo.
   - **Segunda revisão do dono do projeto: partes no ar.** Num close, os corrimãos da porta flutuavam (eram só o tubo, sem pés), e a maçaneta ficava 1 cm acima da tampa. Os corrimãos ganharam os pés, e a maçaneta, dois pés na tampa. O mesmo defeito apareceu na Caranguejeira, e daí veio a conferência de encaixe, `Tools/Art/encaixe.py`, que agora roda nos geradores das duas.
+- 2026-12-21: a pista de pouso da Arraia. Escolhas:
+  - **Uma construção só,** com a pista, o taxiamento, o pátio, o hangar, a torre e o prédio dos passageiros, numa laje única: o jogador a põe inteira, e o código aplaina o chão embaixo.
+  - **O talude contorna a união dos retângulos do piso,** e não cada um: em cada borda, só os trechos que dão para fora. Nas quinas de dentro, a sobra de um fica por baixo do outro.
+  - **Sem números de cabeceira,** porque dependem da direção em que a pista fica.
+  - **A porta do hangar tem duas folhas de correr,** em peças soltas, e o hangar tem 80 m de frente, para as duas caberem abertas ao lado do vão de 36 m. Os montantes que seguravam o trilho ficavam no meio do vão; viraram mãos-francesas fora dele.
+  - **O radome da torre ficava apoiado só no meio:** a conferência de encaixe o achou, e ele ganhou o fundo fechado.
+  - **Mais luzes e detalhes, a pedido do dono do projeto:** a zona de toque, as barras de asa, os flashes de aproximação, as luzes verdes e a barra de parada do taxiamento, as luzes de guarda, as placas, as luzes do pátio, o ILS (localizador e rampa de planeio) e as marcas de pneu. As luzes de guarda e as placas ficavam na grama, fora do acostamento, e a conferência de encaixe as achou soltas; foram para o acostamento.
 - 2026-12-21: a antena da Caranguejeira, achada pelo dono do projeto, atravessava o guarda-corpo do convés: o prato, inclinado para fora, passava da borda. Foi para 1,85 m do eixo, com 36 cm de raio, por dentro do guarda-corpo.
 - 2026-12-21: a Caranguejeira e o estágio de frenagem sem partes no ar, achadas pela conferência de encaixe. Os cabos dos motores dos joelhos corriam 7 cm acima das coxas, sem nada que os segurasse: agora saem do tambor do quadril, correm sobre a longarina com três braçadeiras e entram no motor do joelho. As caixas sobre os quadris estavam onde o casco é largo, mas mais acima, onde ele afina, ficavam 13 cm fora; agora encostam nele. As escoras dos tanques do estágio partiam de entre dois nós do quadro, sem viga ali; agora saem do montante, na direção de cada tanque.
