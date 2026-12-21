@@ -2,10 +2,11 @@
 
 Uma malha gerada por código é feita de muitas partes soltas (um tubo, uma caixa, uma telha), que só parecem presas porque encostam umas nas outras.
 Quando uma conta erra, a parte fica no ar, a poucos centímetros do lugar, e só aparece num close. Esta conferência separa a malha nas partes
-soltas e procura, para cada uma, outra parte a menos de `tol` de algum vértice dela. As que não acham nada são as flutuantes.
+soltas, liga as que se encostam (a menos de `tol`) ou se cruzam, e aponta os grupos que não chegam ao corpo principal. Antes, ela só pedia que
+cada parte encostasse em alguma outra, e um motor inteiro no ar passava, porque as peças dele encostam umas nas outras.
 
     import encaixe
-    soltas = encaixe.floating(part)             # [(centro, tamanho, material)] das partes que não encostam em nada
+    soltas = encaixe.floating(part)             # [(centro, tamanho, material)] dos grupos que não chegam ao corpo principal
 
 Uso pelos geradores: no check_part, `PROBLEMS += encaixe.report(part)`. Regra em CLAUDE.md, seção Modelos.
 """
@@ -38,7 +39,11 @@ def islands(bm):
 
 
 def floating(part, tol=TOL, sample=40):
-    """As partes de `part` (uma artlib.Part, antes do build) que não chegam a `tol` de nenhuma outra: [(centro, tamanho, material)]."""
+    """Os grupos de partes de `part` (uma artlib.Part, antes do build) que não chegam ao corpo principal: [(centro, tamanho, material)].
+
+    Duas partes estão ligadas quando um vértice de uma fica a menos de `tol` da outra, ou quando as faces delas se cruzam (um tubo que atravessa um
+    tambor). As partes ligadas formam grupos; o corpo principal é o grupo maior, e qualquer outro grupo está solto, por mais que as partes dele
+    encostem umas nas outras (um motor inteiro no ar, por exemplo)."""
     bm = part.bm
     bm.verts.index_update()
     bm.faces.index_update()
@@ -50,32 +55,66 @@ def floating(part, tol=TOL, sample=40):
         for i in g:
             owner[i] = k
     tree = BVHTree.FromBMesh(bm)
-    out = []
+    parent = list(range(len(groups)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def join(a, b):
+        a, b = find(a), find(b)
+        if a != b:
+            parent[a] = b
+    pts_of = []
     for k, g in enumerate(groups):
-        verts = {v for i in g for v in bm.faces[i].verts}
-        pts = [v.co.copy() for v in verts]
-        step = max(1, len(pts) // sample)
-        touched = False
-        for q in pts[::step] + ([] if step == 1 else pts[-1:]):
-            if any(owner.get(i) != k for _, _, i, _ in tree.find_nearest_range(q, tol)):
-                touched = True
-                break
-        if not touched and step > 1:            # uma amostra pode pular o canto que encosta: confere todos os vértices
-            touched = any(owner.get(i) != k for q in pts for _, _, i, _ in tree.find_nearest_range(q, tol))
-        if not touched:                         # um tubo que atravessa um tambor encosta nele sem ter vértice perto: confere se as faces se cruzam
-            idx = {v.index: n for n, v in enumerate(verts)}
+        verts = list({v for i in g for v in bm.faces[i].verts})
+        pts_of.append(verts)
+        step = max(1, len(verts) // sample)
+        found = False
+        for v in verts[::step] + verts[-1:]:
+            for _, _, i, _ in tree.find_nearest_range(v.co, tol):
+                o = owner.get(i)
+                if o is not None and o != k:
+                    join(k, o)
+                    found = True
+        if not found and step > 1:
+            for v in verts:
+                for _, _, i, _ in tree.find_nearest_range(v.co, tol):
+                    o = owner.get(i)
+                    if o is not None and o != k:
+                        join(k, o)
+                        found = True
+        if not found or len(verts) < 4000:     # um tubo que atravessa um tambor: as faces se cruzam sem vértice perto (vale para toda parte,
+            idx = {v.index: n for n, v in enumerate(verts)}     # porque um grupo pode se encostar todo por dentro e só cruzar o casco)
             own = BVHTree.FromPolygons([v.co for v in verts], [[idx[v.index] for v in bm.faces[i].verts] for i in g])
-            touched = any(owner.get(j) != k for _, j in own.overlap(tree))
-        if not touched:
-            lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
-            hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
-            slot = part.slots[bm.faces[next(iter(g))].material_index]
-            out.append(((lo + hi) / 2, (hi - lo).length, slot))
-    return out
+            for _, j in own.overlap(tree):
+                o = owner.get(j)
+                if o is not None and o != k:
+                    join(k, o)
+    size = {}
+    for k, g in enumerate(groups):
+        r = find(k)
+        size[r] = size.get(r, 0) + len(g)
+    main = max(size, key=size.get)
+    out = {}
+    for k in range(len(groups)):
+        r = find(k)
+        if r != main:
+            out.setdefault(r, []).append(k)
+    result = []
+    for r, ks in out.items():
+        pts = [v.co for k in ks for v in pts_of[k]]
+        lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        slot = part.slots[bm.faces[next(iter(groups[ks[0]]))].material_index]
+        result.append(((lo + hi) / 2, (hi - lo).length, slot))
+    return result
 
 
 def report(part, tol=TOL, ignore=lambda c, size, slot: False):
     """Os problemas de encaixe de `part`, no formato do PROBLEMS dos geradores. `ignore`: as partes que flutuam de propósito (nenhuma, em geral)."""
     bad = [(c, s, slot) for c, s, slot in floating(part, tol) if not ignore(c, s, slot)]
-    return [f"{part.name}: {len(bad)} partes soltas, sem encostar em nada (a mais de {100 * tol:.0f} cm), ex. " +
+    return [f"{part.name}: {len(bad)} grupos de partes soltos, sem chegar ao corpo (a mais de {100 * tol:.0f} cm), ex. " +
             "; ".join(f"{slot} de {100 * s:.0f} cm em ({c.x:.2f}, {c.y:.2f}, {c.z:.2f})" for c, s, slot in bad[:6])] if bad else []

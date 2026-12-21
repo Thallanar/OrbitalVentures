@@ -221,8 +221,9 @@ def dish(part, m, r=0.35, mast=0.3):
     f = r * 0.75
 
     def build():
-        part.tube((0, 0, -mast), (0, 0, -0.10), r * 0.05, "Metal", 12)
-        part.tube((-r * 0.16, 0, -0.08), (r * 0.16, 0, -0.08), r * 0.09, "Accent", 18, caps=True)
+        part.tube((0, 0, -mast), (0, 0, -0.04), r * 0.05, "Metal", 12)
+        part.tube((-r * 0.16, 0, -0.04), (r * 0.16, 0, -0.04), r * 0.09, "Accent", 18, caps=True)        # a junta, encostada no prato: antes, ele ficava 4 cm no ar
+        part.tube((0, 0, -0.06), (0, 0, 0.01), r * 0.06, "Metal", 12, caps=True)
         prof = [(r * k / 14, (r * k / 14) ** 2 / (4 * f)) for k in range(15)]
         part.lathe(prof[::-1], "GlossWhite", 56)
         part.lathe([(x, z - 0.012) for x, z in prof], "Body", 56)

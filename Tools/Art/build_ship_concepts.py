@@ -755,7 +755,7 @@ def capivara(p):
     up = math.pi                                # o dorso fica em −X local (para cima, deitada)
 
     def build():
-        p.lathe([(rr(0.5 + 1.2 * k / 12), 0.5 + 1.2 * k / 12) for k in range(13)], "Body", 128)       # a traseira curva, lisa: os rebites da pele ficavam no ar
+        p.lathe([(rr(1.7 * k / 16), 1.7 * k / 16) for k in range(17)], "Body", 128)       # a traseira curva, lisa, desde a placa dos motores: os rebites da pele ficavam no ar
         X.skin(p, rr, 1.7, 15.2, "Body", rng, 0.9, [(6.4, 7.5, "Livery"), (6.2, 6.4, "Accent"), (7.5, 7.7, "Accent")], 128, vertical=10)
         X.blanket(p, rr, 1.2, 13.6, rng, "Foil", 16, 4, 0.02, -1.0, 1.0)            # a barriga, de manta
         for z in (1.9, 4.6, 9.6, 12.3):          # as cintas, só onde o casco é reto: na curva, os parafusos ficavam no ar
@@ -766,7 +766,7 @@ def capivara(p):
         for a in (up - 0.62, up + 0.62):        # os olhos
             X.window(p, rr, a, 14.7, 0.30, "GlossBlack")
         for a in (up - 0.40, up + 0.40):        # as orelhas
-            turn = Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.radians(35), 4, "Y")          # o prato olha para fora e para cima
+            turn = Matrix.Rotation(a, 4, "Z") @ Matrix.Rotation(math.radians(55), 4, "Y")          # o mastro sai do casco para fora, inclinado para a frente
             foot = Vector(polar(rr(14.4) - 0.04, a, 14.4))                 # o pé do mastro, dentro do casco
             X.dish(p, Matrix.Translation(foot + turn.to_3x3() @ Vector((0, 0, 0.35))) @ turn, 0.40, 0.35)      # depois do berço da frente
         for a in (-0.55, 0.55, up - 1.2, up + 1.2):     # as narinas: os jatos do focinho
@@ -777,7 +777,7 @@ def capivara(p):
         p.lathe([(1.9, 0.0), (1.9, 0.35), (0.0, 0.40)], "Dark", 96)
         for k in range(4):
             a = TAU * (k + 0.5) / 4
-            X.engine(p, 1.25, 1.9, (1.15 * math.cos(a), 1.15 * math.sin(a), 0.35), 4, True)
+            X.engine(p, 1.25, 1.9, (1.15 * math.cos(a), 1.15 * math.sin(a), 0.38), 4, True)        # a cabeça do motor encostada na placa de trás
         for k, z in enumerate((3.4, 7.8, 12.0)):        # o dorso: três encaixes, cada um num berço com as travas
             def cradle():
                 p.box((0.38, 0.0, 0.0), (0.20, 2.6, 3.4), "Metal")
@@ -802,6 +802,7 @@ def capivara(p):
                     y = y0 + (y1 - y0) * q / 8
                     p.box((0.05, y, (z0 + z1) / 2), (0.03, 0.05, z1 - z0 - 0.1), "Metal")
                 p.box((0.0, s * (R + 0.05), (z0 + z1) / 2), (0.25, 0.40, z1 - z0), "Accent")          # a dobradiça, presa ao casco
+            p.tube(polar(R - 0.15, a, 1.8), polar(R + 0.75, a, 1.8), 0.13, "Accent", 20, caps=True)      # o ombro do leque, preso ao casco
             X.fan_wing(p, X.wing_matrix(polar(R - 0.05, a, 1.8), s, 0.0), rng, 2.8)
         for z in (3.6, 11.6):                   # os apoios da exposição
             for s in (-1, 1):
@@ -859,7 +860,7 @@ def croc_eyes(p, at, z, t, r=0.7):
     """Os olhos: duas cúpulas de observação no alto da cabeça, com a moldura e as nervuras."""
     for s in (-1, 1):
         c = at(z, math.pi + s * t, -0.02)
-        p.transformed(Matrix.Translation(c) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), lambda: (solid_lathe(p, [(0.0, -0.15), (r, -0.15), (r, 0.22)], "Metal", 48),
+        p.transformed(Matrix.Translation(c) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), lambda: (solid_lathe(p, [(0.0, -0.7), (r, -0.7), (r, 0.22)], "Metal", 48),       # a base entra no casco curvo
                                                                                           p.lathe([(r, 0.22), (r * 0.8, 0.5), (r * 0.45, 0.66), (0.0, 0.72)], "Glass", 48),
                                                                                           [p.sweep([polar(r, TAU * q / 6, 0.22), polar(r * 0.47, TAU * q / 6, 0.65), (0, 0, 0.72)], [0.025] * 3, "Metal", sides=6) for q in range(6)]))
 
@@ -893,8 +894,8 @@ def jacare_couraca(p):
             for k in range(5):
                 croc_window(p, at, 31.0 + k * 0.9, math.pi / 2 * s + s * 0.55, 0.30)
             p.grid([[at(z, math.pi / 2 * s + s * q, 0.012) for q in (0.80, 0.86, 0.92)] for z in (14.0 + 16.0 * k / 20 for k in range(21))], "Livery")
-            n = at(41.4, math.pi + s * 0.5, 0.0)          # as narinas: os jatos da ponta
-            p.tube(n - Vector((0.05, 0, 0)), n + Vector((-0.30, s * 0.08, 0.10)), 0.10, "Metal", 12, caps=True)
+            n = at(41.4, math.pi + s * 0.5, 0.0)          # as narinas: os jatos da ponta, saindo de dentro do casco
+            p.tube(n + Vector((0.15, 0, 0)), n + Vector((-0.30, s * 0.08, 0.10)), 0.10, "Metal", 12, caps=True)
         p.lathe([(1.25, 0.0), (0.0, 0.0)], "Dark", 48)    # a cauda, com os três motores
         for k in range(3):
             a = TAU * k / 3 + math.pi / 2
@@ -956,10 +957,10 @@ def jacare_pouso(p):
                 X.strut(p, sh + Vector((0.9, 0, 0)), knee + Vector((0.25, -s * 0.3, 0)), 0.08)
                 X.joint(p, knee, (0, 0, 1), 0.22, 0.18)
                 p.transformed(Matrix.Translation(foot + Vector((0.12, 0, 0))) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), lambda: X.foot(p, (0, 0, 0), 0.6))     # a sapata deitada no chão
-                pod = sh + Vector((0.2, s * 0.35, 0.0))
-                p.transformed(Matrix.Translation(pod) @ Matrix.Rotation(-s * math.pi / 2, 4, "X") @ Matrix.Rotation(math.pi / 2, 4, "Y"),
-                              lambda: solid_lathe(p, [(0.0, -0.1), (0.55, -0.1), (0.55, 0.55), (0.0, 0.6)], "GlossWhite", 32))
-                X.engine(p, 0.5, 0.7, pod + Vector((0.65, s * 0.25, 0.0)), 4, True, Matrix.Rotation(math.pi, 4, "Y") @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+                pod = sh + Vector((-0.2, s * 0.30, 0.0))       # a nacele do motor de pouso, no ombro, com o motor saindo por baixo dela
+                p.tube(pod, pod + Vector((1.0, 0, 0)), 0.5, "GlossWhite", 32, caps=True)
+                p.tube(pod + Vector((0.55, 0, 0)), pod + Vector((0.65, 0, 0)), 0.52, "Accent", 32, caps=True)
+                X.engine(p, 0.5, 0.7, pod + Vector((0.96, 0, 0)), 4, True, Matrix.Rotation(-math.pi / 2, 4, "Y"))
     lying(p, L, ground, build)
 
 SETS = {
