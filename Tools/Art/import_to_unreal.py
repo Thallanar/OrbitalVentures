@@ -1269,8 +1269,8 @@ def verify_albatroz(check, m):
             length = (AB.ENGINE_VAC if part == "EngineVac" else AB.ENGINE)[1]
             check.near(lo.z, -length * CM, f"{name} z mínimo (a saída do bocal)", 1.0)
         elif part.startswith("Wing_"):
-            reach = (AB.WING_ROOT + AB.FOLD_Y - AB.R) * CM
-            check.near(hi.y if part.endswith("A") else -lo.y, reach, f"{name}, alcance até a dobra", 2.0)
+            reach = (abs(AB.fold_axis(1)[1]) - AB.R + 0.11) * CM         # até as dobradiças da dobra, no eixo
+            check.near(hi.y if part.endswith("A") else -lo.y, reach, f"{name}, alcance até as dobradiças da dobra", 2.0)
         elif part.startswith("WingTip_"):
             reach = (AB.WING_SPAN - AB.FOLD_Y - AB.FOLD_GAP / 2) * CM
             check.near(hi.y if part.endswith("A") else -lo.y, reach, f"{name}, alcance da dobra à ponta", 2.0)
