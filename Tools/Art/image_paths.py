@@ -17,6 +17,7 @@ SUBJECTS = {
     "lunar": "naves/quero-quero-lunar",
     "caranguejeira": "naves/caranguejeira",
     "sauva": "naves/sauva",
+    "arraia": "naves/arraia",
     "mirante": "satelites/mirante1",
     "flora": "cenario/vegetacao",
     **{k: f"base/{v}" for k, v in {

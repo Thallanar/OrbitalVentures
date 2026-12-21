@@ -104,6 +104,8 @@ Cada item abaixo é um asset separado. Os motores são peças próprias, reaprov
 | `Dark` | Isolamento térmico, juntas, detalhes escuros |
 
 - **Materiais PBR** (metallic/roughness), de preferência por parâmetro, sem textura pintada. Textura só para detalhe repetível, como rebites e soldas.
+- **Nada no ar:** cada parte encosta onde deveria, como na peça de verdade. Um corrimão tem pés; um cano sai de um lugar e entra em outro, preso por braçadeiras; uma caixa assenta no casco. Os geradores conferem isso com `Tools/Art/encaixe.py`, que separa a malha em partes soltas e aponta as que ficam a mais de 2 cm de tudo, e a revisão com zoom pega o resto.
+- **Nada atravessando:** uma parte encosta na outra, mas não entra nela nem a atravessa, como uma antena cortada por um guarda-corpo. A conferência de encaixe não pega isso (um tubo que entra num tambor também cruza as faces dele): os geradores conferem a colisão das peças que se movem, e a revisão com zoom confere cada cruzamento.
 - **Identidade original:** é um foguete fictício. Nada de logotipos, bandeiras de agências ou pintura que copie um lançador real. A pintura de empresa vem do slot `Livery`, preenchido pelo jogo.
 
 ## Verificação
@@ -746,6 +748,45 @@ O **cargueiro de contêineres**: uma espinha fina de treliça que leva seis cont
 
 - **A viagem:** o Jaburu leva 7 t a 200 km, e ela pesa 7 t. Daí sobe sozinha até a estação, perto de 400 km, com 536 m/s cheia (cerca de 115 m/s para subir, mais o encontro e a queima de volta). É conta, e não voo.
 - **Verificação:** no gerador, o motor contra o corpo; os quatro tipos em cada um dos seis lugares, contra o corpo e entre si; os painéis abrindo em doze passos e girando até 180°, contra a nave carregada; e a nave dobrada na carenagem do Jaburu, com a folga. Na importação, os sockets com o yaw, o anel em z = 0, a saída do bocal, a altura na carenagem e a medida dos contêineres.
+
+### Arraia
+
+O **avião espacial do turismo**: um corpo achatado que vira asa, como o peixe, com 13 m de comprimento e 11,5 m de envergadura, as costas brancas, a barriga de telhas pretas, as pontas das asas curvadas para as costas e duas derivas. Leva 6 turistas e 2 pilotos à órbita baixa, por 1 a 3 dias, e volta planando até a pista. As medidas estão em `Tools/Art/arraia_params.py`, e o gerador é o `Tools/Art/build_arraia.py`. As peças ficam em `/Game/Vehicles/Ships/Arraia/`.
+
+| Peça | O que é | Sockets |
+|---|---|---|
+| `SM_Arraia_Body` | O corpo e as asas: a cabine com o para-brisa, as seis janelas grandes de cada lado, o encaixe de acoplamento nas costas, a moldura da porta, as derivas, as naceles dos motores, a caixa do paraquedas e os vãos do trem | `Engine_1`, `Engine_2`, `Elevon_A`/`ElevonAxis_A`, `Elevon_B`/`ElevonAxis_B`, `GearNose`, `GearMain_A`, `GearMain_B`, `Door_<perna>_A` e `_B` de cada perna, `Hatch`, `Chute`, `Dock`, `Rcs_1` a `_6` |
+| `SM_Arraia_Engine` | Um dos dois motores, de escape e de manobra | `Exhaust` |
+| `SM_Arraia_Elevon_A` e `_B` | A lâmina que sai da borda de trás de cada asa, entre 2,2 e 3,8 m do meio | — |
+| `SM_Arraia_GearNose` e `SM_Arraia_GearMain` | As pernas do trem, baixadas, com as rodas e o tirante. A de trás serve aos dois lados | — |
+| `SM_Arraia_GearDoor_A` e `_B` | As portas dos vãos do trem, duas por vão, com as telhas por fora | — |
+| `SM_Arraia_Hatch` | A porta dos passageiros, nas costas | — |
+| `SM_Arraia_Chute` | O paraquedas de frenagem, aberto, com os tirantes | — |
+| `SM_Arraia_Adapter` | O adaptador de treliça, no topo do Tucano 2 | `Ship` |
+
+- **Eixos:** como os outros veículos, **+Z é o eixo do foguete**: a Arraia fica em pé, com o nariz em +Z, a barriga em +X e as costas em −X, o lado da torre. **z = 0 é o plano da cauda.** Na pista, o código a deita de barriga (90° em torno do Y): o chão fica no plano **x = 1,75 m** da peça, onde as rodas tocam com o trem baixado.
+- **No Tucano 2:** o adaptador vai no `Top` do `SM_Tucano_V2_Avionics`, sem a carenagem, e a Arraia no `Ship` do adaptador. As asas não dobram e ficam por fora do foguete.
+- **O braço da tripulação** (`SM_LaunchPad_Tucano_CrewArm`, em `/Game/Sites/LaunchPad/`): a passarela de vidro do nível 3, com 8,63 m. Ele vai no socket `Arm_Fairing` da `SM_LaunchPad_Tucano`, **no lugar do braço da carenagem**, quando o Tucano leva a Arraia. A porta fica na altura dele, de frente para a torre, e o fole chega a 37 cm dela. Recolhe 70° para o −Y, como os outros.
+
+| Peça que se move | Vai em | Pivô e movimento |
+|---|---|---|
+| `SM_Arraia_Elevon_A` e `_B` | `Elevon_A` e `Elevon_B` | A dobradiça é a borda de trás da asa. **Gira em torno da linha de `Elevon_*` a `ElevonAxis_*`** (a borda é inclinada, e os sockets só têm yaw), até ±25° |
+| `SM_Arraia_GearNose` e `SM_Arraia_GearMain` | `GearNose`, `GearMain_A` e `GearMain_B` | A dobradiça, em cima. Baixada, a perna desce em +X. Gira em torno do **Y** para recolher, deitando dentro do corpo: a do nariz até **+90°** (para a cauda), e as de trás até **−90°** (para o nariz), onde o corpo é mais grosso |
+| `SM_Arraia_GearDoor_A` e `_B` | `Door_<perna>_A` (a borda +Y do vão) e `Door_<perna>_B` (a borda −Y) | Fechada, rente à barriga. Gira em torno do **Z** até 90° para abrir: a A com o yaw positivo, a B com o negativo. Abre antes de a perna baixar |
+| `SM_Arraia_Hatch` | `Hatch` | A dobradiça, na borda de cima (para o nariz). Gira em torno do **Y** até 100° para abrir |
+| `SM_Arraia_Chute` | `Chute` | Aparece depois do toque, estendido para −Z (para trás); o código o solta no fim da pista |
+
+| Massa e motores (proposta) | Arraia |
+|---|---|
+| Vazia | 11.000 kg |
+| Propelente | 3.000 kg |
+| Pessoas, bagagem e consumo | 1.200 kg (6 turistas e 2 pilotos) |
+| Adaptador | 600 kg, que fica no foguete |
+| Motores | 2, com Isp de 310 s |
+
+- **A viagem:** são 15,8 t com o adaptador. O Tucano 2 leva 17,3 t a 200 km com carenagem, e aqui não leva a dele, de 1,8 t. A Arraia tem 668 m/s para ajustar a órbita, manobrar e frear na volta. É conta: o simulador ainda não voa foguetes de sólidos ao lado, nem a volta planando.
+- **O escape:** os dois motores ficam na cauda, com os bocais para o adaptador, que é aberto no meio. Numa falha na subida, eles empurram a Arraia para longe do foguete.
+- **Verificação:** no gerador, os motores contra o corpo; os elevons de −25° a 25°; as pernas do trem baixando sem se tocar, com as rodas no chão, e recolhidas sem furar o corpo nem as portas; as portas do trem fechadas e abertas; a porta dos passageiros abrindo; e, no Tucano 2 da plataforma, a Arraia e o adaptador sem tocar no foguete, e o braço do 2º estágio e o da tripulação recolhendo sem bater nela. Na importação, os sockets com o yaw, a envergadura, as rodas no chão, o adaptador e o braço.
 
 ### Quero-quero
 
@@ -1503,6 +1544,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_QueroLunar_*` | Ainda não usados: o Quero-quero Lunar entra com o pouso na Lua (M6+). | — |
 | `SM_Caranguejeira_*` e `SM_LunarBrake_*` | Ainda não usados: a Caranguejeira e o estágio de frenagem entram com a base na Lua (M6+). | — |
 | `SM_Sauva_*` | Ainda não usados: a Saúva entra com a estação em órbita (M6+). | — |
+| `SM_Arraia_*` e `SM_LaunchPad_Tucano_CrewArm` | Ainda não usados: a Arraia entra com o turismo e a pista de pouso (M6+). | — |
 | `SM_Sucuri_*`, `SM_LaunchPad_Sucuri` e `SM_LaunchPad_Sucuri_Arm` | Ainda não usados: o Sucuri entra com as peças nos dados, no M3. | — |
 | Slots de material | Ainda não são trocados pelo código. A pintura da empresa (`Livery`) vem no M3. | — |
 | Câmera livre | Gira em volta do foguete inteiro, do 2º estágio ou do satélite, a qualquer ângulo, inclusive de baixo e de perto: todos os lados do modelo aparecem, e não só os que as outras câmeras mostram. A altura do alvo vem dos comprimentos dos dados; o satélite é tratado como um objeto de 15 m. | M2, depois do 7c |
@@ -2070,6 +2112,8 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o dono do projeto: o que a Caranguejeira faz depois de descer a carga.** Ela fica parada sobre o módulo. Pode servir de abrigo para ele, ou, com propelente feito na Lua, saltar para o lado e voltar à órbita.
 - **Para o código: os contêineres e os painéis da Saúva.** Na estação, um contêiner sai do `Container_*` para fora, puxado pelo pino do teto, e o código escolhe o tipo de cada lugar pela carga. Os painéis abrem no cotovelo e seguem o Sol na junta do braço; os ângulos estão em [Saúva](#saúva).
 - **Para o dono do projeto e a arte: a estação.** A Saúva tem onde encaixar, mas ainda não há estação. Ela entra com os módulos da empresa "dona dos destinos", com o mesmo encaixe de acoplamento e um braço que alcance o pino dos contêineres.
+- **Para o código: a Arraia.** O braço da tripulação troca o da carenagem no Tucano quando ele leva a Arraia. Os elevons giram em torno de uma linha inclinada, entre dois sockets; o trem, a porta e o paraquedas, em torno do Y. Na pista, ela fica deitada de barriga, com o chão em x = 1,75 m da peça. Os ângulos estão em [Arraia](#arraia).
+- **Para a arte: a pista de pouso da Arraia.** É a construção seguinte, aprovada em 21/12/2026: a pista de 3 km por 60 m, as luzes de aproximação, o taxiamento, o pátio, uma torre de controle pequena e o hangar da Arraia, num nível só.
 - **Para o dono do projeto: o escape do Tatu.** Dentro da carenagem, a tripulação não escapa de uma falha na subida. Duas saídas: uma capa com torre de escape, como a do Guará, ou motores de escape no módulo de serviço. Nos dois casos, o Tatu voaria à mostra, no lugar da carenagem, com uma peça de ligação para o Kestrel 9.
 - **Para o código: o diâmetro da carenagem no arrasto.** `FLaunchSimulation::ReferenceArea` olha só os estágios. Uma carenagem mais larga que o corpo, como a do Jaburu e a do Gavião, precisa de um campo próprio nos dados.
 - **Para o código: motores sólidos nos dados (M3).** O `MinThrottle = 1` já impede de estrangular, mas o simulador ainda corta o empuxo na hora da órbita, o que um motor sólido não faz. O Carcará resolve isso com um 4º estágio líquido; o editor precisa avisar quem monta um foguete que termina em sólido. Os dados também precisam do empuxo que varia ao longo da queima e da descarga que sobra no fim.
@@ -2393,3 +2437,14 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **A massa seca subiu 4 t,** para 82 t, e a carga, voada de novo no simulador com a mesma sobra de 73 m/s, caiu para 34 t voltando e 84 t sem voltar.
   - **A cauda em V é mais baixa que a do estudo** (6,6 m, contra 10,2 m), e o elevon começa 0,8 m depois da raiz: a carenagem da raiz batia nele.
   - **O friso entre a barriga e as costas é interrompido nos pinos,** onde passam os braços de captura.
+- 2026-12-21: a Arraia em peças. Escolhas, aprovadas pelo dono do projeto:
+  - **Leva 6 turistas e 2 pilotos à órbita baixa,** com janelas grandes: a vista é o que se vende.
+  - **Sobe à mostra no Tucano 2,** num adaptador, sem carenagem: as asas não dobram e não caberiam em nenhuma.
+  - **Escapa com os próprios motores,** sem torre: eles ficam na cauda e também manobram e freiam na volta. No estudo, eles saíam rentes à barriga e entravam no corpo, que é fino na cauda; subiram para as costas, em naceles.
+  - **O braço da tripulação é a passarela de vidro do nível 3,** encurtada, e entra no lugar do braço da carenagem do Tucano. A porta foi para as costas, na altura dele. As costas são abauladas acima dela, e o braço termina a 12 cm do ponto mais saliente.
+  - **As derivas foram para dentro e encurtaram atrás,** e os elevons para fora: no estudo, a deriva ficava em cima do elevon.
+  - **Cada elevon gira em torno de uma linha entre dois sockets.** A dobradiça é a borda de trás da asa, que é inclinada, e um socket só tem yaw.
+  - **Revisão do dono do projeto, no mesmo dia:** na imagem do voo, as portas do trem furavam as costas, e o elevon parecia solto. As portas e o tirante iam presos na perna, e saíam do corpo quando ela deitava; viraram peças próprias, que fecham rentes à barriga, e o tirante ficou curto, do lado para onde a perna deita. O elevon era uma faixa diagonal da asa, com a dobradiça para fora e a borda solta para dentro; agora é uma lâmina que sai da borda de trás, com a dobradiça nela. As pernas de trás foram para 1 m do meio e recolhem para o nariz, onde o corpo é mais grosso; a conferência nova recolhe o trem e procura qualquer ponto fora do corpo.
+  - **Segunda revisão do dono do projeto: partes no ar.** Num close, os corrimãos da porta flutuavam (eram só o tubo, sem pés), e a maçaneta ficava 1 cm acima da tampa. Os corrimãos ganharam os pés, e a maçaneta, dois pés na tampa. O mesmo defeito apareceu na Caranguejeira, e daí veio a conferência de encaixe, `Tools/Art/encaixe.py`, que agora roda nos geradores das duas.
+- 2026-12-21: a antena da Caranguejeira, achada pelo dono do projeto, atravessava o guarda-corpo do convés: o prato, inclinado para fora, passava da borda. Foi para 1,85 m do eixo, com 36 cm de raio, por dentro do guarda-corpo.
+- 2026-12-21: a Caranguejeira e o estágio de frenagem sem partes no ar, achadas pela conferência de encaixe. Os cabos dos motores dos joelhos corriam 7 cm acima das coxas, sem nada que os segurasse: agora saem do tambor do quadril, correm sobre a longarina com três braçadeiras e entram no motor do joelho. As caixas sobre os quadris estavam onde o casco é largo, mas mais acima, onde ele afina, ficavam 13 cm fora; agora encostam nele. As escoras dos tanques do estágio partiam de entre dois nós do quadro, sem viga ali; agora saem do montante, na direção de cada tanque.

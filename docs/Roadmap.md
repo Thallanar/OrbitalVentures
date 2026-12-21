@@ -2209,7 +2209,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#sucuri).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jabuti).
 
-**O que fica para depois:** as outras seis naves, na ordem [Tatu](#arte--o-tatu-a-primeira-cápsula-da-empresa--modelo-pronto), [Quero-quero Lunar](#arte--o-quero-quero-lunar-que-pousa-na-lua--modelo-pronto), [Caranguejeira](#arte--a-caranguejeira-que-pousa-a-carga-pesada-na-lua--modelo-pronto), [Saúva](#arte--a-saúva-o-cargueiro-de-contêineres--modelo-pronto), a [nave do Albatroz](#arte--a-nave-nova-do-albatroz--modelo-pronto) e a Arraia, que precisa de uma pista de pouso na base.
+**O que fica para depois:** as outras seis naves, na ordem [Tatu](#arte--o-tatu-a-primeira-cápsula-da-empresa--modelo-pronto), [Quero-quero Lunar](#arte--o-quero-quero-lunar-que-pousa-na-lua--modelo-pronto), [Caranguejeira](#arte--a-caranguejeira-que-pousa-a-carga-pesada-na-lua--modelo-pronto), [Saúva](#arte--a-saúva-o-cargueiro-de-contêineres--modelo-pronto), a [nave do Albatroz](#arte--a-nave-nova-do-albatroz--modelo-pronto) e a [Arraia](#arte--a-arraia-o-avião-espacial-do-turismo--modelo-pronto), que precisa de uma pista de pouso na base.
 
 ### Arte · O Tatu, a primeira cápsula da empresa ✅ modelo pronto
 
@@ -2380,7 +2380,56 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#saúva).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#albatroz).
 
-**O que fica para depois:** o código que dobra as asas e move os elevons e os lemes; a volta e o pouso no simulador; e a última nave do plano, a Arraia, com a pista de pouso.
+**O que fica para depois:** o código que dobra as asas e move os elevons e os lemes; a volta e o pouso no simulador; e a última nave do plano, a [Arraia](#arte--a-arraia-o-avião-espacial-do-turismo--modelo-pronto), com a pista de pouso.
+
+### Arte · A Arraia, o avião espacial do turismo ✅ modelo pronto
+
+**O que entrega:** a **Arraia**, que leva 6 turistas e 2 pilotos à órbita baixa e volta planando até uma pista, e o braço da torre por onde eles embarcam.
+
+![A Arraia na pista](img/naves/arraia/m6-arraia.jpg)
+
+*Na pista: as costas brancas com a faixa da empresa, as seis janelas grandes de cada lado, o encaixe para as estações atrás da cabine, e as derivas.*
+
+![O pouso, com o paraquedas de frenagem](img/naves/arraia/m6-arraia-pouso.jpg)
+
+*Depois do toque, o paraquedas de frenagem ajuda a parar. Os elevons, na borda de trás das asas, estão baixados.*
+
+![A Arraia no Tucano 2, na plataforma](img/naves/arraia/m6-arraia-tucano.jpg)
+
+*Na subida, ela vai à mostra na ponta do Tucano 2, sem carenagem, com a barriga para longe da torre.*
+
+![O embarque pela passarela da torre](img/naves/arraia/m6-arraia-embarque.jpg)
+
+*Os passageiros entram pela passarela de vidro, que chega à porta nas costas.*
+
+**Por que agora:** o turismo é uma das primeiras rendas que a empresa consegue com gente a bordo, e as cápsulas descem de paraquedas, onde o vento deixar. A Arraia volta para a própria base, numa pista, como um avião.
+
+**A ideia em palavras simples:** a arraia é um peixe chato, em que o corpo e as asas são uma coisa só. A nave é assim: o corpo inteiro sustenta o voo na volta, e ela plana até a pista, sem motor.
+- **Na subida,** ela vai em pé, na ponta do Tucano. Se algo der errado, os dois motores dela a empurram para longe do foguete. Por isso não precisa de torre de escape.
+- **Na órbita,** os turistas ficam um a três dias olhando a Terra pelas janelas.
+- **Na volta,** a barriga de telhas pretas aguenta o calor. Os elevons a manobram, o trem baixa, e um paraquedas ajuda a frear na pista.
+
+**Como sabemos que funciona:**
+
+- **As peças que se movem não batem em nada:** os elevons, o trem, as portas dele e a porta dos passageiros são conferidos em todo o curso. O trem recolhido fica inteiro dentro do corpo, e as rodas baixadas chegam ao chão.
+- **Ela cabe na plataforma do Tucano:** o gerador a monta no foguete e recolhe os braços da torre, sem nada encostar. A passarela chega a 37 cm da porta.
+- **O peso fecha a conta:** são 15,8 t com o adaptador, e o Tucano 2 leva 17,3 t. Esta conta ainda não foi voada: o simulador ainda não voa foguetes com sólidos ao lado.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#arraia).
+
+**O que fica para depois:** a pista de pouso, o próximo passo; o código que move as peças e troca o braço da torre; e as naves grandes novas, a Capivara e o Jacaré.
+
+### Arte · Revisão de encaixe em todos os modelos (obrigatória, a fazer)
+
+**O que vai entregar:** todos os modelos já feitos sem nenhuma parte no ar e sem nenhuma parte atravessando outra. Pedido do dono do projeto em 21/12/2026, como obrigatório.
+
+**Por que é preciso:** os modelos são gerados por código, peça por peça, e cada corrimão, cano ou caixa é uma parte solta que só parece presa porque encosta nas outras. Quando uma conta erra por alguns centímetros, a parte fica flutuando, e isso só aparece num close. O dono do projeto achou casos assim na Arraia, na Caranguejeira e "em outros cantos".
+
+**A ideia em palavras simples:** é como conferir se cada parafuso de uma estante está mesmo encostado na madeira. Uma conferência automática, `Tools/Art/encaixe.py`, separa cada peça nas partes soltas e mede a distância de cada uma até as outras; a que fica a mais de 2 cm de tudo é apontada. Ela já roda na Arraia e na Caranguejeira, onde achou e ajudou a corrigir os canos da coxa, as caixas dos quadris, as escoras do estágio de frenagem e os corrimãos da porta.
+
+**O defeito ao contrário:** uma parte que invade a outra e a atravessa, como a antena da Caranguejeira, cortada pelo guarda-corpo do convés (já corrigida). Encostar é certo; atravessar, não. Esse a conferência automática não separa de um encaixe certo, porque um tubo que entra num tambor também cruza as faces dele, e por isso pede olho, com muita cautela, em cada cruzamento.
+
+**O que falta:** ligar a conferência no gerador de cada modelo antigo (foguetes, prédios, plataformas, naves e cenário), corrigir o que ela achar e olhar os closes de cada um com zoom, porque a conferência não pega um vão menor que 2 cm, uma peça encostada no lugar errado nem uma peça atravessando outra. Desde já, todo modelo novo ou alterado passa por ela (regra no `CLAUDE.md`).
 
 ### Arte · Repasse de detalhes nos foguetes (planejado)
 
