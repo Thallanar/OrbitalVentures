@@ -809,84 +809,164 @@ def capivara(p):
     lying(p, L, R + 1.1 + 0.12, build)
 
 
-def jacare(p):
-    """A nave de Marte, para seis: o focinho achatado é o escudo que freia na atmosfera, com as cúpulas de observação no alto (os olhos); o
-    habitáculo atrás dele; a espinha com as escamas (os radiadores) e os painéis; e a cauda, com os tanques e os motores. Sobe em duas viagens da
-    Sucuri: o focinho com o habitáculo, e a espinha com a cauda."""
-    rng = B.seeded("jacare")
-    up = math.pi
-    tail = shape([(0.0, 2.4), (0.8, 3.4), (2.0, 3.6), (11.0, 3.6), (12.4, 2.2), (13.0, 1.6)])
-    hab = lambda z: 3.15  # noqa: E731
-    z_hab, z_nose, z_tip = 29.0, 37.0, 48.0
+def croc_hull(p, length, half, top, bottom, rng, rows=60, cols=48, power=2.6):
+    """O casco de jacaré, deitado: um corpo achatado, de seção quase retangular (uma superelipse), com a barriga de telhas pretas (+X local) e o
+    dorso branco (−X local). `half(z)`, `top(z)` e `bottom(z)`: a meia largura e as alturas do dorso e da barriga. Devolve at(z, t), o ponto da
+    pele no ângulo t (0 na barriga, π no dorso)."""
+    def at(z, t, off=0.0):
+        c, s_ = math.cos(t), math.sin(t)
+        e = 2.0 / power
+        x = (bottom(z) if c > 0 else top(z)) * math.copysign(abs(c) ** e, c)
+        y = half(z) * math.copysign(abs(s_) ** e, s_)
+        n = Vector((x / max(0.05, (bottom(z) if c > 0 else top(z))) ** 2, y / max(0.05, half(z)) ** 2, 0)).normalized() if (x or y) else Vector((1, 0, 0))
+        return Vector((x, y, z)) + n * off
+    zs = [length * k / rows for k in range(rows + 1)]
+    for t0, t1, slot in ((-math.pi / 2, math.pi / 2, "Dark"), (math.pi / 2, 3 * math.pi / 2, "GlossWhite")):
+        p.grid([[at(z, t0 + (t1 - t0) * j / (cols // 2)) for j in range(cols // 2 + 1)] for z in zs], slot)
+    for i in range(1, rows - 1):                # as telhas da barriga
+        for j in range(1, cols // 2 - 1):
+            za, zb = zs[i] + 0.05, zs[i + 1] - 0.05
+            ta, tb = -math.pi / 2 + math.pi * j / (cols // 2) + 0.02, -math.pi / 2 + math.pi * (j + 1) / (cols // 2) - 0.02
+            p.quad([at(za, ta, 0.012), at(za, tb, 0.012), at(zb, tb, 0.012), at(zb, ta, 0.012)], "GlossBlack", normal=(math.cos((ta + tb) / 2), math.sin((ta + tb) / 2), 0), panel=rng.random())
+    tip = Vector((0.0, 0.0, length + 0.25))     # a ponta do focinho, fechada
+    ring = [at(length, TAU * j / cols) for j in range(cols + 1)]
+    p.grid([ring, [tip] * (cols + 1)], "GlossBlack")
+    return at
 
-    def snout(z, t, top):
-        """O focinho, um elipsoide achatado: (x, y) da borda na altura z e no ângulo t; `top` diz se é o dorso (−X) ou a barriga."""
-        f = (z - z_nose) / (z_tip - z_nose)
-        k = max(0.0, 1 - f ** 2.2) ** 0.5
-        a, b = ((3.35 - 1.7 * f) if top else (3.35 - 2.1 * f)) * k + 0.02, 3.9 * k + 0.02         # na base, ele cobre o habitáculo; na ponta, achata
-        return Vector((a * math.cos(t), b * math.sin(t), z))
+
+def croc_window(p, at, z, t, r):
+    """Uma janela no casco achatado, virada para fora da pele de verdade (e não do eixo), com o aro e o vidro."""
+    n = (at(z, t, 0.2) - at(z, t, 0.0)).normalized()
+    c = at(z, t, 0.0) + n * (0.012 + r * r / 3.0)     # o casco é curvo, e o vidro, plano: sobe o bastante para a borda não afundar
+    p.transformed(Matrix.Translation(c) @ n.to_track_quat("Z", "Y").to_matrix().to_4x4(), lambda: (solid_lathe(p, [(r, -0.06), (r, 0.03), (r * 0.8, 0.03), (r * 0.77, 0.01)], "Metal", 32),
+                                                                                         p.lathe([(r * 0.77, 0.01), (0.0, 0.02)], "Glass", 32)))
+
+
+def croc_plate(p, at, z, t, dz, dt, h, slot):
+    """Uma placa da couraça: um tronco de pirâmide sobre a pele, com o topo `h` acima dela."""
+    base = [at(z - dz, t - dt), at(z - dz, t + dt), at(z + dz, t + dt), at(z + dz, t - dt)]
+    topp = [at(z - dz * 0.7, t - dt * 0.6, h), at(z - dz * 0.7, t + dt * 0.6, h), at(z + dz * 0.7, t + dt * 0.6, h), at(z + dz * 0.7, t - dt * 0.6, h)]
+    c = sum(base, Vector()) / 4
+    up = (sum(topp, Vector()) / 4 - c).normalized()
+    p.quad(topp, slot, normal=up)
+    for k in range(4):
+        a, b = base[k], base[(k + 1) % 4]
+        out = ((a + b) / 2 - c).normalized() + up * 0.5
+        p.quad([a, b, topp[(k + 1) % 4], topp[k]], "Metal" if slot != "Metal" else "Dark", normal=out)
+
+
+def croc_eyes(p, at, z, t, r=0.7):
+    """Os olhos: duas cúpulas de observação no alto da cabeça, com a moldura e as nervuras."""
+    for s in (-1, 1):
+        c = at(z, math.pi + s * t, -0.02)
+        p.transformed(Matrix.Translation(c) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), lambda: (solid_lathe(p, [(0.0, -0.15), (r, -0.15), (r, 0.22)], "Metal", 48),
+                                                                                          p.lathe([(r, 0.22), (r * 0.8, 0.5), (r * 0.45, 0.66), (0.0, 0.72)], "Glass", 48),
+                                                                                          [p.sweep([polar(r, TAU * q / 6, 0.22), polar(r * 0.47, TAU * q / 6, 0.65), (0, 0, 0.72)], [0.025] * 3, "Metal", sides=6) for q in range(6)]))
+
+
+def jacare_couraca(p):
+    """Jacaré de couraça: a nave da viagem a Marte, um corpo só, comprido e baixo. As placas das costas são os tanques de água, que protegem da
+    radiação; a barriga de telhas enfrenta a atmosfera de Marte; o focinho achatado tem as cúpulas de observação (os olhos); as patas são os
+    painéis solares, abertos dos lados; e a cauda afina até os motores."""
+    rng = B.seeded("jacare-couraca")
+    L = 42.0
+    half = shape([(0.0, 1.6), (3.0, 2.6), (8.0, 3.7), (14.0, 3.9), (30.0, 3.9), (35.0, 3.2), (39.5, 1.9), (42.0, 0.4)])
+    top = shape([(0.0, 1.4), (3.0, 1.9), (8.0, 2.5), (14.0, 2.7), (30.0, 2.7), (34.0, 2.2), (39.0, 1.2), (42.0, 0.3)])
+    bottom = shape([(0.0, 1.0), (4.0, 1.4), (10.0, 1.6), (30.0, 1.6), (36.0, 1.2), (42.0, 0.25)])
 
     def build():
-        X.skin(p, tail, 0.4, 12.4, "GlossWhite", rng, 0.9, [(5.2, 6.4, "Livery")], 128, vertical=10)
-        for k in range(4):                      # os tanques grandes, à mostra, em volta da cauda
-            a = TAU * (k + 0.5) / 4
-            for z in (3.4, 8.6):
-                X.tank(p, polar(3.9, a, z), 1.6, "Foil" if k % 2 else "GlossSilver", rng)
-            X.strut(p, polar(3.0, a, 2.0), polar(3.9, a, 3.4 - 1.5), 0.08)
-        p.lathe([(2.4, 0.0), (1.9, 0.0), (1.9, 0.35), (0.0, 0.4)], "Dark", 96)
-        p.lathe([(tail(12.4), 12.4), (1.6, 13.0), (0.0, 13.1)][::-1], "Metal", 96)            # a frente da cauda, fechada, onde a espinha encaixa
+        at = croc_hull(p, L, half, top, bottom, rng)
+        for k in range(15):                     # a couraça: a crista do meio e duas fileiras de cada lado
+            z = 6.0 + k * 1.75
+            if z > 31.0:
+                break
+            croc_plate(p, at, z, math.pi, 0.75, 0.16, 0.45 if k % 2 else 0.35, "Accent" if k % 3 == 0 else "GlossWhite")
+            for s in (-1, 1):
+                croc_plate(p, at, z + 0.85, math.pi + s * 0.55, 0.72, 0.20, 0.28, "GlossWhite")
+                croc_plate(p, at, z, math.pi + s * 1.05, 0.70, 0.17, 0.18, "Body" if k % 2 else "GlossWhite")
+        for k in range(5):                      # na cauda, a crista dupla que afina até os motores
+            z = 1.4 + k * 1.0
+            for s in (-1, 1):
+                croc_plate(p, at, z, math.pi + s * 0.30, 0.42, 0.18, 0.30 - 0.03 * k, "GlossWhite")
+        croc_eyes(p, at, 34.5, 0.42)
+        for s in (-1, 1):                       # a cabine: as janelas dos lados da cabeça e a faixa da empresa
+            for k in range(5):
+                croc_window(p, at, 31.0 + k * 0.9, math.pi / 2 * s + s * 0.55, 0.30)
+            p.grid([[at(z, math.pi / 2 * s + s * q, 0.012) for q in (0.80, 0.86, 0.92)] for z in (14.0 + 16.0 * k / 20 for k in range(21))], "Livery")
+            n = at(41.4, math.pi + s * 0.5, 0.0)          # as narinas: os jatos da ponta
+            p.tube(n - Vector((0.05, 0, 0)), n + Vector((-0.30, s * 0.08, 0.10)), 0.10, "Metal", 12, caps=True)
+        p.lathe([(1.25, 0.0), (0.0, 0.0)], "Dark", 48)    # a cauda, com os três motores
         for k in range(3):
-            a = TAU * k / 3
-            X.engine(p, 1.6, 2.4, (1.0 * math.cos(a), 1.0 * math.sin(a), 0.4), 4, True)
-        SP.lattice(p, (0, 0, 12.6), (0, 0, z_hab + 0.2), 2.6, 0.12, 12, "GlossSilver")     # a espinha
-        for s in (-1, 1):
-            p.tube((0.4, s * 0.6, 12.6), (0.4, s * 0.6, z_hab), 0.10, "Livery" if s > 0 else "Accent", 12)
-        for k in range(8):                      # as escamas: os radiadores em duas fileiras, inclinados para fora, como as do bicho
-            z = 13.6 + k * 1.95
+            a = TAU * k / 3 + math.pi / 2
+            X.engine(p, 1.3, 2.0, (0.55 * math.cos(a), 0.55 * math.sin(a), 0.0), 4, True)
+        for z in (11.0, 25.0):                  # as patas: os painéis solares, que saem de um ombro dos lados e se abrem para baixo e para trás
             for s in (-1, 1):
-                c = Vector((-1.4, s * 1.0, z + 0.9))
-                pts = [c + Vector((-0.1, s * 0.1, -0.8)), c + Vector((-0.1, s * 0.1, 0.8)), c + Vector((-1.6, s * 1.7, 0.6)), c + Vector((-1.6, s * 1.7, -0.6))]
-                for off, slot, way in ((0.0, "GlossWhite", -1), (0.05, "Dark", 1)):          # a face branca em cima (−X local), a escura por baixo
-                    p.quad([q + Vector((off, 0, 0)) for q in pts], slot, normal=(way * 0.6, -s * 0.8 * way, 0))
-                p.sweep([pts[0].lerp(pts[1], 0.5) + Vector((0.02, 0, 0)), pts[2].lerp(pts[3], 0.5)], [0.05, 0.03], "Metal", sides=8)
-                p.beam(c + Vector((0.6, -s * 0.3, 0)), c + Vector((-0.05, s * 0.05, 0)), 0.10, "Metal", height=0.10)
-        for s in (-1, 1):                       # os painéis compridos, dos lados da espinha
-            X.folding_wing(p, X.wing_matrix((0.0, s * 1.4, 21.0), s, 0.0), rng, 2.4, 2.2, 4)
-        X.skin(p, hab, z_hab, z_nose + 0.4, "GlossWhite", rng, 0.8, [(z_hab + 2.0, z_hab + 2.6, "Accent")], 128, vertical=8)
-        p.lathe([(3.15, z_hab), (1.4, z_hab - 0.6), (1.3, z_hab - 0.6)], "Metal", 96)
-        for k in range(4):
-            X.window(p, hab, up + (k - 1.5) * 0.45, z_hab + 4.4, 0.32, "GlossBlack")
-        X.hatch(p, hab, up + 1.5, z_hab + 4.0, 1.0, 1.6)
-        rows = 24
-        for top, slot in ((True, "GlossWhite"), (False, "GlossBlack")):     # o focinho: o dorso branco e a barriga de telhas pretas
-            t0, t1 = (math.pi / 2, 3 * math.pi / 2) if top else (-math.pi / 2, math.pi / 2)
-            g = [[snout(z_nose + (z_tip - z_nose) * i / rows, t0 + (t1 - t0) * j / 24, top) for j in range(25)] for i in range(rows + 1)]
-            p.grid(g, slot)
-            if not top:                         # as telhas
-                for i in range(rows - 2):
-                    for j in range(1, 23):
-                        q = [snout(z_nose + (z_tip - z_nose) * (i + a) / rows, t0 + (t1 - t0) * (j + b) / 24, top) * 1.0 for a, b in ((0.08, 0.08), (0.08, 0.92), (0.92, 0.92), (0.92, 0.08))]
-                        q = [v + Vector((math.cos(t0 + (t1 - t0) * j / 24) * 0.02, math.sin(t0 + (t1 - t0) * j / 24) * 0.02, 0)) for v in q]
-                        p.quad(q, "Dark", normal=(1, 0, 0), panel=rng.random())
-        p.lathe([(3.15, z_nose - 0.2), (3.3, z_nose)], "Metal", 96)
-        for s in (-1, 1):                       # os olhos: as cúpulas de observação, no alto do focinho
-            c = snout(z_nose + 2.2, math.pi + s * 0.55, True)
-            p.transformed(Matrix.Translation(c) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), lambda: (solid_lathe(p, [(0.0, -0.1), (0.75, -0.1), (0.75, 0.25)], "Metal", 48),
-                                                                                              p.lathe([(0.75, 0.25), (0.6, 0.55), (0.35, 0.72), (0.0, 0.78)], "Glass", 48),
-                                                                                              [p.sweep([polar(0.75, TAU * q / 6, 0.25), polar(0.36, TAU * q / 6, 0.71), (0, 0, 0.78)], [0.025] * 3, "Metal", sides=6) for q in range(6)]))
-            n = snout(z_tip - 0.6, math.pi + s * 0.6, True)     # as narinas: os jatos da ponta
-            p.tube(n, n + Vector((-0.25, 0, 0.1)), 0.10, "Metal", 12, caps=True)
-        for z in (3.0, 10.0, 31.0):             # os apoios da exposição
+                sh = at(z, math.pi / 2 * s, 0.0)
+                p.transformed(Matrix.Translation(sh) @ Matrix.Rotation(-s * math.pi / 2, 4, "X") @ Matrix.Rotation(math.pi / 2, 4, "Y"), lambda: solid_lathe(p, [(0.0, -0.05), (0.45, -0.05), (0.45, 0.35), (0.0, 0.40)], "Accent", 32))
+                X.folding_wing(p, X.wing_matrix(sh + Vector((0, s * 0.35, 0)), s, -12.0), rng, 2.2, 1.8, 3)
+        for z in (5.0, 20.0, 33.0):             # os apoios da exposição
             for s in (-1, 1):
-                stand(p, z, s * 0.6, tail(z) if z < 13 else 3.15, 4.6)
-    lying(p, z_tip, 4.6 + 0.12, build)
+                c = at(z, s * 0.75, -0.05)
+                p.tube(c, (2.6, c.y, z), 0.09, "Metal", 16, caps=True)
+                p.transformed(Matrix.Translation((2.6, c.y, z)) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), lambda: solid_lathe(p, [(0.0, 0.0), (0.5, 0.0), (0.5, 0.10), (0.0, 0.12)], "Metal", 24))
+    lying(p, L, 2.6 + 0.12, build)
 
+
+def jacare_pouso(p):
+    """Jacaré que pousa: a nave que desce inteira em Marte e volta à órbita, para seis. Desce de barriga, com o escudo de telhas, e pousa nas
+    quatro patas curtas, abertas para os lados, com os motores de pouso nos ombros. Sobe de volta com o motor da cauda."""
+    rng = B.seeded("jacare-pouso")
+    L = 19.0
+    half = shape([(0.0, 1.6), (2.0, 2.8), (6.0, 3.4), (13.0, 3.4), (16.5, 2.4), (19.0, 0.3)])
+    top = shape([(0.0, 1.3), (2.0, 2.0), (6.0, 2.5), (13.0, 2.5), (16.5, 1.7), (19.0, 0.25)])
+    bottom = shape([(0.0, 0.9), (3.0, 1.3), (13.0, 1.4), (17.0, 1.0), (19.0, 0.2)])
+    ground = bottom(9.0) + 1.6                  # as patas deixam a barriga a 1,6 m do chão
+
+    def build():
+        at = croc_hull(p, L, half, top, bottom, rng, 40, 40)
+        for k in range(8):                      # a couraça, mais curta
+            z = 3.5 + k * 1.5
+            croc_plate(p, at, z, math.pi, 0.62, 0.15, 0.32 if k % 2 else 0.26, "Accent" if k % 3 == 0 else "GlossWhite")
+            for s in (-1, 1):
+                croc_plate(p, at, z + 0.7, math.pi + s * 0.6, 0.6, 0.18, 0.2, "GlossWhite")
+        croc_eyes(p, at, 15.0, 0.42, 0.55)
+        for s in (-1, 1):
+            for k in range(4):                  # as janelas da cabine
+                croc_window(p, at, 12.5 + k * 0.9, math.pi / 2 * s + s * 0.55, 0.28)
+            p.grid([[at(z, math.pi / 2 * s + s * q, 0.012) for q in (0.80, 0.86, 0.92)] for z in (4.0 + 8.0 * k / 12 for k in range(13))], "Livery")
+        hz = 9.0                                # a porta, do lado +Y, com a escada que desce até o chão
+        c = at(hz, math.pi / 2 + 0.3, 0.01)
+        p.box(c + Vector((0, 0.03, 0)), (1.6, 0.06, 1.1), "Accent")
+        p.box(c + Vector((0, 0.07, 0)), (1.4, 0.04, 0.95), "GlossWhite")
+        foot = Vector((ground, c.y + 1.6, hz))
+        for dz in (-0.45, 0.45):
+            p.tube(c + Vector((0.4, 0.05, dz)), foot + Vector((0, 0, dz)), 0.04, "Metal", 10, caps=True)
+        for k in range(1, 8):
+            q = (c + Vector((0.4, 0.05, 0))).lerp(foot, k / 8)
+            p.tube(q + Vector((0, 0, -0.45)), q + Vector((0, 0, 0.45)), 0.025, "Metal", 8, caps=True)
+        p.lathe([(1.1, 0.0), (0.0, 0.0)], "Dark", 48)     # a cauda, com o motor da subida
+        X.engine(p, 1.6, 2.2, (0.0, 0.0, 0.0), 4, True)
+        for z in (4.5, 14.0):                   # as patas: o ombro com o motor de pouso, a coxa que sai de lado e a canela até a sapata
+            for s in (-1, 1):
+                sh = at(z, math.pi / 2 * s, -0.05)
+                knee = sh + Vector((-0.6, s * 2.0, 0.0))
+                foot = Vector((ground - 0.12, sh.y + s * 2.9, z))
+                X.strut(p, sh, knee, 0.16)
+                X.strut(p, knee, foot, 0.13)
+                X.strut(p, sh + Vector((0.9, 0, 0)), knee + Vector((0.25, -s * 0.3, 0)), 0.08)
+                X.joint(p, knee, (0, 0, 1), 0.22, 0.18)
+                p.transformed(Matrix.Translation(foot + Vector((0.12, 0, 0))) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), lambda: X.foot(p, (0, 0, 0), 0.6))     # a sapata deitada no chão
+                pod = sh + Vector((0.2, s * 0.35, 0.0))
+                p.transformed(Matrix.Translation(pod) @ Matrix.Rotation(-s * math.pi / 2, 4, "X") @ Matrix.Rotation(math.pi / 2, 4, "Y"),
+                              lambda: solid_lathe(p, [(0.0, -0.1), (0.55, -0.1), (0.55, 0.55), (0.0, 0.6)], "GlossWhite", 32))
+                X.engine(p, 0.5, 0.7, pod + Vector((0.65, s * 0.25, 0.0)), 4, True, Matrix.Rotation(math.pi, 4, "Y") @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    lying(p, L, ground, build)
 
 SETS = {
     "lua": (("Tatu", tatu, 11.5), ("Jabuti", jabuti, 15.0), ("Quero-quero Lunar", quero_quero_lunar, 8.6), ("Caranguejeira", caranguejeira, 15.6)),
     "orbita": (("Saúva", sauva, 17.6), ("Arraia", arraia, 16.0)),
     "albatroz": (("Nave atual", albatroz_atual, 22.0), ("Nave nova, barriga", albatroz_novo, 29.0), ("Nave nova, costas", albatroz_novo, 29.0)),
-    "grandes": (("Capivara", capivara, 24.0), ("Jacaré", jacare, 56.0)),
+    "grandes": (("Capivara", capivara, 24.0), ("Jacaré de couraça", jacare_couraca, 46.0), ("Jacaré que pousa", jacare_pouso, 24.0)),
 }
 
 
@@ -906,7 +986,7 @@ def check():
     print(f"Jabuti no Guará: {low:.2f} m de folga embaixo, {inner - 2.08:.2f} m em volta do serviço e {min(gaps):.2f} m sob a capa")
 
 
-LYING = ("Capivara", "Jacaré")                  # as naves desenhadas deitadas, que o conjunto mostra de lado
+LYING = ("Capivara", "Jacaré de couraça", "Jacaré que pousa")                  # as naves desenhadas deitadas, que o conjunto mostra de lado
 
 CLOSE = {                       # câmera e alvo relativos à nave, lente e giro: o close de cada uma
     "Tatu": [("tatu", (9.5, -5.2, 5.2), (0.0, 0.0, 2.5), 40, 0)],
@@ -916,7 +996,8 @@ CLOSE = {                       # câmera e alvo relativos à nave, lente e giro
     "Saúva": [("sauva", (17.0, -8.0, 8.0), (0.0, 0.0, 5.4), 36, 0), ("sauva_painel", (5.2, 2.6, 4.4), (0.0, 4.9, 2.9), 34, 0)],
     "Arraia": [("arraia", (12.5, -9.0, 5.2), (0.3, 0.0, 2.0), 34, 0), ("arraia_costas", (-11.5, -9.0, 6.2), (-0.8, 0.0, 2.2), 34, 0)],
     "Capivara": [("capivara", (16.0, -16.0, 9.0), (0.0, 0.0, 3.6), 34, 0), ("capivara_dorso", (-2.0, -9.0, 10.5), (2.0, 0.0, 7.6), 34, 0)],
-    "Jacaré": [("jacare", (30.0, -26.0, 13.0), (0.0, 0.0, 4.0), 34, 0), ("jacare_focinho", (26.0, -10.0, 9.0), (18.0, 0.0, 4.6), 34, 0), ("jacare_escamas", (-2.0, -9.0, 11.0), (-2.0, 0.0, 6.6), 34, 0)],
+    "Jacaré de couraça": [("jacare_couraca", (26.0, -24.0, 12.0), (0.0, 0.0, 3.0), 34, 0), ("jacare_couraca_cabeca", (22.0, -9.0, 8.0), (15.0, 0.0, 3.6), 34, 0), ("jacare_couraca_costas", (2.0, -10.0, 10.0), (0.0, 0.0, 5.4), 34, 0)],
+    "Jacaré que pousa": [("jacare_pouso", (15.0, -14.0, 7.0), (0.0, 0.0, 3.0), 34, 0), ("jacare_pouso_pata", (6.0, -9.0, 3.0), (-4.5, -4.0, 1.6), 34, 0)],
     "Nave nova, barriga": [("albatroz_asas", (44.0, -32.0, 24.0), (0.0, 0.0, 15.5), 34, 0), ("albatroz_costas", (-50.0, -30.0, 30.0), (0.0, 0.0, 19.0), 34, 0), ("albatroz_nariz", (-17.0, -11.0, 37.0), (0.0, 0.0, 35.5), 34, 0), ("albatroz_base", (-24.0, -15.0, 8.0), (0.0, 0.0, 7.5), 34, 0), ("albatroz_telhas", (17.0, -10.0, 20.0), (1.0, -2.5, 17.0), 34, 0)],
 }
 
