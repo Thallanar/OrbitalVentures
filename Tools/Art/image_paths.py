@@ -18,6 +18,9 @@ SUBJECTS = {
     "caranguejeira": "naves/caranguejeira",
     "sauva": "naves/sauva",
     "arraia": "naves/arraia",
+    "capivara": "naves/capivara",
+    "jacareacu": "naves/jacare-acu",        # sem o sublinhado: o assunto é o pedaço do nome até o primeiro "_"
+    "teiu": "naves/teiu",
     "mirante": "satelites/mirante1",
     "flora": "cenario/vegetacao",
     **{k: f"base/{v}" for k, v in {
