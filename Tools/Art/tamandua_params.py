@@ -19,7 +19,7 @@ ZB = 8.60                       # do desenho no chão (x para a frente, z para c
 
 # O corpo, no sistema do chão: o quadro, os dois tanques deitados e o peito
 FRAME_X, FRAME_Y, DECK, KEEL = (-4.75, 6.40), 1.95, 2.45, 1.35
-TANK_X1, TANK_Z = 3.95, 3.72
+TANK_X1, TANK_Z = 3.62, 3.72    # acabam antes do peito, que começa em 3,70 m
 TANKS = {"lox": (1.04, 1.05, 8.55), "ch4": (-1.12, 0.95, 7.80)}         # y, raio e comprimento
 CHEST_X, CHEST_R, CHEST_Z = (3.70, 6.90), 1.50, 3.74             # por cima do túnel da cauda
 FAN, FAN_Y = (5.92, 3.89, 0.40), CHEST_R + 0.16      # as entradas de ar: x, altura e raio das pás, e onde elas giram, por fora da pele
@@ -48,7 +48,7 @@ STAND_AT, STAND_DROP = -10.95, 0.66                             # o eixo do cava
 # As patas, as do Teiú, e os motores de pouso
 LEG_X = (-3.30, 5.20)
 HIP_Y = 2.24
-ENGINE_X, ENGINE_Y, ENGINE_TOP, LANDER = (-4.35, 3.95), 1.45, 2.10, (0.60, 0.75)
+ENGINE_X, ENGINE_Y, ENGINE_TOP, LANDER = (-4.13, 4.54), 1.45, 2.10, (0.60, 0.75)
 
 # A antena, na traseira do peito
 ANTENNA = (3.84, 5.22)

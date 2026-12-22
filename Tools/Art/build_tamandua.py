@@ -1,7 +1,7 @@
 """Gera as peças do Tamanduá, a usina de propelente de Marte (SM_Tamandua_*), e exporta um FBX por peça em Intermediate/Art/.
 
     blender -b -P Tools/Art/build_tamandua.py               # só os FBX
-    blender -b -P Tools/Art/build_tamandua.py -- --no-export --check=pecas,casulo     # só algumas conferências, para rodar em partes
+    blender -b -P Tools/Art/build_tamandua.py -- --no-export --check=pecas,casulo     # só algumas conferências, para rodar em partes (--cruzamentos lista as partes que se cruzam)
     blender -b -P Tools/Art/build_tamandua.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/naves/tamandua/review_tamandua_*.png (--shots=a,b escolhe)
 
 As patas são as do Teiú, e o anel da barriga do casulo, o do Jacaré-açu. O corpo é desenhado no sistema do chão (x para a frente, z para cima) e passa
@@ -107,7 +107,7 @@ def frame(p):
     p.box((x0 - 0.02, 0, z + 0.44), (0.16, 1.24, 0.10), "Accent")
     p.box((x0 - 0.12, 0.82, z + 0.12), (0.12, 0.36, 0.44), "GlossWhite")                        # a caixa das escovas, que tiram a energia do reator
     p.box((x0 - 0.185, 0.82, z + 0.16), (0.012, 0.22, 0.16), "Livery")
-    pipe(p, [(x0 - 0.10, 0.82, z + 0.32), (x0 - 0.10, 0.86, z + 0.62), (x0 + 0.10, 1.30, P.DECK + 0.09), (x0 + 0.9, 1.47, P.DECK + 0.075), (2.9, 1.47, P.DECK + 0.075), (3.45, 1.44, P.DECK + 0.10), (3.72, 1.20, 2.85), (3.86, 1.04, 3.02)],
+    pipe(p, [(x0 - 0.14, 0.82, z + 0.32), (x0 - 0.14, 0.86, z + 0.60), (x0 + 0.10, 1.30, P.DECK + 0.09), (x0 + 0.9, 1.80, P.DECK + 0.075), (3.1, 1.80, P.DECK + 0.075), (3.45, 1.72, P.DECK + 0.10), (3.80, 1.36, 2.80), (4.02, 1.08, 3.02)],
          0.032, "Dark", (0.32, 0.42, 0.52, 0.62, 0.72))
 
 
@@ -138,7 +138,8 @@ def tank(p, name, slot, rng):
     along_x(p, x0, y, z, build)
     n = 9
     xs = [P.FRAME_X[0] + (P.FRAME_X[1] - P.FRAME_X[0]) * k / n for k in range(n + 1)]
-    for x in (xs[2] if name == "lox" else xs[2], xs[4], xs[6]):      # os berços, sobre as travessas
+    p.beam((2.28, y - r * 0.9, P.DECK - 0.10), (2.28, y + r * 0.9, P.DECK - 0.10), 0.12, "Metal", height=0.16, up=UP)
+    for x in (xs[2], xs[4], 2.28):               # os berços, sobre as travessas
         along_x(p, x, y, z, lambda: solid_lathe(p, [(r - 0.01, -0.07), (r + 0.045, -0.07), (r + 0.045, 0.07), (r - 0.01, 0.07)], "Metal", 80))
         p.box((x, y, (P.DECK - 0.03 + z - r) / 2), (0.13, r * 1.25, z - r - P.DECK + 0.13), "Metal")
         for s in (-1, 1):
@@ -147,7 +148,7 @@ def tank(p, name, slot, rng):
     p.tube((xm - 1.7, y, top - 0.02), (xm - 1.7, y, top + 0.04), 0.10, "Metal", 24, caps=True)               # o respiro
     p.tube((xm - 1.7, y, top + 0.02), (xm - 1.7, y, top + 0.18), 0.045, "GlossSilver", 16, caps=True)
     p.tube((xm - 1.7, y, top + 0.16), (xm - 1.84, y, top + 0.21), 0.034, "Dark", 14, caps=True)
-    pipe(p, [(P.TANK_X1 - r - 0.35, y, top - 0.005), (P.TANK_X1 - r - 0.30, y, top + 0.11), (P.TANK_X1 - r + 0.15, y - out * 0.10, top + 0.10), (P.TANK_X1 - 0.25, y - out * 0.35, z + 1.13), (P.TANK_X1 + 0.10, y - out * 0.55, z + 1.18)],
+    pipe(p, [(P.TANK_X1 - r - 0.62, y, top - 0.005), (P.TANK_X1 - r - 0.57, y, top + 0.11), (P.TANK_X1 - r + 0.15, y - out * 0.10, top + 0.10), (P.TANK_X1 - 0.10, y - out * 0.35, z + 1.16), (P.CHEST_X[0] + 0.32, y - out * 0.50, z + 1.18)],
          0.045, "GlossSilver")
 
 
@@ -200,12 +201,12 @@ def chest(p, rng):
                 p.tube(Vector(q) - n * 0.01, Vector(q) + n * 0.014, 0.014, "Dark", 6, caps=True, smooth=False)
         p.transformed(m, duct)
     top = z + P.CHEST_R
-    for y, slot in ((0.42, "Livery"), (-0.42, "Dark")):                              # as caixas de cima: o rádio e o comando
-        p.box((5.10, y, top - 0.01), (0.66, 0.50, 0.26), "GlossWhite")
-        p.box((5.10, y, top + 0.125), (0.48, 0.34, 0.012), slot)
-        for sx in (-0.28, 0.28):
+    for x, slot in ((4.72, "Livery"), (5.42, "Dark")):                               # as caixas de cima, em fila no meio, longe da porta: o rádio e o comando
+        p.box((x, 0, top - 0.01), (0.60, 0.50, 0.26), "GlossWhite")
+        p.box((x, 0, top + 0.125), (0.42, 0.34, 0.012), slot)
+        for sx in (-0.25, 0.25):
             for sy in (-0.20, 0.20):
-                p.tube((5.10 + sx, y + sy, top + 0.115), (5.10 + sx, y + sy, top + 0.135), 0.014, "Dark", 6, caps=True, smooth=False)
+                p.tube((x + sx, sy, top + 0.115), (x + sx, sy, top + 0.135), 0.014, "Dark", 6, caps=True, smooth=False)
     ax, az = P.ANTENNA                           # o suporte da antena, atrás da listra
     p.box((ax + 0.10, 0, az - 0.12), (0.34, 0.34, 0.12), "Metal")
     for s in (-1, 1):
@@ -219,10 +220,10 @@ def chest(p, rng):
         disc(p, c, (0, -1, 0), 0.165, 0.05, "Metal", 32)
         disc(p, c, (0, -1, 0), 0.115, 0.16, slot, 32)
     for s in (-1, 1):                            # as garrafas de gás e as caixas do piso, dos dois lados do peito
-        for k in range(3 if s > 0 else 0):
-            y, x = 1.70, 2.35 + 0.34 * k
-            drum(p, (x, y, P.DECK + 0.01), (x, y, P.DECK + 0.48), 0.125, "GlossSilver", 28)
-            drum(p, (x, y, P.DECK + 0.46), (x, y, P.DECK + 0.56), 0.045, "Accent", 18)
+        for k in range(3 if s < 0 else 0):
+            y, x = -1.80, 2.70 + 0.30 * k
+            drum(p, (x, y, P.DECK + 0.01), (x, y, P.DECK + 0.34), 0.115, "GlossSilver", 28)
+            drum(p, (x, y, P.DECK + 0.32), (x, y, P.DECK + 0.41), 0.042, "Accent", 18)
         sx = P.SHOULDER[0]                       # os lados do ombro, onde o pescoço gira
         p.box((sx - 0.12, s * 0.64, P.SHOULDER[1]), (0.44, 0.10, 0.66), "Metal")
         drum(p, (sx, s * 0.55, P.SHOULDER[1]), (sx, s * 0.74, P.SHOULDER[1]), 0.36, "Accent", 48)
@@ -248,7 +249,7 @@ def hips(p):
             z = P.GROUND - TP.HIP_X
             p.box((x, s * (P.FRAME_Y + 0.115), (z + 0.32 + P.KEEL) / 2), (0.66, 0.08, z + 0.32 - P.KEEL), "Metal")
             for e in (-1, 1):
-                p.beam((x + e * 0.24, s * (P.FRAME_Y + 0.02), z + 0.26), (x + e * 0.24, s * (P.FRAME_Y - 0.42), P.DECK - 0.02), 0.08, "Metal")
+                p.beam((x + e * 0.28, s * (P.FRAME_Y + 0.05), z - 0.05), (x + e * 0.48, s * P.FRAME_Y, P.DECK - 0.04), 0.08, "Metal")
                 xx = x + e * 0.215
                 p.box((xx, s * (P.HIP_Y - 0.03), z), (0.06, 0.24, 0.24), "Metal")
                 drum(p, (xx - 0.034, s * P.HIP_Y, z), (xx + 0.034, s * P.HIP_Y, z), 0.12, "Accent", 32)
@@ -346,7 +347,7 @@ def snout(p):
         c = Vector((-0.30, s * 0.22, 0.10))      # os olhos: as câmeras que acham o gelo, num pedestal
         p.transformed(Tr(c) @ R(-90, "Y"), lambda: (solid_lathe(p, [(0.0, -0.20), (0.155, -0.20), (0.155, 0.16), (0.135, 0.18)], "GlossWhite", 36), solid_lathe(p, [(0.150, 0.10), (0.170, 0.11), (0.170, 0.15), (0.150, 0.16)], "Metal", 36),
                                                   p.lathe([(0.140 * math.cos(t), 0.17 + 0.12 * math.sin(t)) for t in (PI / 2 * k / 9 for k in range(10))], "Glass", 36)))
-        q = Vector((0.02, s * 0.30, 0.40))       # os faróis, embaixo dos olhos
+        q = Vector((0.02, s * 0.415, 0.42))       # os faróis, embaixo dos olhos
         p.box(q, (0.17, 0.15, 0.14), "Metal")
         p.box(q + Vector((0, 0, 0.075)), (0.13, 0.11, 0.012), "LightPanel")
     p.box((0, 0, L - 0.33), (0.20, 0.44, 0.07), "Metal")
@@ -672,6 +673,9 @@ def need(what, bad):
 def check_parts(parts):
     for n in P.PIECES:
         PROBLEMS.extend(encaixe.report(parts[n]))
+    if "--cruzamentos" in sys.argv:              # a lista das partes que se cruzam, para olhar uma a uma
+        for n in P.PIECES:
+            print("\n".join(encaixe.crossings(parts[n])))
     vs = [v.co for v in parts["ShellBelly"].bm.verts] + [v.co for v in parts["ShellBack"].bm.verts]
     print(f"Tamanduá: o casulo tem {max(v.z for v in vs) - min(v.z for v in vs):.1f} m por {max(v.y for v in vs) - min(v.y for v in vs):.1f} m")
 
@@ -891,7 +895,7 @@ def review(objs, teiu):
     only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
     shots = [("marte", (17.0, 21.0, 8.0), (-1.8, 0.0, 2.2), 33, 0.0), ("teiu", (24.0, 9.0, 16.0), (0.5, -7.2, 1.6), 30, 0.0), ("focinho", (15.0, 7.0, 4.2), (8.6, 0.0, 2.4), 36, 0.0, "marte"),
              ("broca", (13.6, 3.4, 1.9), (11.1, 0.0, 1.0), 38, 0.1, "marte"), ("cotovelo", (11.2, 3.4, 4.9), (9.1, 0.2, 3.6), 40, 0.0, "marte"), ("peito", (9.4, 7.4, 6.4), (5.0, 0.6, 3.6), 36, 0.0, "marte"),
-             ("tanques", (-4.5, 9.0, 8.4), (-0.6, 0.0, 3.4), 32, 0.0, "marte"), ("quadro", (-7.4, 5.4, 1.5), (-3.6, 0.6, 1.8), 34, 0.3, "marte"), ("cauda", (-17.5, 12.0, 5.6), (-9.6, 0.0, 2.4), 36, 0.0, "marte"),
+             ("topo", (8.6, 4.6, 8.0), (4.9, 0.5, 4.7), 38, 0.0, "marte"), ("tanques", (-4.5, 9.0, 8.4), (-0.6, 0.0, 3.4), 32, 0.0, "marte"), ("quadro", (-7.4, 5.4, 1.5), (-3.6, 0.6, 1.8), 34, 0.3, "marte"), ("cauda", (-17.5, 12.0, 5.6), (-9.6, 0.0, 2.4), 36, 0.0, "marte"),
              ("reator", (-18.6, 3.8, 2.7), (-15.6, 0.0, 1.5), 36, 0.1, "marte"), ("trilho", (-7.6, 2.6, 3.6), (-6.0, 0.0, 2.2), 40, 0.1, "marte"), ("engates", (6.6, -5.4, 3.6), (4.6, -2.0, 2.7), 40, 0.2, "teiu"),
              ("encolhido", (16.0, 20.0, 12.0), (1.6, 0.0, 7.0), 33, 0.0), ("abrindo", (17.0, 21.0, 8.0), (0.0, 0.0, 2.2), 33, 0.0), ("casulo", (20.0, 20.0, 11.0), (2.6, 0.0, 5.6), 32, 0.0),
              ("casulo_dentro", (16.0, 16.0, 18.0), (3.0, 0.0, 9.5), 30, 0.2, "solta"), ("solta", (24.0, 26.0, 17.0), (2.6, 0.0, 11.4), 30, 0.0), ("capivara", (24.0, 26.0, 15.0), (3.0, 0.0, 8.6), 30, 0.0),

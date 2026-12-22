@@ -2627,6 +2627,8 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#tamanduá).
 
 **A conferência melhorou em 21/12/2026:** a primeira versão só exigia que cada parte encostasse em alguma outra, e um grupo de partes presas entre si, mas longe do corpo, passava. Agora ela junta as partes em grupos ligados e aponta todo grupo que não chega ao corpo. A Arraia, a Caranguejeira e a pista passaram pela versão antiga e precisam passar de novo.
 
+**Uma ferramenta nova para o defeito ao contrário (22/12/2026):** `encaixe.crossings` lista todos os pares de partes que se cruzam numa peça, com o tamanho e o lugar. Ela não decide sozinha o que é certo, mas dá a lista para conferir. No Tamanduá, achou oito casos que os closes não mostravam. O Jacaré-açu, o Teiú e a Capivara ainda não passaram por ela.
+
 **O que falta:** ligar a conferência no gerador de cada modelo antigo (foguetes, prédios, plataformas, naves e cenário), corrigir o que ela achar e olhar os closes de cada um com zoom, porque a conferência não pega um vão menor que 2 cm, uma peça encostada no lugar errado nem uma peça atravessando outra. Desde já, todo modelo novo ou alterado passa por ela (regra no `CLAUDE.md`).
 
 ### Arte · Repasse de detalhes nos foguetes (planejado)
