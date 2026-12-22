@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py, sauva_params.py, capivara_params.py, jacareacu_params.py, arraia_params.py, runway_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py, sauva_params.py, capivara_params.py, jacareacu_params.py, teiu_params.py, arraia_params.py, runway_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -59,6 +59,7 @@ import caranguejeira_params as CJ  # noqa: E402
 import sauva_params as SV  # noqa: E402
 import capivara_params as CV  # noqa: E402
 import jacareacu_params as JA  # noqa: E402
+import teiu_params as TE  # noqa: E402
 import arraia_params as AR  # noqa: E402
 import runway_params as RW  # noqa: E402
 
@@ -157,6 +158,7 @@ ASSETS = {
     **{SV.asset(n): f"{SHIPS}/Sauva" for n in SV.PIECES},
     **{CV.asset(n): f"{SHIPS}/Capivara" for n in CV.PIECES},
     **{JA.asset(n): f"{SHIPS}/JacareAcu" for n in JA.PIECES},
+    **{TE.asset(n): f"{SHIPS}/Teiu" for n in TE.PIECES},
     **{AR.asset(n): f"{SHIPS}/Arraia" for n in AR.PIECES},
     AR.CREW_ARM: LAUNCHPAD,
     RW.ASSET: "/Game/Buildings/Runway",
@@ -740,6 +742,7 @@ def verify(m):
     verify_sauva(check, m)
     verify_capivara(check, m)
     verify_jacareacu(check, m)
+    verify_teiu(check, m)
     verify_arraia(check, m)
     verify_runway(check, m)
     verify_flora(check, m)
@@ -1190,6 +1193,35 @@ def verify_jacareacu(check, m):
         elif part in JA.ADAPTERS:
             check.near(lo.z, 0.0, f"{name} z mínimo (o suporte da Sucuri)", 0.5)
             check.near(hi.z, JA.ADAPTERS[part] * CM, f"{name} z máximo (a traseira do módulo)", 0.5)
+
+
+def verify_teiu(check, m):
+    """Teiú, a nave que desce em Marte: sockets (com yaw), o comprimento, a barriga, as juntas das patas, a sola, a porta, a escada e o adaptador. Os
+    movimentos, o chão, a sela do Jacaré-açu e a carenagem da Sucuri são conferidos no gerador. O motor e o anel da barriga são os do Jacaré-açu."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass", "LightPanel", "Solar")
+    for part in TE.PIECES:
+        name, want = TE.asset(part), TE.sockets(part)
+        mesh = m[name]
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if part == "Body":
+            check.near(lo.z, 0.0, f"{name} z mínimo", 2.0)
+            check.near(hi.z, (TE.LENGTH + TE.TIP) * CM, f"{name} z máximo (a ponta do focinho)", 2.0)
+            check.near(hi.x, TE.BOTTOM * CM, f"{name}, a barriga em +X", 3.0)
+        elif part == "LegThigh":
+            check.near(hi.x, (TE.THIGH + 0.125) * CM, f"{name}, comprimento em +X", 1.0)
+        elif part == "LegFoot":
+            check.near(hi.x, TE.SOLE * CM, f"{name}, a sola em +X", 0.5)
+        elif part == "Ladder":
+            check.near(lo.y, -TE.LADDER_L * CM, f"{name}, comprimento em -Y", 1.0)
+        elif part == "Hatch":
+            check.near(hi.z - lo.z, (TE.HATCH[1] + 0.06) * CM, f"{name}, largura em Z", 1.0)
+        elif part.startswith("BellyDoor"):
+            check.near(hi.z - lo.z, TE.BAY_ROWS * TE.TILE_Z * CM, f"{name}, altura", 3.0)
+        elif part == "Adapter":
+            check.near(lo.z, 0.0, f"{name} z mínimo (o suporte da Sucuri)", 0.5)
+            check.near(hi.z, TE.ADAPTER_H * CM, f"{name} z máximo (a traseira da nave)", 0.5)
 
 
 def verify_arraia(check, m):

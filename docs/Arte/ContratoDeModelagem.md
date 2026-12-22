@@ -794,12 +794,12 @@ A **nave da viagem a Marte**, para seis astronautas: um corpo comprido e baixo, 
 | Peça | O que é | Sockets |
 |---|---|---|
 | `SM_JacareAcu_Tail` | A cauda, de 15 m: os tanques de oxigênio e de parte do metano, o vão dos motores, as placas com aletas (os radiadores), os engates de abastecimento dos lados e o mastro da antena | `Next`, `Dock_Front`, `Engine_1` a `_3`, `Wing_A`, `Wing_B`, `Antenna` e os da barriga |
-| `SM_JacareAcu_Mid` | O meio, de 15 m: o tanque com o resto do metano atrás, a habitação na frente, as placas de água e a sela do Teiú | `Next`, `Dock_Rear`, `Dock_Front`, `Wing_A`, `Wing_B`, `Saddle`, `Latch_1` a `_4` e os da barriga |
+| `SM_JacareAcu_Mid` | O meio, de 15 m: o tanque com o resto do metano atrás, a habitação na frente, as placas de água, a sela do Teiú e o apoio de trás dele | `Next`, `Dock_Rear`, `Dock_Front`, `Wing_A`, `Wing_B`, `Saddle`, `Latch_1` a `_4` e os da barriga |
 | `SM_JacareAcu_Head` | A cabeça, de 12 m: a cabine com as janelas, os olhos (as cúpulas de observação), o porto do dorso, a moldura da câmara de ar e os jatos do focinho | `Dock_Rear`, `Dock_Top`, `Hatch` e os da barriga |
 | `SM_JacareAcu_Engine` | Um dos três motores, com o gimbal na origem | `Exhaust`, a 1,90 m abaixo |
 | `SM_JacareAcu_WingArm` | O braço do painel solar, que gira no ombro | `Panel_1` |
 | `SM_JacareAcu_WingPanel_1` a `_4` | As quatro folhas de cada painel, de 2,8 m por 1,9 m | `Panel_2` a `_4`, na folha anterior |
-| `SM_JacareAcu_SaddleLatch` | Uma das quatro travas da sela, com a cabeça em T | — |
+| `SM_JacareAcu_SaddleLatch` | Uma das quatro almofadas da sela: a haste com um rolo de borracha, que encosta nas telhas do Teiú | — |
 | `SM_JacareAcu_Hatch` | A porta da câmara de ar | — |
 | `SM_JacareAcu_Antenna` | A antena de Marte | — |
 | `SM_JacareAcu_BellyDoor_A` e `_B` | As duas portas do vão da barriga, com as telhas por fora. As mesmas nos três módulos | — |
@@ -812,15 +812,15 @@ A **nave da viagem a Marte**, para seis astronautas: um corpo comprido e baixo, 
 - **Quem se prende nela:** a Capivara, pelo focinho, em qualquer face (`Dock_Rear`, `Dock_Front`) ou no porto da cabeça (`Dock_Top`), e o Jabuti, no porto. As bases dos dois encaixes ficam a 43 cm. `Dock_Front` olha para +Z, `Dock_Rear` para −Z, e `Dock_Top` e `Saddle` para −X: os sockets só têm yaw.
 - **Na montagem, cada módulo viaja nas costas da Capivara,** de barriga para baixo e com o focinho para o mesmo lado. A Capivara fica girada 180° em Z em relação a ele, com a placa do berço a 50 cm da barriga e o centro do `Cradle_*` na altura do `BellyRing` do módulo. A cauda e o meio vão no `Cradle_2`, e a cabeça, no `Cradle_1`.
 - **O encaixe da barriga** fica num vão do escudo térmico, de 1,5 m por 1,4 m, coberto por duas portas de telhas. Só abre na montagem, em órbita da Terra: na viagem fica fechado, para o escudo estar inteiro na hora de frear.
-- **O espaço do Teiú:** no dorso, de 10.6 a 30.0 m da nave montada, nada passa de 3.73 m do eixo, a não ser o encaixe da sela e as travas. Com ele preso, o porto da cabeça continua livre para o Jabuti.
-- **Na Sucuri:** cada módulo vai dobrado, com as travas da sela deitadas, no `Ship` do adaptador, que vai no topo do `SM_Sucuri_Unit`. O módulo fica 45 cm deslocado para a barriga, para o meio da seção cair no eixo do foguete. As folgas até a carenagem são de 13 cm na cauda, 14 cm no meio e 49 cm na cabeça.
+- **O espaço do Teiú:** no dorso, de 10.6 a 30.0 m da nave montada, nada passa de 3.73 m do eixo, a não ser o encaixe da sela, as almofadas e o apoio de trás. O lugar exato dele está em [Teiú](#teiú). Com ele preso, o porto da cabeça continua livre para o Jabuti.
+- **Na Sucuri:** cada módulo vai dobrado, com as almofadas da sela deitadas, no `Ship` do adaptador, que vai no topo do `SM_Sucuri_Unit`. O módulo fica 45 cm deslocado para a barriga, para o meio da seção cair no eixo do foguete. As folgas até a carenagem são de 13 cm na cauda, 14 cm no meio e 49 cm na cabeça.
 
 | Peça que se move | Vai em | Pivô e movimento |
 |---|---|---|
 | `SM_JacareAcu_WingArm` | `Wing_A` e `Wing_B` | Gira em X para seguir o Sol, em sentidos opostos dos dois lados, a volta toda, só com o painel aberto |
 | `SM_JacareAcu_WingPanel_1` | `Panel_1` do braço | Gira em Y: 0° aberta e **90° dobrada**, deitada no lado do casco, para a cauda |
 | `SM_JacareAcu_WingPanel_2`, `_3` e `_4` | `Panel_*` da folha anterior | Giram em Y: 0° abertas e **−180°, 180° e −180° dobradas**, em sanfona. As quatro se movem juntas, cada uma na mesma fração do seu ângulo |
-| `SM_JacareAcu_SaddleLatch` | `Latch_*` | Gira em Z: 0° fechada (em pé) e 90° aberta, deitada para fora: **−90° nas `Latch_1` e `_2`** (o lado +Y) e **+90° nas `_3` e `_4`** |
+| `SM_JacareAcu_SaddleLatch` | `Latch_*` | Gira em Z: 0° em pé, encostada no Teiú, e 90° deitada para fora: **−90° nas `Latch_1` e `_2`** (o lado +Y) e **+90° nas `_3` e `_4`** |
 | `SM_JacareAcu_Hatch` | `Hatch` | A dobradiça, na borda de baixo. Gira em Z: 0° fechada e **−110° aberta** |
 | `SM_JacareAcu_Antenna` | `Antenna` | Gira em X, em volta do mastro, a volta toda |
 | `SM_JacareAcu_BellyDoor_A` e `_B` | `BellyDoor_A` e `BellyDoor_B` | Não giram, correm: primeiro **16 cm para dentro (−X)**, depois **75 cm para o lado** (a A para +Y, a B para −Y), por baixo do casco. Com 0, estão fechadas, rentes às telhas |
@@ -835,7 +835,49 @@ A **nave da viagem a Marte**, para seis astronautas: um corpo comprido e baixo, 
 
 - **A viagem:** com o Teiú preso (40 t), ela muda a velocidade em 5,1 km/s. Gasta 3,6 km/s na ida e guarda 66 t de propelente, que sem o Teiú dão 1,9 km/s para a volta. A chegada a Marte e à Terra é freada de raspão na atmosfera, com a barriga de telhas e os painéis dobrados. É conta, e não voo.
 - **Os tanques:** o oxigênio (275 m³) e parte do metano vão na cauda; o resto do metano, num tanque atrás da habitação, entre a tripulação e os motores. A habitação fica com 189 m³ no meio e 150 m³ na cabeça.
-- **Verificação:** no gerador, o encaixe de cada peça; os módulos juntos, sem se atravessar nas duas junções; os quatro painéis abrindo em doze passos e girando a volta toda, contra o casco e entre as folhas; os três motores a ±6°; as travas, a porta e a antena em todo o curso; a Capivara presa pelo focinho em cada uma das cinco posições, e cada módulo nas costas dela, em cada berço, sozinho e já encostado nos outros, com o anel assentando na junta; as portas e o anel da barriga em doze passos; o Jabuti no porto, com a nave montada; o espaço do Teiú; e cada módulo no adaptador, dentro da carenagem da Sucuri, com a folga. Na importação, os sockets com o yaw, as medidas dos módulos, das folhas e dos adaptadores.
+- **Verificação:** no gerador, o encaixe de cada peça; os módulos juntos, sem se atravessar nas duas junções; os quatro painéis abrindo em doze passos e girando a volta toda, contra o casco e entre as folhas; os três motores a ±6°; as almofadas da sela, a porta e a antena em todo o curso; a Capivara presa pelo focinho em cada uma das cinco posições, e cada módulo nas costas dela, em cada berço, sozinho e já encostado nos outros, com o anel assentando na junta; as portas e o anel da barriga em doze passos; o Jabuti no porto, com a nave montada; o espaço do Teiú; e cada módulo no adaptador, dentro da carenagem da Sucuri, com a folga. Na importação, os sockets com o yaw, as medidas dos módulos, das folhas e dos adaptadores.
+
+### Teiú
+
+A **nave que desce em Marte** com seis astronautas e os traz de volta: 18 m por 5,6 m, no mesmo desenho do Jacaré-açu, mais curta, com quatro patas. Viaja de carona no dorso dele, de barriga para baixo; freia no ar com o escudo de telhas; pousa com os motores dos quatro ombros; e sobe com o motor da cauda, com o **propelente fabricado em Marte**. As medidas estão em `Tools/Art/teiu_params.py`, e o gerador é o `Tools/Art/build_teiu.py`; o casco e as peças comuns às duas naves vêm do `Tools/Art/croc_props.py`. As peças ficam em `/Game/Vehicles/Ships/Teiu/`.
+
+| Peça | O que é | Sockets |
+|---|---|---|
+| `SM_Teiu_Body` | O casco, com a cabine, os olhos, as quatro naceles com os motores de pouso, os quadris, a moldura da porta, o engate de abastecimento (no lado −Y), as células solares do dorso e o vão da barriga | `Engine`, `Landing_A1`, `_A2`, `_B1`, `_B2`, `Leg_A1`, `_A2`, `_B1`, `_B2`, `Hatch`, `Ladder`, `BellyDoor_A`, `BellyDoor_B`, `BellyRing` |
+| `SM_Teiu_LegThigh` | A coxa de uma pata | `Knee` |
+| `SM_Teiu_LegShin` | A canela, com o amortecedor | `Ankle` |
+| `SM_Teiu_LegFoot` | A sapata, com a sola a 21 cm do tornozelo | — |
+| `SM_Teiu_Hatch` | A porta, que aberta vira plataforma | — |
+| `SM_Teiu_Ladder` | A escada, de 3 m | — |
+| `SM_Teiu_BellyDoor_A` e `_B` | As portas de telhas do vão da barriga | — |
+| `SM_Teiu_Adapter` | O adaptador, que fica no foguete, com 1,80 m | `Ship`, no topo |
+| `SM_JacareAcu_Engine` | O motor da cauda, **o mesmo do Jacaré-açu** | `Exhaust` |
+| `SM_JacareAcu_BellyRing` | O anel da barriga, **o mesmo do Jacaré-açu** | — |
+
+- **Eixos:** como o Jacaré-açu: +Z é o focinho, **a barriga é +X** e o dorso é −X; z = 0 é a traseira. **O chão fica no plano x = 2.65 m** da peça, com as patas abertas.
+- **Na sela do Jacaré-açu:** sem girar, a -5.57 m em X e 11.85 m em Z da origem da nave montada (o `BellyRing` dele de frente para o `Saddle`, com 50 cm entre a placa e a barriga). O anel vai estendido, as quatro almofadas da sela ficam em pé (0°) e o apoio de trás é fixo. Ao soltar, ele sai reto para −X e só depois fecha as portas.
+
+| Peça que se move | Vai em | Pivô e movimento |
+|---|---|---|
+| `SM_Teiu_LegThigh` | `Leg_*` | O quadril. Gira em Z: **dobrada 90°**, em pé ao lado do casco; **aberta 13.7°** |
+| `SM_Teiu_LegShin` | `Knee` da coxa | Gira em Z: **dobrada −180°**; **aberta -92.3°** |
+| `SM_Teiu_LegFoot` | `Ankle` da canela | Gira em Z: **dobrada 90°**; **aberta -11.3°**, com a sola plana no chão. Esses ângulos são os do lado A (+Y); **no lado B, todos trocam de sinal**. As três juntas se movem juntas, na mesma fração |
+| `SM_Teiu_Hatch` | `Hatch` | A dobradiça, embaixo. Gira em Z: 0° fechada e **-107.5° aberta**, na horizontal com a nave pousada |
+| `SM_Teiu_Ladder` | `Ladder` | Gira em X: **90° guardada**, deitada no lado do casco, e **0° no chão** |
+| `SM_Teiu_BellyDoor_A` e `_B`, `SM_JacareAcu_BellyRing` | `BellyDoor_*` e `BellyRing` | Como no Jacaré-açu |
+| `SM_JacareAcu_Engine` | `Engine` | O gimbal, até ±6° |
+
+| Massa e motores (proposta) | Teiú |
+|---|---|
+| Vazio | 16.000 kg |
+| Tripulação e trajes | 1.000 kg (6 pessoas) |
+| Carga para a superfície | 15.800 kg |
+| Propelente do pouso | 7.200 kg |
+| Propelente da subida, feito em Marte | 37.300 kg (45 m³) |
+| Motores | 1 na cauda e 4 de pouso, com Isp de 360 s |
+
+- **A viagem:** chega com 40 t, a carona que o Jacaré-açu leva. O pouso gasta 0,7 km/s, depois da freada na atmosfera, e a subida até a órbita baixa de Marte pede 4,1 km/s. É conta, e não voo.
+- **Verificação:** no gerador, o encaixe de cada peça; as patas abrindo em doze passos, contra a nave e entre as juntas, e as solas no chão; a porta, a escada, o encaixe da barriga e o motor em todo o curso, com as patas dobradas e abertas; na sela do Jacaré-açu montado, o anel na junta, as almofadas e o apoio encostando nas telhas, os painéis dele girando a volta toda e o Jabuti no porto da cabeça; e a nave dobrada na carenagem da Sucuri, com 38 cm de folga. Na importação, os sockets com o yaw e as medidas das peças.
 
 ### Arraia
 
@@ -1657,6 +1699,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Sauva_*` | Ainda não usados: a Saúva entra com a estação em órbita (M6+). | — |
 | `SM_Capivara_*` | Ainda não usados: a Capivara entra com as viagens à Lua (M6+). | — |
 | `SM_JacareAcu_*` | Ainda não usados: o Jacaré-açu entra com a viagem a Marte (M6+). | — |
+| `SM_Teiu_*` | Ainda não usados: o Teiú entra com o pouso em Marte (M6+). | — |
 | `SM_Arraia_*` e `SM_LaunchPad_Tucano_CrewArm` | Ainda não usados: a Arraia entra com o turismo e a pista de pouso (M6+). | — |
 | `SM_Runway` e `SM_Runway_HangarDoor` | Ainda não usados: a pista entra com a Arraia e a colocação dos prédios. | — |
 | `SM_Sucuri_*`, `SM_LaunchPad_Sucuri` e `SM_LaunchPad_Sucuri_Arm` | Ainda não usados: o Sucuri entra com as peças nos dados, no M3. | — |
@@ -2228,8 +2271,10 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o dono do projeto e a arte: a estação.** A Saúva tem onde encaixar, mas ainda não há estação. Ela entra com os módulos da empresa "dona dos destinos", com o mesmo encaixe de acoplamento e um braço que alcance o pino dos contêineres.
 - **Para o código: a Capivara.** Os radiadores abrem em sanfona, com as duas folhas girando juntas, e no lado A a folha vai virada; os leques levantam, abrem e seguem o Sol, como os do Jabuti; e as naves presas no dorso ficam de frente para o encaixe do berço. Os ângulos estão em [Capivara](#capivara).
 - **Para o dono do projeto: as travas dos berços.** Na proposta, elas abriam e fechavam. Ficaram fixas, nas caixas dos cantos, e quem segura a nave presa são os ganchos do próprio encaixe de acoplamento: uma trava que se fechasse sobre a nave presa atravessaria o casco do Jabuti, que se alarga logo abaixo do encaixe. **Aprovado pelo dono do projeto em 21/12/2026,** junto com a Saúva fora do dorso.
-- **Para o código: o Jacaré-açu.** Os três módulos são naves separadas até se juntarem, cada um no `Next` do anterior; a barriga dele é +X, ao contrário da Capivara. Os painéis dobram em sanfona antes de frear na atmosfera, e as travas da sela abrem para os lados. Os ângulos estão em [Jacaré-açu](#jacaré-açu).
-- **Para a arte: o encaixe do Teiú.** A sela tem o encaixe de acoplamento e quatro travas com a cabeça em T. O Teiú precisa do encaixe perto da cabine, a uns 14 m da cauda dele, e das bordas onde as travas seguram. A proposta é ele viajar de costas para o dorso do Jacaré, com o encaixe nas costas dele: assim, o escudo térmico da barriga não tem furo.
+- **Para o código: o Jacaré-açu.** Os três módulos são naves separadas até se juntarem, cada um no `Next` do anterior; a barriga dele é +X, ao contrário da Capivara. Os painéis dobram em sanfona antes de frear na atmosfera, e as almofadas da sela deitam para os lados. Os ângulos estão em [Jacaré-açu](#jacaré-açu).
+- **Para a arte: o encaixe do Teiú.** A proposta era ele viajar com as costas no dorso do Jacaré-açu. **Atendido em 22/12/2026, de outro jeito:** ele viaja de barriga para baixo, com o mesmo encaixe de portas de telhas dos módulos. As quatro travas da sela viraram almofadas, e entrou o apoio de trás.
+- **Para a arte e o código: a usina de propelente de Marte.** O Teiú volta com metano e oxigênio fabricados lá, por decisão do dono do projeto (22/12/2026): o jogador manda antes, sem tripulação, uma usina que os tira do ar e do gelo, e só depois vão os astronautas. Falta modelar a usina e a mangueira até o engate do Teiú, que fica no lado −Y, e definir quanto tempo ela leva para encher as 37 t.
+- **Para o código: o Teiú.** As patas têm três juntas, com o sinal trocado de um lado para o outro; os motores de pouso são fixos, nos `Landing_*`, e sopram para +X; e a escada só desce com a nave no chão. Os ângulos estão em [Teiú](#teiú).
 - **Para o código: a Arraia.** O braço da tripulação troca o da carenagem no Tucano quando ele leva a Arraia. Os elevons giram em torno de uma linha inclinada, entre dois sockets; o trem, a porta e o paraquedas, em torno do Y. Na pista, ela fica deitada de barriga, com o chão em x = 1,75 m da peça. Os ângulos estão em [Arraia](#arraia).
 - **Para a arte: a pista de pouso da Arraia.** É a construção seguinte, aprovada em 21/12/2026: a pista de 3 km por 60 m, as luzes de aproximação, o taxiamento, o pátio, uma torre de controle pequena e o hangar da Arraia, num nível só. **Atendido em 21/12/2026:** está em [Pista de pouso](#pista-de-pouso).
 - **Para o dono do projeto: o tamanho da pista no cenário (decisão pendente, 21/12/2026).** Com as luzes de aproximação, a pista tem 3,8 km, e o mapa da base de Alcântara tem 5 km; ela só cabe paralela à costa, a oeste da plataforma, e o chão ali varia de −42 a 10 m. Três saídas, se ficar apertado: encurtar a pista (a Arraia é leve e pousa devagar, e uns 2 km devem bastar, 2,6 km com as luzes); tirar as luzes de aproximação da ponta que dá para a base; ou aumentar o mapa da base. A decisão fica para quando o código posicionar os prédios e der para ver a pista no terreno. Mudar o comprimento é um número no `runway_params.py`, e as conferências refazem o resto.
@@ -2594,3 +2639,13 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **A Capivara leva os módulos nas costas,** a pedido do dono do projeto (22/12), com um encaixe na barriga de cada um. Antes, ela ia em pé, presa pelo focinho no porto da cabeça, e depois deitada, de cabeça para baixo, por cima do dorso; as duas pareciam estranhas. O encaixe fura o escudo térmico, e por isso tem as portas de telhas, como as que o ônibus espacial tinha na barriga, onde o tanque externo se prendia. As telhas passaram a ter o mesmo passo nos três módulos (37,5 cm), para as portas serem iguais. **Aprovado pelo dono do projeto em 22/12/2026,** junto com o resto do modelo.
   - **As travas da sela sobem deitadas:** em pé, elas ficavam a 6 cm da carenagem.
   - **Achados nos closes, que a conferência automática não pega:** a moldura da porta entrava nas travas da junção, os parafusos das placas furavam os canos, as pontas dos corrimãos eram abertas e uma emenda do casco furava a chapa do ombro. Corrigidos.
+- 2026-12-22: o Teiú em peças. Escolhas, aprovadas pelo dono do projeto em cima de um estudo dele na sela e pousado:
+  - **Viaja de barriga para baixo no Jacaré-açu,** com o mesmo encaixe, as mesmas portas de telhas e o mesmo anel dos módulos.
+  - **Volta com propelente feito em Marte.** A subida pede 37 t, e a carona inteira é de 40 t.
+  - **Os motores de pouso ficam dentro das naceles,** e não para fora, como no estudo: na entrada, o calor pegaria os bocais.
+  - **As patas dobram em pé, ao lado do casco,** com a canela correndo ao lado da coxa. No estudo, elas deitavam para a cauda.
+  - **A porta vira plataforma, e a escada é uma peça ao lado dela,** que gira de deitada no casco até o chão.
+  - **O casco ficou menor que o do estudo** (18 m por 5,6 m, contra 19 m por 6,8 m), para caber na Sucuri com as patas e as naceles.
+  - **As placas do dorso levam células solares,** que mantêm a nave ligada enquanto espera no chão.
+  - **No Jacaré-açu:** as travas da sela viraram almofadas (a cabeça em T entraria nas telhas do Teiú), e entrou o apoio de trás, sobre a primeira placa da crista. O resto dele não mudou, conferido face por face.
+  - **O casco, as telhas, as placas, as janelas e as portas** das duas naves saíram do gerador do Jacaré-açu para o `croc_props.py`.
