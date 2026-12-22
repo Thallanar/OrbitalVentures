@@ -2501,7 +2501,7 @@ Duas coisas tiveram de mudar em relação ao estudo para ela caber na Sucuri. O 
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#capivara).
 
-**O que fica para depois:** o código que abre os radiadores e os leques e prende as naves nos berços; o tanque em órbita que a reabastece; e as próximas naves grandes, o [Jacaré-açu](#arte--o-jacaré-açu-a-nave-de-marte--modelo-pronto), que viaja até Marte, e o Teiú, que desce lá.
+**O que fica para depois:** o código que abre os radiadores e os leques e prende as naves nos berços; o tanque em órbita que a reabastece; e as próximas naves grandes, o [Jacaré-açu](#arte--o-jacaré-açu-a-nave-de-marte--modelo-pronto), que viaja até Marte, e o [Teiú](#arte--o-teiú-a-nave-que-desce-em-marte--modelo-pronto), que desce lá.
 
 ### Arte · O Jacaré-açu, a nave de Marte ✅ modelo pronto
 
@@ -2543,7 +2543,41 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#capivara).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jacaré-açu).
 
-**O que fica para depois:** o código que junta os módulos, abre os painéis e prende o Teiú; o voo até Marte e a freada na atmosfera, no simulador; e o próximo modelo, o Teiú.
+**O que fica para depois:** o código que junta os módulos, abre os painéis e prende o Teiú; o voo até Marte e a freada na atmosfera, no simulador; e o próximo modelo, o [Teiú](#arte--o-teiú-a-nave-que-desce-em-marte--modelo-pronto).
+
+### Arte · O Teiú, a nave que desce em Marte ✅ modelo pronto
+
+**O que entrega:** o **Teiú**, a nave que leva os seis astronautas do Jacaré-açu até o chão de Marte e os traz de volta à órbita.
+
+![O Teiú pousado em Marte, com a porta e a escada abertas](img/naves/teiu/m6-teiu-marte.jpg)
+
+*O Teiú pousado, de pé nas quatro patas, com a porta aberta como plataforma e a escada até o chão. O bloco vermelho tem a altura de uma pessoa. Nos ombros, as naceles com os motores de pouso.*
+
+![O Teiú de carona no Jacaré-açu](img/naves/teiu/m6-teiu-sela.jpg)
+
+*Na viagem de sete meses, ele vai nas costas do Jacaré-açu, preso pela barriga, com as patas dobradas.*
+
+![O Teiú em voo, com as patas dobradas](img/naves/teiu/m6-teiu-voo.jpg)
+
+*Pronto para entrar na atmosfera: as patas em pé ao lado do casco e a barriga de telhas para baixo.*
+
+**Por que agora:** o Jacaré-açu nunca pousa. Sem o Teiú, a tripulação chegaria a Marte só para olhar.
+
+**A ideia em palavras simples:** é o bote do navio. O navio grande fica em alto-mar, em órbita, e o bote leva as pessoas até a praia.
+
+- **A descida:** a barriga de telhas freia no ar fino de Marte. Perto do chão, os motores dos ombros seguram a nave, e as patas abrem.
+- **A volta usa combustível de lá.** Subir de Marte gasta umas 37 toneladas de propelente, quase tudo o que o Jacaré-açu consegue levar de carona. Por isso o jogador manda antes, sem ninguém, uma **usina que faz combustível com o ar e o gelo de Marte**. Quando os tanques estiverem garantidos, os astronautas vão. É a ideia dos planos reais para Marte, e dá um bom motivo para começar uma base lá.
+
+**Como sabemos que funciona:**
+
+- **As patas abrem sem bater em nada,** em doze passos, e as quatro solas ficam planas no chão, com a barriga a 1,19 m dele.
+- **Ele encaixa no Jacaré-açu:** o anel fica a 1 mm da junta, e as almofadas da sela e o apoio de trás, a 4 mm das telhas ou menos. Os painéis solares do Jacaré giram a volta toda sem tocar nele, e o Jabuti ainda chega ao porto da cabeça.
+- **Cabe na Sucuri,** com 11 cm de folga.
+- **O peso fecha a conta:** ele chega com 40 t, das quais quase 16 t são carga para a superfície, e o propelente da subida ocupa metade dos tanques. É conta, e não voo: o simulador ainda não vai a Marte.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#teiú).
+
+**O que fica para depois:** a **usina de propelente**, que ainda precisa de modelo e de regras no jogo; o código que abre as patas e solta o Teiú da sela; e a descida em Marte no simulador.
 
 ### Arte · Revisão de encaixe em todos os modelos (obrigatória, a fazer)
 

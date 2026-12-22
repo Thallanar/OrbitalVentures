@@ -15,6 +15,7 @@ import sucuri_params as S
 
 POWER = 2.6                     # o expoente da seção (uma superelipse): 2 é uma elipse, e mais alto, mais quadrada
 HALF, TOP, BOTTOM = 3.40, 3.00, 2.10            # a meia largura, o dorso e a barriga no trecho reto
+REF_Z = 10.0                    # uma altura no trecho reto, onde os ângulos das telhas são medidos
 # altura: (meia largura, dorso, barriga). Os pontos repetidos seguram a curva suave no trecho reto
 PROFILE = [(0.0, (2.60, 2.00, 1.45)), (2.0, (3.05, 2.55, 1.80)), (4.5, (HALF, TOP, BOTTOM)), (5.0, (HALF, TOP, BOTTOM)), (31.3, (HALF, TOP, BOTTOM)),
            (31.9, (HALF, TOP, BOTTOM)), (34.5, (3.05, 2.55, 1.75)), (38.0, (2.05, 1.60, 1.15)), (41.0, (1.25, 0.92, 0.72)), (42.0, (0.80, 0.55, 0.45))]
@@ -45,10 +46,12 @@ PANEL_MID = {1: 0.0, 2: -HINGE_FRONT, 3: HINGE_BACK, 4: -HINGE_FRONT}
 PANEL_PIN = {1: HINGE_FRONT, 2: -HINGE_FRONT - HINGE_BACK, 3: HINGE_BACK + HINGE_FRONT}         # a dobradiça de fora, no sistema da folha
 PANEL_FOLD = {1: 90.0, 2: -180.0, 3: 180.0, 4: -180.0}
 
-# A sela do dorso, onde o Teiú se prende, com as quatro travas que o seguram
+# A sela do dorso, onde o Teiú viaja de barriga para baixo, preso pelo encaixe dela. Quatro almofadas se levantam até as telhas dele, e um apoio fixo, atrás,
+# segura a cauda
 SADDLE_Z, SADDLE = 24.60, (2.30, 3.60, 0.20)    # o meio, sobre a habitação (atrás dela fica o tanque), e a placa: em volta (Y), ao longo (Z), espessura
 SADDLE_TOP = TOP + 0.62
-LATCH_Y, LATCH_DZ, LATCH_H = 1.32, 1.35, 0.62
+LATCH_Y, LATCH_DZ, LATCH_H, CUSHION_R = 1.32, 1.35, 0.584, 0.09
+REST_Z, REST_W = 16.25, 1.10    # o apoio de trás, sobre a primeira placa da crista
 CREST_GAP = (SADDLE_Z - 2.05, SADDLE_Z + 2.05)  # o trecho sem a crista
 GUEST_Z = (SADDLE_Z - 14.0, SADDLE_Z + 5.4)     # onde o Teiú, de uns 19 m, fica por cima do dorso: o encaixe dele é na cabine, para a frente
 GUEST_X = -(SADDLE_TOP - 0.02)                  # nada da nave passa daqui, no trecho dele, a não ser o encaixe e as travas
@@ -96,8 +99,9 @@ def asset(part):
     return f"SM_JacareAcu_{part}"
 
 
-def _curve(z, i):
-    p = [(a, b[i]) for a, b in PROFILE]
+def curve(profile, z, i):
+    """A curva suave da medida `i` de um perfil de casco, reta onde dois pontos seguidos são iguais."""
+    p = [(a, b[i]) for a, b in profile]
     for k, ((z0, r0), (z1, r1)) in enumerate(zip(p, p[1:])):
         if z <= z1:
             m0 = (p[k + 1][1] - p[k - 1][1]) / (p[k + 1][0] - p[k - 1][0]) if k else (r1 - r0) / (z1 - z0)
@@ -120,13 +124,18 @@ def section(z):
     """(meia largura, dorso, barriga) na altura z."""
     key = round(z, 5)
     if key not in _SECTION:
-        _SECTION[key] = tuple(_curve(min(max(z, 0.0), LENGTH), i) for i in range(3))
+        _SECTION[key] = tuple(curve(PROFILE, min(max(z, 0.0), LENGTH), i) for i in range(3))
     return _SECTION[key]
 
 
 def point(z, t, off=0.0, scale=1.0):
     """O ponto da pele na altura z e no ângulo t (0 na barriga, π no dorso), afastado `off` para fora."""
-    half, top, bottom = section(z)
+    return superellipse(section(z), z, t, off, scale)
+
+
+def superellipse(sec, z, t, off=0.0, scale=1.0):
+    """O ponto no ângulo t de uma seção (meia largura, dorso, barriga)."""
+    half, top, bottom = sec
     half, top, bottom = half * scale, top * scale, bottom * scale
     c, s = math.cos(t), math.sin(t)
     a, e = (bottom if c > 0 else top), 2.0 / POWER

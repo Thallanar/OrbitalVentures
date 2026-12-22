@@ -933,9 +933,10 @@ def jacare_acu(p):
     lying(p, L, 2.6 + 0.12, build)
 
 
-def teiu(p):
+def teiu(p, landed=True):
     """Teiú: a nave de pouso do Jacaré-açu, para seis. Viaja presa a ele, desce em Marte e traz a tripulação de volta à órbita, até ele. Desce de barriga, com o escudo de telhas, e pousa nas
-    quatro patas curtas, abertas para os lados, com os motores de pouso nos ombros. Sobe de volta com o motor da cauda."""
+    quatro patas curtas, abertas para os lados, com os motores de pouso nos ombros. Sobe de volta com o motor da cauda. `landed`: deitada no chão, com as patas abertas e a escada; senão,
+    no sistema da nave (a cauda em z = 0, a barriga em +X), com as patas recolhidas rentes ao casco, como na viagem."""
     rng = B.seeded("teiu")
     L = 19.0
     half = shape([(0.0, 1.6), (2.0, 2.8), (6.0, 3.4), (13.0, 3.4), (16.5, 2.4), (19.0, 0.3)])
@@ -960,9 +961,9 @@ def teiu(p):
         p.box(c + Vector((0, 0.03, 0)), (1.6, 0.06, 1.1), "Accent")
         p.box(c + Vector((0, 0.07, 0)), (1.4, 0.04, 0.95), "GlossWhite")
         foot = Vector((ground, c.y + 1.6, hz))
-        for dz in (-0.45, 0.45):
+        for dz in (-0.45, 0.45) if landed else ():
             p.tube(c + Vector((0.4, 0.05, dz)), foot + Vector((0, 0, dz)), 0.04, "Metal", 10, caps=True)
-        for k in range(1, 8):
+        for k in range(1, 8) if landed else ():
             q = (c + Vector((0.4, 0.05, 0))).lerp(foot, k / 8)
             p.tube(q + Vector((0, 0, -0.45)), q + Vector((0, 0, 0.45)), 0.025, "Metal", 8, caps=True)
         p.lathe([(1.1, 0.0), (0.0, 0.0)], "Dark", 48)     # a cauda, com o motor da subida
@@ -972,9 +973,11 @@ def teiu(p):
                 sh = at(z, math.pi / 2 * s, -0.05)
                 knee = sh + Vector((-0.6, s * 2.0, 0.0))
                 foot = Vector((ground - 0.12, sh.y + s * 2.9, z))
+                if not landed:                  # a coxa deita para a cauda, e a canela volta para o ombro, por fora dela
+                    knee, foot = sh + Vector((-0.55, s * 0.42, -2.1)), sh + Vector((0.45, s * 0.62, -0.95))
                 X.strut(p, sh, knee, 0.16)
                 X.strut(p, knee, foot, 0.13)
-                X.strut(p, sh + Vector((0.9, 0, 0)), knee + Vector((0.25, -s * 0.3, 0)), 0.08)
+                X.strut(p, sh + Vector((0.9, 0, 0)), knee + Vector((0.25, -s * (0.3 if landed else 0.12), 0)), 0.08)
                 X.joint(p, knee, (0, 0, 1), 0.22, 0.18)
                 p.transformed(Matrix.Translation(foot + Vector((0.12, 0, 0))) @ Matrix.Rotation(-math.pi / 2, 4, "Y"), lambda: X.foot(p, (0, 0, 0), 0.6))     # a sapata deitada no chão
                 pod = sh + Vector((-0.2, s * 0.30, 0.0))       # a nacele do motor de pouso, no ombro, com o motor saindo por baixo dela
@@ -982,7 +985,10 @@ def teiu(p):
                 p.tube(pod + Vector((0.55, 0, 0)), pod + Vector((0.65, 0, 0)), 0.52, "Accent", 32, caps=True)
                 X.engine(p, 0.5, 0.7, pod + Vector((0.96, 0, 0)), 4, True, Matrix.Rotation(-math.pi / 2, 4, "Y"))
         croc_crossings("Teiú")
-    lying(p, L, ground, build)
+    if landed:
+        lying(p, L, ground, build)
+    else:
+        build()
 
 SETS = {
     "lua": (("Tatu", tatu, 11.5), ("Jabuti", jabuti, 15.0), ("Quero-quero Lunar", quero_quero_lunar, 8.6), ("Caranguejeira", caranguejeira, 15.6)),
