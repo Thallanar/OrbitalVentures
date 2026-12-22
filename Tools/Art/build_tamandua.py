@@ -550,7 +550,7 @@ def shell_belly(p):
                 p.quad([(f, -ye, z), (f, ye, z), (skin + 0.01, ye, z), (skin + 0.01, -ye, z)], "Body", normal=(0, 0, way))
             p.quad([(sh, s * ye, z), (sh, s * out, z), (low(out), s * out, z), (skin + 0.01, s * ye, z)], "Body", normal=(0, 0, way))
         for z in (P.BAY_AT - 0.4, P.BAY_AT + 0.4):
-            p.beam((f + 0.02, s * (ye - 0.01), z), (low(ye + 0.55), s * (ye + 0.55), z), 0.07, "Metal")
+            p.beam((f + 0.02, s * (ye - 0.01), z), (sh - 0.02, s * (ye + 0.50), z), 0.07, "Metal")
     for x in P.POST_X:                           # os pés, até a longarina de baixo do quadro
         for s in (-1, 1):
             q = Vector(P.ship(x, s * P.FRAME_Y, P.KEEL))
