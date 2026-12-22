@@ -159,7 +159,7 @@ def chest_r(h):
     return prof[-1][1]
 
 
-CHEST = [(0.0, 0.95), (0.16, 1.38), (0.36, 1.56), (0.55, P.CHEST_R), (2.20, P.CHEST_R), (2.48, 1.56), (2.76, 1.38), (3.00, 1.10), (3.14, 0.82), (3.20, 0.62)]
+CHEST = [(0.0, 0.90), (0.10, 1.14), (0.22, 1.30), (0.36, 1.42), (0.55, P.CHEST_R), (2.20, P.CHEST_R), (2.40, 1.47), (2.58, 1.39), (2.76, 1.27), (2.92, 1.11), (3.05, 0.93), (3.14, 0.77), (3.20, 0.62)]
 
 
 def chest(p, rng):
@@ -175,12 +175,13 @@ def chest(p, rng):
         for lo, hi, slot, off in ((-0.38, 0.38, "GlossBlack", 0.016), (-0.50, -0.38, "Body", 0.015), (0.38, 0.50, "Body", 0.015)):
             m = 8
             p.grid([[polar(chest_r(mid(TAU * k / 96) + lo + (hi - lo) * q / m) + off, TAU * k / 96, mid(TAU * k / 96) + lo + (hi - lo) * q / m) for k in range(97)] for q in range(m + 1)], slot)
-        X.hatch(p, chest_r, PI / 2 + 0.95, 0.62, 0.70, 0.80)                        # a porta de serviço, no alto do lado
+        X.hatch(p, chest_r, PI / 2 + 0.95, 1.78, 0.66, 0.72)                        # a porta de serviço, no alto do lado
     along_x(p, x0, 0, z, build)
     for x in (4.18, 5.42):                       # os berços do peito
         for s in (-1, 1):
-            p.beam((x, s * 0.95, z - 1.22), (x, s * 1.30, P.DECK - 0.03), 0.12, "Metal")
-        p.box((x, 0, (P.DECK + z - P.CHEST_R) / 2), (0.16, 1.5, abs(z - P.CHEST_R - P.DECK) + 0.24), "Metal")
+            p.beam((x, s * 0.95, z - 1.10), (x, s * 1.30, P.DECK - 0.03), 0.12, "Metal")
+        p.box((x, 0, z - P.CHEST_R + 0.10), (0.16, 1.7, 0.18), "Metal")
+        p.beam((x, -1.95, P.DECK - 0.07), (x, 1.95, P.DECK - 0.07), 0.12, "Metal", height=0.14, up=UP)
     fx, fz, fr = P.FAN
     for s in (-1, 1):                            # as entradas de ar: o duto que entra no peito, o fundo e a grade; as pás são outra peça
         m = Tr((fx, s * P.FAN_Y, fz)) @ Vector((0, s, 0)).to_track_quat("Z", "Y").to_matrix().to_4x4()
@@ -220,7 +221,8 @@ def chest(p, rng):
     for s in (-1, 1):                            # as garrafas de gás e as caixas do piso, dos dois lados do peito
         for k in range(3 if s > 0 else 0):
             y, x = 1.70, 2.35 + 0.34 * k
-            p.tube((x, y, P.DECK + 0.01), (x, y, P.DECK + 0.30), 0.13, "GlossSilver", 28, caps=True)
+            drum(p, (x, y, P.DECK + 0.01), (x, y, P.DECK + 0.48), 0.125, "GlossSilver", 28)
+            drum(p, (x, y, P.DECK + 0.46), (x, y, P.DECK + 0.56), 0.045, "Accent", 18)
         sx = P.SHOULDER[0]                       # os lados do ombro, onde o pescoço gira
         p.box((sx - 0.12, s * 0.64, P.SHOULDER[1]), (0.44, 0.10, 0.66), "Metal")
         drum(p, (sx, s * 0.55, P.SHOULDER[1]), (sx, s * 0.74, P.SHOULDER[1]), 0.36, "Accent", 48)
@@ -325,11 +327,11 @@ def neck(p):
     drum(p, (0, 0.50, 0), (0, 0.86, 0), 0.10, "Metal", 28)                          # o eixo do ombro, por onde a água entra no peito
     union(p, 0, 0.86, 0, 1)
     union(p, 0, 0.52, L, -1)
-    pipe(p, [(0, 0.91, 0.12), (0, 0.88, 0.45), (0, 0.64, 1.00), (0, 0.565, 1.60), (0, 0.57, L - 0.12)], 0.038, "Dark")
+    pipe(p, [(0, 0.91, 0.12), (0, 0.88, 0.45), (0, 0.64, 1.00), (0, 0.565, 1.60), (0, 0.57, L - 0.12)], 0.038, "Dark", (0.42, 0.66))
     for z in (0.95, 1.45):
         r = 0.50 - 0.08 * (z - 0.12) / (L - 0.56)
         y = 0.655 if z < 1.2 else 0.58
-        p.box((0, (r + y) / 2, z), (0.06, y - r + 0.06, 0.05), "Metal")
+        p.box((0, (r + y) / 2 - 0.02, z), (0.06, y - r + 0.02, 0.05), "Metal")
 
 
 def snout(p):
@@ -351,10 +353,10 @@ def snout(p):
     drum(p, (0, 0.39, 0), (0, 0.66, 0), 0.075, "Metal", 28)                          # o eixo do cotovelo, que atravessa o garfo do pescoço
     union(p, 0, 0.68, 0, 1)
     union(p, 0, 0.27, L, -1)
-    pipe(p, [(0, 0.73, 0.12), (0, 0.70, 0.45), (0, 0.44, 1.05), (0, 0.345, 1.90), (0, 0.30, 2.60), (0, 0.32, L - 0.12)], 0.034, "Dark")
+    pipe(p, [(0, 0.73, 0.12), (0, 0.70, 0.45), (0, 0.44, 1.05), (0, 0.345, 1.90), (0, 0.30, 2.60), (0, 0.32, L - 0.12)], 0.034, "Dark", (0.36, 0.58, 0.79))
     for z, y in ((1.00, 0.465), (1.90, 0.345), (2.55, 0.300)):
         r = 0.375 - 0.19 * (z - 0.20) / (L - 0.50)
-        p.box((0, (r + y) / 2, z), (0.055, y - r + 0.05, 0.05), "Metal")
+        p.box((0, (r + y) / 2 - 0.02, z), (0.055, y - r + 0.02, 0.05), "Metal")
 
 
 def drill(p):
@@ -391,9 +393,12 @@ def bit(p):
             p.box((0.115, s * 0.215, z), (0.07, 0.10, 0.09), "Metal")
     drum(p, (0, 0, 0.25), (0, 0, 0.36), 0.105, "Metal", 28)
     drum(p, (0, 0, 0.34), (0, 0, L - 0.10), 0.050, "GlossSilver", 24)
-    turns = 11
-    pts = [(0.094 * math.cos(t), 0.094 * math.sin(t), 0.50 + (L - 0.66) * t / (TAU * turns)) for t in (TAU * k / 14 for k in range(14 * turns + 1))]
-    p.sweep(pts, [0.045] * len(pts), "Metal", sides=6, cap=True, shape=lambda a: 1.0 if abs(math.cos(a)) > 0.7 else 0.35)
+    turns, z0, z1, m = 9, 0.44, L - 0.14, 9 * 20      # a rosca que traz o entulho: uma lâmina em espiral, presa na haste
+    edge = [(TAU * turns * k / m, z0 + (z1 - z0) * k / m) for k in range(m + 1)]
+    for off, way in ((0.0, 1), (-0.012, -1)):
+        rows = [[polar(r, t, z + off) for t, z in edge] for r in (0.046, 0.132)]
+        sheet(p, rows, "Metal", (0, 0, way))
+    p.sweep([polar(0.132, t, z - 0.006) for t, z in edge], [0.010] * len(edge), "GlossSilver", sides=6, cap=True)
     p.transformed(Tr((0, 0, L - 0.12)), lambda: solid_lathe(p, [(0.0, 0.0), (0.12, 0.0), (0.13, 0.04), (0.05, 0.12), (0.0, 0.12)], "Accent", 24))
 
 
@@ -530,6 +535,22 @@ def shell_belly(p):
             p.sweep([at(z, t, -w - 0.012) for t in r], [0.024] * len(r), "Metal", sides=6, cap=True)
     edges(p, zs, 1)
     caps(p, ts, "Dark", "GlossBlack")
+    ye = at(P.BAY_AT, H.BAY_T[1]).y + 0.04        # a caixa que fecha o vão e as gavetas do lado de dentro
+    hz, out, skin = P.BAY_ROWS * P.TILE_Z / 2 + 0.04, ye + P.DOOR_SIDE + 0.03, P.BOTTOM - w
+    f, sh = P.BOTTOM - P.BAY_DEPTH - 0.03, P.BOTTOM - P.BAY_SHELF - 0.03
+    low = lambda y: P.point(P.BAY_AT, H.angle_y(y))[0] - w + 0.01  # noqa: E731
+    z0, z1 = P.BAY_AT - hz, P.BAY_AT + hz
+    p.quad([(f, -ye, z0), (f, ye, z0), (f, ye, z1), (f, -ye, z1)], "Body", normal=(-1, 0, 0))
+    for s in (-1, 1):
+        p.quad([(f, s * ye, z0), (f, s * ye, z1), (sh, s * ye, z1), (sh, s * ye, z0)], "Body", normal=(0, s, 0))
+        p.quad([(sh, s * ye, z0), (sh, s * ye, z1), (sh, s * out, z1), (sh, s * out, z0)], "Body", normal=(-1, 0, 0))
+        p.quad([(sh, s * out, z0), (sh, s * out, z1), (low(out), s * out, z1), (low(out), s * out, z0)], "Body", normal=(0, s, 0))
+        for z, way in ((z0, -1), (z1, 1)):
+            if s > 0:
+                p.quad([(f, -ye, z), (f, ye, z), (skin + 0.01, ye, z), (skin + 0.01, -ye, z)], "Body", normal=(0, 0, way))
+            p.quad([(sh, s * ye, z), (sh, s * out, z), (low(out), s * out, z), (skin + 0.01, s * ye, z)], "Body", normal=(0, 0, way))
+        for z in (P.BAY_AT - 0.4, P.BAY_AT + 0.4):
+            p.beam((f + 0.02, s * (ye - 0.01), z), (low(ye + 0.55), s * (ye + 0.55), z), 0.07, "Metal")
     for x in P.POST_X:                           # os pés, até a longarina de baixo do quadro
         for s in (-1, 1):
             q = Vector(P.ship(x, s * P.FRAME_Y, P.KEEL))

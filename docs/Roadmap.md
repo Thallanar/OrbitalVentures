@@ -2577,7 +2577,43 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jacaré-açu).
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#teiú).
 
-**O que fica para depois:** a **usina de propelente**, que ainda precisa de modelo e de regras no jogo; o código que abre as patas e solta o Teiú da sela; e a descida em Marte no simulador.
+**O que fica para depois:** as regras da usina de propelente no jogo (o modelo é o [Tamanduá](#arte--o-tamanduá-a-usina-de-marte--modelo-pronto)); o código que abre as patas e solta o Teiú da sela; e a descida em Marte no simulador.
+
+### Arte · O Tamanduá, a usina de Marte ✅ modelo pronto
+
+**O que entrega:** o **Tamanduá**, a usina que faz em Marte o combustível para o Teiú voltar. É a primeira construção da base de lá.
+
+![O Tamanduá trabalhando em Marte](img/naves/tamandua/m6-tamandua.jpg)
+
+*O Tamanduá no chão. Na frente, o focinho com a broca; no peito, a listra e as entradas de ar; atrás, os tanques e a cauda, com os radiadores e o reator na ponta. O bloco vermelho tem a altura de uma pessoa.*
+
+![O Tamanduá abastecendo o Teiú](img/naves/tamandua/m6-tamandua-teiu.jpg)
+
+*As duas mangueiras levam o oxigênio e o metano até o Teiú.*
+
+![O casulo se abrindo, com o Tamanduá encolhido dentro](img/naves/tamandua/m6-tamandua-casulo.jpg)
+
+*Ele viaja encolhido dentro de um casulo de telhas, que o protege na chegada e se abre em duas metades antes do pouso.*
+
+**Por que agora:** o Teiú gasta umas 37 t de propelente para subir de Marte, e não dá para levar tudo isso de carona. Sem a usina, a tripulação não volta.
+
+**A ideia em palavras simples:** é uma cozinha que trabalha sozinha, e a receita só leva coisas de Marte.
+
+- **O focinho busca a água.** Ele fura o chão, derrete o gelo que está embaixo e puxa a água por uma mangueira.
+- **O peito cozinha.** Ele puxa o ar de Marte, que é quase todo gás carbônico, e o mistura com a água. O que sai é metano, o combustível, e oxigênio.
+- **A cauda dá a energia.** Um reator nuclear pequeno fica longe, na ponta, atrás de um escudo. O "pelo" são as placas que jogam fora o calor dele.
+
+Encher os tanques leva **uns 275 dias**. Por isso a usina vai antes, sem ninguém: a tripulação só sai da Terra quando a volta está garantida.
+
+**Como sabemos que funciona:**
+
+- **Tudo se move sem bater:** as patas, o focinho, a broca, a cauda, os radiadores, o cavalete do reator e a antena passam por todo o curso. As sapatas ficam no chão.
+- **Cabe no casulo:** encolhido, com a cauda guardada dentro do quadro. O casulo cabe em qualquer berço da Capivara e na carenagem da Sucuri.
+- **A receita fecha:** 18 t de gelo e 22 t de ar dão as 37 t de propelente, com sobra de oxigênio, e os tanques têm espaço para elas. É conta, e não simulação.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#tamanduá).
+
+**O que fica para depois:** as regras no jogo (onde há gelo, quanto falta para encher e a trava da viagem da tripulação) e o código que pousa a usina e estende as mangueiras.
 
 ### Arte · Revisão de encaixe em todos os modelos (obrigatória, a fazer)
 

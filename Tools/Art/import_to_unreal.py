@@ -7,7 +7,7 @@ passar. A última linha é "VERIFICACAO: OK" ou "VERIFICACAO: FALHOU", que o imp
 resultado, porque o commandlet de Python não devolve código de saída.
 
 As medidas esperadas vêm de kestrel9_params.py, mirante1_params.py, launchpad_params.py,
-hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py, sauva_params.py, capivara_params.py, jacareacu_params.py, teiu_params.py, arraia_params.py, runway_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
+hangar_params.py, factory_params.py, teststand_params.py, depot_params.py, mission_params.py, research_params.py, payload_params.py, tracking_params.py, admin_params.py, support_params.py, solar_params.py, wind_params.py, rocket_parts_params.py, carcara_params.py, tucano_params.py, albatroz_params.py, quero_params.py, colibri_params.py, gaviao_params.py, jaburu_params.py, guara_params.py, sucuri_params.py, jabuti_params.py, tatu_params.py, quero_lunar_params.py, caranguejeira_params.py, sauva_params.py, capivara_params.py, jacareacu_params.py, teiu_params.py, tamandua_params.py, arraia_params.py, runway_params.py e flora_params.py, as mesmas que os geradores do Blender usaram. A vegetação vai para
 Content/Environment/<Bioma>/<Espécie>/, com o material M_Vegetation.
 """
 
@@ -60,6 +60,7 @@ import sauva_params as SV  # noqa: E402
 import capivara_params as CV  # noqa: E402
 import jacareacu_params as JA  # noqa: E402
 import teiu_params as TE  # noqa: E402
+import tamandua_params as TM  # noqa: E402
 import arraia_params as AR  # noqa: E402
 import runway_params as RW  # noqa: E402
 
@@ -159,6 +160,7 @@ ASSETS = {
     **{CV.asset(n): f"{SHIPS}/Capivara" for n in CV.PIECES},
     **{JA.asset(n): f"{SHIPS}/JacareAcu" for n in JA.PIECES},
     **{TE.asset(n): f"{SHIPS}/Teiu" for n in TE.PIECES},
+    **{TM.asset(n): f"{SHIPS}/Tamandua" for n in TM.PIECES},
     **{AR.asset(n): f"{SHIPS}/Arraia" for n in AR.PIECES},
     AR.CREW_ARM: LAUNCHPAD,
     RW.ASSET: "/Game/Buildings/Runway",
@@ -743,6 +745,7 @@ def verify(m):
     verify_capivara(check, m)
     verify_jacareacu(check, m)
     verify_teiu(check, m)
+    verify_tamandua(check, m)
     verify_arraia(check, m)
     verify_runway(check, m)
     verify_flora(check, m)
@@ -1222,6 +1225,34 @@ def verify_teiu(check, m):
         elif part == "Adapter":
             check.near(lo.z, 0.0, f"{name} z mínimo (o suporte da Sucuri)", 0.5)
             check.near(hi.z, TE.ADAPTER_H * CM, f"{name} z máximo (a traseira da nave)", 0.5)
+
+
+def verify_tamandua(check, m):
+    """Tamanduá, a usina de propelente de Marte: sockets (com yaw), o casulo, os trechos do braço, a cauda, as alturas dos radiadores, a mangueira de um
+    metro e o adaptador. Os movimentos, o chão, o casulo, a Capivara e a carenagem da Sucuri são conferidos no gerador."""
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass", "LightPanel", "Solar")
+    for part in TM.PIECES:
+        name, want = TM.asset(part), TM.sockets(part)
+        mesh = m[name]
+        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
+        lo, hi = bounds(mesh)
+        if part.startswith("Shell"):
+            check.near(lo.z, 0.0, f"{name} z mínimo", 3.0)
+            check.near(hi.z, (TM.LENGTH + TM.TIP) * CM, f"{name} z máximo", 3.0)
+        elif part == "Drill":
+            check.near(hi.z, TM.MAST_BASE * CM, f"{name}, a sapata em +Z", 0.5)
+        elif part == "Stand":
+            check.near(hi.x, (TM.BOOM_Z - TM.STAND_DROP) * CM, f"{name}, as sapatas em +X", 0.5)
+        elif part.startswith("Fin_"):
+            check.near(-lo.x, (0.05 + TM.FIN_H[int(part[-1]) - 1]) * CM, f"{name}, altura em -X", 3.0)
+        elif part == "Hose":
+            check.near(hi.x - lo.x, CM, f"{name}, um metro em X", 0.5)
+        elif part.startswith("BellyDoor"):
+            check.near(hi.z - lo.z, TM.BAY_ROWS * TM.TILE_Z * CM, f"{name}, altura", 3.0)
+        elif part == "Adapter":
+            check.near(lo.z, 0.0, f"{name} z mínimo (o suporte da Sucuri)", 0.5)
+            check.near(hi.z, TM.ADAPTER_H * CM, f"{name} z máximo (a traseira do casulo)", 0.5)
 
 
 def verify_arraia(check, m):

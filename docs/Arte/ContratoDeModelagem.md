@@ -879,6 +879,57 @@ A **nave que desce em Marte** com seis astronautas e os traz de volta: 18 m por 
 - **A viagem:** chega com 40 t, a carona que o Jacaré-açu leva. O pouso gasta 0,7 km/s, depois da freada na atmosfera, e a subida até a órbita baixa de Marte pede 4,1 km/s. É conta, e não voo.
 - **Verificação:** no gerador, o encaixe de cada peça; as patas abrindo em doze passos, contra a nave e entre as juntas, e as solas no chão; a porta, a escada, o encaixe da barriga e o motor em todo o curso, com as patas dobradas e abertas; na sela do Jacaré-açu montado, o anel na junta, as almofadas e o apoio encostando nas telhas, os painéis dele girando a volta toda e o Jabuti no porto da cabeça; e a nave dobrada na carenagem da Sucuri, com 11 cm de folga. Na importação, os sockets com o yaw e as medidas das peças.
 
+### Tamanduá
+
+A **usina que faz em Marte o propelente da volta** do Teiú. Vai antes, sem tripulação, e pousa sozinha. O focinho fura o chão e derrete o gelo; o peito, com a listra do tamanduá-bandeira, junta a água com o ar de Marte e faz metano e oxigênio; os dois tanques os guardam; e a cauda leva um reator pequeno para longe, com os radiadores como o pelo da bandeira. No chão, tem 29 m do reator à broca. As medidas estão em `Tools/Art/tamandua_params.py`, e o gerador é o `Tools/Art/build_tamandua.py`. As peças ficam em `/Game/Vehicles/Ships/Tamandua/`.
+
+| Peça | O que é | Sockets |
+|---|---|---|
+| `SM_Tamandua_Body` | O quadro, os dois tanques (oxigênio, branco, e metano, na manta dourada), o peito, os quadris e os quatro motores de pouso | `Neck`, `Boom`, `Antenna`, `Fan_A`, `Fan_B`, `Leg_A1`, `_A2`, `_B1`, `_B2`, `Landing_A1`, `_A2`, `_B1`, `_B2`, `Hose_1` (oxigênio), `Hose_2` (metano) |
+| `SM_Tamandua_Fan` | As pás de uma entrada de ar | — |
+| `SM_Tamandua_Neck` | O pescoço | `Snout` |
+| `SM_Tamandua_Snout` | O focinho, com os olhos e os faróis | `Drill` |
+| `SM_Tamandua_Drill` | A torre da broca, com a sapata que assenta no chão | `Bit` |
+| `SM_Tamandua_Bit` | A broca, com o motor que corre na torre | — |
+| `SM_Tamandua_Boom` | A treliça da cauda, com o trilho, o escudo e o reator | `Fin_01` a `Fin_13`, `Stand` |
+| `SM_Tamandua_Fin_1` a `_7` | Os radiadores, em sete alturas, da ponta ao meio. São 13 na cauda: `Fin_01` usa a `_1`, `Fin_07` a `_7`, e daí as alturas voltam até a `Fin_13`, com a `_1` | — |
+| `SM_Tamandua_Stand` | O cavalete do reator | — |
+| `SM_Tamandua_Antenna` | A antena | — |
+| `SM_Tamandua_Hose` | Um metro de mangueira ao longo do +X, com 24 divisões, para o código repetir e curvar numa spline | — |
+| `SM_Tamandua_HoseEnd` | A ponta da mangueira, que entra no engate, para −X | `Hose`, onde a mangueira começa |
+| `SM_Tamandua_ShellBelly` e `_ShellBack` | O casulo da entrada na atmosfera: a metade da barriga, com as telhas, e a do dorso, com os paraquedas | `BellyDoor_A`, `BellyDoor_B`, `BellyRing`, na da barriga |
+| `SM_Tamandua_BellyDoor_A` e `_B` | As portas de telhas do encaixe do casulo | — |
+| `SM_Tamandua_Adapter` | O adaptador, que fica no foguete, com 1,00 m | `Ship`, no topo |
+| `SM_Teiu_LegThigh`, `_LegShin` e `_LegFoot` | As patas, **as mesmas do Teiú** | como nele |
+| `SM_JacareAcu_BellyRing` | O anel do encaixe, **o mesmo do Jacaré-açu** | — |
+
+- **Eixos:** como o Teiú: +Z é o focinho, **a barriga é +X** e o dorso é −X. **O chão fica no plano x = 2,65 m.** z = 0 é a traseira do casulo, e todas as peças do corpo vão no mesmo sistema.
+- **A viagem:** encolhido no casulo fechado, nas costas da Capivara, como os módulos do Jacaré-açu: cabe em qualquer berço. O casulo freia no ar com as telhas; depois, as duas metades se soltam, a da barriga para +X e a do dorso para −X, e ele abre as patas e pousa com os motores.
+- **As mangueiras:** duas, do `Hose_1` e do `Hose_2` (que olham para −Y) até o engate do Teiú, no lado −Y dele: a de fora do anel prateado é a de oxigênio, e a do amarelo, a de metano.
+
+| Peça que se move | Vai em | Pivô e movimento |
+|---|---|---|
+| `SM_Tamandua_Neck` | `Neck` | O ombro. Gira em Y: 0° encolhido, para a frente, e **−3,0° no chão** |
+| `SM_Tamandua_Snout` | `Snout` do pescoço | O cotovelo. Gira em Y: 0° encolhido e **58,6° no chão** |
+| `SM_Tamandua_Drill` | `Drill` do focinho | Gira em Y: 0° encolhida e **34,4° no chão**, com a torre em pé. As três juntas se movem juntas, na mesma fração |
+| `SM_Tamandua_Bit` | `Bit` da torre | Corre em Z: 0 em cima e **1,55 m furando**. Só com o braço no chão |
+| `SM_Tamandua_Boom` | `Boom` | Corre em Z: **8,9 m encolhida**, dentro do quadro, e 0 para fora |
+| `SM_Tamandua_Fin_*` | `Fin_01` a `_13` | Correm em Z no trilho. Os sockets são as posições abertas; encolhidos, **todos em z = −9,36 m da cauda**, um ao lado do outro. Só se espalham com a cauda toda para fora |
+| `SM_Tamandua_Stand` | `Stand` | Gira em Y: 90° dobrado para trás e **0° no chão**, depois de a cauda sair |
+| `SM_Tamandua_Antenna` | `Antenna` | Gira em Y: −104° deitada sobre os tanques e 0° em pé |
+| `SM_Tamandua_Fan` | `Fan_A` e `Fan_B` | Gira em X, sem parar, enquanto a usina trabalha |
+| As patas e o encaixe do casulo | `Leg_*`, `BellyDoor_*`, `BellyRing` | Os ângulos do [Teiú](#teiú) e o curso do [Jacaré-açu](#jacaré-açu) |
+
+| Produção e massa (proposta) | Tamanduá |
+|---|---|
+| Para encher um Teiú (37,3 t) | 18 t de gelo e 22 t de ar |
+| Energia | 264 MWh, com um reator de 40 kW: **275 dias** |
+| Tanques | 27 m³ de oxigênio e 20 m³ de metano |
+| Massa | 20 t, mais 5 t de propelente do pouso e 8 t do casulo |
+
+- **A conta:** cada quilo de metano pede 2,25 kg de água e 2,75 kg de gás carbônico, e sobra oxigênio. Quebrar a água é o que mais gasta energia. Com painéis solares, seriam mais de 1.100 m². É conta, e não simulação.
+- **Verificação:** no gerador, o encaixe de cada peça; as patas, o braço, a broca, as pás, a cauda, os radiadores, o cavalete e a antena em todo o curso; as sapatas das patas, da broca e do cavalete no chão; encolhido dentro do casulo, com os pés no quadro, e as metades se abrindo; as portas da barriga; o casulo em cada berço da Capivara; e na carenagem da Sucuri, com 18 cm de folga. Na importação, os sockets com o yaw e as medidas das peças.
+
 ### Arraia
 
 O **avião espacial do turismo**: um corpo achatado que vira asa, como o peixe, com 13 m de comprimento e 11,5 m de envergadura, as costas brancas, a barriga de telhas pretas, as pontas das asas curvadas para as costas e duas derivas. Leva 6 turistas e 2 pilotos à órbita baixa, por 1 a 3 dias, e volta planando até a pista. As medidas estão em `Tools/Art/arraia_params.py`, e o gerador é o `Tools/Art/build_arraia.py`. As peças ficam em `/Game/Vehicles/Ships/Arraia/`.
@@ -1700,6 +1751,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Capivara_*` | Ainda não usados: a Capivara entra com as viagens à Lua (M6+). | — |
 | `SM_JacareAcu_*` | Ainda não usados: o Jacaré-açu entra com a viagem a Marte (M6+). | — |
 | `SM_Teiu_*` | Ainda não usados: o Teiú entra com o pouso em Marte (M6+). | — |
+| `SM_Tamandua_*` | Ainda não usados: o Tamanduá entra com o pouso em Marte (M6+). | — |
 | `SM_Arraia_*` e `SM_LaunchPad_Tucano_CrewArm` | Ainda não usados: a Arraia entra com o turismo e a pista de pouso (M6+). | — |
 | `SM_Runway` e `SM_Runway_HangarDoor` | Ainda não usados: a pista entra com a Arraia e a colocação dos prédios. | — |
 | `SM_Sucuri_*`, `SM_LaunchPad_Sucuri` e `SM_LaunchPad_Sucuri_Arm` | Ainda não usados: o Sucuri entra com as peças nos dados, no M3. | — |
@@ -2273,7 +2325,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o dono do projeto: as travas dos berços.** Na proposta, elas abriam e fechavam. Ficaram fixas, nas caixas dos cantos, e quem segura a nave presa são os ganchos do próprio encaixe de acoplamento: uma trava que se fechasse sobre a nave presa atravessaria o casco do Jabuti, que se alarga logo abaixo do encaixe. **Aprovado pelo dono do projeto em 21/12/2026,** junto com a Saúva fora do dorso.
 - **Para o código: o Jacaré-açu.** Os três módulos são naves separadas até se juntarem, cada um no `Next` do anterior; a barriga dele é +X, ao contrário da Capivara. Os painéis dobram em sanfona antes de frear na atmosfera, e as almofadas da sela deitam para os lados. Os ângulos estão em [Jacaré-açu](#jacaré-açu).
 - **Para a arte: o encaixe do Teiú.** A proposta era ele viajar com as costas no dorso do Jacaré-açu. **Atendido em 22/12/2026, de outro jeito:** ele viaja de barriga para baixo, com o mesmo encaixe de portas de telhas dos módulos. As quatro travas da sela viraram almofadas, e entrou o apoio de trás.
-- **Para a arte e o código: a usina de propelente de Marte.** O Teiú volta com metano e oxigênio fabricados lá, por decisão do dono do projeto (22/12/2026): o jogador manda antes, sem tripulação, uma usina que os tira do ar e do gelo, e só depois vão os astronautas. Falta modelar a usina e a mangueira até o engate do Teiú, que fica no lado −Y, e definir quanto tempo ela leva para encher as 37 t.
+- **Para a arte e o código: a usina de propelente de Marte.** O Teiú volta com metano e oxigênio fabricados lá, por decisão do dono do projeto (22/12/2026): o jogador manda antes, sem tripulação, uma usina que os tira do ar e do gelo, e só depois vão os astronautas. **O modelo foi atendido em 22/12/2026:** é o [Tamanduá](#tamanduá). Faltam as regras no código: escolher um lugar com gelo, encher os tanques em uns 275 dias, mostrar quanto falta e só deixar a tripulação partir com eles cheios; e as mangueiras, com a peça `Hose` numa spline até o Teiú.
 - **Para o código: o Teiú.** As patas têm três juntas, com o sinal trocado de um lado para o outro; os motores de pouso são fixos, nos `Landing_*`, e sopram para +X; e a escada só desce com a nave no chão. Os ângulos estão em [Teiú](#teiú).
 - **Para o código: a Arraia.** O braço da tripulação troca o da carenagem no Tucano quando ele leva a Arraia. Os elevons giram em torno de uma linha inclinada, entre dois sockets; o trem, a porta e o paraquedas, em torno do Y. Na pista, ela fica deitada de barriga, com o chão em x = 1,75 m da peça. Os ângulos estão em [Arraia](#arraia).
 - **Para a arte: a pista de pouso da Arraia.** É a construção seguinte, aprovada em 21/12/2026: a pista de 3 km por 60 m, as luzes de aproximação, o taxiamento, o pátio, uma torre de controle pequena e o hangar da Arraia, num nível só. **Atendido em 21/12/2026:** está em [Pista de pouso](#pista-de-pouso).
@@ -2651,3 +2703,10 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **As placas do dorso levam células solares,** que mantêm a nave ligada enquanto espera no chão.
   - **No Jacaré-açu:** as travas da sela viraram almofadas (a cabeça em T entraria nas telhas do Teiú), e entrou o apoio de trás, sobre a primeira placa da crista. O resto dele não mudou, conferido face por face.
   - **O casco, as telhas, as placas, as janelas e as portas** das duas naves saíram do gerador do Jacaré-açu para o `croc_props.py`.
+- 2026-12-22: o Tamanduá, a usina de propelente de Marte, em peças. Escolhas, aprovadas pelo dono do projeto em cima de um estudo:
+  - **O bicho veio da função:** o focinho comprido que busca o gelo no chão e a cauda comprida que afasta o reator são o tamanduá-bandeira, e a listra preta do peito também.
+  - **Um reator de 40 kW na ponta da cauda,** e não painéis: seriam mais de 1.100 m², e as tempestades de poeira os parariam.
+  - **O casulo de telhas não estava no estudo:** sem ele, a usina não aguentaria a entrada na atmosfera. Tem o mesmo encaixe de portas dos módulos do Jacaré-açu.
+  - **A cauda corre inteira para dentro do quadro,** por um túnel entre as travessas, e os radiadores ficam um ao lado do outro no trilho, como cartas. O focinho viaja esticado.
+  - **As patas são as do Teiú,** sem nenhuma mudança.
+  - **As mangueiras são uma peça de um metro,** para o código curvar.

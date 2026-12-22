@@ -21,8 +21,8 @@ ZB = 8.60                       # do desenho no chão (x para a frente, z para c
 FRAME_X, FRAME_Y, DECK, KEEL = (-4.75, 6.40), 1.95, 2.45, 1.35
 TANK_X1, TANK_Z = 3.95, 3.72
 TANKS = {"lox": (1.04, 1.05, 8.55), "ch4": (-1.12, 0.95, 7.80)}         # y, raio e comprimento
-CHEST_X, CHEST_R, CHEST_Z = (3.70, 6.90), 1.62, 3.62
-FAN, FAN_Y = (5.92, 3.77, 0.40), CHEST_R + 0.16      # as entradas de ar: x, altura e raio das pás, e onde elas giram, por fora da pele
+CHEST_X, CHEST_R, CHEST_Z = (3.70, 6.90), 1.50, 3.74             # por cima do túnel da cauda
+FAN, FAN_Y = (5.92, 3.89, 0.40), CHEST_R + 0.16      # as entradas de ar: x, altura e raio das pás, e onde elas giram, por fora da pele
 HOSE_X, HOSE_Z, HOSE_GAP = 4.20, 2.79, 0.44                     # os engates das mangueiras, no lado −Y
 
 # O pescoço, o focinho e a broca: esticados para a frente na viagem, e dobrados para baixo no chão. Giram em Y
@@ -39,7 +39,7 @@ ARM_OPEN = (NECK_DOWN, SNOUT_ABS - NECK_DOWN, 90.0 - SNOUT_ABS)         # graus 
 BOOM_Z, BOOM_OUT, BOOM_IN, BOOM_SLIDE = 1.88, 10.45, 0.50, 8.90
 FINS, FIN_W, FIN_DY, FIN_LEAN = 13, 0.52, 0.046, 0.40
 FIN_AT = (-1.35, -9.45)         # do primeiro ao último radiador, a partir da borda do quadro
-FIN_PACK = -9.18                # onde todos ficam na viagem
+FIN_PACK = -9.36                # onde todos ficam na viagem
 FIN_H = tuple(round(1.15 + 1.45 * math.sin(math.pi * (0.16 + 0.34 * k / 6)) ** 0.9, 3) for k in range(7))         # as sete alturas, da ponta ao meio
 BOOM_TOP = 0.30                 # do eixo da treliça ao trilho dos radiadores
 REACTOR = (0.50, 1.50)          # raio e comprimento
