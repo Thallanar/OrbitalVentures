@@ -2647,6 +2647,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **A porta vira plataforma, e a escada é uma peça ao lado dela,** que gira de deitada no casco até o chão.
   - **O casco ficou menor que o do estudo** (18 m por 5,6 m, contra 19 m por 6,8 m), para caber na Sucuri com as patas e as naceles.
   - **Achados nos closes, que a conferência automática não pega:** o casco passava por dentro da boca das naceles e atravessava os bocais, e elas foram para fora, presas por um pilone; e, dobradas, as sapatas ficavam na linha da barriga, no caminho do calor da entrada, e subiram.
+  - **Achado pelo dono do projeto na imagem da pata:** o cabo do sensor da canela começava e acabava no meio do tubo, encostado nele, mas sem sair de nada (por encostar, passava na conferência). Ganhou um conector em cada ponta e braçadeiras.
   - **As placas do dorso levam células solares,** que mantêm a nave ligada enquanto espera no chão.
   - **No Jacaré-açu:** as travas da sela viraram almofadas (a cabeça em T entraria nas telhas do Teiú), e entrou o apoio de trás, sobre a primeira placa da crista. O resto dele não mudou, conferido face por face.
   - **O casco, as telhas, as placas, as janelas e as portas** das duas naves saíram do gerador do Jacaré-açu para o `croc_props.py`.
