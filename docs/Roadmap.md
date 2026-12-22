@@ -2572,7 +2572,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jacaré-açu).
 
 - **As patas abrem sem bater em nada,** em doze passos, e as quatro solas ficam planas no chão, com a barriga a 1,19 m dele.
 - **Ele encaixa no Jacaré-açu:** o anel fica a 1 mm da junta, e as almofadas da sela e o apoio de trás, a 4 mm das telhas ou menos. Os painéis solares do Jacaré giram a volta toda sem tocar nele, e o Jabuti ainda chega ao porto da cabeça.
-- **Cabe na Sucuri,** com 38 cm de folga.
+- **Cabe na Sucuri,** com 11 cm de folga.
 - **O peso fecha a conta:** ele chega com 40 t, das quais quase 16 t são carga para a superfície, e o propelente da subida ocupa metade dos tanques. É conta, e não voo: o simulador ainda não vai a Marte.
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#teiú).

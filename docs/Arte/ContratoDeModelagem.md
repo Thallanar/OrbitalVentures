@@ -855,14 +855,14 @@ A **nave que desce em Marte** com seis astronautas e os traz de volta: 18 m por 
 | `SM_JacareAcu_BellyRing` | O anel da barriga, **o mesmo do Jacaré-açu** | — |
 
 - **Eixos:** como o Jacaré-açu: +Z é o focinho, **a barriga é +X** e o dorso é −X; z = 0 é a traseira. **O chão fica no plano x = 2.65 m** da peça, com as patas abertas.
-- **Na sela do Jacaré-açu:** sem girar, a -5.57 m em X e 11.85 m em Z da origem da nave montada (o `BellyRing` dele de frente para o `Saddle`, com 50 cm entre a placa e a barriga). O anel vai estendido, as quatro almofadas da sela ficam em pé (0°) e o apoio de trás é fixo. Ao soltar, ele sai reto para −X e só depois fecha as portas.
+- **Na sela do Jacaré-açu:** sem girar, a −5,57 m em X e 11,85 m em Z da origem da nave montada (o `BellyRing` dele de frente para o `Saddle`, com 50 cm entre a placa e a barriga). O anel vai estendido, as quatro almofadas da sela ficam em pé (0°) e o apoio de trás é fixo. Ao soltar, ele sai reto para −X e só depois fecha as portas.
 
 | Peça que se move | Vai em | Pivô e movimento |
 |---|---|---|
-| `SM_Teiu_LegThigh` | `Leg_*` | O quadril. Gira em Z: **dobrada 90°**, em pé ao lado do casco; **aberta 13.7°** |
-| `SM_Teiu_LegShin` | `Knee` da coxa | Gira em Z: **dobrada −180°**; **aberta -92.3°** |
-| `SM_Teiu_LegFoot` | `Ankle` da canela | Gira em Z: **dobrada 90°**; **aberta -11.3°**, com a sola plana no chão. Esses ângulos são os do lado A (+Y); **no lado B, todos trocam de sinal**. As três juntas se movem juntas, na mesma fração |
-| `SM_Teiu_Hatch` | `Hatch` | A dobradiça, embaixo. Gira em Z: 0° fechada e **-107.5° aberta**, na horizontal com a nave pousada |
+| `SM_Teiu_LegThigh` | `Leg_*` | O quadril. Gira em Z: **dobrada 90°**, em pé ao lado do casco; **aberta 11,3°** |
+| `SM_Teiu_LegShin` | `Knee` da coxa | Gira em Z: **dobrada −180°**; **aberta −90°** |
+| `SM_Teiu_LegFoot` | `Ankle` da canela | Gira em Z: **dobrada 90°**; **aberta −11,3°**, com a sola plana no chão. Esses ângulos são os do lado A (+Y); **no lado B, todos trocam de sinal**. As três juntas se movem juntas, na mesma fração |
+| `SM_Teiu_Hatch` | `Hatch` | A dobradiça, embaixo. Gira em Z: 0° fechada e **−107,5° aberta**, na horizontal com a nave pousada |
 | `SM_Teiu_Ladder` | `Ladder` | Gira em X: **90° guardada**, deitada no lado do casco, e **0° no chão** |
 | `SM_Teiu_BellyDoor_A` e `_B`, `SM_JacareAcu_BellyRing` | `BellyDoor_*` e `BellyRing` | Como no Jacaré-açu |
 | `SM_JacareAcu_Engine` | `Engine` | O gimbal, até ±6° |
@@ -877,7 +877,7 @@ A **nave que desce em Marte** com seis astronautas e os traz de volta: 18 m por 
 | Motores | 1 na cauda e 4 de pouso, com Isp de 360 s |
 
 - **A viagem:** chega com 40 t, a carona que o Jacaré-açu leva. O pouso gasta 0,7 km/s, depois da freada na atmosfera, e a subida até a órbita baixa de Marte pede 4,1 km/s. É conta, e não voo.
-- **Verificação:** no gerador, o encaixe de cada peça; as patas abrindo em doze passos, contra a nave e entre as juntas, e as solas no chão; a porta, a escada, o encaixe da barriga e o motor em todo o curso, com as patas dobradas e abertas; na sela do Jacaré-açu montado, o anel na junta, as almofadas e o apoio encostando nas telhas, os painéis dele girando a volta toda e o Jabuti no porto da cabeça; e a nave dobrada na carenagem da Sucuri, com 38 cm de folga. Na importação, os sockets com o yaw e as medidas das peças.
+- **Verificação:** no gerador, o encaixe de cada peça; as patas abrindo em doze passos, contra a nave e entre as juntas, e as solas no chão; a porta, a escada, o encaixe da barriga e o motor em todo o curso, com as patas dobradas e abertas; na sela do Jacaré-açu montado, o anel na junta, as almofadas e o apoio encostando nas telhas, os painéis dele girando a volta toda e o Jabuti no porto da cabeça; e a nave dobrada na carenagem da Sucuri, com 11 cm de folga. Na importação, os sockets com o yaw e as medidas das peças.
 
 ### Arraia
 
@@ -2646,6 +2646,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **As patas dobram em pé, ao lado do casco,** com a canela correndo ao lado da coxa. No estudo, elas deitavam para a cauda.
   - **A porta vira plataforma, e a escada é uma peça ao lado dela,** que gira de deitada no casco até o chão.
   - **O casco ficou menor que o do estudo** (18 m por 5,6 m, contra 19 m por 6,8 m), para caber na Sucuri com as patas e as naceles.
+  - **Achados nos closes, que a conferência automática não pega:** o casco passava por dentro da boca das naceles e atravessava os bocais, e elas foram para fora, presas por um pilone; e, dobradas, as sapatas ficavam na linha da barriga, no caminho do calor da entrada, e subiram.
   - **As placas do dorso levam células solares,** que mantêm a nave ligada enquanto espera no chão.
   - **No Jacaré-açu:** as travas da sela viraram almofadas (a cabeça em T entraria nas telhas do Teiú), e entrou o apoio de trás, sobre a primeira placa da crista. O resto dele não mudou, conferido face por face.
   - **O casco, as telhas, as placas, as janelas e as portas** das duas naves saíram do gerador do Jacaré-açu para o `croc_props.py`.
