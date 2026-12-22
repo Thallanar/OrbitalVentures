@@ -56,7 +56,7 @@ GUEST_X = -(SADDLE_TOP - 0.02)                  # nada da nave passa daqui, no t
 # A cabeça
 EYE_Z, EYE_T, EYE_R = 35.60, 0.44, 0.66
 PORT_Z, PORT_H = 32.55, 0.34    # o porto do dorso, para as naves da tripulação e para a Capivara: a altura e quanto o colar sai do casco
-HATCH_Z, HATCH_X = 31.00, -0.80 # a porta da câmara de ar, no lado +Y
+HATCH_Z, HATCH_X = 31.36, -0.80 # a porta da câmara de ar, no lado +Y
 HATCH = (1.00, 1.30)            # em volta e ao longo
 HATCH_OPEN = -110.0
 WINDOWS_Z = tuple(32.55 + 0.85 * k for k in range(5))

@@ -2501,7 +2501,44 @@ Duas coisas tiveram de mudar em relação ao estudo para ela caber na Sucuri. O 
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#capivara).
 
-**O que fica para depois:** o código que abre os radiadores e os leques e prende as naves nos berços; o tanque em órbita que a reabastece; e as próximas naves grandes, o Jacaré-açu, que viaja até Marte, e o Teiú, que desce lá.
+**O que fica para depois:** o código que abre os radiadores e os leques e prende as naves nos berços; o tanque em órbita que a reabastece; e as próximas naves grandes, o [Jacaré-açu](#arte--o-jacaré-açu-a-nave-de-marte--modelo-pronto), que viaja até Marte, e o Teiú, que desce lá.
+
+### Arte · O Jacaré-açu, a nave de Marte ✅ modelo pronto
+
+**O que entrega:** o **Jacaré-açu**, a nave que leva seis astronautas até Marte e os traz de volta. Tem 42 m, fica sempre no espaço e é montada em órbita, com três módulos.
+
+![O Jacaré-açu montado, com os painéis abertos](img/naves/jacare-acu/m6-jacare-acu.jpg)
+
+*O Jacaré-açu em órbita. Na cabeça, os olhos (as cúpulas de observação), as janelas da cabine e o porto por onde a tripulação chega. No meio do dorso, a sela onde o Teiú, a nave de pouso, viaja preso. As patas são os quatro painéis solares.*
+
+![A Capivara levando a cabeça até os outros dois módulos](img/naves/jacare-acu/m6-jacare-acu-montagem.jpg)
+
+*A montagem: a Capivara, presa ao porto do dorso, leva a cabeça até a cauda e o meio, já juntos.*
+
+![Os três módulos na carenagem da Sucuri](img/naves/jacare-acu/m6-jacare-acu-sucuri.jpg)
+
+*Os três lançamentos: a cauda, o meio e a cabeça, cada um numa Sucuri, com os painéis dobrados do lado do casco. Metade da carenagem foi tirada, para mostrar os módulos.*
+
+**Por que agora:** a Capivara abriu o caminho das naves que moram no espaço, e é ela que monta esta. Marte é o destino mais distante planejado para a empresa, e a viagem, de uns sete meses em cada perna, pede uma nave muito maior que uma cápsula.
+
+**A ideia em palavras simples:** uma nave de 42 m não cabe em foguete nenhum, então ela sobe em pedaços, como um navio feito em blocos no estaleiro. Cada parte do jacaré tem uma função:
+
+- **A couraça protege da radiação.** Nas placas do meio vai a água da viagem, e água é um bom escudo. As placas da cauda, longe da tripulação, jogam fora o calor da nave.
+- **A barriga serve de freio.** Na chegada, a nave passa de raspão pela atmosfera de Marte, com os painéis dobrados, e o ar a freia. O propelente que isso economiza é o que permite a volta.
+- **O dorso leva o Teiú.** Ele desce em Marte com a tripulação e volta ao Jacaré-açu, que espera em órbita.
+
+**Como sabemos que funciona:**
+
+- **Nada no ar:** a conferência de encaixe passa por todas as peças. Os closes acharam o que ela não pega, como a moldura da porta dentro das travas da junção, e isso foi corrigido.
+- **Os módulos se juntam:** as bordas, os encaixes e as linhas de propelente se tocam nas duas junções, sem nada se atravessar.
+- **Tudo se move sem bater:** os painéis abrem em doze passos e giram a volta toda; os motores inclinam 6°; as travas da sela, a porta e a antena passam por todo o curso.
+- **A Capivara alcança cada módulo:** o gerador prende a nave de verdade em cada uma das cinco posições. O Jabuti chega ao porto da cabeça sem invadir o espaço do Teiú.
+- **Cada módulo cabe na Sucuri,** com 13 cm de folga ou mais até a carenagem.
+- **O peso fecha a conta:** cheio, com o Teiú, ele gasta 3,6 km/s na ida e guarda 66 t de propelente, que dão 1,9 km/s para a volta. É conta, e não voo: o simulador ainda não vai a Marte.
+
+Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#jacaré-açu).
+
+**O que fica para depois:** o código que junta os módulos, abre os painéis e prende o Teiú; o voo até Marte e a freada na atmosfera, no simulador; e o próximo modelo, o Teiú.
 
 ### Arte · Revisão de encaixe em todos os modelos (obrigatória, a fazer)
 

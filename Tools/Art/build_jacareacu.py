@@ -68,6 +68,21 @@ def flat(_):
     return 0.0
 
 
+def rail(p, pts, out, off=0.07, r=0.014):
+    """O corrimão do ship_props, com um botão em cada ponta: o tubo dele é aberto, e de perto se via por dentro."""
+    X.handrail(p, pts, out, off=off, r=r)
+    tops = [Vector(q) + Vector(out(Vector(q))).normalized() * off for q in pts]
+    for a, b in ((tops[0], tops[1]), (tops[-1], tops[-2])):
+        d = (a - b).normalized()
+        disc(p, a - d * 0.012, d, r * 1.5, 0.022, "Metal", 14)
+
+
+def disc(p, base, d, r, h, slot, seg=28):
+    """Um cilindro curto com as tampas de quina viva, da `base` para `d`."""
+    d = Vector(d).normalized()
+    p.transformed(Tr(base) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4(), lambda: solid_lathe(p, [(0.0, 0.0), (r, 0.0), (r, h * 0.8), (r * 0.9, h), (0.0, h)], slot, seg))
+
+
 def sheet(p, rows, slot, out, smooth=True, panel=0.0):
     """Uma grade de pontos virada para `out` (um vetor)."""
     i, j = min(len(rows) // 2, len(rows) - 2), min(len(rows[0]) // 2, len(rows[0]) - 2)
@@ -137,7 +152,7 @@ def plate(p, z, t, dz, dt, h, slot, kind, rng):
     "radiador" (com as aletas) ou "escudo"."""
     PLATES.append((z, t, dz, dt))
     Q = lambda u, v, off, k=1.0: at(z + dz * v * k, t + dt * u * k, off)  # noqa: E731
-    m = 8
+    m = 12
     line = [-1 + 2 * i / m for i in range(m + 1)]
     out = surf(z, t).col[0].xyz
     rings = ((1.0, -0.02), (1.0, 0.045), (0.90, 0.045), (0.76, h - 0.03), (0.70, h))
@@ -148,7 +163,7 @@ def plate(p, z, t, dz, dt, h, slot, kind, rng):
             away = (Q(c[0], c[1], 0.0) - Q(0, 0, 0.0)).normalized() + out * 0.6
             sheet(p, [[Q(*f(w), h0, k0) for w in line], [Q(*f(w), h1, k1) for w in line]], s, away, True, rng.random() * 0.4)
     sheet(p, [[Q(u, v, h, 0.70) for u in line] for v in line], slot, out, True, rng.random() * 0.5)
-    for u, v in [(u, v) for v in (-0.95, 0.95) for u in (-0.8, -0.4, 0.0, 0.4, 0.8)] + [(u, v) for u in (-0.95, 0.95) for v in (-0.6, 0.0, 0.6)]:
+    for u, v in [(u, v) for v in (-0.95, 0.95) for u in (-0.84, -0.50, -0.20, 0.20, 0.50, 0.84)] + [(u, v) for u in (-0.95, 0.95) for v in (-0.6, 0.0, 0.6)]:
         q = Q(u, v, 0.045)
         p.tube(q - out * 0.006, q + out * 0.014, 0.017, "Dark", 6, caps=True, smooth=False)
     M = surf(z, t)
@@ -157,7 +172,7 @@ def plate(p, z, t, dz, dt, h, slot, kind, rng):
         p.tube(c - out * 0.02, c + out * 0.035, 0.07, "Metal", 20, caps=True)
         p.tube(c + out * 0.03, c + out * 0.055, 0.045, "Livery", 16, caps=True)
         sheet(p, [[Q(u, v, h + 0.004) for u in (-0.35, -0.2, -0.05)] for v in (0.20, 0.30, 0.40)], "Livery", out)
-        X.handrail(p, [Q(u, -0.32, h - 0.004) for u in (-0.36, 0.0, 0.36)], lambda _: out, off=0.06, r=0.012)
+        rail(p, [Q(u, -0.32, h - 0.004) for u in (-0.36, 0.0, 0.36)], lambda _: out, off=0.06, r=0.012)
     elif kind == "radiador":                     # as aletas ao comprido e os dois coletores
         for u in [-0.58 + 1.16 * k / 8 for k in range(9)]:
             p.sweep([Q(u, v, h + 0.010) for v in (-0.58, 0.0, 0.58)], [0.014] * 3, "GlossWhite", sides=6, cap=True)
@@ -194,7 +209,7 @@ def rails(p, zs):
     for s in (-1, 1):
         t = PI + s * 0.248
         p_out = surf(sum(zs) / len(zs), t).col[0].xyz
-        X.handrail(p, [at(z, t, 0.0) for z in zs], lambda _: p_out, off=0.09, r=0.016)
+        rail(p, [at(z, t, 0.0) for z in zs], lambda _: p_out, off=0.09, r=0.016)
 
 
 def stripe(p, z0, z1):
@@ -232,8 +247,8 @@ def face(p, z, way, rng):
             p.beam(c + d * 0.72 + up * 0.03, c + d * far + up * 0.03, 0.09, "Metal", height=0.08, up=up)
     for y, slot in P.COUPLINGS:                  # as linhas entre os módulos: as duas pontas se tocam no plano da junção
         q = Vector((P.FACE_X, y, zi))
-        p.tube(q - up * 0.01, q + up * 0.06, 0.24, "Metal", 28, caps=True)
-        p.tube(q + up * 0.05, q + up * P.RECESS, 0.15, slot, 28, caps=True)
+        disc(p, q - up * 0.01, up, 0.24, 0.07, "Metal", 36)
+        disc(p, q + up * 0.05, up, 0.15, P.RECESS - 0.05, slot, 36)
         for k in range(8):
             a = TAU * k / 8
             p.tube(q + Vector((0.20 * math.cos(a), 0.20 * math.sin(a), 0)) + up * 0.055, q + Vector((0.20 * math.cos(a), 0.20 * math.sin(a), 0)) + up * 0.085, 0.016, "Dark", 6, caps=True, smooth=False)
@@ -262,7 +277,8 @@ def stern(p):
         p.transformed(Tr(c), lambda: solid_lathe(p, [(0.0, P.GIMBAL_Z - zp - 0.02), (0.25, P.GIMBAL_Z - zp - 0.02), (0.36, -0.03), (0.36, 0.02), (0.0, 0.02)], "Metal", 40))
         for s in (-1, 1):
             q = c + Vector((s * 0.74, 0.0, 0.01))
-            p.tube(q, q + down * 0.09, 0.08, "GlossSilver" if s > 0 else "Accent", 18, caps=True)
+            disc(p, q, down, 0.12, 0.04, "Metal", 24)
+            disc(p, q, down, 0.075, 0.09, "GlossSilver" if s > 0 else "Accent", 24)
     for y in (-0.71, 0.71):                      # as vigas da estrutura de empuxo, entre os motores
         p.beam((-1.62, y, zp - 0.03), (1.10, y, zp - 0.03), 0.09, "Metal", height=0.08, up=down)
     for s in (-1, 1):
@@ -278,11 +294,11 @@ def shoulder(p, z):
     for s in (-1, 1):
         y = P.side_y(z, P.WING_X)
         M = Tr((P.WING_X, s * y, z)) @ R(90 * s, "Z")
-        p.transformed(M, lambda: (p.box((-0.01, 0, 0), (0.05, 0.80, 0.62), "Metal"),
+        p.transformed(M, lambda: (p.box((-0.005, 0, 0), (0.08, 0.80, 0.62), "Metal"),
                                   p.tube((-0.05, 0, 0), (0.05, 0, 0), 0.19, "Accent", 36, caps=True), p.tube((0.04, 0, 0), (0.065, 0, 0), 0.13, "Metal", 30, caps=True),
-                                  [p.tube((0.010, 0.33 * a, 0.24 * b), (0.028, 0.33 * a, 0.24 * b), 0.018, "Dark", 6, caps=True, smooth=False) for a in (-1, 1) for b in (-1, 1)]))
+                                  [p.tube((0.030, 0.33 * a, 0.24 * b), (0.050, 0.33 * a, 0.24 * b), 0.018, "Dark", 6, caps=True, smooth=False) for a in (-1, 1) for b in (-1, 1)]))
         for dz in (-1.10, -1.95, -2.70):         # os batentes onde a pilha dobrada encosta, com a borracha
-            x = P.WING_X - 0.55                  # do lado do dorso: na barriga ficam as telhas
+            x = P.WING_X - 0.30                  # do lado do dorso: na barriga ficam as telhas
             top, low = P.side_y(z + dz, P.WING_X) + 0.105, P.side_y(z + dz, x)
             p.box((x, s * (top + low - 0.05) / 2, z + dz), (0.16, top - low + 0.03, 0.16), "Metal")
             p.box((x, s * (top - 0.005), z + dz), (0.12, 0.02, 0.12), "Dark")
@@ -290,9 +306,9 @@ def shoulder(p, z):
 
 def fill_port(p, z, s):
     """O engate de abastecimento, no lado da cauda: por ele o Jacaré recebe metano e oxigênio em órbita."""
-    p.transformed(surf(z, PI / 2 * s + s * 0.17), lambda: (
-        p.box((0.01, 0, 0), (0.10, 1.00, 0.70), "Metal"), p.box((0.063, 0, 0), (0.01, 0.88, 0.58), "Dark"),
-        [(p.tube((0.05, y, 0), (0.18, y, 0), 0.12, slot, 24, caps=True), p.tube((0.18, y, 0), (0.21, y, 0), 0.10, "Dark", 24, caps=True)) for y, slot in ((-0.23, "GlossSilver"), (0.23, "Accent"))],
+    p.transformed(surf(z, PI / 2 * s + s * 0.092), lambda: (
+        p.box((0.01, 0, 0), (0.10, 0.76, 0.70), "Metal"), p.box((0.063, 0, 0), (0.01, 0.66, 0.58), "Dark"),
+        [(p.tube((0.05, y, 0), (0.18, y, 0), 0.12, slot, 24, caps=True), p.tube((0.18, y, 0), (0.21, y, 0), 0.10, "Dark", 24, caps=True)) for y, slot in ((-0.17, "GlossSilver"), (0.17, "Accent"))],
         p.box((0.070, 0, 0.27), (0.01, 0.50, 0.05), "Livery")))
 
 
@@ -375,7 +391,7 @@ def mid(p):
     shoulder(p, P.WING_Z["Mid"])
     for s in (-1, 1):                            # as vigias da habitação, no lado, abaixo da faixa, e os respiros
         for z in (22.6, 24.0):
-            port_window(p, z, PI / 2 * s + s * 0.13, 0.22)
+            port_window(p, z, PI / 2 * s + s * 0.10, 0.21)
         p.transformed(surf(17.2, PI / 2 * s + s * 0.14) @ Tr((-0.01, 0, 0)), lambda: X.vent(p, flat, 0.0, 0.0, "Livery"))
 
 
@@ -440,7 +456,7 @@ def hatch_mount(p):
             p.tube((d + 0.035, -w / 2 - 0.05, z - 0.05), (d + 0.035, -w / 2 - 0.05, z + 0.05), 0.026, "GlossSilver", 14, caps=True)
         for z in (-0.86, 0.86):
             q = [(-0.02, y, z) for y in (-0.40, 0.40)]
-            X.handrail(p, q, lambda _: Vector((1, 0, 0)), off=0.12, r=0.016)
+            rail(p, q, lambda _: Vector((1, 0, 0)), off=0.12, r=0.016)
     p.transformed(Tr(c) @ R(a, "Z"), build)
 
 
@@ -467,7 +483,7 @@ def head(p):
         for z in (37.3, 37.75):                  # os faróis, embaixo dos olhos
             p.transformed(surf(z, PI + s * 0.66), lambda: (p.box((0.01, 0, 0), (0.12, 0.30, 0.22), "Metal"), p.box((0.073, 0, 0), (0.008, 0.24, 0.16), "LightPanel")))
         o = surf(38.9, PI + s * 0.10).col[0].xyz
-        X.handrail(p, [at(z, PI + s * 0.22) for z in (37.4, 38.6, 39.8)], lambda _: o, off=0.08, r=0.016)
+        rail(p, [at(z, PI + s * 0.22) for z in (37.4, 38.6, 39.8)], lambda _: o, off=0.08, r=0.016)
     eyes(p)
     top_port(p)
     hatch_mount(p)
@@ -831,7 +847,7 @@ def review(objs):
     rocket = []
     for k, part in enumerate(P.MODULES):
         ad = P.ADAPTER_OF[part]
-        seat = Tr((0, 11.0 * (k - 1), base))
+        seat = Tr((11.0 * (k - 1), 0, base))
         rocket += [(n, seat @ Tr(P.sockets(ad)["Ship"][0]) @ m, g) for n, m, g in module_items(part, 0.0, latches=1.0)] + [(ad, seat, "")]
         rocket += [("Sucuri:Unit", seat @ Tr((0, 0, -base)), ""), ("Sucuri:Fairing_B", seat, "")]
     apart = [(n, Tr((0, 0, {"Tail": -5.0, "Mid": 0.0, "Head": 5.0}[part])) @ Tr((0, 0, P.MODULES[part][0])) @ m, g) for part in P.MODULES for n, m, g in module_items(part, 0.0 if part != "Mid" else 1.0)]
@@ -839,7 +855,7 @@ def review(objs):
     built = [(n, m, g) for part in ("Tail", "Mid") for n, m, g in ((n, Tr((0, 0, P.MODULES[part][0])) @ m, g) for n, m, g in module_items(part))]
     jab = [(n, Tr((0, 0, P.MODULES["Head"][0])) @ m, g) for n, m, g in jabuti_items()]
     sets = {"nave": put(objs, transforms(), lie), "dobrada": put(objs, transforms(wings=0.0), lie), "abrindo": put(objs, transforms(wings=0.55, latches=1.0, door=1.0), lie),
-            "modulos": put(objs, apart, lie), "montagem": put(objs, built + tug, lie), "sucuri": put(objs, rocket), "jabuti": put(objs, transforms() + jab, lie),
+            "modulos": put(objs, apart, lie), "montagem": put(objs, built + tug, lie), "cauda_so": put(objs, [(n, Tr((0, 0, -5.0)) @ m, g) for n, m, g in module_items("Tail", 0.0)], lie), "sucuri": put(objs, rocket), "jabuti": put(objs, transforms() + jab, lie),
             "adaptadores": put(objs, [("AdapterTail", Tr((0, -4.5, 0)), ""), ("AdapterModule", Tr((0, 4.5, 0)), "")])}
     for g in sets.values():
         for o in g:
@@ -853,10 +869,10 @@ def review(objs):
              ("traseira", (-30.0, -9.0, zl + 1.0), (-20.0, 0.0, zl), 34, 0.2, "nave"), ("cauda", (-27.5, -9.0, zl + 6.5), (-17.0, 0.0, zl + 1.6), 34, 0.0, "nave"),
              ("barriga", (24.0, -16.0, 0.7), (4.0, 0.0, zl - 1.0), 28, 0.4, "nave"), ("ombro", (X_(28.6) + 2.6, -5.8, zl + 2.4), (X_(28.6), -3.7, zl + 0.45), 40, 0.1, "nave"),
              ("painel_dobrado", (X_(28.6) + 2.4, -7.6, zl + 1.6), (X_(27.4), -3.5, zl + 0.4), 38, 0.1, "dobrada"), ("abrindo", (24.0, -22.0, 13.0), (1.0, 0.0, zl), 30, 0.0),
-             ("porta", (X_(31.0) + 1.8, 7.6, zl + 2.0), (X_(31.0), 3.5, zl + 0.8), 40, 0.1, "abrindo"), ("travas", (sx + 3.0, -4.4, zl + 5.4), (sx + 1.2, -1.2, zl + 3.5), 40, 0.0, "abrindo"),
-             ("modulos", (34.0, -38.0, 24.0), (0.0, 0.0, zl), 30, 0.0), ("face", (X_(15.0) + 5.2, -5.0, zl + 1.6), (X_(15.0) - 5.0, 0.0, zl + 0.2), 34, 0.3, "modulos"),
+             ("porta", (X_(31.36) + 1.8, 7.6, zl + 2.0), (X_(31.36), 3.5, zl + 0.8), 40, 0.1, "abrindo"), ("travas", (sx + 3.0, -4.4, zl + 5.4), (sx + 1.2, -1.2, zl + 3.5), 40, 0.0, "abrindo"),
+             ("modulos", (34.0, -38.0, 24.0), (0.0, 0.0, zl), 30, 0.0), ("face", (X_(15.0) + 3.6, -5.6, zl + 1.2), (X_(15.0) - 5.0, 0.0, zl + 0.2), 30, 0.3, "cauda_so"),
              ("montagem", (36.0, -44.0, 30.0), (4.0, 0.0, zl + 4.0), 30, 0.0), ("jabuti", (28.0, -20.0, 17.0), (9.0, 0.0, zl + 2.5), 32, 0.0),
-             ("sucuri", (38.0, 0.0, 15.0), (0.0, 0.0, 11.0), 26, 0.0), ("adaptadores", (11.0, -9.0, 7.5), (0.0, 0.0, 0.6), 34, 0.0),
+             ("sucuri", (-16.0, 44.0, 17.0), (0.0, 0.0, 12.5), 30, 0.0), ("adaptadores", (11.0, -9.0, 7.5), (0.0, 0.0, 0.6), 34, 0.0),
              ("juncao", (X_(15.0) + 1.0, -5.2, zl + 4.6), (X_(15.0), -1.8, zl + 2.3), 40, 0.0, "nave"), ("antena", (X_(2.35) - 3.0, -3.6, zl + 4.8), (X_(2.35), 0.0, zl + 2.9), 38, 0.0, "nave")]
     for name, eye, aim, lens, light, *use in shots:
         if only and name not in only:
