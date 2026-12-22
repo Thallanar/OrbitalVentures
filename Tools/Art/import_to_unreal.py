@@ -1181,6 +1181,12 @@ def verify_jacareacu(check, m):
             check.near(hi.x, JA.LATCH_H * CM, f"{name}, comprimento em +X", 1.0)
         elif part == "Hatch":
             check.near(hi.z - lo.z, (JA.HATCH[1] + 0.06) * CM, f"{name}, altura", 1.0)
+        elif part.startswith("BellyDoor"):
+            check.near(hi.x, 1.4, f"{name}, a face das telhas em +X", 0.5)
+            check.near(hi.z - lo.z, JA.BAY_ROWS * JA.TILE_Z * CM, f"{name}, altura", 3.0)
+        elif part == "BellyRing":
+            check.near(hi.x, 0.0, f"{name}, a face em +X", 0.5)
+            check.near(lo.x, -JA.RING_H * CM, f"{name}, comprimento", 0.5)
         elif part in JA.ADAPTERS:
             check.near(lo.z, 0.0, f"{name} z mínimo (o suporte da Sucuri)", 0.5)
             check.near(hi.z, JA.ADAPTERS[part] * CM, f"{name} z máximo (a traseira do módulo)", 0.5)

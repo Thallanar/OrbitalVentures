@@ -2513,7 +2513,11 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#capivara).
 
 ![A Capivara levando a cabeça até os outros dois módulos](img/naves/jacare-acu/m6-jacare-acu-montagem.jpg)
 
-*A montagem: a Capivara leva a cabeça até a cauda e o meio, já juntos. As duas naves vão deitadas, dorso com dorso, presas pelo mesmo berço em que a Capivara leva as outras naves.*
+*A montagem: a Capivara leva a cabeça até a cauda e o meio, já juntos. A cabeça vai nas costas dela, de barriga para baixo, presa num dos berços.*
+
+![O encaixe da barriga: fechado, abrindo e estendido](img/naves/jacare-acu/m6-jacare-acu-barriga.jpg)
+
+*O encaixe da barriga, com o módulo virado para cima. Fechadas, as duas portas de telhas somem no escudo; elas recuam, correm por baixo do casco, e o anel sai para se prender na Capivara.*
 
 ![Os três módulos na carenagem da Sucuri](img/naves/jacare-acu/m6-jacare-acu-sucuri.jpg)
 
@@ -2525,6 +2529,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#capivara).
 
 - **A couraça protege da radiação.** Nas placas do meio vai a água da viagem, e água é um bom escudo. As placas da cauda, longe da tripulação, jogam fora o calor da nave.
 - **A barriga serve de freio.** Na chegada, a nave passa de raspão pela atmosfera de Marte, com os painéis dobrados, e o ar a freia. O propelente que isso economiza é o que permite a volta.
+- **O escudo tem uma portinha.** Para a Capivara levar cada módulo nas costas, é preciso um encaixe bem no meio das telhas. Ele fica escondido atrás de duas portas, também de telhas, que só abrem na montagem, perto da Terra. O ônibus espacial fazia igual, onde se prendia ao tanque laranja.
 - **O dorso leva o Teiú.** Ele desce em Marte com a tripulação e volta ao Jacaré-açu, que espera em órbita.
 
 **Como sabemos que funciona:**
@@ -2532,7 +2537,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#capivara).
 - **Nada no ar:** a conferência de encaixe passa por todas as peças. Os closes acharam o que ela não pega, como a moldura da porta dentro das travas da junção, e isso foi corrigido.
 - **Os módulos se juntam:** as bordas, os encaixes e as linhas de propelente se tocam nas duas junções, sem nada se atravessar.
 - **Tudo se move sem bater:** os painéis abrem em doze passos e giram a volta toda; os motores inclinam 6°; as travas da sela, a porta e a antena passam por todo o curso.
-- **A Capivara leva os módulos:** o gerador prende a nave de verdade, deitada, no porto da cabeça e na sela do meio, em cada um dos três berços, e confere de novo com o módulo já encostado nos outros. Ela também se prende pelo focinho em qualquer face. O Jabuti chega ao porto da cabeça sem invadir o espaço do Teiú.
+- **A Capivara leva os módulos nas costas:** o gerador põe cada módulo em cada um dos três berços da nave de verdade, e confere de novo com ele já encostado nos outros. O anel da barriga assenta na junta do berço, a 1 mm, sem atravessar nada. O Jabuti chega ao porto da cabeça sem invadir o espaço do Teiú.
 - **Cada módulo cabe na Sucuri,** com 13 cm de folga ou mais até a carenagem.
 - **O peso fecha a conta:** cheio, com o Teiú, ele gasta 3,6 km/s na ida e guarda 66 t de propelente, que dão 1,9 km/s para a volta. É conta, e não voo: o simulador ainda não vai a Marte.
 

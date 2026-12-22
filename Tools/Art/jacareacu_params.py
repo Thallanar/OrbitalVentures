@@ -53,6 +53,16 @@ CREST_GAP = (SADDLE_Z - 2.05, SADDLE_Z + 2.05)  # o trecho sem a crista
 GUEST_Z = (SADDLE_Z - 14.0, SADDLE_Z + 5.4)     # onde o Teiú, de uns 19 m, fica por cima do dorso: o encaixe dele é na cabine, para a frente
 GUEST_X = -(SADDLE_TOP - 0.02)                  # nada da nave passa daqui, no trecho dele, a não ser o encaixe e as travas
 
+# O encaixe da barriga, por onde a Capivara leva cada módulo nas costas: um vão no escudo térmico, coberto por duas portas de telhas. Elas recuam e correm
+# para os lados, por baixo do casco, e o anel sai até o berço dela. Fechadas, ficam rentes. O vão tem 4 telhas por 4, e as telhas, o mesmo passo em todos
+TILE_Z, TILE_COLS = 0.375, 26
+BAY_ROWS, BAY_COLS = 4, 4
+BAY_Z = {"Tail": 9.75, "Mid": 22.50, "Head": 31.125}            # o meio do vão, na nave montada
+BAY_DEPTH, BAY_SHELF = 0.92, 0.27
+DOOR_IN, DOOR_SIDE = 0.16, 0.75                 # quanto cada porta recua e depois corre
+CARRY_GAP = 0.50                # da placa do berço à barriga: os encaixes dos outros berços, de 44 cm, passam por baixo
+RING_R, RING_OUT, RING_IN, RING_H = (0.556, 0.625), CARRY_GAP - 0.161, -0.24, 0.65        # o anel: raios, a face para fora (na junta do berço) e recolhida
+
 # A cabeça
 EYE_Z, EYE_T, EYE_R = 35.60, 0.44, 0.66
 PORT_Z, PORT_H = 32.55, 0.34    # o porto do dorso, para as naves da tripulação e para a Capivara: a altura e quanto o colar sai do casco
@@ -79,7 +89,7 @@ TAIL_TANK, MID_TANK = (1.60, 14.55), (15.45, 22.20)              # onde vão os 
 PROP_FILL = 0.94                # o que sobra depois dos fundos curvos e do espaço do gás
 
 LEAF = tuple(f"WingPanel_{k}" for k in range(1, LEAVES + 1))
-PIECES = ("Tail", "Mid", "Head", "Engine", "WingArm", *LEAF, "SaddleLatch", "Hatch", "Antenna", *ADAPTERS)
+PIECES = ("Tail", "Mid", "Head", "Engine", "WingArm", *LEAF, "SaddleLatch", "Hatch", "Antenna", "BellyDoor_A", "BellyDoor_B", "BellyRing", *ADAPTERS)
 
 
 def asset(part):
@@ -158,6 +168,8 @@ def ship_sockets(part):
     """Os sockets de um módulo no sistema da nave montada."""
     out = {}
     z0, z1 = MODULES[part]
+    for name in ("BellyDoor_A", "BellyDoor_B", "BellyRing"):         # os três no meio do vão, na pele
+        out[name] = ((BOTTOM, 0.0, BAY_Z[part]), 0.0)
     if part != "Tail":
         out["Dock_Rear"] = ((FACE_X, 0.0, z0 + RECESS), 0.0)
     if part != "Head":
@@ -239,6 +251,11 @@ def check():
         e.append("não sobra propelente para a volta")
     if max(DRY.values()) > S.PAYLOAD:
         e.append("um módulo é pesado demais para a Sucuri")
+    for part, z in BAY_Z.items():
+        z0, z1 = MODULES[part]
+        lo, hi = z - BAY_ROWS * TILE_Z / 2, z + BAY_ROWS * TILE_Z / 2
+        if abs((lo - z0) / TILE_Z - round((lo - z0) / TILE_Z)) > 1e-6 or lo < max(z0 + RECESS + 0.1, 5.0) or hi > min(z1 - RECESS - 0.1, 31.9):
+            e.append(f"o vão da barriga do módulo {part} sai das telhas ou do trecho reto")
     if ENGINE_Y[-1] - ENGINE_Y[-2] < ENGINE[0] + 0.10:
         e.append("os bocais se tocam")
     if GIMBAL_Z - ENGINE_DROP < -ADAPTERS["AdapterTail"] + 0.30:

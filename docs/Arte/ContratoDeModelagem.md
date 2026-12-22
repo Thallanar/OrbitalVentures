@@ -793,22 +793,25 @@ A **nave da viagem a Marte**, para seis astronautas: um corpo comprido e baixo, 
 
 | Peça | O que é | Sockets |
 |---|---|---|
-| `SM_JacareAcu_Tail` | A cauda, de 15 m: os tanques de oxigênio e de parte do metano, o vão dos motores, as placas com aletas (os radiadores), os engates de abastecimento dos lados e o mastro da antena | `Next`, `Dock_Front`, `Engine_1` a `_3`, `Wing_A`, `Wing_B`, `Antenna` |
-| `SM_JacareAcu_Mid` | O meio, de 15 m: o tanque com o resto do metano atrás, a habitação na frente, as placas de água e a sela do Teiú | `Next`, `Dock_Rear`, `Dock_Front`, `Wing_A`, `Wing_B`, `Saddle`, `Latch_1` a `_4` |
-| `SM_JacareAcu_Head` | A cabeça, de 12 m: a cabine com as janelas, os olhos (as cúpulas de observação), o porto do dorso, a moldura da câmara de ar e os jatos do focinho | `Dock_Rear`, `Dock_Top`, `Hatch` |
+| `SM_JacareAcu_Tail` | A cauda, de 15 m: os tanques de oxigênio e de parte do metano, o vão dos motores, as placas com aletas (os radiadores), os engates de abastecimento dos lados e o mastro da antena | `Next`, `Dock_Front`, `Engine_1` a `_3`, `Wing_A`, `Wing_B`, `Antenna` e os da barriga |
+| `SM_JacareAcu_Mid` | O meio, de 15 m: o tanque com o resto do metano atrás, a habitação na frente, as placas de água e a sela do Teiú | `Next`, `Dock_Rear`, `Dock_Front`, `Wing_A`, `Wing_B`, `Saddle`, `Latch_1` a `_4` e os da barriga |
+| `SM_JacareAcu_Head` | A cabeça, de 12 m: a cabine com as janelas, os olhos (as cúpulas de observação), o porto do dorso, a moldura da câmara de ar e os jatos do focinho | `Dock_Rear`, `Dock_Top`, `Hatch` e os da barriga |
 | `SM_JacareAcu_Engine` | Um dos três motores, com o gimbal na origem | `Exhaust`, a 1,90 m abaixo |
 | `SM_JacareAcu_WingArm` | O braço do painel solar, que gira no ombro | `Panel_1` |
 | `SM_JacareAcu_WingPanel_1` a `_4` | As quatro folhas de cada painel, de 2,8 m por 1,9 m | `Panel_2` a `_4`, na folha anterior |
 | `SM_JacareAcu_SaddleLatch` | Uma das quatro travas da sela, com a cabeça em T | — |
 | `SM_JacareAcu_Hatch` | A porta da câmara de ar | — |
 | `SM_JacareAcu_Antenna` | A antena de Marte | — |
+| `SM_JacareAcu_BellyDoor_A` e `_B` | As duas portas do vão da barriga, com as telhas por fora. As mesmas nos três módulos | — |
+| `SM_JacareAcu_BellyRing` | O anel que sai do vão e assenta na junta do berço da Capivara. O mesmo nos três módulos | — |
 | `SM_JacareAcu_AdapterTail` | O adaptador da cauda, que fica no foguete, com 2,10 m | `Ship`, no topo |
 | `SM_JacareAcu_AdapterModule` | O adaptador do meio e da cabeça, com 1,00 m | `Ship`, no topo |
 
 - **Eixos:** **+Z é o eixo da nave**, com o focinho em cima; **a barriga é +X e o dorso é −X**, como na Arraia (na Capivara é o contrário). Cada módulo tem a origem no próprio plano de trás.
 - **A montagem:** o módulo seguinte vai no `Next` do anterior, sem giro: a cabeça no meio, o meio na cauda. As bordas dos cascos se tocam nesse plano, e os encaixes ficam 21,5 cm para dentro, no fundo de um rebaixo. O encaixe da face de trás é girado meia volta, para as pétalas dos dois se cruzarem.
 - **Quem se prende nela:** a Capivara, pelo focinho, em qualquer face (`Dock_Rear`, `Dock_Front`) ou no porto da cabeça (`Dock_Top`), e o Jabuti, no porto. As bases dos dois encaixes ficam a 43 cm. `Dock_Front` olha para +Z, `Dock_Rear` para −Z, e `Dock_Top` e `Saddle` para −X: os sockets só têm yaw.
-- **Na montagem, a Capivara vai deitada,** dorso com dorso, com o focinho para o mesmo lado e sem giro: um berço dela (`Cradle_*`) de frente para o `Dock_Top` da cabeça ou para o `Saddle` do meio, a 43 cm. A cabeça vai no `Cradle_1`, e o meio no `Cradle_2`, com as travas da sela abertas. A cauda não tem encaixe no dorso: ela sobe primeiro e espera os outros dois.
+- **Na montagem, cada módulo viaja nas costas da Capivara,** de barriga para baixo e com o focinho para o mesmo lado. A Capivara fica girada 180° em Z em relação a ele, com a placa do berço a 50 cm da barriga e o centro do `Cradle_*` na altura do `BellyRing` do módulo. A cauda e o meio vão no `Cradle_2`, e a cabeça, no `Cradle_1`.
+- **O encaixe da barriga** fica num vão do escudo térmico, de 1,5 m por 1,4 m, coberto por duas portas de telhas. Só abre na montagem, em órbita da Terra: na viagem fica fechado, para o escudo estar inteiro na hora de frear.
 - **O espaço do Teiú:** no dorso, de 10.6 a 30.0 m da nave montada, nada passa de 3.73 m do eixo, a não ser o encaixe da sela e as travas. Com ele preso, o porto da cabeça continua livre para o Jabuti.
 - **Na Sucuri:** cada módulo vai dobrado, com as travas da sela deitadas, no `Ship` do adaptador, que vai no topo do `SM_Sucuri_Unit`. O módulo fica 45 cm deslocado para a barriga, para o meio da seção cair no eixo do foguete. As folgas até a carenagem são de 13 cm na cauda, 14 cm no meio e 49 cm na cabeça.
 
@@ -820,6 +823,8 @@ A **nave da viagem a Marte**, para seis astronautas: um corpo comprido e baixo, 
 | `SM_JacareAcu_SaddleLatch` | `Latch_*` | Gira em Z: 0° fechada (em pé) e 90° aberta, deitada para fora: **−90° nas `Latch_1` e `_2`** (o lado +Y) e **+90° nas `_3` e `_4`** |
 | `SM_JacareAcu_Hatch` | `Hatch` | A dobradiça, na borda de baixo. Gira em Z: 0° fechada e **−110° aberta** |
 | `SM_JacareAcu_Antenna` | `Antenna` | Gira em X, em volta do mastro, a volta toda |
+| `SM_JacareAcu_BellyDoor_A` e `_B` | `BellyDoor_A` e `BellyDoor_B` | Não giram, correm: primeiro **16 cm para dentro (−X)**, depois **75 cm para o lado** (a A para +Y, a B para −Y), por baixo do casco. Com 0, estão fechadas, rentes às telhas |
+| `SM_JacareAcu_BellyRing` | `BellyRing` | Corre em X: **−24 cm recolhido**, **+33,9 cm estendido**. Só se move com as portas abertas |
 | `SM_JacareAcu_Engine` | `Engine_*` | O gimbal, na origem: conferido até ±6° nos dois eixos, com os três juntos |
 
 | Massa e motores (proposta) | Cauda | Meio | Cabeça | Nave |
@@ -830,7 +835,7 @@ A **nave da viagem a Marte**, para seis astronautas: um corpo comprido e baixo, 
 
 - **A viagem:** com o Teiú preso (40 t), ela muda a velocidade em 5,1 km/s. Gasta 3,6 km/s na ida e guarda 66 t de propelente, que sem o Teiú dão 1,9 km/s para a volta. A chegada a Marte e à Terra é freada de raspão na atmosfera, com a barriga de telhas e os painéis dobrados. É conta, e não voo.
 - **Os tanques:** o oxigênio (275 m³) e parte do metano vão na cauda; o resto do metano, num tanque atrás da habitação, entre a tripulação e os motores. A habitação fica com 189 m³ no meio e 150 m³ na cabeça.
-- **Verificação:** no gerador, o encaixe de cada peça; os módulos juntos, sem se atravessar nas duas junções; os quatro painéis abrindo em doze passos e girando a volta toda, contra o casco e entre as folhas; os três motores a ±6°; as travas, a porta e a antena em todo o curso; a Capivara presa pelo focinho em cada uma das cinco posições, e deitada, em cada berço, no porto da cabeça e na sela, com o módulo sozinho e com a nave montada; o Jabuti no porto, com a nave montada; o espaço do Teiú; e cada módulo no adaptador, dentro da carenagem da Sucuri, com a folga. Na importação, os sockets com o yaw, as medidas dos módulos, das folhas e dos adaptadores.
+- **Verificação:** no gerador, o encaixe de cada peça; os módulos juntos, sem se atravessar nas duas junções; os quatro painéis abrindo em doze passos e girando a volta toda, contra o casco e entre as folhas; os três motores a ±6°; as travas, a porta e a antena em todo o curso; a Capivara presa pelo focinho em cada uma das cinco posições, e cada módulo nas costas dela, em cada berço, sozinho e já encostado nos outros, com o anel assentando na junta; as portas e o anel da barriga em doze passos; o Jabuti no porto, com a nave montada; o espaço do Teiú; e cada módulo no adaptador, dentro da carenagem da Sucuri, com a folga. Na importação, os sockets com o yaw, as medidas dos módulos, das folhas e dos adaptadores.
 
 ### Arraia
 
@@ -2585,7 +2590,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Só as placas do meio, e duas da cabeça, guardam água.** As da cauda, longe da tripulação, viraram radiadores, com aletas; as amarelas e a crista dupla são escudo.
   - **A sela fica sobre a habitação,** e não no meio exato da couraça: ali o túnel do encaixe chega à tripulação, e não a um tanque.
   - **Os motores ficaram em linha,** no fundo de um vão, e não em triângulo: a cauda é larga e baixa.
-  - **Entraram duas coisas que não estavam na proposta:** um porto no dorso da cabeça, por onde a tripulação chega no Jabuti e a Capivara se prende para levar a cabeça, e a antena de longo alcance, na cauda.
-  - **A Capivara leva os módulos deitada,** a pedido do dono do projeto (22/12). Na primeira imagem, ela ficava em pé, presa pelo focinho no porto da cabeça, e parecia estranha; agora se prende por um dos berços, como já leva as outras naves.
+  - **Entraram duas coisas que não estavam na proposta:** um porto no dorso da cabeça, por onde a tripulação chega no Jabuti, e a antena de longo alcance, na cauda.
+  - **A Capivara leva os módulos nas costas,** a pedido do dono do projeto (22/12), com um encaixe na barriga de cada um. Antes, ela ia em pé, presa pelo focinho no porto da cabeça, e depois deitada, de cabeça para baixo, por cima do dorso; as duas pareciam estranhas. O encaixe fura o escudo térmico, e por isso tem as portas de telhas, como as que o ônibus espacial tinha na barriga, onde o tanque externo se prendia. As telhas passaram a ter o mesmo passo nos três módulos (37,5 cm), para as portas serem iguais.
   - **As travas da sela sobem deitadas:** em pé, elas ficavam a 6 cm da carenagem.
   - **Achados nos closes, que a conferência automática não pega:** a moldura da porta entrava nas travas da junção, os parafusos das placas furavam os canos, as pontas dos corrimãos eram abertas e uma emenda do casco furava a chapa do ombro. Corrigidos.

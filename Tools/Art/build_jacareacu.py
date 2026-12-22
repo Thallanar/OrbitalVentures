@@ -5,8 +5,8 @@
     blender -b -P Tools/Art/build_jacareacu.py -- --review   # FBX e Intermediate/Art/Imagens/revisao/naves/jacare-acu/review_jacareacu_*.png (--shots=a,b escolhe)
 
 Os módulos são desenhados no sistema da nave montada (z = 0 na traseira da cauda) e descem para a origem de cada um. Confere o encaixe de cada peça,
-as junções entre os módulos, os motores girando, os painéis abrindo e seguindo o Sol, as travas da sela, a porta e a antena, a Capivara presa em cada
-face, o Jabuti no porto da cabeça, o espaço do Teiú no dorso, e cada módulo dobrado na carenagem da Sucuri. Medidas em jacareacu_params.py; regras em
+as junções entre os módulos, os motores girando, os painéis abrindo e seguindo o Sol, as travas da sela, a porta, a antena e o encaixe da barriga, cada
+módulo nas costas da Capivara, ela presa em cada face, o Jabuti no porto da cabeça, o espaço do Teiú no dorso, e cada módulo dobrado na carenagem da Sucuri. Medidas em jacareacu_params.py; regras em
 docs/Arte/ContratoDeModelagem.md, seção Jacaré-açu.
 """
 
@@ -108,27 +108,39 @@ def arcs(n, t0, t1, z=10.0):
     return out
 
 
-BELLY, BACK = arcs(26, -PI / 2, PI / 2), arcs(72, PI / 2, 3 * PI / 2)
+BELLY, BACK = arcs(P.TILE_COLS, -PI / 2, PI / 2), arcs(72, PI / 2, 3 * PI / 2)
 FULL = arcs(144, 0.0, TAU)
+BAY_T = (BELLY[P.TILE_COLS // 2 - P.BAY_COLS // 2], BELLY[P.TILE_COLS // 2 + P.BAY_COLS // 2])         # as bordas do vão da barriga, em volta
 
 
 # --- O casco ---------------------------------------------------------------------------------------------------------------------------------------------
 
-def hull(p, z0, z1, rng, joints=()):
+def tiles(p, z0, z1, cols, rng, gap=0.02):
+    """Uma fileira de telhas da barriga, curvas como ela, entre as alturas z0 e z1."""
+    d = (z1 - z0) * gap
+    for ta, tb in cols:
+        e = (tb - ta) * 0.025
+        tt = [ta + e + (tb - ta - 2 * e) * k / 3 for k in range(4)]
+        p.grid([[at(z, t, 0.014) for t in tt] for z in (z0 + d, (z0 + z1) / 2, z1 - d)], "GlossBlack", [[(rng.random(), 0.0)] * 4] * 3)
+
+
+def hull(p, z0, z1, rng, bay):
     """A pele de um trecho: a barriga preta com as telhas, o dorso branco com as cavernas, as emendas e os rebites, e o friso entre os dois.
-    `joints`: as alturas das faces de acoplamento, onde as últimas emendas param."""
-    n = max(4, round((z1 - z0) / 0.25))
+    `bay`: o meio do vão da barriga, que a pele e as telhas contornam."""
+    rows = round((z1 - z0) / P.TILE_Z)
+    n = 2 * rows
     zs = [z0 + (z1 - z0) * k / n for k in range(n + 1)]
     belly = arcs(52, -PI / 2, PI / 2)
-    p.grid([[at(z, t) for t in belly] for z in zs], "Dark")
+    i0 = round((bay - z0) / P.TILE_Z) - P.BAY_ROWS // 2                      # a primeira fileira de telhas do vão
+    i1, j0, j1 = i0 + P.BAY_ROWS, P.TILE_COLS - P.BAY_COLS, P.TILE_COLS + P.BAY_COLS
+    for za, zb, ja, jb in ((0, 2 * i0, 0, 2 * P.TILE_COLS), (2 * i1, n, 0, 2 * P.TILE_COLS), (2 * i0, 2 * i1, 0, j0), (2 * i0, 2 * i1, j1, 2 * P.TILE_COLS)):
+        p.grid([[at(z, t) for t in belly[ja:jb + 1]] for z in zs[za:zb + 1]], "Dark")
     p.grid([[at(z, t) for t in BACK] for z in zs], "GlossWhite")
-    rows = round((z1 - z0) / 0.42)               # as telhas, curvas como a barriga
+    cols = list(zip(BELLY, BELLY[1:]))
+    m0, m1 = P.TILE_COLS // 2 - P.BAY_COLS // 2, P.TILE_COLS // 2 + P.BAY_COLS // 2
     for i in range(rows):
-        za, zb = z0 + (z1 - z0) * (i + 0.02) / rows, z0 + (z1 - z0) * (i + 0.98) / rows
-        for ta, tb in zip(BELLY, BELLY[1:]):
-            e = (tb - ta) * 0.025
-            tt = [ta + e + (tb - ta - 2 * e) * k / 3 for k in range(4)]
-            p.grid([[at(z, t, 0.014) for t in tt] for z in (za, (za + zb) / 2, zb)], "GlossBlack", [[(rng.random(), 0.0)] * 4] * 3)
+        tiles(p, z0 + i * P.TILE_Z, z0 + (i + 1) * P.TILE_Z, cols[:m0] + cols[m1:] if i0 <= i < i1 else cols, rng)
+    bay_well(p, bay)
     for s in (-1, 1):                            # o friso da junta entre a barriga e o dorso
         p.sweep([at(z, s * PI / 2, 0.004) for z in zs], [0.028] * len(zs), "Metal", sides=8, cap=True)
     ribs = [z for z in (z0 + 1.25 * k for k in range(1, 20)) if z < z1 - 0.5]
@@ -145,6 +157,40 @@ def hull(p, z0, z1, rng, joints=()):
             t = arc[round(60 * (k + 0.35 + 0.4 * (j % 2)) / 8)]
             m = max(2, round((b - a) / 0.4) + 1)
             p.sweep([at(a + (b - a) * q / (m - 1), t) for q in range(m)], [0.006] * m, "Metal", sides=6)
+
+
+def bay_well(p, zc):
+    """O vão da barriga: as paredes, o fundo, as gavetas dos lados, para onde as portas correm por baixo do casco, e a coluna onde o anel desliza."""
+    B0, hz = P.BOTTOM, P.BAY_ROWS * P.TILE_Z / 2
+    ye = at(zc, BAY_T[1]).y
+    out = ye + P.DOOR_SIDE + 0.03
+    f, sh = B0 - P.BAY_DEPTH, B0 - P.BAY_SHELF
+    p.quad([(f, -ye, zc - hz), (f, ye, zc - hz), (f, ye, zc + hz), (f, -ye, zc + hz)], "Metal", normal=(1, 0, 0))
+    ts = [BAY_T[0] + (BAY_T[1] - BAY_T[0]) * k / 8 for k in range(9)]
+    for s in (-1, 1):
+        z = zc + s * hz
+        sheet(p, [[(f, at(zc, t).y, z) for t in ts], [at(z, t) for t in ts]], "Body", (0, 0, -s), False)
+        p.quad([(f, s * ye, zc - hz), (f, s * ye, zc + hz), (sh, s * ye, zc + hz), (sh, s * ye, zc - hz)], "Body", normal=(0, -s, 0))
+        p.quad([(sh, s * ye, zc - hz), (sh, s * ye, zc + hz), (sh, s * out, zc + hz), (sh, s * out, zc - hz)], "Dark", normal=(1, 0, 0))          # a gaveta
+        top = P.point(zc, angle_y(s * out))[0]
+        p.quad([(sh, s * out, zc - hz), (sh, s * out, zc + hz), (top, s * out, zc + hz), (top, s * out, zc - hz)], "Dark", normal=(0, -s, 0))
+        for e in (-1, 1):
+            q = [(sh, s * (ye + (out - ye) * k / 6), zc + e * hz) for k in range(7)]
+            sheet(p, [q, [P.point(zc + e * hz, angle_y(v[1])) for v in q]], "Dark", (0, 0, -e), False)
+            p.box((sh + 0.010, s * (ye + out) / 2, zc + e * (hz - 0.05)), (0.022, out - ye, 0.05), "GlossSilver")                                  # os trilhos
+        for dz in (-0.45, 0.0, 0.45):            # as luzes de dentro, e as nervuras das paredes
+            p.box((sh - 0.10, s * (ye - 0.012), zc + dz), (0.05, 0.028, 0.20), "LightPanel")
+        for dz in (-0.62, 0.62):
+            p.box(((f + sh) / 2, s * (ye - 0.02), zc + dz), (sh - f, 0.045, 0.06), "Metal")
+    r, h = P.RING_R[0] - 0.012, P.BAY_DEPTH + P.RING_IN - 0.015
+    p.transformed(Tr((f, 0, zc)) @ R(90, "Y"), lambda: (solid_lathe(p, [(0.0, -0.01), (r, -0.01), (r, h), (r - 0.07, h), (r - 0.10, h - 0.05), (0.0, h - 0.05)], "GlossSilver", 72),
+                                                        solid_lathe(p, [(0.0, h - 0.055), (0.22, h - 0.055), (0.20, h - 0.02), (0.0, h - 0.015)], "GlossWhite", 40),
+                                                        [p.tube(polar(0.33, TAU * k / 8, h - 0.06), polar(0.33, TAU * k / 8, h - 0.035), 0.018, "Dark", 6, caps=True, smooth=False) for k in range(8)]))
+
+
+def angle_y(y):
+    """O ângulo t da barriga reta em que a pele tem esse y."""
+    return math.asin(math.copysign((abs(y) / P.HALF) ** (P.POWER / 2), y))
 
 
 def plate(p, z, t, dz, dt, h, slot, kind, rng):
@@ -320,7 +366,7 @@ def pods(p, z, ts, k=1.6):
 def tail(p):
     rng = B.seeded("jacareacu-cauda")
     z0, z1 = P.MODULES["Tail"]
-    hull(p, z0, z1, rng)
+    hull(p, z0, z1, rng, P.BAY_Z["Tail"])
     stern(p)
     face(p, z1, 1, rng)
     for k, z in enumerate((3.55, 4.45, 5.35)):   # a cauda do jacaré: a crista dupla, que vira uma só mais à frente
@@ -380,7 +426,7 @@ def saddle(p):
 def mid(p):
     rng = B.seeded("jacareacu-meio")
     z0, z1 = P.MODULES["Mid"]
-    hull(p, z0, z1, rng)
+    hull(p, z0, z1, rng, P.BAY_Z["Mid"])
     face(p, z0, -1, rng)
     face(p, z1, 1, rng)
     armor(p, [16.25 + 1.68 * k for k in range(8)], "agua", rng, P.CREST_GAP)
@@ -463,7 +509,7 @@ def hatch_mount(p):
 def head(p):
     rng = B.seeded("jacareacu-cabeca")
     z0, z1 = P.MODULES["Head"]
-    hull(p, z0, z1, rng)
+    hull(p, z0, z1, rng, P.BAY_Z["Head"])
     ts = FULL                                    # a ponta do focinho, arredondada
     prof = [(math.cos(a), z1 + P.TIP * math.sin(a)) for a in (PI / 2 * k / 8 for k in range(9))]
     for (k0, h0), (k1, h1) in zip(prof, prof[1:]):
@@ -549,6 +595,51 @@ def antenna(p):
     X.dish(p, Tr((0.24, 0, 0)) @ R(35, "Y") @ Tr((0, 0, 0.42)), P.ANTENNA_DISH, 0.42)
 
 
+def belly_door(s):
+    """Uma porta do vão da barriga, do lado `s` (±Y): a chapa curva com as telhas por fora, rentes às do casco, e as nervuras e os patins por dentro. A
+    origem é o meio do vão, na pele."""
+    def build(p):
+        zc, hz = 10.0, P.BAY_ROWS * P.TILE_Z / 2
+        rng = B.seeded(f"porta-barriga{s}")
+        t0, t1 = sorted((0.0, BAY_T[1] if s > 0 else BAY_T[0]))
+        e = (t1 - t0) * 0.004
+        ts = [t0 + e + (t1 - t0 - 2 * e) * k / 8 for k in range(9)]
+        za, zb = zc - hz + 0.008, zc + hz - 0.008
+        face_ = lambda off: [[at(z, t, off) for t in ts] for z in (za, zc, zb)]  # noqa: E731
+        sheet(p, face_(0.0), "Dark", (1, 0, 0))
+        sheet(p, face_(-0.045), "Metal", (-1, 0, 0))
+        for z, w in ((za, -1), (zb, 1)):
+            sheet(p, [[at(z, t, 0.0) for t in ts], [at(z, t, -0.045) for t in ts]], "Dark", (0, 0, w), False)
+        for t, w in ((ts[0], -1), (ts[-1], 1)):
+            p.quad([at(za, t), at(zb, t), at(zb, t, -0.045), at(za, t, -0.045)], "Dark", normal=(0, w, 0))
+        cols = [c for c in zip(BELLY, BELLY[1:]) if t0 - 1e-6 <= c[0] and c[1] <= t1 + 1e-6]
+        for i in range(P.BAY_ROWS):
+            tiles(p, zc - hz + i * P.TILE_Z, zc - hz + (i + 1) * P.TILE_Z, cols, rng)
+        for z in (zc - 0.45, zc, zc + 0.45):     # as nervuras de dentro
+            p.sweep([at(z, t, -0.045) for t in ts], [0.012] * 9, "Metal", sides=8, cap=True)
+        for v in p.bm.verts:
+            v.co -= Vector((P.BOTTOM, 0, zc))
+    return build
+
+
+def belly_ring(p):
+    """O anel da barriga, que sai do vão e assenta na junta do berço da Capivara: a face com os ganchos, a guia por dentro e a saia que desliza na coluna.
+    A origem é o plano da face."""
+    a, b = P.RING_R
+    def build():
+        solid_lathe(p, [(a, -P.RING_H), (b - 0.03, -P.RING_H), (b - 0.03, -0.12), (b, -0.10), (b, 0.0), (0.92 * P.DOCK_R, 0.0), (a, 0.0)], "Metal", 96)       # o ponto do meio fica na junta do berço
+        p.lathe([(a, 0.0), (a, -P.RING_H)], "GlossSilver", 96)
+        solid_lathe(p, [(b - 0.002, -0.075), (b + 0.010, -0.070), (b + 0.010, -0.045), (b - 0.002, -0.040)], "Accent", 96)
+        solid_lathe(p, [(b - 0.032, -0.30), (b - 0.020, -0.30), (b - 0.020, -0.27), (b - 0.032, -0.27)], "Accent", 96)
+        for k in range(12):                      # os ganchos, por fora
+            q = polar(b + 0.008, TAU * (k + 0.5) / 12, -0.020)
+            p.box(q, (0.035, 0.06, 0.036), "Dark" if k % 2 else "GlossSilver", rotation_z=TAU * (k + 0.5) / 12)
+        for k in range(6):                       # as cremalheiras que o empurram, na saia
+            t = TAU * k / 6
+            p.beam(polar(b - 0.026, t, -P.RING_H + 0.02), polar(b - 0.026, t, -0.13), 0.05, "GlossSilver", height=0.018, up=(math.cos(t), math.sin(t), 0))
+    p.transformed(R(90, "Y"), build)
+
+
 def adapter(part):
     """Um adaptador, que fica no foguete: do anel do suporte da Sucuri, redondo, até a traseira do módulo, com as nervuras, o anel de separação e
     as molas."""
@@ -592,7 +683,7 @@ def adapter(part):
 
 
 SHIP = {"Tail": tail, "Mid": mid, "Head": head}
-MAKE = {"Engine": engine, "WingArm": wing_arm, **{f"WingPanel_{k}": panel(k) for k in range(1, P.LEAVES + 1)}, "SaddleLatch": latch, "Hatch": hatch, "Antenna": antenna,
+MAKE = {"Engine": engine, "WingArm": wing_arm, **{f"WingPanel_{k}": panel(k) for k in range(1, P.LEAVES + 1)}, "SaddleLatch": latch, "Hatch": hatch, "Antenna": antenna, "BellyDoor_A": belly_door(1), "BellyDoor_B": belly_door(-1), "BellyRing": belly_ring,
         **{a: adapter(a) for a in P.ADAPTERS}}
 
 
@@ -616,9 +707,11 @@ def make(name):
 
 # --- Montagem -------------------------------------------------------------------------------------------------------------------------------------------------------
 
-def module_items(part, wings=1.0, sun=0.0, latches=0.0, door=0.0, spin=0.0, gimbal=(0.0, 0.0)):
+def module_items(part, wings=1.0, sun=0.0, latches=0.0, door=0.0, spin=0.0, gimbal=(0.0, 0.0), belly=0.0):
     """[(peça, matriz, grupo)] de um módulo, no sistema dele. `wings`: 0 dobrados, 1 abertos; `sun`: graus dos painéis; `latches` e `door`: 0 fechados,
-    1 abertos; `spin`: graus da antena; `gimbal`: graus dos motores em X e Y."""
+    1 abertos; `spin`: graus da antena; `gimbal`: graus dos motores em X e Y;
+    `belly`: o encaixe da barriga, de 0 (fechado) a 1 (as portas recuam no primeiro terço, correm no segundo, e o anel sai no último)."""
+    step = lambda k: min(1.0, max(0.0, 3 * belly - k))  # noqa: E731
     out = [(part, Matrix(), part)]
     for sock, (q, yaw) in P.sockets(part).items():
         m = Tr(q) @ R(yaw, "Z")
@@ -635,6 +728,10 @@ def module_items(part, wings=1.0, sun=0.0, latches=0.0, door=0.0, spin=0.0, gimb
             out.append(("SaddleLatch", m @ R((-90.0 if sock in ("Latch_1", "Latch_2") else 90.0) * latches, "Z"), sock))
         elif sock == "Hatch":
             out.append(("Hatch", m @ R(P.HATCH_OPEN * door, "Z"), sock))
+        elif sock.startswith("BellyDoor_"):
+            out.append((sock, m @ Tr((-P.DOOR_IN * step(0), (1 if sock[-1] == "A" else -1) * P.DOOR_SIDE * step(1), 0)), sock))
+        elif sock == "BellyRing":
+            out.append((sock, m @ Tr((P.RING_IN + (P.RING_OUT - P.RING_IN) * step(2), 0, 0)), sock))
         elif sock == "Antenna":
             out.append(("Antenna", m @ R(spin, "X"), sock))
     return out
@@ -657,15 +754,14 @@ def capivara_items(part, sock):
     return [(f"Capivara:{n}", capivara_at(part, sock) @ m, g) for n, m, g in BC.transforms()]
 
 
-def capivara_lying(part, sock, k, **pose):
-    """A Capivara deitada ao longo da nave, dorso com dorso, presa pelo berço k (0 a 2) num encaixe do dorso (`Dock_Top` ou `Saddle`). As duas têm o
-    focinho para o mesmo lado, e a Capivara não gira: o dorso dela já olha para +X, e o do Jacaré, para −X."""
-    q, _ = P.sockets(part)[sock]
-    m = Tr(Vector(q) - Vector((P.DOCK_GAP + CP.CRADLE_TOP, 0, CP.CRADLE_Z[k])))
+def capivara_under(part, k, **pose):
+    """A Capivara com o módulo nas costas: ela embaixo da barriga, os dois com o focinho para o mesmo lado, e o anel do módulo na junta do berço k (0 a 2)."""
+    z = P.BAY_Z[part] - P.MODULES[part][0]
+    m = Tr((P.BOTTOM + P.CARRY_GAP + CP.CRADLE_TOP, 0, z)) @ R(180, "Z") @ Tr((0, 0, -CP.CRADLE_Z[k]))
     return [(f"Capivara:{n}", m @ t, g) for n, t, g in BC.transforms(**pose)]
 
 
-TOW = {"Mid": ("Saddle", 1), "Head": ("Dock_Top", 0)}        # como a Capivara leva cada módulo na montagem: o encaixe do dorso dele e o berço dela
+TOW = {"Tail": 1, "Mid": 1, "Head": 0}          # o berço em que cada módulo viaja na montagem
 
 
 def jabuti_items():
@@ -695,7 +791,7 @@ def check_part(name, part):
     elif name in P.LEAF:
         ok = abs(far - P.STEP) < 0.03
     else:
-        ok = {"Engine": abs(lo + P.ENGINE_DROP) < 0.01, "WingArm": far < 0.02, "SaddleLatch": abs(far - P.LATCH_H) < 0.01, "Hatch": abs(hi - P.HATCH[1] / 2 - 0.03) < 0.01, "Antenna": True}[name]
+        ok = {"Engine": abs(lo + P.ENGINE_DROP) < 0.01, "WingArm": far < 0.02, "SaddleLatch": abs(far - P.LATCH_H) < 0.01, "BellyDoor_A": 0.0 < far < 0.03, "BellyDoor_B": 0.0 < far < 0.03, "BellyRing": abs(far) < 0.002, "Hatch": abs(hi - P.HATCH[1] / 2 - 0.03) < 0.01, "Antenna": True}[name]
     if not ok:
         PROBLEMS.append(f"{part.name}: z de {lo:.3f} a {hi:.3f}, até x = {far:.3f}")
 
@@ -774,6 +870,15 @@ def check_moving(parts):
                         "Antenna": lambda c: (c - q).length < 0.13}[name]
                 need(f"{sock} {100 * u:.0f}%: bate no casco", GV.hits(bm, tree, body, near))
                 bm.free()
+        for u in [k / 12 for k in range(13)]:    # o encaixe da barriga: as portas e o anel contra o casco e entre si
+            items = [x for x in module_items(part, belly=u) if x[0].startswith("Belly")]
+            ms = {x[0]: GV.merged([x], parts) for x in items}
+            for n, bm in ms.items():
+                need(f"{part}: {n} a {100 * u:.0f}% bate no casco", GV.hits(bm, tree, body))
+            for a, b in (("BellyDoor_A", "BellyDoor_B"), ("BellyRing", "BellyDoor_A"), ("BellyRing", "BellyDoor_B")):
+                need(f"{part}: {a} e {b} a {100 * u:.0f}% se tocam", GV.hits(ms[a], BVHTree.FromBMesh(ms[b]), ms[b]))
+            for bm in ms.values():
+                bm.free()
         body.free()
 
 
@@ -810,34 +915,39 @@ def check_guests(parts, guests):
     solid.free()
 
 
-def check_lying(parts, guests):
-    """A Capivara deitada, presa por um berço no porto da cabeça ou na sela do meio: em cada berço, com o módulo sozinho, e, no berço da montagem, com o
-    módulo já encostado nos outros."""
+def check_carry(parts, guests, modules):
+    """Cada módulo nas costas da Capivara, sozinho, em cada berço, e, no berço da montagem, já encostado nos outros. O anel assenta na junta do berço, e nada
+    mais se toca."""
     allp = {**parts, **guests}
-    for part, sock in (("Head", "Dock_Top"), ("Mid", "Saddle")):         # deitada, em cada berço, com os leques de frente e de lado
-        ship = GV.merged(module_items(part, 0.0, latches=1.0), parts)
-        tree = BVHTree.FromBMesh(ship)
-        fits = []
+    for part in modules:
+        body = GV.merged([x for x in module_items(part, 0.0, latches=1.0, belly=1.0) if x[0] != "BellyRing"], parts)
+        btree = BVHTree.FromBMesh(body)
+        ring = GV.merged([x for x in module_items(part, belly=1.0) if x[0] == "BellyRing"], parts)
         for k in range(3):
-            for label, pose in (("aberta", {}), ("leques a 90°", {"sun": 90.0}), ("leques fechados", {"unfold": 0.0, "opened": 0.0}), ("dobrada", {"radiators": 0.0, "unfold": 0.0, "opened": 0.0})):
-                tug = GV.merged(capivara_lying(part, sock, k, **pose), allp)
-                bad = GV.hits(tug, tree, ship, dock_zone(P.sockets(part)[sock][0], (-1, 0, 0)))
-                print(f"Jacaré-açu: a Capivara deitada em {part}.{sock}, berço {k + 1}, {label}: {'cabe' if not bad else 'bate em ' + str(bad[:2])}")
-                if not bad:
-                    fits.append((k, label))
-                tug.free()
-        if not fits:
-            PROBLEMS.append(f"a Capivara deitada não cabe em {part}.{sock}")
-        ship.free()
-    for part, (sock, k) in TOW.items():
-        z = P.MODULES[part][0]
-        ship = GV.merged(transforms(latches=1.0), parts)
-        tug = GV.merged([(n, Tr((0, 0, z)) @ m, g) for n, m, g in capivara_lying(part, sock, k)], allp)
-        bad = GV.hits(tug, BVHTree.FromBMesh(ship), ship, dock_zone(Vector(P.sockets(part)[sock][0]) + Vector((0, 0, z)), (-1, 0, 0)))
-        print(f"Jacaré-açu: a Capivara deitada em {part}.{sock}, berço {k + 1}, com a nave montada e aberta: {'cabe' if not bad else 'bate em ' + str(bad[:2])}")
-        need(f"a Capivara deitada em {part}.{sock}, com a nave montada, bate", bad)
-        ship.free()
-        tug.free()
+            tug = GV.merged(capivara_under(part, k), allp)
+            tree = BVHTree.FromBMesh(tug)
+            bad = GV.hits(tug, btree, body)
+            z = P.MODULES[part][0]
+            note = ""
+            if k == TOW[part]:                   # o módulo encostado nos outros: as portas dele estão abertas, e as dos vizinhos, fechadas
+                other = tug.copy()
+                other.transform(Tr((0, 0, z)))
+                rest = GV.merged([(n, Tr((0, 0, P.MODULES[q][0])) @ m, g) for q in P.MODULES for n, m, g in module_items(q, latches=1.0, belly=1.0 if q == part else 0.0) if n != "BellyRing"], parts)
+                bad += GV.hits(other, BVHTree.FromBMesh(rest), rest)
+                gap = min(tree.find_nearest(v.co)[3] for v in ring.verts)
+                need(f"o anel da barriga do módulo {part} atravessa o berço", GV.hits(ring, tree, tug))
+                if gap > 0.004:
+                    PROBLEMS.append(f"o anel da barriga do módulo {part} fica a {100 * gap:.1f} cm da junta do berço")
+                note = f", também com a nave montada; o anel a {1000 * gap:.0f} mm da junta"
+                other.free()
+                rest.free()
+            near = min(btree.find_nearest(v.co)[3] for v in tug.verts if abs(v.co.y) < 3.4)
+            print(f"Jacaré-açu: {part} nas costas da Capivara, berço {k + 1}: {'cabe' if not bad else 'bate em ' + str(bad[:2])}, a {100 * near:.0f} cm do casco{note}")
+            if k == TOW[part]:
+                need(f"{part} nas costas da Capivara bate", bad)
+            tug.free()
+        body.free()
+        ring.free()
 
 
 def check_fairing(parts):
@@ -885,6 +995,8 @@ def review(objs):
     zl = P.BOTTOM + 1.6
     lie = Tr((-P.LENGTH / 2, 0, zl)) @ R(90, "Y")            # deitada, como no estudo: o focinho para +X e a barriga para baixo
     base = S.PARTS["Unit"][0]
+    high = Tr((0, 0, 7.0)) @ lie                             # mais alta, com a Capivara por baixo
+    lie0, up = Tr((-7.5, 0, zl)) @ R(90, "Y"), Tr((7.5, 0, P.TOP + 1.6)) @ R(-90, "Y")          # um módulo sozinho: deitado, e de barriga para cima
     rocket = []
     for k, part in enumerate(P.MODULES):
         ad = P.ADAPTER_OF[part]
@@ -892,11 +1004,12 @@ def review(objs):
         rocket += [(n, seat @ Tr(P.sockets(ad)["Ship"][0]) @ m, g) for n, m, g in module_items(part, 0.0, latches=1.0)] + [(ad, seat, "")]
         rocket += [("Sucuri:Unit", seat @ Tr((0, 0, -base)), ""), ("Sucuri:Fairing_B", seat, "")]
     apart = [(n, Tr((0, 0, {"Tail": -5.0, "Mid": 0.0, "Head": 5.0}[part])) @ Tr((0, 0, P.MODULES[part][0])) @ m, g) for part in P.MODULES for n, m, g in module_items(part, 0.0 if part != "Mid" else 1.0)]
-    tug = [(n, Tr((0, 0, P.MODULES["Head"][0] + 7.0)) @ m, g) for n, m, g in module_items("Head", 0.0) + capivara_lying("Head", *TOW["Head"])]
+    tug = [(n, Tr((0, 0, P.MODULES["Head"][0] + 7.0)) @ m, g) for n, m, g in module_items("Head", 0.0, belly=1.0) + capivara_under("Head", TOW["Head"])]
     built = [(n, m, g) for part in ("Tail", "Mid") for n, m, g in ((n, Tr((0, 0, P.MODULES[part][0])) @ m, g) for n, m, g in module_items(part))]
     jab = [(n, Tr((0, 0, P.MODULES["Head"][0])) @ m, g) for n, m, g in jabuti_items()]
     sets = {"nave": put(objs, transforms(), lie), "dobrada": put(objs, transforms(wings=0.0), lie), "abrindo": put(objs, transforms(wings=0.55, latches=1.0, door=1.0), lie),
-            "modulos": put(objs, apart, lie), "montagem": put(objs, built + tug, lie), "cauda_so": put(objs, [(n, Tr((0, 0, -5.0)) @ m, g) for n, m, g in module_items("Tail", 0.0)], lie), "sucuri": put(objs, rocket), "jabuti": put(objs, transforms() + jab, lie),
+            "modulos": put(objs, apart, lie), "montagem": put(objs, built + tug, high), "carga_meio": put(objs, module_items("Mid", 0.0, latches=1.0, belly=1.0) + capivara_under("Mid", TOW["Mid"]), Tr((0, 0, 7.0)) @ lie0),
+            "vao_fechado": put(objs, module_items("Mid", 0.0), up), "vao_abrindo": put(objs, module_items("Mid", 0.0, belly=0.5), up), "vao_aberto": put(objs, module_items("Mid", 0.0, belly=1.0), up), "cauda_so": put(objs, [(n, Tr((0, 0, -5.0)) @ m, g) for n, m, g in module_items("Tail", 0.0)], lie), "sucuri": put(objs, rocket), "jabuti": put(objs, transforms() + jab, lie),
             "adaptadores": put(objs, [("AdapterTail", Tr((0, -4.5, 0)), ""), ("AdapterModule", Tr((0, 4.5, 0)), "")])}
     for g in sets.values():
         for o in g:
@@ -912,7 +1025,9 @@ def review(objs):
              ("painel_dobrado", (X_(28.6) + 2.4, -7.6, zl + 1.6), (X_(27.4), -3.5, zl + 0.4), 38, 0.1, "dobrada"), ("abrindo", (24.0, -22.0, 13.0), (1.0, 0.0, zl), 30, 0.0),
              ("porta", (X_(31.36) + 1.8, 7.6, zl + 2.0), (X_(31.36), 3.5, zl + 0.8), 40, 0.1, "abrindo"), ("travas", (sx + 3.0, -4.4, zl + 5.4), (sx + 1.2, -1.2, zl + 3.5), 40, 0.0, "abrindo"),
              ("modulos", (34.0, -38.0, 24.0), (0.0, 0.0, zl), 30, 0.0), ("face", (X_(15.0) + 3.6, -5.6, zl + 1.2), (X_(15.0) - 5.0, 0.0, zl + 0.2), 30, 0.3, "cauda_so"),
-             ("montagem", (40.0, -44.0, 24.0), (6.0, 0.0, zl + 2.2), 30, 0.0), ("reboque", (X_(39.5) + 5.0, -13.0, zl + 5.6), (X_(39.5), 0.0, zl + 3.4), 32, 0.1, "montagem"), ("jabuti", (28.0, -20.0, 17.0), (9.0, 0.0, zl + 2.5), 32, 0.0),
+             ("montagem", (42.0, -46.0, 26.0), (5.0, 0.0, 8.2), 29, 0.0), ("carga", (20.0, -26.0, 16.0), (0.0, 0.0, 7.0), 30, 0.1, "carga_meio"),
+             ("carga_encaixe", (4.5, -6.2, 8.9), (0.0, 0.0, 8.0), 34, 0.4, "carga_meio"), *((v, (3.0, -3.6, 9.6), (0.0, 0.0, 6.6), 36, 0.1) for v in ("vao_fechado", "vao_abrindo", "vao_aberto")),
+             ("jabuti", (28.0, -20.0, 17.0), (9.0, 0.0, zl + 2.5), 32, 0.0),
              ("sucuri", (-16.0, 44.0, 17.0), (0.0, 0.0, 12.5), 30, 0.0), ("adaptadores", (11.0, -9.0, 7.5), (0.0, 0.0, 0.6), 34, 0.0),
              ("juncao", (X_(15.0) + 1.0, -5.2, zl + 4.6), (X_(15.0), -1.8, zl + 2.3), 40, 0.0, "nave"), ("antena", (X_(2.35) - 3.0, -3.6, zl + 4.8), (X_(2.35), 0.0, zl + 2.9), 38, 0.0, "nave")]
     for name, eye, aim, lens, light, *use in shots:
@@ -953,7 +1068,7 @@ def main():
     picked = [k for k in picked if k != "pecas"] if picked is not None else None
     guests = {**{f"Capivara:{n}": BC.make(n) for n in CP.PIECES}, **{f"Jabuti:{n}": BJ.make(n) for n in JP.PIECES}}
     checks = {"juncoes": lambda: check_joints(parts), "paineis": lambda: check_wings(parts), "moveis": lambda: check_moving(parts),
-              "visitas": lambda: check_guests(parts, guests), "deitada": lambda: check_lying(parts, guests), "carenagem": lambda: check_fairing(parts)}
+              "visitas": lambda: check_guests(parts, guests), **{f"costas-{m}": (lambda m=m: check_carry(parts, guests, (m,))) for m in P.MODULES}, "carenagem": lambda: check_fairing(parts)}
     for k in picked if picked is not None else checks:
         checks[k]()
     nose = {n: BU.make(n) for n in ("Unit", "Fairing_A", "Fairing_B")} if "--review" in args else {}
