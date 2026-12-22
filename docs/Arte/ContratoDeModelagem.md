@@ -2639,7 +2639,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **A Capivara leva os módulos nas costas,** a pedido do dono do projeto (22/12), com um encaixe na barriga de cada um. Antes, ela ia em pé, presa pelo focinho no porto da cabeça, e depois deitada, de cabeça para baixo, por cima do dorso; as duas pareciam estranhas. O encaixe fura o escudo térmico, e por isso tem as portas de telhas, como as que o ônibus espacial tinha na barriga, onde o tanque externo se prendia. As telhas passaram a ter o mesmo passo nos três módulos (37,5 cm), para as portas serem iguais. **Aprovado pelo dono do projeto em 22/12/2026,** junto com o resto do modelo.
   - **As travas da sela sobem deitadas:** em pé, elas ficavam a 6 cm da carenagem.
   - **Achados nos closes, que a conferência automática não pega:** a moldura da porta entrava nas travas da junção, os parafusos das placas furavam os canos, as pontas dos corrimãos eram abertas e uma emenda do casco furava a chapa do ombro. Corrigidos.
-- 2026-12-22: o Teiú em peças. Escolhas, aprovadas pelo dono do projeto em cima de um estudo dele na sela e pousado:
+- 2026-12-22: o Teiú em peças. Escolhas, aprovadas pelo dono do projeto em cima de um estudo dele na sela e pousado. O modelo pronto e a sela nova do Jacaré-açu foram **aprovados por ele no mesmo dia:**
   - **Viaja de barriga para baixo no Jacaré-açu,** com o mesmo encaixe, as mesmas portas de telhas e o mesmo anel dos módulos.
   - **Volta com propelente feito em Marte.** A subida pede 37 t, e a carona inteira é de 40 t.
   - **Os motores de pouso ficam dentro das naceles,** e não para fora, como no estudo: na entrada, o calor pegaria os bocais.
