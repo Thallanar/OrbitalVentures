@@ -787,6 +787,56 @@ O **rebocador reutilizável entre a Terra e a Lua**, que mora no espaço: um bar
 - **A viagem:** são 142 t, e a Sucuri leva 240 t a 200 km. Cheia, ela muda a velocidade em 6,8 km/s sozinha e em 4,5 km/s com um Jabuti preso (27 t): dá a ida da órbita da Terra até a da Lua, que pede uns 4 km/s, e a volta vazia. É conta, e não voo.
 - **Verificação:** no gerador, o encaixe de cada peça; os motores encostando na placa sem atravessar; a nave assentada no adaptador; as duas folhas de cada radiador abrindo em doze passos, contra o casco e uma contra a outra; os leques levantando, abrindo e girando até 180°, contra a nave aberta; as antenas girando; o Jabuti e o Quero-quero Lunar em cada berço e aos pares; e a nave dobrada na carenagem da Sucuri, com a folga. Na importação, os sockets com o yaw, as alturas, o adaptador e as medidas das folhas.
 
+### Jacaré-açu
+
+A **nave da viagem a Marte**, para seis astronautas: um corpo comprido e baixo, de 42 m por 6,8 m, com a barriga de telhas pretas e o dorso coberto por uma couraça de placas. Fica em órbita e nunca pousa; quem desce em Marte é o Teiú, que viaja preso na sela do dorso. É montada em órbita com **três módulos**, cada um lançado numa Sucuri e levado ao lugar pela Capivara. As medidas estão em `Tools/Art/jacareacu_params.py`, e o gerador é o `Tools/Art/build_jacareacu.py`. As peças ficam em `/Game/Vehicles/Ships/JacareAcu/`.
+
+| Peça | O que é | Sockets |
+|---|---|---|
+| `SM_JacareAcu_Tail` | A cauda, de 15 m: os tanques de oxigênio e de parte do metano, o vão dos motores, as placas com aletas (os radiadores), os engates de abastecimento dos lados e o mastro da antena | `Next`, `Dock_Front`, `Engine_1` a `_3`, `Wing_A`, `Wing_B`, `Antenna` e os da barriga |
+| `SM_JacareAcu_Mid` | O meio, de 15 m: o tanque com o resto do metano atrás, a habitação na frente, as placas de água e a sela do Teiú | `Next`, `Dock_Rear`, `Dock_Front`, `Wing_A`, `Wing_B`, `Saddle`, `Latch_1` a `_4` e os da barriga |
+| `SM_JacareAcu_Head` | A cabeça, de 12 m: a cabine com as janelas, os olhos (as cúpulas de observação), o porto do dorso, a moldura da câmara de ar e os jatos do focinho | `Dock_Rear`, `Dock_Top`, `Hatch` e os da barriga |
+| `SM_JacareAcu_Engine` | Um dos três motores, com o gimbal na origem | `Exhaust`, a 1,90 m abaixo |
+| `SM_JacareAcu_WingArm` | O braço do painel solar, que gira no ombro | `Panel_1` |
+| `SM_JacareAcu_WingPanel_1` a `_4` | As quatro folhas de cada painel, de 2,8 m por 1,9 m | `Panel_2` a `_4`, na folha anterior |
+| `SM_JacareAcu_SaddleLatch` | Uma das quatro travas da sela, com a cabeça em T | — |
+| `SM_JacareAcu_Hatch` | A porta da câmara de ar | — |
+| `SM_JacareAcu_Antenna` | A antena de Marte | — |
+| `SM_JacareAcu_BellyDoor_A` e `_B` | As duas portas do vão da barriga, com as telhas por fora. As mesmas nos três módulos | — |
+| `SM_JacareAcu_BellyRing` | O anel que sai do vão e assenta na junta do berço da Capivara. O mesmo nos três módulos | — |
+| `SM_JacareAcu_AdapterTail` | O adaptador da cauda, que fica no foguete, com 2,10 m | `Ship`, no topo |
+| `SM_JacareAcu_AdapterModule` | O adaptador do meio e da cabeça, com 1,00 m | `Ship`, no topo |
+
+- **Eixos:** **+Z é o eixo da nave**, com o focinho em cima; **a barriga é +X e o dorso é −X**, como na Arraia (na Capivara é o contrário). Cada módulo tem a origem no próprio plano de trás.
+- **A montagem:** o módulo seguinte vai no `Next` do anterior, sem giro: a cabeça no meio, o meio na cauda. As bordas dos cascos se tocam nesse plano, e os encaixes ficam 21,5 cm para dentro, no fundo de um rebaixo. O encaixe da face de trás é girado meia volta, para as pétalas dos dois se cruzarem.
+- **Quem se prende nela:** a Capivara, pelo focinho, em qualquer face (`Dock_Rear`, `Dock_Front`) ou no porto da cabeça (`Dock_Top`), e o Jabuti, no porto. As bases dos dois encaixes ficam a 43 cm. `Dock_Front` olha para +Z, `Dock_Rear` para −Z, e `Dock_Top` e `Saddle` para −X: os sockets só têm yaw.
+- **Na montagem, cada módulo viaja nas costas da Capivara,** de barriga para baixo e com o focinho para o mesmo lado. A Capivara fica girada 180° em Z em relação a ele, com a placa do berço a 50 cm da barriga e o centro do `Cradle_*` na altura do `BellyRing` do módulo. A cauda e o meio vão no `Cradle_2`, e a cabeça, no `Cradle_1`.
+- **O encaixe da barriga** fica num vão do escudo térmico, de 1,5 m por 1,4 m, coberto por duas portas de telhas. Só abre na montagem, em órbita da Terra: na viagem fica fechado, para o escudo estar inteiro na hora de frear.
+- **O espaço do Teiú:** no dorso, de 10.6 a 30.0 m da nave montada, nada passa de 3.73 m do eixo, a não ser o encaixe da sela e as travas. Com ele preso, o porto da cabeça continua livre para o Jabuti.
+- **Na Sucuri:** cada módulo vai dobrado, com as travas da sela deitadas, no `Ship` do adaptador, que vai no topo do `SM_Sucuri_Unit`. O módulo fica 45 cm deslocado para a barriga, para o meio da seção cair no eixo do foguete. As folgas até a carenagem são de 13 cm na cauda, 14 cm no meio e 49 cm na cabeça.
+
+| Peça que se move | Vai em | Pivô e movimento |
+|---|---|---|
+| `SM_JacareAcu_WingArm` | `Wing_A` e `Wing_B` | Gira em X para seguir o Sol, em sentidos opostos dos dois lados, a volta toda, só com o painel aberto |
+| `SM_JacareAcu_WingPanel_1` | `Panel_1` do braço | Gira em Y: 0° aberta e **90° dobrada**, deitada no lado do casco, para a cauda |
+| `SM_JacareAcu_WingPanel_2`, `_3` e `_4` | `Panel_*` da folha anterior | Giram em Y: 0° abertas e **−180°, 180° e −180° dobradas**, em sanfona. As quatro se movem juntas, cada uma na mesma fração do seu ângulo |
+| `SM_JacareAcu_SaddleLatch` | `Latch_*` | Gira em Z: 0° fechada (em pé) e 90° aberta, deitada para fora: **−90° nas `Latch_1` e `_2`** (o lado +Y) e **+90° nas `_3` e `_4`** |
+| `SM_JacareAcu_Hatch` | `Hatch` | A dobradiça, na borda de baixo. Gira em Z: 0° fechada e **−110° aberta** |
+| `SM_JacareAcu_Antenna` | `Antenna` | Gira em X, em volta do mastro, a volta toda |
+| `SM_JacareAcu_BellyDoor_A` e `_B` | `BellyDoor_A` e `BellyDoor_B` | Não giram, correm: primeiro **16 cm para dentro (−X)**, depois **75 cm para o lado** (a A para +Y, a B para −Y), por baixo do casco. Com 0, estão fechadas, rentes às telhas |
+| `SM_JacareAcu_BellyRing` | `BellyRing` | Corre em X: **−24 cm recolhido**, **+33,9 cm estendido**. Só se move com as portas abertas |
+| `SM_JacareAcu_Engine` | `Engine_*` | O gimbal, na origem: conferido até ±6° nos dois eixos, com os três juntos |
+
+| Massa e motores (proposta) | Cauda | Meio | Cabeça | Nave |
+|---|---|---|---|---|
+| Vazia, com água e mantimentos | 30 t | 43 t | 22 t | 95 t |
+| Propelente (metano e oxigênio, 481 m³) | | | | até 400 t, abastecidas em órbita |
+| Motores | 3, com Isp de 375 s | — | — | |
+
+- **A viagem:** com o Teiú preso (40 t), ela muda a velocidade em 5,1 km/s. Gasta 3,6 km/s na ida e guarda 66 t de propelente, que sem o Teiú dão 1,9 km/s para a volta. A chegada a Marte e à Terra é freada de raspão na atmosfera, com a barriga de telhas e os painéis dobrados. É conta, e não voo.
+- **Os tanques:** o oxigênio (275 m³) e parte do metano vão na cauda; o resto do metano, num tanque atrás da habitação, entre a tripulação e os motores. A habitação fica com 189 m³ no meio e 150 m³ na cabeça.
+- **Verificação:** no gerador, o encaixe de cada peça; os módulos juntos, sem se atravessar nas duas junções; os quatro painéis abrindo em doze passos e girando a volta toda, contra o casco e entre as folhas; os três motores a ±6°; as travas, a porta e a antena em todo o curso; a Capivara presa pelo focinho em cada uma das cinco posições, e cada módulo nas costas dela, em cada berço, sozinho e já encostado nos outros, com o anel assentando na junta; as portas e o anel da barriga em doze passos; o Jabuti no porto, com a nave montada; o espaço do Teiú; e cada módulo no adaptador, dentro da carenagem da Sucuri, com a folga. Na importação, os sockets com o yaw, as medidas dos módulos, das folhas e dos adaptadores.
+
 ### Arraia
 
 O **avião espacial do turismo**: um corpo achatado que vira asa, como o peixe, com 13 m de comprimento e 11,5 m de envergadura, as costas brancas, a barriga de telhas pretas, as pontas das asas curvadas para as costas e duas derivas. Leva 6 turistas e 2 pilotos à órbita baixa, por 1 a 3 dias, e volta planando até a pista. As medidas estão em `Tools/Art/arraia_params.py`, e o gerador é o `Tools/Art/build_arraia.py`. As peças ficam em `/Game/Vehicles/Ships/Arraia/`.
@@ -1606,6 +1656,7 @@ Quem modela sabe por esta tabela o que já aparece no jogo e o que ainda só est
 | `SM_Caranguejeira_*` e `SM_LunarBrake_*` | Ainda não usados: a Caranguejeira e o estágio de frenagem entram com a base na Lua (M6+). | — |
 | `SM_Sauva_*` | Ainda não usados: a Saúva entra com a estação em órbita (M6+). | — |
 | `SM_Capivara_*` | Ainda não usados: a Capivara entra com as viagens à Lua (M6+). | — |
+| `SM_JacareAcu_*` | Ainda não usados: o Jacaré-açu entra com a viagem a Marte (M6+). | — |
 | `SM_Arraia_*` e `SM_LaunchPad_Tucano_CrewArm` | Ainda não usados: a Arraia entra com o turismo e a pista de pouso (M6+). | — |
 | `SM_Runway` e `SM_Runway_HangarDoor` | Ainda não usados: a pista entra com a Arraia e a colocação dos prédios. | — |
 | `SM_Sucuri_*`, `SM_LaunchPad_Sucuri` e `SM_LaunchPad_Sucuri_Arm` | Ainda não usados: o Sucuri entra com as peças nos dados, no M3. | — |
@@ -2177,6 +2228,8 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o dono do projeto e a arte: a estação.** A Saúva tem onde encaixar, mas ainda não há estação. Ela entra com os módulos da empresa "dona dos destinos", com o mesmo encaixe de acoplamento e um braço que alcance o pino dos contêineres.
 - **Para o código: a Capivara.** Os radiadores abrem em sanfona, com as duas folhas girando juntas, e no lado A a folha vai virada; os leques levantam, abrem e seguem o Sol, como os do Jabuti; e as naves presas no dorso ficam de frente para o encaixe do berço. Os ângulos estão em [Capivara](#capivara).
 - **Para o dono do projeto: as travas dos berços.** Na proposta, elas abriam e fechavam. Ficaram fixas, nas caixas dos cantos, e quem segura a nave presa são os ganchos do próprio encaixe de acoplamento: uma trava que se fechasse sobre a nave presa atravessaria o casco do Jabuti, que se alarga logo abaixo do encaixe. **Aprovado pelo dono do projeto em 21/12/2026,** junto com a Saúva fora do dorso.
+- **Para o código: o Jacaré-açu.** Os três módulos são naves separadas até se juntarem, cada um no `Next` do anterior; a barriga dele é +X, ao contrário da Capivara. Os painéis dobram em sanfona antes de frear na atmosfera, e as travas da sela abrem para os lados. Os ângulos estão em [Jacaré-açu](#jacaré-açu).
+- **Para a arte: o encaixe do Teiú.** A sela tem o encaixe de acoplamento e quatro travas com a cabeça em T. O Teiú precisa do encaixe perto da cabine, a uns 14 m da cauda dele, e das bordas onde as travas seguram. A proposta é ele viajar de costas para o dorso do Jacaré, com o encaixe nas costas dele: assim, o escudo térmico da barriga não tem furo.
 - **Para o código: a Arraia.** O braço da tripulação troca o da carenagem no Tucano quando ele leva a Arraia. Os elevons giram em torno de uma linha inclinada, entre dois sockets; o trem, a porta e o paraquedas, em torno do Y. Na pista, ela fica deitada de barriga, com o chão em x = 1,75 m da peça. Os ângulos estão em [Arraia](#arraia).
 - **Para a arte: a pista de pouso da Arraia.** É a construção seguinte, aprovada em 21/12/2026: a pista de 3 km por 60 m, as luzes de aproximação, o taxiamento, o pátio, uma torre de controle pequena e o hangar da Arraia, num nível só. **Atendido em 21/12/2026:** está em [Pista de pouso](#pista-de-pouso).
 - **Para o dono do projeto: o tamanho da pista no cenário (decisão pendente, 21/12/2026).** Com as luzes de aproximação, a pista tem 3,8 km, e o mapa da base de Alcântara tem 5 km; ela só cabe paralela à costa, a oeste da plataforma, e o chão ali varia de −42 a 10 m. Três saídas, se ficar apertado: encurtar a pista (a Arraia é leve e pousa devagar, e uns 2 km devem bastar, 2,6 km com as luzes); tirar as luzes de aproximação da ponta que dá para a base; ou aumentar o mapa da base. A decisão fica para quando o código posicionar os prédios e der para ver a pista no terreno. Mudar o comprimento é um número no `runway_params.py`, e as conferências refazem o resto.
@@ -2531,3 +2584,13 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Mais luzes e detalhes, a pedido do dono do projeto:** a zona de toque, as barras de asa, os flashes de aproximação, as luzes verdes e a barra de parada do taxiamento, as luzes de guarda, as placas, as luzes do pátio, o ILS (localizador e rampa de planeio) e as marcas de pneu. As luzes de guarda e as placas ficavam na grama, fora do acostamento, e a conferência de encaixe as achou soltas; foram para o acostamento.
 - 2026-12-21: a antena da Caranguejeira, achada pelo dono do projeto, atravessava o guarda-corpo do convés: o prato, inclinado para fora, passava da borda. Foi para 1,85 m do eixo, com 36 cm de raio, por dentro do guarda-corpo.
 - 2026-12-21: a Caranguejeira e o estágio de frenagem sem partes no ar, achadas pela conferência de encaixe. Os cabos dos motores dos joelhos corriam 7 cm acima das coxas, sem nada que os segurasse: agora saem do tambor do quadril, correm sobre a longarina com três braçadeiras e entram no motor do joelho. As caixas sobre os quadris estavam onde o casco é largo, mas mais acima, onde ele afina, ficavam 13 cm fora; agora encostam nele. As escoras dos tanques do estágio partiam de entre dois nós do quadro, sem viga ali; agora saem do montante, na direção de cada tanque.
+- 2026-12-22: o Jacaré-açu em peças. A proposta foi aprovada pelo dono do projeto em 21/12; as mudanças nela saíram das contas e das conferências:
+  - **Três módulos, cada um numa Sucuri,** juntados em órbita. O casco afinou de 7,8 m no estudo para 6,8 m, e ficou um pouco mais alto (5,1 m), para os tanques caberem.
+  - **Parte do metano foi para o módulo do meio.** As 400 t pedem 481 m³, uns 18 m de casco cheio, e a cauda só tem 15 m. O tanque fica atrás da habitação, e o metano passa para a cauda por uma linha na junção.
+  - **Só as placas do meio, e duas da cabeça, guardam água.** As da cauda, longe da tripulação, viraram radiadores, com aletas; as amarelas e a crista dupla são escudo.
+  - **A sela fica sobre a habitação,** e não no meio exato da couraça: ali o túnel do encaixe chega à tripulação, e não a um tanque.
+  - **Os motores ficaram em linha,** no fundo de um vão, e não em triângulo: a cauda é larga e baixa.
+  - **Entraram duas coisas que não estavam na proposta:** um porto no dorso da cabeça, por onde a tripulação chega no Jabuti, e a antena de longo alcance, na cauda.
+  - **A Capivara leva os módulos nas costas,** a pedido do dono do projeto (22/12), com um encaixe na barriga de cada um. Antes, ela ia em pé, presa pelo focinho no porto da cabeça, e depois deitada, de cabeça para baixo, por cima do dorso; as duas pareciam estranhas. O encaixe fura o escudo térmico, e por isso tem as portas de telhas, como as que o ônibus espacial tinha na barriga, onde o tanque externo se prendia. As telhas passaram a ter o mesmo passo nos três módulos (37,5 cm), para as portas serem iguais. **Aprovado pelo dono do projeto em 22/12/2026,** junto com o resto do modelo.
+  - **As travas da sela sobem deitadas:** em pé, elas ficavam a 6 cm da carenagem.
+  - **Achados nos closes, que a conferência automática não pega:** a moldura da porta entrava nas travas da junção, os parafusos das placas furavam os canos, as pontas dos corrimãos eram abertas e uma emenda do casco furava a chapa do ombro. Corrigidos.
