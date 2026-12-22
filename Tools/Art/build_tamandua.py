@@ -53,13 +53,17 @@ def along_x(p, x, y, z, build):
 
 
 def smooth(pts, n=8):
-    """Uma curva suave que passa pelos pontos."""
+    """Uma curva suave que passa pelos pontos. As tangentes levam em conta o tamanho dos trechos: sem isso, um trecho comprido antes de um curto fazia a
+    curva passar do ponto e voltar, num laço."""
     ps = [Vector(q) for q in pts]
-    ps = [2 * ps[0] - ps[1], *ps, 2 * ps[-1] - ps[-2]]
+    d = [(b - a).length for a, b in zip(ps, ps[1:])]
+    v = [(b - a) / L for a, b, L in zip(ps, ps[1:], d)]          # a direção de cada trecho
+    m = [v[0]] + [(v[k - 1] * d[k] + v[k] * d[k - 1]) / (d[k - 1] + d[k]) for k in range(1, len(v))] + [v[-1]]
     out = []
-    for a, b, c, d in zip(ps, ps[1:], ps[2:], ps[3:]):
-        out += [0.5 * ((2 * b) + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for t in (k / n for k in range(n))]
-    return out + [ps[-2]]
+    for a, b, ma, mb, L in zip(ps, ps[1:], m, m[1:], d):
+        for t in (k / n for k in range(n)):
+            out.append((2 * t ** 3 - 3 * t * t + 1) * a + (t ** 3 - 2 * t * t + t) * L * ma + (3 * t * t - 2 * t ** 3) * b + (t ** 3 - t * t) * L * mb)
+    return out + [ps[-1]]
 
 
 def pipe(p, pts, r, slot, clamps=(), flange=True):
@@ -107,7 +111,7 @@ def frame(p):
     p.box((x0 - 0.02, 0, z + 0.44), (0.16, 1.24, 0.10), "Accent")
     p.box((x0 - 0.12, 0.82, z + 0.12), (0.12, 0.36, 0.44), "GlossWhite")                        # a caixa das escovas, que tiram a energia do reator
     p.box((x0 - 0.185, 0.82, z + 0.16), (0.012, 0.22, 0.16), "Livery")
-    pipe(p, [(x0 - 0.14, 0.82, z + 0.32), (x0 - 0.14, 0.86, z + 0.60), (x0 + 0.10, 1.30, P.DECK + 0.09), (x0 + 0.9, 1.80, P.DECK + 0.075), (3.1, 1.80, P.DECK + 0.075), (3.45, 1.72, P.DECK + 0.10), (3.80, 1.36, 2.80), (4.02, 1.08, 3.02)],
+    pipe(p, [(x0 - 0.14, 0.82, z + 0.32), (x0 - 0.14, 0.86, z + 0.60), (x0 + 0.10, 1.30, P.DECK + 0.09), (x0 + 0.75, 1.74, P.DECK + 0.075), (-3.5, 1.80, P.DECK + 0.075), (-3.0, 1.80, P.DECK + 0.075), (-1.6, 1.80, P.DECK + 0.075), (0.8, 1.80, P.DECK + 0.075), (2.6, 1.80, P.DECK + 0.075), (3.1, 1.80, P.DECK + 0.075), (3.45, 1.72, P.DECK + 0.10), (3.80, 1.36, 2.80), (4.02, 1.08, 3.02)],
          0.032, "Dark", (0.32, 0.42, 0.52, 0.62, 0.72))
 
 
