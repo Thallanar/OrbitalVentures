@@ -657,6 +657,17 @@ def capivara_items(part, sock):
     return [(f"Capivara:{n}", capivara_at(part, sock) @ m, g) for n, m, g in BC.transforms()]
 
 
+def capivara_lying(part, sock, k, **pose):
+    """A Capivara deitada ao longo da nave, dorso com dorso, presa pelo berço k (0 a 2) num encaixe do dorso (`Dock_Top` ou `Saddle`). As duas têm o
+    focinho para o mesmo lado, e a Capivara não gira: o dorso dela já olha para +X, e o do Jacaré, para −X."""
+    q, _ = P.sockets(part)[sock]
+    m = Tr(Vector(q) - Vector((P.DOCK_GAP + CP.CRADLE_TOP, 0, CP.CRADLE_Z[k])))
+    return [(f"Capivara:{n}", m @ t, g) for n, t, g in BC.transforms(**pose)]
+
+
+TOW = {"Mid": ("Saddle", 1), "Head": ("Dock_Top", 0)}        # como a Capivara leva cada módulo na montagem: o encaixe do dorso dele e o berço dela
+
+
 def jabuti_items():
     q, _ = P.sockets("Head")["Dock_Top"]
     m = Tr(Vector(q) + Vector((-P.DOCK_GAP, 0, 0))) @ R(90, "Y") @ Tr((0, 0, -JP.SERVICE_H - JP.CAPSULE_H))
@@ -799,6 +810,36 @@ def check_guests(parts, guests):
     solid.free()
 
 
+def check_lying(parts, guests):
+    """A Capivara deitada, presa por um berço no porto da cabeça ou na sela do meio: em cada berço, com o módulo sozinho, e, no berço da montagem, com o
+    módulo já encostado nos outros."""
+    allp = {**parts, **guests}
+    for part, sock in (("Head", "Dock_Top"), ("Mid", "Saddle")):         # deitada, em cada berço, com os leques de frente e de lado
+        ship = GV.merged(module_items(part, 0.0, latches=1.0), parts)
+        tree = BVHTree.FromBMesh(ship)
+        fits = []
+        for k in range(3):
+            for label, pose in (("aberta", {}), ("leques a 90°", {"sun": 90.0}), ("leques fechados", {"unfold": 0.0, "opened": 0.0}), ("dobrada", {"radiators": 0.0, "unfold": 0.0, "opened": 0.0})):
+                tug = GV.merged(capivara_lying(part, sock, k, **pose), allp)
+                bad = GV.hits(tug, tree, ship, dock_zone(P.sockets(part)[sock][0], (-1, 0, 0)))
+                print(f"Jacaré-açu: a Capivara deitada em {part}.{sock}, berço {k + 1}, {label}: {'cabe' if not bad else 'bate em ' + str(bad[:2])}")
+                if not bad:
+                    fits.append((k, label))
+                tug.free()
+        if not fits:
+            PROBLEMS.append(f"a Capivara deitada não cabe em {part}.{sock}")
+        ship.free()
+    for part, (sock, k) in TOW.items():
+        z = P.MODULES[part][0]
+        ship = GV.merged(transforms(latches=1.0), parts)
+        tug = GV.merged([(n, Tr((0, 0, z)) @ m, g) for n, m, g in capivara_lying(part, sock, k)], allp)
+        bad = GV.hits(tug, BVHTree.FromBMesh(ship), ship, dock_zone(Vector(P.sockets(part)[sock][0]) + Vector((0, 0, z)), (-1, 0, 0)))
+        print(f"Jacaré-açu: a Capivara deitada em {part}.{sock}, berço {k + 1}, com a nave montada e aberta: {'cabe' if not bad else 'bate em ' + str(bad[:2])}")
+        need(f"a Capivara deitada em {part}.{sock}, com a nave montada, bate", bad)
+        ship.free()
+        tug.free()
+
+
 def check_fairing(parts):
     """Cada módulo dobrado na carenagem da Sucuri, sobre o adaptador dele."""
     nose = {n: BU.make(n) for n in ("Unit", "Fairing_A", "Fairing_B")}
@@ -851,7 +892,7 @@ def review(objs):
         rocket += [(n, seat @ Tr(P.sockets(ad)["Ship"][0]) @ m, g) for n, m, g in module_items(part, 0.0, latches=1.0)] + [(ad, seat, "")]
         rocket += [("Sucuri:Unit", seat @ Tr((0, 0, -base)), ""), ("Sucuri:Fairing_B", seat, "")]
     apart = [(n, Tr((0, 0, {"Tail": -5.0, "Mid": 0.0, "Head": 5.0}[part])) @ Tr((0, 0, P.MODULES[part][0])) @ m, g) for part in P.MODULES for n, m, g in module_items(part, 0.0 if part != "Mid" else 1.0)]
-    tug = [(n, Tr((0, 0, P.MODULES["Head"][0] + 7.0)) @ m, g) for n, m, g in module_items("Head", 0.0) + capivara_items("Head", "Dock_Top")]
+    tug = [(n, Tr((0, 0, P.MODULES["Head"][0] + 7.0)) @ m, g) for n, m, g in module_items("Head", 0.0) + capivara_lying("Head", *TOW["Head"])]
     built = [(n, m, g) for part in ("Tail", "Mid") for n, m, g in ((n, Tr((0, 0, P.MODULES[part][0])) @ m, g) for n, m, g in module_items(part))]
     jab = [(n, Tr((0, 0, P.MODULES["Head"][0])) @ m, g) for n, m, g in jabuti_items()]
     sets = {"nave": put(objs, transforms(), lie), "dobrada": put(objs, transforms(wings=0.0), lie), "abrindo": put(objs, transforms(wings=0.55, latches=1.0, door=1.0), lie),
@@ -871,7 +912,7 @@ def review(objs):
              ("painel_dobrado", (X_(28.6) + 2.4, -7.6, zl + 1.6), (X_(27.4), -3.5, zl + 0.4), 38, 0.1, "dobrada"), ("abrindo", (24.0, -22.0, 13.0), (1.0, 0.0, zl), 30, 0.0),
              ("porta", (X_(31.36) + 1.8, 7.6, zl + 2.0), (X_(31.36), 3.5, zl + 0.8), 40, 0.1, "abrindo"), ("travas", (sx + 3.0, -4.4, zl + 5.4), (sx + 1.2, -1.2, zl + 3.5), 40, 0.0, "abrindo"),
              ("modulos", (34.0, -38.0, 24.0), (0.0, 0.0, zl), 30, 0.0), ("face", (X_(15.0) + 3.6, -5.6, zl + 1.2), (X_(15.0) - 5.0, 0.0, zl + 0.2), 30, 0.3, "cauda_so"),
-             ("montagem", (36.0, -44.0, 30.0), (4.0, 0.0, zl + 4.0), 30, 0.0), ("jabuti", (28.0, -20.0, 17.0), (9.0, 0.0, zl + 2.5), 32, 0.0),
+             ("montagem", (40.0, -44.0, 24.0), (6.0, 0.0, zl + 2.2), 30, 0.0), ("reboque", (X_(39.5) + 5.0, -13.0, zl + 5.6), (X_(39.5), 0.0, zl + 3.4), 32, 0.1, "montagem"), ("jabuti", (28.0, -20.0, 17.0), (9.0, 0.0, zl + 2.5), 32, 0.0),
              ("sucuri", (-16.0, 44.0, 17.0), (0.0, 0.0, 12.5), 30, 0.0), ("adaptadores", (11.0, -9.0, 7.5), (0.0, 0.0, 0.6), 34, 0.0),
              ("juncao", (X_(15.0) + 1.0, -5.2, zl + 4.6), (X_(15.0), -1.8, zl + 2.3), 40, 0.0, "nave"), ("antena", (X_(2.35) - 3.0, -3.6, zl + 4.8), (X_(2.35), 0.0, zl + 2.9), 38, 0.0, "nave")]
     for name, eye, aim, lens, light, *use in shots:
@@ -912,7 +953,7 @@ def main():
     picked = [k for k in picked if k != "pecas"] if picked is not None else None
     guests = {**{f"Capivara:{n}": BC.make(n) for n in CP.PIECES}, **{f"Jabuti:{n}": BJ.make(n) for n in JP.PIECES}}
     checks = {"juncoes": lambda: check_joints(parts), "paineis": lambda: check_wings(parts), "moveis": lambda: check_moving(parts),
-              "visitas": lambda: check_guests(parts, guests), "carenagem": lambda: check_fairing(parts)}
+              "visitas": lambda: check_guests(parts, guests), "deitada": lambda: check_lying(parts, guests), "carenagem": lambda: check_fairing(parts)}
     for k in picked if picked is not None else checks:
         checks[k]()
     nose = {n: BU.make(n) for n in ("Unit", "Fairing_A", "Fairing_B")} if "--review" in args else {}

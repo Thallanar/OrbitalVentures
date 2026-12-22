@@ -2513,7 +2513,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#capivara).
 
 ![A Capivara levando a cabeça até os outros dois módulos](img/naves/jacare-acu/m6-jacare-acu-montagem.jpg)
 
-*A montagem: a Capivara, presa ao porto do dorso, leva a cabeça até a cauda e o meio, já juntos.*
+*A montagem: a Capivara leva a cabeça até a cauda e o meio, já juntos. As duas naves vão deitadas, dorso com dorso, presas pelo mesmo berço em que a Capivara leva as outras naves.*
 
 ![Os três módulos na carenagem da Sucuri](img/naves/jacare-acu/m6-jacare-acu-sucuri.jpg)
 
@@ -2532,7 +2532,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#capivara).
 - **Nada no ar:** a conferência de encaixe passa por todas as peças. Os closes acharam o que ela não pega, como a moldura da porta dentro das travas da junção, e isso foi corrigido.
 - **Os módulos se juntam:** as bordas, os encaixes e as linhas de propelente se tocam nas duas junções, sem nada se atravessar.
 - **Tudo se move sem bater:** os painéis abrem em doze passos e giram a volta toda; os motores inclinam 6°; as travas da sela, a porta e a antena passam por todo o curso.
-- **A Capivara alcança cada módulo:** o gerador prende a nave de verdade em cada uma das cinco posições. O Jabuti chega ao porto da cabeça sem invadir o espaço do Teiú.
+- **A Capivara leva os módulos:** o gerador prende a nave de verdade, deitada, no porto da cabeça e na sela do meio, em cada um dos três berços, e confere de novo com o módulo já encostado nos outros. Ela também se prende pelo focinho em qualquer face. O Jabuti chega ao porto da cabeça sem invadir o espaço do Teiú.
 - **Cada módulo cabe na Sucuri,** com 13 cm de folga ou mais até a carenagem.
 - **O peso fecha a conta:** cheio, com o Teiú, ele gasta 3,6 km/s na ida e guarda 66 t de propelente, que dão 1,9 km/s para a volta. É conta, e não voo: o simulador ainda não vai a Marte.
 
