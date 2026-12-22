@@ -71,6 +71,14 @@ def disc(p, base, d, r, h, slot, seg=28):
     p.transformed(Tr(base) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4(), lambda: solid_lathe(p, [(0.0, 0.0), (r, 0.0), (r, h * 0.8), (r * 0.9, h), (0.0, h)], slot, seg))
 
 
+def drum(p, a, b, r, slot, seg=36):
+    """O tambor de uma junta, de `a` até `b`, com as quinas chanfradas e as tampas planas: o tubo com tampas do artlib sai liso, e parece uma bola."""
+    a, b = Vector(a), Vector(b)
+    d, L = (b - a).normalized(), (b - a).length
+    c = min(r * 0.12, L * 0.2)
+    p.transformed(Tr(a) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4(), lambda: solid_lathe(p, [(0.0, 0.0), (r - c, 0.0), (r, c), (r, L - c), (r - c, L), (0.0, L)], slot, seg))
+
+
 def sheet(p, rows, slot, out, smooth=True, panel=0.0):
     """Uma grade de pontos virada para `out` (um vetor)."""
     i, j = min(len(rows) // 2, len(rows) - 2), min(len(rows[0]) // 2, len(rows[0]) - 2)

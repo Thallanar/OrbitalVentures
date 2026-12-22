@@ -32,7 +32,7 @@ import ship_props as X  # noqa: E402
 import sucuri_params as S  # noqa: E402
 import teiu_params as P  # noqa: E402
 from build_kestrel9 import export  # noqa: E402
-from croc_props import R, at, disc, flat, plate, pods, port_window, rail, sheet, surf  # noqa: E402
+from croc_props import R, at, disc, drum, flat, plate, pods, port_window, rail, sheet, surf  # noqa: E402
 from lab_props import solid_lathe  # noqa: E402
 
 OUT = B.OUT
@@ -89,6 +89,12 @@ def nacelle(p, z, s):
             n = Vector((q[0], q[1], 0)).normalized()
             p.tube(Vector(q) - n * 0.01, Vector(q) + n * 0.014, 0.016, "Dark", 6, caps=True, smooth=False)
     p.transformed(Tr((0, s * P.POD_Y, z)) @ R(90, "Y"), build)
+    a, b, y0, y1 = P.POD_X[0] + 0.30, 0.42, P.HALF - 0.12, P.POD_Y - 0.10            # o pilone que a prende no casco, carenado nas pontas
+    for x0, x1, w0, w1 in ((a - 0.22, a, 0.10, 0.34), (a, b, 0.34, 0.34), (b, b + 0.16, 0.34, 0.16)):
+        for e in (-1, 1):
+            p.quad([(x0, s * y0, z + e * w0), (x1, s * y0, z + e * w1), (x1, s * y1, z + e * w1), (x0, s * y1, z + e * w0)], "GlossWhite", normal=(0, 0, e))
+    p.quad([(a - 0.22, s * y0, z - 0.10), (a - 0.22, s * y0, z + 0.10), (a - 0.22, s * y1, z + 0.10), (a - 0.22, s * y1, z - 0.10)], "GlossWhite", normal=(-1, 0, 0))
+    p.quad([(b + 0.16, s * y0, z - 0.16), (b + 0.16, s * y0, z + 0.16), (b + 0.16, s * y1, z + 0.16), (b + 0.16, s * y1, z - 0.16)], "GlossBlack", normal=(1, 0, 0))
 
 
 def hip(p, z, s):
@@ -98,17 +104,17 @@ def hip(p, z, s):
     for e in (-1, 1):
         zz = z + e * 0.215
         p.box((P.HIP_X, s * (y0 + y1) / 2, zz), (0.24, y1 - y0 + 0.02, 0.06), "Metal")
-        p.tube((P.HIP_X, s * y1, zz - 0.034), (P.HIP_X, s * y1, zz + 0.034), 0.12, "Accent", 32, caps=True)
+        drum(p, (P.HIP_X, s * y1, zz - 0.034), (P.HIP_X, s * y1, zz + 0.034), 0.12, "Accent", 32)
         for x in (-0.24, 0.24):
             p.tube((P.HIP_X + x, s * (y0 + 0.05), z + e * 0.24), (P.HIP_X + x, s * (y0 + 0.078), z + e * 0.24), 0.02, "Dark", 6, caps=True, smooth=False)
-    p.tube((P.HIP_X, s * y1, z - 0.265), (P.HIP_X, s * y1, z + 0.265), 0.045, "GlossSilver", 20, caps=True)
+    drum(p, (P.HIP_X, s * y1, z - 0.265), (P.HIP_X, s * y1, z + 0.265), 0.045, "GlossSilver", 20)
 
 
 def ladder_mount(p):
     """O apoio da escada, ao lado da porta: a chapa no casco e o pino em que ela gira."""
     x, z, y0, y1 = P.LADDER_X, P.LADDER_Z, P.side_y(P.LADDER_Z, P.LADDER_X), P.HALF + P.LADDER_OUT
     p.box((x, y0 + 0.01, z), (0.24, 0.05, 0.24), "Metal")
-    p.tube((x, y0, z), (x, y1 - 0.030, z), 0.06, "Accent", 24, caps=True)
+    drum(p, (x, y0, z), (x, y1 - 0.030, z), 0.06, "Accent", 24)
 
 
 def body(p):
@@ -151,16 +157,16 @@ def body(p):
 def thigh(p):
     """A coxa: o tambor do quadril na origem (eixo Z), a viga até +X com o pistão, e o garfo do joelho, ao lado, onde a canela gira."""
     L, dz = P.THIGH, P.SHIN_DZ
-    p.tube((0, 0, -0.175), (0, 0, 0.175), 0.115, "Accent", 36, caps=True)
+    drum(p, (0, 0, -0.175), (0, 0, 0.175), 0.115, "Accent", 36)
     p.beam((0.05, 0, 0), (L - 0.05, 0, 0), 0.15, "Metal", height=0.18, up=(0, 1, 0))
     for y in (-0.092, 0.092):
         p.box((L / 2, y, 0), (L - 0.50, 0.010, 0.09), "Dark")
-    p.tube((0.14, 0, 0.105), (L * 0.55, 0, 0.105), 0.050, "GlossWhite", 20, caps=True)                    # o pistão que a segura aberta
+    drum(p, (0.14, 0, 0.105), (L * 0.55, 0, 0.105), 0.050, "GlossWhite", 20)                    # o pistão que a segura aberta
     p.tube((L * 0.55 - 0.02, 0, 0.105), (L - 0.12, 0, 0.105), 0.028, "GlossSilver", 16, caps=True)
     p.box((L - 0.12, 0, 0.095), (0.10, 0.09, 0.08), "Metal")
-    p.tube((L, 0, dz - 0.12), (L, 0, 0.10), 0.055, "GlossSilver", 24, caps=True)       # o pino do joelho
-    p.tube((L, 0, dz + 0.105), (L, 0, 0.11), 0.125, "Accent", 36, caps=True)
-    p.tube((L, 0, dz - 0.135), (L, 0, dz - 0.105), 0.105, "Accent", 32, caps=True)     # a tampa, por fora da canela
+    drum(p, (L, 0, dz - 0.12), (L, 0, 0.10), 0.055, "GlossSilver", 24)       # o pino do joelho
+    drum(p, (L, 0, dz + 0.105), (L, 0, 0.11), 0.125, "Accent", 36)
+    drum(p, (L, 0, dz - 0.135), (L, 0, dz - 0.105), 0.105, "Accent", 32)     # a tampa, por fora da canela
     for k in range(8):
         q = polar(0.075, TAU * k / 8, dz - 0.135)
         p.tube((L + q[0], q[1], q[2] + 0.005), (L + q[0], q[1], q[2] - 0.014), 0.012, "Dark", 6, caps=True, smooth=False)
@@ -169,11 +175,11 @@ def thigh(p):
 def shin(p):
     """A canela: o tambor do joelho na origem (eixo Z), o amortecedor e o garfo do tornozelo."""
     L = P.SHIN
-    p.tube((0, 0, -0.095), (0, 0, 0.095), 0.12, "Metal", 36, caps=True)
-    p.tube((0.08, 0, 0), (L * 0.60, 0, 0), 0.090, "GlossWhite", 28, caps=True)
+    drum(p, (0, 0, -0.095), (0, 0, 0.095), 0.12, "Metal", 36)
+    drum(p, (0.08, 0, 0), (L * 0.60, 0, 0), 0.090, "GlossWhite", 28)
     for x in (0.22, L * 0.60 - 0.04):
-        p.tube((x, 0, 0), (x + 0.05, 0, 0), 0.102, "Accent", 28, caps=True)
-    p.tube((L * 0.60 - 0.02, 0, 0), (L - 0.12, 0, 0), 0.062, "GlossSilver", 24, caps=True)
+        drum(p, (x, 0, 0), (x + 0.05, 0, 0), 0.102, "Accent", 28)
+    drum(p, (L * 0.60 - 0.02, 0, 0), (L - 0.12, 0, 0), 0.062, "GlossSilver", 24)
     p.tube((0.35, 0, 0.098), (L * 0.60 - 0.10, 0, 0.098), 0.012, "Dark", 8, caps=True)                    # o cabo do sensor
     p.box((L - 0.12, 0, 0), (0.07, 0.13, 0.20), "Metal")
     for z in (-0.080, 0.080):
@@ -183,15 +189,15 @@ def shin(p):
 
 def foot(p):
     """A sapata: a junta do tornozelo na origem (eixo Z) e o prato, com a sola para +X."""
-    p.tube((0, 0, -0.060), (0, 0, 0.060), 0.055, "Accent", 24, caps=True)
-    p.tube((0.0, 0, 0), (P.SOLE - 0.03, 0, 0), 0.050, "Metal", 20, caps=True)
+    drum(p, (0, 0, -0.060), (0, 0, 0.060), 0.055, "Accent", 24)
+    drum(p, (0.0, 0, 0), (P.SOLE - 0.03, 0, 0), 0.050, "Metal", 20)
     p.transformed(Tr((P.SOLE, 0, 0)) @ R(-90, "Y"), lambda: X.foot(p, (0, 0, 0), P.FOOT_R))
 
 
 def ladder(p):
     """A escada: o pino na origem (gira em X), os montantes para −Y, os degraus e as sapatas. Fica ao lado da porta, e a plataforma dá nela."""
     L, w = P.LADDER_L, P.LADDER_W
-    p.tube((-0.035, 0, 0), (0.035, 0, 0), 0.075, "Accent", 28, caps=True)
+    drum(p, (-0.035, 0, 0), (0.035, 0, 0), 0.075, "Accent", 28)
     p.box((0, 0, 0), (0.035, 0.07, w), "Metal")
     for s in (-1, 1):
         z = s * w / 2

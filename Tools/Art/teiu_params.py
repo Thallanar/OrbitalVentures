@@ -34,13 +34,13 @@ CARRY_GAP, RING_R, RING_OUT, RING_IN, RING_H = J.CARRY_GAP, J.RING_R, J.RING_OUT
 ENGINE, ENGINE_DROP, PLATE_Z, GIMBAL_Z, ENGINE_X = J.ENGINE, J.ENGINE_DROP, J.PLATE_Z, J.GIMBAL_Z, -0.27
 
 # Os motores de pouso, dentro das naceles dos ombros: o bocal não sai dela, para o calor da entrada não o pegar
-POD_Z, POD_Y, POD_R, POD_X = (4.55, 12.25), HALF - 0.08, 0.52, (-0.95, 0.80)
+POD_Z, POD_Y, POD_R, POD_X = (4.55, 12.25), HALF + 0.46, 0.52, (-0.95, 0.80)
 LANDER, POD_WALL = (0.60, 0.80), 0.07           # diâmetro da saída e comprimento do motor; a parede da nacele
 
 # As patas: a coxa gira no quadril, a canela no joelho e a sapata no tornozelo, todas em torno do Z. Dobradas, ficam em pé ao lado do casco
 LEG_Z = (3.60, 11.30)
 HIP_X, HIP_OUT = -0.35, 0.22
-KNEE = (1.85, 0.45)             # do quadril ao joelho, aberta: para fora e para cima
+KNEE = (2.25, 0.45)             # do quadril ao joelho, aberta: para fora e para cima
 FOOT_OUT = 0.65                 # do joelho ao tornozelo, para fora
 GROUND = 2.65                   # o chão, com as patas abertas: a barriga fica a 1,20 m
 SOLE, FOOT_R = 0.21, 0.42
@@ -168,6 +168,8 @@ def check():
         e.append("o vão da barriga sai das telhas")
     if LADDER_X + LADDER_L > GROUND - 0.02 or LADDER_Z - LADDER_L < POD_Z[0] + POD_R + 0.10:
         e.append("a escada não cabe")
+    if POD_Y - POD_R + POD_WALL < HALF:
+        e.append("o casco entra na boca das naceles")
     if ENGINE_DROP - GIMBAL_Z > ADAPTER_H - 0.30:
         e.append("o bocal desce até o fundo do adaptador")
     if e:

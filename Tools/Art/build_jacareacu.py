@@ -36,7 +36,7 @@ import kestrel9_params as K  # noqa: E402
 import ship_props as X  # noqa: E402
 import sucuri_params as S  # noqa: E402
 from build_kestrel9 import export  # noqa: E402
-from croc_props import R, adapter, at, belly_door, belly_ring, disc, eyes, fill_port, flat, hatch, hatch_mount, hull, plate, pods, port_window, rail, rails, armor, sheet, stripe, surf, CREST_T, PLATES, WINDOWS  # noqa: E402
+from croc_props import R, adapter, at, belly_door, belly_ring, disc, drum, eyes, fill_port, flat, hatch, hatch_mount, hull, plate, pods, port_window, rail, rails, armor, sheet, stripe, surf, CREST_T, PLATES, WINDOWS  # noqa: E402
 from lab_props import solid_lathe  # noqa: E402
 
 OUT = B.OUT
@@ -272,14 +272,14 @@ def panel(k):
 def latch(p):
     """Uma almofada da sela: o olhal no pino (eixo Z), a haste para +X e o rolo de borracha na ponta, que encosta nas telhas da barriga do Teiú."""
     h, r = P.LATCH_H, P.CUSHION_R
-    p.tube((0, 0, -0.105), (0, 0, 0.105), 0.055, "Metal", 24, caps=True)
+    drum(p, (0, 0, -0.105), (0, 0, 0.105), 0.055, "Metal", 24)
     p.box(((h - r) / 2, 0, 0), (h - r - 0.02, 0.085, 0.17), "Accent")
     for z in (-0.089, 0.089):
         p.box(((h - r) / 2, 0, z), (h - 0.26, 0.05, 0.010), "Metal")
     p.box((h - r - 0.055, 0, 0), (0.05, 0.16, 0.34), "Metal")
     for z in (-0.155, 0.155):                    # o garfo do rolo
         p.box((h - r - 0.01, 0, z), (0.10, 0.06, 0.022), "Metal")
-    p.tube((h - r, 0, -0.140), (h - r, 0, 0.140), r, "Dark", 40, caps=True)
+    drum(p, (h - r, 0, -0.140), (h - r, 0, 0.140), r, "Dark", 40)
     p.tube((h - r, 0, -0.175), (h - r, 0, 0.175), 0.020, "GlossSilver", 12, caps=True)
 
 
