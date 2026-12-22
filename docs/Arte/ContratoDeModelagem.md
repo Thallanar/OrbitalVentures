@@ -2703,7 +2703,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **As placas do dorso levam células solares,** que mantêm a nave ligada enquanto espera no chão.
   - **No Jacaré-açu:** as travas da sela viraram almofadas (a cabeça em T entraria nas telhas do Teiú), e entrou o apoio de trás, sobre a primeira placa da crista. O resto dele não mudou, conferido face por face.
   - **O casco, as telhas, as placas, as janelas e as portas** das duas naves saíram do gerador do Jacaré-açu para o `croc_props.py`.
-- 2026-12-22: o Tamanduá, a usina de propelente de Marte, em peças. Escolhas, aprovadas pelo dono do projeto em cima de um estudo:
+- 2026-12-22: o Tamanduá, a usina de propelente de Marte, em peças. Escolhas, aprovadas pelo dono do projeto em cima de um estudo. O modelo pronto foi **aprovado por ele no mesmo dia:**
   - **O bicho veio da função:** o focinho comprido que busca o gelo no chão e a cauda comprida que afasta o reator são o tamanduá-bandeira, e a listra preta do peito também.
   - **Um reator de 40 kW na ponta da cauda,** e não painéis: seriam mais de 1.100 m², e as tempestades de poeira os parariam.
   - **O casulo de telhas não estava no estudo:** sem ele, a usina não aguentaria a entrada na atmosfera. Tem o mesmo encaixe de portas dos módulos do Jacaré-açu.
