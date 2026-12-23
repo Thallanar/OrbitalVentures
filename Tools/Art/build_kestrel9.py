@@ -16,7 +16,6 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
-from mathutils.geometry import delaunay_2d_cdt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from image_paths import image_path  # noqa: E402
@@ -121,36 +120,9 @@ def welds(part, z0, z1, bands, rng, n=4, avoid=()):
 
 
 def octaweb(part):
-    """O fundo do estágio 1: a placa térmica com um poço para cada motor, o aro aparafusado de cada um e as emendas entre eles."""
-    R, z, zt, rw = P.RADIUS - 0.03, P.S1_HEATSHIELD_Z, P.S1_WELL_TOP_Z, P.S1_WELL_RADIUS
-    spots = P.stage1_engine_positions()
-    pts, faces = [], []
-    for cx, cy, r, n in [(0.0, 0.0, R, P.SEGMENTS)] + [(x, y, rw, 48) for x, y in spots]:
-        faces.append(list(range(len(pts), len(pts) + n)))
-        pts += [Vector((cx + r * math.cos(TAU * k / n), cy + r * math.sin(TAU * k / n))) for k in range(n)]
-    verts, _, tris, *_ = delaunay_2d_cdt(pts, [], faces, 0, 1e-6)
-    vs = [part.bm.verts.new((v.x, v.y, z)) for v in verts]
-    for t in tris:
-        c = sum((verts[k] for k in t), Vector((0, 0))) / len(t)
-        if any((c - Vector(s)).length < rw * math.cos(math.pi / 48) - 1e-4 for s in spots) or c.length > R:
-            continue
-        f = part.bm.faces.new([vs[k] for k in t])
-        f.normal_update()
-        if f.normal.z > 0:
-            f.normal_flip()
-        part._finish(f, part.slot("Dark"), False)
-    for v in [v for v in vs if not v.link_faces]:
-        part.bm.verts.remove(v)
-    for x, y in spots:
-        part.lathe([(rw, zt), (rw, z)], "Metal", 48, offset=(x, y))                  # a parede do poço, virada para dentro
-        part.lathe([(0.0, zt), (rw, zt)], "Dark", 48, offset=(x, y))
-        part.lathe([(rw, z + 0.02), (rw - 0.024, z + 0.02), (rw - 0.024, z), (rw, z)], "Metal", 48, offset=(x, y), smooth=False)      # o aro, por dentro do furo: por fora, batia nas garras da mesa
-        part.lathe([(0.24, zt), (0.24, zt - 0.03), (0.31, zt - 0.03), (0.31, zt)][::-1], "Metal", 36, offset=(x, y), smooth=False)     # o reforço do gimbal
-        D.studs(part, [((x + 0.275 * math.cos(q), y + 0.275 * math.sin(q), zt - 0.03), (0, 0, -1)) for q in (TAU * k / 12 for k in range(12))], "Dark", 0.011, 0.008)
-    for k in range(8):                          # as emendas da placa, entre os poços
-        a = TAU * (k + 0.5) / 8
-        part.beam(D.polar(0.62, a, z - 0.002), D.polar(R - 0.02, a, z - 0.002), 0.05, "Metal", height=0.016)
-        D.studs(part, [(D.polar(0.68 + 0.09 * j, a, z - 0.010), (0, 0, -1)) for j in range(12)], "Dark", 0.007, 0.004)
+    """O fundo do estágio 1: a placa térmica com um poço para cada motor, e as emendas entre eles."""
+    R = P.RADIUS - 0.03
+    D.engine_plate(part, P.stage1_engine_positions(), R, P.S1_HEATSHIELD_Z, P.S1_WELL_TOP_Z, P.S1_WELL_RADIUS, (0.24, 0.31), [(TAU * (j + 0.5) / 8, 0.62, R - 0.02) for j in range(8)], P.SEGMENTS)
 
 
 def interior(part, ri, zi):
@@ -531,38 +503,6 @@ def check_part(part, z0, z1):
     print(f"{part.name}: saliência máxima de {100 * reach:.1f} cm")
 
 
-def electronics(part, e, u, zt):
-    """O computador do motor, parafusado na câmara do lado oposto ao da bomba, com os cabos até a cabeça, o coletor da garganta e o sensor do sino.
-    `u`: a escala da cabeça do motor, e `zt`: a altura da garganta, como em build_rocket_parts.engine."""
-    rc, rt = 0.46 * u, 0.24 * u
-    z0, z1 = zt + 0.55 * u, -0.34 * u                           # o trecho reto da câmara
-    zm, hz, a = (z0 + z1) / 2, min(0.30 * u, (z1 - z0) * 0.36), rad(200)
-    d = Vector((math.cos(a), math.sin(a), 0))
-    side = Vector((-math.sin(a), math.cos(a), 0))
-    at = lambda r, y, z: d * r + side * y + Vector((0, 0, z))  # noqa: E731
-    x0 = rc + 0.13 * u
-    part.box(at(rc + 0.02 * u, 0, zm), (0.10 * u, 0.20 * u, hz * 1.4), "Metal", a)
-    part.box(at(x0, 0, zm), (0.14 * u, 0.36 * u, 2 * hz), "Livery2", a)
-    part.box(at(x0 + 0.072 * u, 0, zm + 0.10 * hz), (0.010 * u, 0.25 * u, 1.15 * hz), "Body", a)
-    part.box(at(x0 + 0.072 * u, 0, zm - 0.72 * hz), (0.010 * u, 0.25 * u, 0.22 * hz), "Accent", a)
-    xp, zp = rc + 0.30 * u, (zt + 0.55 * u - 0.22 * u) / 2      # os suportes da bomba e do gerador de gás, presos na câmara
-    for x, y, r in ((xp, 0.0, 0.21 * u), (0.55 * xp, -0.80 * xp, 0.12 * u)):
-        far, q = math.hypot(x, y), math.atan2(y, x)
-        for z in (zp - 0.06 * u, zp + 0.10 * u):
-            part.beam(D.polar(rc - 0.02 * u, q, z), D.polar(far - r + 0.02 * u, q, z), 0.13 * u, "Metal", height=0.035 * u)
-    D.studs(part, [(at(x0 + 0.07 * u, sy * 0.158 * u, zm + sz * hz * 0.86), d) for sy in (-1, 1) for sz in (-1, 1)], "Dark", 0.016 * u, 0.010 * u)
-    wall = 0.012
-    bell = lambda z: rt + wall + (e.exit_radius - rt - wall) * (1 - (1 - (z - zt) / (e.exit_z - zt)) ** 2.4)  # noqa: E731
-    rh, zh = rc * 1.10, -0.28 * u                               # a flange da cabeça
-    for y in (-0.10 * u, 0.10 * u):
-        D.pipe(part, [at(x0, y, zm + hz), at(x0, y, zh), at(rh - 0.01 * u, y, zh)], 0.022 * u, "Dark")
-    D.pipe(part, [at(x0, 0, zm - hz), at(x0, 0, z0 - 0.10 * u), at(rt + wall + 0.12 * u, 0, zt + 0.06 * u), at(rt + wall + 0.12 * u, 0, zt - 0.20 * u)], 0.022 * u, "Dark")
-    zs = zt + (e.exit_z - zt) * 0.24                            # o sensor de temperatura no sino, com o cabo por fora do coletor
-    p = at(bell(zs), 0.12 * u, zs)
-    part.box(p + d * 0.02 * u, (0.07 * u, 0.09 * u, 0.12 * u), "Metal", a)
-    D.pipe(part, [at(x0, 0.12 * u, zm - hz), at(x0, 0.12 * u, z0 - 0.10 * u), at(rt + wall + 0.26 * u, 0.12 * u, zt - 0.02 * u), at(max(rt + wall + 0.26 * u, bell(zs) + 0.03 * u), 0.12 * u, zs + 0.05 * u + 0.10 * u), at(bell(zs) + 0.03 * u, 0.12 * u, zs + 0.05 * u)], 0.016 * u, "Dark")
-
-
 def build_engine(e):
     """O motor é o da peça da classe média, o mesmo Harrier-1 (SM_Part_M_Q2_Engine), com o chicote de cabos, as linhas e os sensores por cima."""
     import build_rocket_parts as G  # noqa: PLC0415 — ele importa este arquivo
@@ -576,7 +516,7 @@ def build_engine(e):
     part, socks = G.engine(q, vac)
     G.to_metres(part)
     G.use(before)
-    electronics(part, e, 0.22 * G.P.MEDIUM.radius / G.RR if vac else e.exit_radius, -(e.exit_z * -0.36) if not vac else -0.36 * G.P.MEDIUM.radius / G.RR)
+    D.electronics(part, e.exit_radius, e.exit_z, 0.22 * G.P.MEDIUM.radius / G.RR if vac else e.exit_radius, -(e.exit_z * -0.36) if not vac else -0.36 * G.P.MEDIUM.radius / G.RR)
     part.name = "SM_" + e.name
     PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     print(f"{part.name}: raio de {max(math.hypot(v.co.x, v.co.y) for v in part.bm.verts):.3f} m, z de {min(v.co.z for v in part.bm.verts):.3f} a {max(v.co.z for v in part.bm.verts):.3f}")

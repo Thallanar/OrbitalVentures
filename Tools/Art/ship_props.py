@@ -35,6 +35,15 @@ def on(part, rf, a, z, build):
     part.transformed(surface(rf, a, z), build)
 
 
+def tile(part, top, base, normal, panel=0.0, slot="GlossBlack"):
+    """Uma telha com corpo: a face de fora e as bordas até a pele. Só com a face, ela ficava no ar, a 2 cm da manta."""
+    part.quad(top, slot, normal=normal, panel=panel)
+    c = sum((Vector(v) for v in top), Vector()) / len(top)
+    for k in range(len(top)):
+        q = (k + 1) % len(top)
+        part.quad([top[k], top[q], base[q], base[k]], slot, normal=(Vector(top[k]) + Vector(top[q])) / 2 - c, panel=panel)
+
+
 def merge(part, src, m):
     """Copia outra peça em construção, com os materiais."""
     vs = [part.bm.verts.new(m @ v.co) for v in src.bm.verts]
@@ -230,7 +239,7 @@ def dish(part, m, r=0.35, mast=0.3):
         part.lathe([(r, prof[-1][1] - 0.012), (r * 1.015, prof[-1][1] - 0.006), (r, prof[-1][1])], "Metal", 56)
         for k in range(12):
             a = TAU * k / 12
-            part.sweep([polar(x, a, z - 0.022) for x, z in prof[2:]], [r * 0.013] * 13, "Metal", sides=6)
+            part.sweep([polar(x, a, z - 0.013) for x, z in prof[2:]], [r * 0.013] * 13, "Metal", sides=6)
         for k in range(3):
             a = TAU * k / 3
             part.tube(polar(r * 0.80, a, (r * 0.8) ** 2 / (4 * f)), polar(r * 0.05, a, f * 0.98), r * 0.014, "Metal", 8)

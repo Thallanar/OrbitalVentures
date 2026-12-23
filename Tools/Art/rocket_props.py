@@ -9,6 +9,7 @@ Por isso, tudo aqui acompanha a curva do casco e diz quanto sai dele. As funçõ
 import math
 
 from mathutils import Matrix, Vector
+from mathutils.geometry import delaunay_2d_cdt
 
 TAU = 2 * math.pi
 
@@ -118,6 +119,20 @@ def door(part, rf, a, z, w, h, slot="Body", frame="Metal", r=0.04, latches=2):
         t = h * (0.5 - (k + 0.5) / latches)
         at = local(rf, a + (w * 0.24) / rf(z), z + t)
         part.transformed(at @ facing((0.009, 0, 0), (1, 0, 0)), lambda: (solid(part, [(0.022, 0.0), (0.022, 0.003), (0.0, 0.003)], "Metal", 16), part.box((0, 0, 0.0045), (0.006, 0.030, 0.004), "Dark")))
+
+
+def manhole(part, rf, a, z, r=0.32, slot="Metal"):
+    """A tampa redonda por onde se inspeciona um tanque: a flange com os parafusos, a tampa abaulada e as duas alças. Sai 7 cm."""
+    lift = r * r / (2 * rf(z))                  # a flange é plana: sobe até o casco curvo não furar a tampa
+
+    def build():
+        solid(part, [(r * 1.28, -2.6 * lift - 0.01), (r * 1.28, 0.016), (r, 0.016), (r, 0.024)], slot, 48)
+        part.lathe([(r * q, 0.024 + 0.014 * (1 - q * q)) for q in (1.0, 0.8, 0.6, 0.4, 0.2, 0.0)], slot, 48)
+        studs(part, [((r * 1.14 * math.cos(q), r * 1.14 * math.sin(q), 0.016), (0, 0, 1)) for q in (TAU * k / 20 for k in range(20))], "Dark", 0.014, 0.010)
+        for s in (-1, 1):
+            y = s * r * 0.55
+            part.sweep([(-0.08, y, 0.026), (-0.075, y, 0.050), (-0.055, y, 0.058), (0.055, y, 0.058), (0.075, y, 0.050), (0.08, y, 0.026)], [0.008] * 6, "Accent", sides=8)
+    part.transformed(local(rf, a, z) @ facing((lift, 0, 0), (1, 0, 0)), build)
 
 
 def handrail(part, rf, a, z0, z1, off=0.060, r=0.011, slot="Accent"):
@@ -337,8 +352,9 @@ def patch(part, rf, a, z, w=0.24):
 
 # --- Conduíte ----------------------------------------------------------------------------------------------------------------------------------------
 
-def raceway(part, rf, a, z0, z1, w=0.26, out=0.075, slot="Dark", step=1.3):
-    """O conduíte dos cabos, em trechos com tampa chanfrada: a aba aparafusada no casco, as emendas e as pontas em rampa."""
+def raceway(part, rf, a, z0, z1, w=0.26, out=0.075, slot="Dark", step=1.3, start=True, end=True):
+    """O conduíte dos cabos, em trechos com tampa chanfrada: a aba aparafusada no casco, as emendas e as pontas em rampa.
+    `start` e `end`: falso onde ele continua na peça vizinha."""
     def section(e):
         hw, x = w / 2 + e, out + e
         return [(-0.020, -hw), (0.012 + e, -hw), (0.014 + e, -hw + 0.012), (x, -hw + 0.055), (x, hw - 0.055), (0.014 + e, hw - 0.012), (0.012 + e, hw), (-0.020, hw)]
@@ -354,14 +370,18 @@ def raceway(part, rf, a, z0, z1, w=0.26, out=0.075, slot="Dark", step=1.3):
         for s, zz, n in ((s0, -half, -1), (s1, half, 1)):
             part.quad([m @ Vector((x, y, zz)) for x, y in s], sl, normal=(0, 0, n))
     ramp = 0.20
-    run(z1 - ramp, z1, "Metal", x2=0.08)
-    m0 = 0.10
-    run(z0, z0 + m0, "Metal", 0.004)
+    if end:
+        run(z1 - ramp, z1, "Metal", x2=0.08)
+    else:
+        ramp = 0.0
+    m0 = 0.10 if start else 0.0
+    if start:
+        run(z0, z0 + m0, "Metal", 0.004)
     lo, hi = z0 + m0, z1 - ramp
     n = max(1, round((hi - lo) / step))
     for k in range(n):
         run(lo + (hi - lo) * k / n, lo + (hi - lo) * (k + 1) / n, slot)
-    for k in range(1, n + 1):
+    for k in range(1, n + 1 if end else n):
         z = lo + (hi - lo) * k / n
         run(z - 0.03, z + 0.03, "Metal", 0.005)
     out_ = local(rf, a, z0).col[0].to_3d()
@@ -419,3 +439,71 @@ def quilt(part, ri, t0, t1, z0, z1, cols, rows, rng, amp=0.020, slot="Livery2"):
                 z = b0 + (b1 - b0) * q / nv
                 g.append([polar(ri(z) + (0.002 if p in (0, nu) or q in (0, nv) else -0.008 - amp * (math.sin(math.pi * p / nu) * math.sin(math.pi * q / nv)) ** 0.5), a1 + (a0 - a1) * p / nu, z) for p in range(nu + 1)])
             part.grid(g, slot, [[(shade, 0.0)] * (nu + 1)] * (nv + 1))
+
+
+# --- Motores ----------------------------------------------------------------------------------------------------------------------------------------
+
+def engine_plate(part, spots, R, z, zt, rw, collar, seams, seg=160):
+    """A placa térmica no fundo de um estágio, na altura `z`, com um poço de raio `rw` até `zt` para cada motor de `spots`: o aro, o reforço do gimbal
+    (`collar`: os raios de dentro e de fora) e as emendas entre os poços, [(ângulo, raio de dentro, raio de fora)]."""
+    pts, faces = [], []
+    for cx, cy, r, n in [(0.0, 0.0, R, seg)] + [(x, y, rw, 48) for x, y in spots]:
+        faces.append(list(range(len(pts), len(pts) + n)))
+        pts += [Vector((cx + r * math.cos(TAU * k / n), cy + r * math.sin(TAU * k / n))) for k in range(n)]
+    verts, _, tris, *_ = delaunay_2d_cdt(pts, [], faces, 0, 1e-6)
+    vs = [part.bm.verts.new((v.x, v.y, z)) for v in verts]
+    for t in tris:
+        c = sum((verts[k] for k in t), Vector((0, 0))) / len(t)
+        if any((c - Vector(s)).length < rw * math.cos(math.pi / 48) - 1e-4 for s in spots) or c.length > R:
+            continue
+        f = part.bm.faces.new([vs[k] for k in t])
+        f.normal_update()
+        if f.normal.z > 0:
+            f.normal_flip()
+        part._finish(f, part.slot("Dark"), False)
+    for v in [v for v in vs if not v.link_faces]:
+        part.bm.verts.remove(v)
+    r0, r1 = collar
+    for x, y in spots:
+        part.lathe([(rw, zt), (rw, z)], "Metal", 48, offset=(x, y))                  # a parede do poço, virada para dentro
+        part.lathe([(0.0, zt), (rw, zt)], "Dark", 48, offset=(x, y))
+        part.lathe([(rw, z + 0.02), (rw - 0.024, z + 0.02), (rw - 0.024, z), (rw, z)], "Metal", 48, offset=(x, y), smooth=False)      # o aro, por dentro do furo: por fora, batia nas garras da mesa
+        part.lathe([(r0, zt), (r0, zt - 0.03), (r1, zt - 0.03), (r1, zt)][::-1], "Metal", 36, offset=(x, y), smooth=False)
+        rm = (r0 + r1) / 2
+        studs(part, [((x + rm * math.cos(q), y + rm * math.sin(q), zt - 0.03), (0, 0, -1)) for q in (TAU * k / 12 for k in range(12))], "Dark", 0.011, 0.008)
+    for a, r0, r1 in seams:
+        part.beam(polar(r0, a, z - 0.002), polar(r1, a, z - 0.002), 0.05, "Metal", height=0.016)
+        studs(part, [(polar(r0 + 0.06 + 0.09 * j, a, z - 0.010), (0, 0, -1)) for j in range(int((r1 - r0 - 0.12) / 0.09) + 1)], "Dark", 0.007, 0.004)
+
+
+def electronics(part, exit_r, exit_z, u, zt, deg=200.0, second=(0.55, -0.80, 0.12)):
+    """O computador do motor, parafusado na câmara do lado oposto ao da bomba, com os cabos até a cabeça, o coletor da garganta e o sensor do sino.
+    `u`: a escala da cabeça do motor, e `zt`: a altura da garganta, como em build_rocket_parts.engine; `deg`: o lado do computador; `second`: (x, y, raio) da
+    segunda máquina ao lado da câmara, em frações do afastamento da bomba e de `u`, para o suporte dela."""
+    rc, rt = 0.46 * u, 0.24 * u
+    z0, z1 = zt + 0.55 * u, -0.34 * u                           # o trecho reto da câmara
+    zm, hz, a = (z0 + z1) / 2, min(0.30 * u, (z1 - z0) * 0.36), math.radians(deg)
+    d = Vector((math.cos(a), math.sin(a), 0))
+    side = Vector((-math.sin(a), math.cos(a), 0))
+    at = lambda r, y, z: d * r + side * y + Vector((0, 0, z))  # noqa: E731
+    x0 = rc + 0.13 * u
+    part.box(at(rc + 0.02 * u, 0, zm), (0.10 * u, 0.20 * u, hz * 1.4), "Metal", a)
+    part.box(at(x0, 0, zm), (0.14 * u, 0.36 * u, 2 * hz), "Livery2", a)
+    part.box(at(x0 + 0.072 * u, 0, zm + 0.10 * hz), (0.010 * u, 0.25 * u, 1.15 * hz), "Body", a)
+    part.box(at(x0 + 0.072 * u, 0, zm - 0.72 * hz), (0.010 * u, 0.25 * u, 0.22 * hz), "Accent", a)
+    xp, zp = rc + 0.30 * u, (zt + 0.55 * u - 0.22 * u) / 2      # os suportes da bomba e do gerador de gás, presos na câmara
+    for x, y, r in ((xp, 0.0, 0.21 * u), (second[0] * xp, second[1] * xp, second[2] * u)):
+        far, q = math.hypot(x, y), math.atan2(y, x)
+        for z in (zp - 0.06 * u, zp + 0.10 * u):
+            part.beam(polar(rc - 0.02 * u, q, z), polar(far - r + 0.02 * u, q, z), 0.13 * u, "Metal", height=0.035 * u)
+    studs(part, [(at(x0 + 0.07 * u, sy * 0.158 * u, zm + sz * hz * 0.86), d) for sy in (-1, 1) for sz in (-1, 1)], "Dark", 0.016 * u, 0.010 * u)
+    wall = 0.012
+    bell = lambda z: rt + wall + (exit_r - rt - wall) * (1 - (1 - (z - zt) / (exit_z - zt)) ** 2.4)  # noqa: E731
+    rh, zh = rc * 1.10, -0.28 * u                               # a flange da cabeça
+    for y in (-0.10 * u, 0.10 * u):
+        pipe(part, [at(x0, y, zm + hz), at(x0, y, zh), at(rh - 0.01 * u, y, zh)], 0.022 * u, "Dark")
+    pipe(part, [at(x0, 0, zm - hz), at(x0, 0, z0 - 0.10 * u), at(rt + wall + 0.12 * u, 0, zt + 0.06 * u), at(rt + wall + 0.12 * u, 0, zt - 0.20 * u)], 0.022 * u, "Dark")
+    zs = zt + (exit_z - zt) * 0.24                            # o sensor de temperatura no sino, com o cabo por fora do coletor
+    p = at(bell(zs), 0.12 * u, zs)
+    part.box(p + d * 0.02 * u, (0.07 * u, 0.09 * u, 0.12 * u), "Metal", a)
+    pipe(part, [at(x0, 0.12 * u, zm - hz), at(x0, 0.12 * u, z0 - 0.10 * u), at(rt + wall + 0.26 * u, 0.12 * u, zt - 0.02 * u), at(max(rt + wall + 0.26 * u, bell(zs) + 0.03 * u), 0.12 * u, zs + 0.05 * u + 0.10 * u), at(bell(zs) + 0.03 * u, 0.12 * u, zs + 0.05 * u)], 0.016 * u, "Dark")
