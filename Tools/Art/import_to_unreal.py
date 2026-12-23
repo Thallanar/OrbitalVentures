@@ -1001,7 +1001,7 @@ def verify_quero(check, m):
 
 def verify_colibri(check, m):
     """Colibri: encaixes, sockets (pernas e aletas com yaw), altura, a plataforma de nível 1 adaptada e a área de pouso. As pernas são conferidas no gerador."""
-    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent")
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass")
     for part in CB.PIECES:
         key, name = part.split("_")[0], CB.asset(part)
         mesh, want = m[name], CB.sockets(key)
@@ -1039,7 +1039,7 @@ def verify_colibri(check, m):
 
 def verify_gaviao(check, m):
     """Gavião: encaixes, sockets (os laterais com yaw), altura e a plataforma de nível 2 adaptada. As folgas são conferidas no gerador."""
-    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent")
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass")
     engines = {"BoosterEngine": GV.BOOSTER_ENGINE, "CoreEngine": GV.CORE_ENGINE, "UpperEngine": GV.UPPER_ENGINE}
     for part in GV.PIECES:
         key, name = part.split("_")[0], GV.asset(part)
@@ -1362,7 +1362,7 @@ def verify_jabuti(check, m):
 def verify_sucuri(check, m):
     """Sucuri: encaixes, sockets (os sólidos e os suportes com yaw), a altura do núcleo e a dos sólidos, e a plataforma de nível 3 adaptada. As folgas são
     conferidas no gerador."""
-    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent")
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass")
     for part in SU.PIECES:
         key, name = "Fairing" if part.startswith("Fairing") else part, SU.asset(part)
         mesh, want = m[name], SU.sockets(key)
@@ -1426,7 +1426,7 @@ def verify_guara(check, m):
 
 def verify_jaburu(check, m):
     """Jaburu: encaixes, sockets (as aletas com yaw), altura, a plataforma de nível 2 adaptada e os dois braços. As folgas são conferidas no gerador."""
-    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent")
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass")
     for part in JB.PIECES:
         key, name = part.split("_")[0], JB.asset(part)
         mesh, want = m[name], JB.sockets(key)
@@ -1505,7 +1505,7 @@ def verify_albatroz(check, m):
 
 def verify_tucano(check, v, m):
     """Tucano: os encaixes, os sockets (o do lado −Y com yaw de 180°), os limites de cada peça e a altura da pilha montada."""
-    slots = ROCKET_SLOTS + GLOSS + FOAM + ("Foil", "Livery2", "Accent")
+    slots = ROCKET_SLOTS + GLOSS + FOAM + ("Foil", "Livery2", "Accent", "Glass")
     for part in v.parts:
         key = part.split("_")[0]
         mesh, want = m[v.asset(part)], TU.sockets(key)
@@ -1554,7 +1554,7 @@ def verify_tucano_pad(check, m):
 
 def verify_carcara(check, v, m):
     """Carcará: os encaixes, os sockets (as aletas com o yaw de cada lado), a saliência e a pilha montada dentro do limite do galpão."""
-    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent")
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass")
     for part, (length, r0, r1) in CA.PARTS.items():
         for name in ((v.asset("Fairing_A"), v.asset("Fairing_B")) if part == "Fairing" else (v.asset(part),)):
             mesh, want = m[name], CA.sockets(part)
@@ -1578,7 +1578,7 @@ def verify_carcara(check, v, m):
 def verify_parts(check, c, q, m):
     """Peças de foguete: o encaixe de baixo em z = 0, o socket Top no de cima, o diâmetro da classe e os motores dentro do bocal. Montada pelos
     encaixes, a pilha do pré-definido cabe na plataforma e no galpão."""
-    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent")
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass")
     spots = {f"Engine_{k:02d}": (x, y, c.gimbal_z) for k, (x, y) in enumerate(q.engine_spots())}
     for part, length in c.lengths.items():
         for name in ((q.asset("Fairing_A"), q.asset("Fairing_B")) if part == "Fairing" else (q.asset(part),)):

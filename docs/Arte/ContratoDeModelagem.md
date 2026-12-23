@@ -530,11 +530,11 @@ O foguete da **maior carga de todas**: um núcleo largo, verde com as manchas da
 | Peça | O que é | Comprimento | Sockets |
 |---|---|---|---|
 | `SM_Sucuri_CoreTail` | Saia do núcleo, com a placa dos sete motores | 6 m | `Top`, `Engine_00` a `_06`, `Booster_1` a `_4`, `Side_1` a `_4` |
-| `SM_Sucuri_CoreLower` | Tanque de baixo do núcleo | 22 m | `Top` |
-| `SM_Sucuri_CoreUpper` | Tanque de cima, com o cinturão dos sólidos | 24 m | `Top`, `Side_1` a `_4` |
+| `SM_Sucuri_CoreLower` | Tanque de baixo do núcleo | 22 m | `Top`, `Vent_1`, `Vent_2` |
+| `SM_Sucuri_CoreUpper` | Tanque de cima, com o cinturão dos sólidos | 24 m | `Top`, `Side_1` a `_4`, `Vent_1`, `Vent_2` |
 | `SM_Sucuri_Interstage` | Interestágio, aberto em cima | 4,5 m | `Top` |
 | `SM_Sucuri_S2Lower` | 2º estágio, embaixo, com os cinco motores | 8 m | `Top`, `Engine_00` a `_04` |
-| `SM_Sucuri_S2Upper` | Tanque de hidrogênio do 2º estágio | 14 m | `Top` |
+| `SM_Sucuri_S2Upper` | Tanque de hidrogênio do 2º estágio | 14 m | `Top`, `Rcs_1` a `_4`, `Vent_1`, `Vent_2` |
 | `SM_Sucuri_Unit` | Anel dos computadores, com o suporte da carga | 1,5 m | `Top` |
 | `SM_Sucuri_Fairing_A` e `_B` | Metades da carenagem (+Y e −Y) | 26 m | — |
 | `SM_Sucuri_Engine`, `_Engine2` | Motores do núcleo e do 2º estágio | 3,6 e 3,4 m | `Exhaust` |
@@ -2318,6 +2318,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - **Nos foguetes:** os jatos entram nos estágios de cima, que precisam se apontar entre uma queima e outra, no [repasse de detalhes](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-em-andamento). O 3º estágio do Guará já tem os módulos, também sem sockets.
     - **Kestrel 9 atendido em 23/12/2026:** o estágio 2 tem `Rcs_1` a `Rcs_4`. Os dois estágios têm `Vent_1` e `Vent_2`, para o código soltar o vapor do oxigênio durante a espera na plataforma e parar pouco antes da decolagem.
     - **Albatroz atendido em 23/12/2026:** o topo do 1º estágio tem `Rcs_1` a `Rcs_4`, para ele se virar na volta. Os dois tanques dele e o da nave têm respiros; no Albatroz, o metano também ferve.
+    - **Sucuri atendida em 23/12/2026:** `Rcs_1` a `Rcs_4` no `S2Upper`, e respiros nos dois tanques do núcleo e no de hidrogênio.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
 - **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
@@ -2734,3 +2735,10 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Defeitos antigos que ninguém tinha visto:** a antena parabólica do nariz estava ao contrário, com o prato para o casco; telhas atravessavam a chapa dos pinos de captura e o friso prateado da borda; as mantas cobriam pedaços do friso amarelo; e a moldura da porta do porão não fechava nos cantos.
   - **A antena parabólica do `ship_props.py`** tinha as nervuras a 6 mm do prato. A correção chega às outras naves quando elas forem geradas de novo.
   - **A plataforma dele não mudou.** A torre, dividida com a de nível 3, o Guará e o Sucuri, tem 618 grupos soltos, que ficam para o repasse das plataformas, as quatro juntas.
+- 2026-12-23: o repasse de detalhes chega à Sucuri. As formas, as medidas e as cores não mudaram. **Esperando a aprovação do dono do projeto.**
+  - **351 grupos soltos no foguete, e quatro causas:** as manchas da pele pairavam a até 2,6 cm do casco e viraram pintura grossa, de 1 cm, com a borda até ele; os painéis de som da carenagem, a 3,5 cm da parede, viraram uma forração acolchoada; as garrafas de gás do 2º estágio ganharam berço e cano; e as chapas de inspeção viraram portas de verdade.
+  - **Peças que se atravessavam:** as longarinas do interestágio furavam as carenagens dos motores de separação. Agora param antes delas, das portas e das garras.
+  - **Algumas manchas deram lugar** aos respiros e às tampas dos tanques. As outras estão onde estavam.
+  - **O que entrou:** motores em poços, ferragens nas dezoito garras, a placa das mangueiras, escotilhas no interestágio e na carenagem, respiros, jatos de manobra, câmeras viradas para baixo, antenas, a cinta e os fechos da carenagem e os cabos entre os computadores.
+  - **As funções que ela divide com o Guará e o Gavião foram corrigidas na origem.** Os assets deles não mudaram: recebem a correção no repasse de cada um.
+  - **A plataforma dela não mudou:** os 631 grupos soltos da torre ficam para o repasse das plataformas.

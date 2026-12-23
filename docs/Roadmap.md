@@ -2676,6 +2676,16 @@ As mangueiras da torre agora têm onde se ligar: há uma placa com engates em fr
 
 Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e pairando a 2 cm do casco. Agora elas têm corpo e encostam. A varredura também achou uma antena montada ao contrário, virada para dentro da nave.
 
+**O terceiro: a Sucuri (23/12/2026).** As manchas da pele dela pairavam a mais de 2 cm do casco, e agora são uma camada de tinta grossa, presa nele.
+
+![A base da Sucuri: a saia verde com portas e ferragens, entre dois foguetes sólidos](img/foguetes/sucuri/m3-sucuri-saia.jpg)
+
+*A saia do núcleo: as portas dos técnicos e, embaixo, as ferragens por onde a plataforma segura o foguete.*
+
+![A escotilha do interestágio da Sucuri, entre as carenagens amarelas dos motores de separação](img/foguetes/sucuri/m3-sucuri-escotilha.jpg)
+
+*A escotilha entre os dois estágios. As carenagens amarelas guardam os motores pequenos que afastam um estágio do outro.*
+
 **O que falta:** a mesma varredura passou em todos os foguetes, antes do repasse, e contou os grupos de partes soltas, a mais de 2 cm do corpo. São 5.249, quase sempre o mesmo detalhe repetido muitas vezes:
 
 | Foguete | Grupos soltos |
@@ -2691,7 +2701,7 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 | Jaburu | 327 |
 | Tucano | 424 |
 | Guará | 887 |
-| Sucuri | 982 |
+| Sucuri | 982: os 351 do foguete estão corrigidos, e os 631 da torre ficam para o repasse das plataformas |
 | Albatroz | 2.063: os 1.445 do foguete estão corrigidos, e os 618 da torre ficam para o repasse das plataformas |
 
 ### Arte · A fila dos próximos prédios

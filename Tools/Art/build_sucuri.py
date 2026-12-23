@@ -168,7 +168,7 @@ def core_upper(part):
     name, H = "CoreUpper", P.PARTS["CoreUpper"][0]
     e0, e1 = GR.ends(part, name)
     z = P.LINK_Z[name]
-    GR.hull(part, name, e0, e1, [(18.4, 18.6, YELLOW), (18.6, 22.4, "Livery"), (22.4, 22.6, YELLOW)], GREEN, 3.05, plain=[(z - 0.7, z + 0.7)])
+    GR.hull(part, name, e0, e1, [(18.4, 18.6, YELLOW), (18.6, 22.4, "Livery"), (22.4, 22.6, YELLOW)], GREEN, 3.05, plain=[(z - 0.7, 18.38)])       # sem solda onde ficam as portas
     tank_kit(part, name, ())
     skin(part, name, e0 + 0.2, z - 0.6)
     belt(part, z)
