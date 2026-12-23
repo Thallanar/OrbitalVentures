@@ -2751,7 +2751,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O que entrou:** motores em poços, ferragens nas oito garras, a placa das mangueiras, uma escotilha em cada interestágio e na carenagem, respiros, câmeras, dobradiças e fechos na porta da capa, e os cabos entre os computadores.
   - **Na Sucuri,** um respiro do `CoreLower` ficava em cima de uma solda e andou 4° para o lado. Os anéis de encaixe dos dois ganharam as mesmas divisões da pele: com menos, a borda ficava denteada.
   - **A plataforma dele não mudou:** os 647 grupos soltos da torre ficam para o repasse das plataformas.
-- 2026-12-23: o repasse de detalhes chega ao Tucano, nas duas versões. As formas, as medidas e as cores não mudaram. **Esperando a aprovação do dono do projeto.**
+- 2026-12-23: o repasse de detalhes chega ao Tucano, nas duas versões. As formas, as medidas e as cores não mudaram. **Aprovado pelo dono do projeto no mesmo dia.**
   - **274 grupos soltos nas duas versões:** painéis de som da carenagem, garrafas de hélio, o cone de empuxo do 2º estágio, que parava antes do fundo, e o fundo dos sólidos.
   - **O bocal de cada sólido estava 60 cm no ar,** abaixo do fundo do motor. Ganhou a peça que o prende e os suportes dos atuadores.
   - **O motor do núcleo atravessava a placa térmica:** o vão tinha 62 cm de raio, e as bombas chegam a uns 95 cm. Agora tem 1,02 m, e o gerador confere os dois motores contra as peças em que se prendem.
