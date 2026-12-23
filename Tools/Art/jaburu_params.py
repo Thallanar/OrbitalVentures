@@ -26,6 +26,15 @@ ENGINE, UPPER_ENGINE = (1.00, 2.60, 0.40), (1.90, 3.40, 0.30)       # diâmetro 
 FIN_YAWS = (45.0, 135.0, 225.0, 315.0)
 FIN_Z, FIN = 0.15, (0.95, 4.10)     # onde a raiz começa; quanto sai do casco e a altura da raiz
 
+# Os detalhes do casco (repasse de 23/12/2026): ângulos em graus a partir de +X. Só o oxigênio ferve
+WELL_R = 0.51                       # o poço de cada motor na placa térmica, por onde as bombas também passam
+CLAMPS = (0.0, 90.0, 180.0, 270.0)
+VENT_DROP, VENT_OUT, RCS_OUT = 0.17, 0.04, 0.07     # a saída do respiro, abaixo do centro da chapa e para fora do casco, e a dos jatos
+VENTS = {"Tank1": ((100.0, 20.74), (260.0, 20.74)), "Stage2": ((100.0, 9.93), (260.0, 9.93))}
+JETS = {"Stage2": tuple((a, 9.93) for a in (45.0, 135.0, 225.0, 315.0))}
+TSM_YAWS, TSM_PLATE_Z = (157.5, 202.5), 2.02        # na cauda, de frente para os mastros
+ARM_S2_PLATE_Z, ARM_FAIRING_PLATE_Z = 2.82, 7.44    # no Stage2 e na carenagem, de frente para os braços da torre
+
 # empuxo no vácuo (kN), Isp no vácuo, Isp no mar, propelente (kg), massa seca (kg)
 STAGES = ((3800, 312, 283, 155000, 9800), (420, 348, 0, 46000, 4200))
 FAIRING_MASS, PAYLOAD, PAYLOAD_HIGH = 4200, 7000, 800       # kg; a carga é a 200 e a 800 km
@@ -75,6 +84,10 @@ def sockets(part):
         out.update({f"Engine_{k:02d}": ((q * math.cos(2 * math.pi * k / n), q * math.sin(2 * math.pi * k / n), ENGINE[2]), 0.0) for k in range(n)})
         r = radius(FIN_Z)
         out.update({f"Fin_{k + 1}": ((r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), FIN_Z), a) for k, a in enumerate(FIN_YAWS)})
+    for spot, name, off, drop in ((VENTS, "Vent", VENT_OUT, VENT_DROP), (JETS, "Rcs", RCS_OUT, 0.0)):
+        for k, (deg, h) in enumerate(spot.get(part, ())):
+            a = math.radians(deg)
+            out[f"{name}_{k + 1}"] = (((R + off) * math.cos(a), (R + off) * math.sin(a), h - drop), deg)
     if part == "Stage2":
         out["Engine_00"] = ((0.0, 0.0, UPPER_ENGINE[2]), 0.0)
     if part == "Collar":

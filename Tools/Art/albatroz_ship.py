@@ -144,7 +144,7 @@ def hull(p, name, rng):
             p.lathe([(R - 0.10, 0.0), (R, 0.0), (R, 0.16)], "Metal", SEG, smooth=False)
             p.lathe([(R - 0.10, P.SHIP_GIMBAL + 0.05), (R - 0.10, 0.0)], "Metal", SEG)
             p.lathe([(0.0, P.SHIP_GIMBAL - 0.05), (R - 0.10, P.SHIP_GIMBAL + 0.05)], "Dark", SEG)
-            AL.boots(p, P.ship_spots(), lambda r: P.SHIP_GIMBAL - 0.05 + 0.10 * r / (R - 0.10) + 0.012, 0.30)
+            AL.rims(p, P.ship_spots(), lambda r: P.SHIP_GIMBAL - 0.05 + 0.10 * r / (R - 0.10))
             aft(p)
             for k in range(24):                 # as cavernas da saia, por dentro
                 a = TAU * (k + 0.5) / 24
