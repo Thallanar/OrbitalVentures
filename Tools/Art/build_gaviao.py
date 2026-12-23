@@ -226,7 +226,7 @@ def upper(part):
     tank_kit(part, "Upper", r)
     for d, h in P.JETS["Upper"]:
         D.rcs(part, tube_of(r), rad(d), h)
-    for d in (0.0, 30.0, 330.0):
+    for d in (0.0, 25.0, 335.0):                # longe dos jatos, que ficam a 45°
         D.door(part, tube_of(r), rad(d), 2.30, 0.46, 0.56, "GlossWhite", "Metal", 0.05)
     studs(part, 0.16, 1.62, r=r, clear=((180.0, 0.80),))
     z = P.ARM_S2_Z - P.REST - P.base("Upper")   # a caixa de ligações, que chega ao raio da carenagem, de frente para o braço
@@ -389,7 +389,7 @@ def booster(part):
     for (p, hp), (o, ho) in (((root0, th0), (m0, thm)), ((m0, thm), (t0, th1)), ((t0, th1), (t1, th1)), ((t1, th1), (m1, thm)), ((m1, thm), (root1, th0))):
         n_ = (0.0, 0.0, -1.0) if p[1] < z0 + 0.1 and o[1] < z0 + 0.1 else (1.0, 0.0, 0.4)
         part.quad([(p[0], -hp, p[1]), (p[0], hp, p[1]), (o[0], ho, o[1]), (o[0], -ho, o[1])], "Metal", normal=n_)
-    part.box((r - 0.02, 0, 0.95), (0.12, 0.34, 1.1), "Metal")
+    part.box((r - 0.07, 0, 0.95), (0.22, 0.34, 1.1), "Metal")            # entra no casco, que se inclina: antes, o alto dela ficava a 4 cm dele
 
 
 def main_engine(name):
@@ -516,7 +516,7 @@ def transforms():
                 out.append(("CoreEngine" if name == "CoreTail" else "UpperEngine", m, "core"))
             elif sock.startswith("Booster_"):
                 out.append(("Booster", m, sock))
-                out += [("BoosterEngine", m @ Tr(q), sock) for s, (q, _) in P.sockets("Booster").items()]
+                out += [("BoosterEngine", m @ Tr(q), sock) for s, (q, _) in P.sockets("Booster").items() if s.startswith("Engine_")]
     return out
 
 
@@ -666,8 +666,8 @@ def review(objs):
              ("bracos", (14.0, -19.0, 46.0), (-4.5, 0.0, 40.0), 28, 0.1), ("separacao", (52.0, -30.0, 4.0), (0.0, 0.0, 32.0), 24), ("lateral", (8.4, 3.6, 5.2), (2.8, 2.2, 3.6), 28, 0.1), ("fundo", (6.4, -0.4, 0.2), (1.2, 0.0, 2.2), 24, 0.1), ("mangueiras", (1.0, 8.0, 4.8), (0.2, 1.8, 3.9), 30, 0.1), ("canos", (7.0, 2.4, 16.2), (1.6, 1.5, 14.9), 32, 0.1),
              ("respiro", (3.4, 4.6, 27.8), (0.5, 1.5, 27.1), 32, 0.1), ("jatos", (4.6, 4.2, 34.8), (1.0, 1.2, 33.9), 32, 0.1), ("caixa", (-7.0, 2.6, 35.0), (-1.9, 0.0, 34.1), 32, 0.1), ("placa_carga", (-6.2, 1.8, 46.8), (-2.1, 0.0, 46.1), 32, 0.1),
              ("carenagem", (1.2, 7.4, 46.8), (0.0, 2.1, 45.6), 30, 0.1), ("traseira", (4.2, -2.6, 6.6), (0.0, 0.0, 9.6), 30, 0.1), ("computadores", (2.1, -1.2, 5.4), (0.95, -0.55, 2.4), 28, 0.1),
-             ("explodido", (62.0, 30.0, 30.0), (0.0, 34.0, 6.0), 27)]
-    use = {"base": "foguete", "motores": "foguete", "mesa": "plataforma", "pontas": "foguete", "trelica": "foguete", "alto": "foguete", "bracos": "plataforma",
+             ("mastro", (4.6, 6.4, 5.4), (1.1, 3.6, 3.8), 26, 0.1), ("explodido", (62.0, 30.0, 30.0), (0.0, 34.0, 6.0), 27)]
+    use = {"base": "foguete", "motores": "foguete", "mesa": "plataforma", "pontas": "foguete", "trelica": "foguete", "alto": "foguete", "bracos": "plataforma", "mastro": "plataforma",
            **{k: "foguete" for k in ("lateral", "fundo", "mangueiras", "canos", "respiro", "jatos", "caixa", "placa_carga", "carenagem")}}
     ground = bpy.data.objects["Ground"]
     for name, *view in shots:
