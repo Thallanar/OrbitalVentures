@@ -35,6 +35,12 @@ NOZZLE = (3.00, 2.20)           # o bocal do sólido
 GIMBAL1, GIMBAL2, GIMBAL_B = 0.60, 0.40, 1.00
 RING1, RING2 = (6, 2.45), (4, 2.50)
 
+# Os detalhes do casco (repasse de 23/12/2026): ângulos em graus a partir de +X, fora das diagonais, onde ficam os sólidos
+PLATE_Z, WELL_R = 0.12, 1.12    # a placa térmica e o raio do poço de cada motor, que sobe até o gimbal
+VENT_DROP, VENT_OUT, RCS_OUT = 0.17, 0.04, 0.07         # a saída do respiro, abaixo do centro da chapa e para fora do casco, e a dos jatos
+VENTS = {"CoreLower": ((82.0, 20.60), (278.0, 20.60)), "CoreUpper": ((82.0, 23.15), (278.0, 23.15)), "S2Upper": ((82.0, 13.00), (278.0, 13.00))}
+JETS = {"S2Upper": tuple((a, 12.95) for a in (45.0, 135.0, 225.0, 315.0))}
+
 # empuxo no vácuo por motor (kN), Isp no vácuo, Isp no mar, propelente (kg), massa seca (kg)
 SOLID = (16000, 278, 248, 600000, 82000)
 STAGES = ((3300, 352, 325, 1900000, 150000), (1150, 440, 0, 360000, 36000))
@@ -102,6 +108,10 @@ def sockets(part):
         out.update({f"Booster_{k + 1}": ((*booster_xy(a), 0.0), a) for k, a in enumerate(BOOSTER_YAWS)})
     if part in LINK_Z:
         out.update({f"Side_{k + 1}": ((R * math.cos(math.radians(a)), R * math.sin(math.radians(a)), LINK_Z[part]), a) for k, a in enumerate(BOOSTER_YAWS)})
+    for spot, name, off, drop in ((VENTS, "Vent", VENT_OUT, VENT_DROP), (JETS, "Rcs", RCS_OUT, 0.0)):
+        for k, (deg, z) in enumerate(spot.get(part, ())):
+            a = math.radians(deg)
+            out[f"{name}_{k + 1}"] = (((R + off) * math.cos(a), (R + off) * math.sin(a), z - drop), deg)
     if part == "BoosterAft":
         out["Nozzle"] = ((0.0, 0.0, GIMBAL_B), 0.0)
     if part in ENGINES or part == "BoosterNozzle":

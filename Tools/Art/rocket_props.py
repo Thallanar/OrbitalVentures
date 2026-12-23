@@ -507,3 +507,32 @@ def electronics(part, exit_r, exit_z, u, zt, deg=200.0, second=(0.55, -0.80, 0.1
     p = at(bell(zs), 0.12 * u, zs)
     part.box(p + d * 0.02 * u, (0.07 * u, 0.09 * u, 0.12 * u), "Metal", a)
     pipe(part, [at(x0, 0.12 * u, zm - hz), at(x0, 0.12 * u, z0 - 0.10 * u), at(rt + wall + 0.26 * u, 0.12 * u, zt - 0.02 * u), at(max(rt + wall + 0.26 * u, bell(zs) + 0.03 * u), 0.12 * u, zs + 0.05 * u + 0.10 * u), at(bell(zs) + 0.03 * u, 0.12 * u, zs + 0.05 * u)], 0.016 * u, "Dark")
+
+
+def cable(part, rm, b, h, deck, r=0.012):
+    """Um cabo entre duas caixas em volta de um convés, no raio `rm`, do ângulo b − h ao b + h: sai de um conector, passa por uma presilha no piso e entra
+    no outro conector."""
+    path = [polar(rm, b - h + 2 * h * j / 12, deck + 0.055 - 0.032 * math.sin(math.pi * j / 12)) for j in range(13)]
+    part.sweep(path, [r] * 13, "Dark", sides=10)
+    for p, q in ((path[0], path[1]), (path[-1], path[-2])):
+        d = (q - p).normalized()
+        part.tube(p - d * 0.008, p + d * 0.030, r * 1.75, "GlossSilver", 14, caps=True)
+    part.box(polar(rm, b, deck + 0.018), (0.050, 0.022, 0.040), "Metal", rotation_z=b)
+
+
+def fairing_seam(part, ro, edge, way, ztop, latches, n=60, slot="Body"):
+    """A cinta que segura as duas metades de uma carenagem, colada na emenda do ângulo `edge`, do lado `way` (±1), e os fechos nas alturas `latches`."""
+    zs = [0.04 + (ztop - 0.04) * j / n for j in range(n + 1)]
+    at = lambda s, z, off: on_hull(ro, edge, z, way * s, 0.0, off)  # noqa: E731
+    for (sa, oa), (sb, ob) in (((0.004, 0.0), (0.004, 0.012)), ((0.004, 0.012), (0.050, 0.012)), ((0.050, 0.012), (0.056, 0.0))):
+        rows = [[at(sa, z, oa - 0.002 * (oa == 0)), at(sb, z, ob - 0.002 * (ob == 0))] for z in zs]
+        part.grid(rows if way > 0 else [r[::-1] for r in rows], "Metal", smooth=False)
+    for z in (zs[0], zs[-1]):
+        part.quad([at(0.004, z, -0.002), at(0.004, z, 0.012), at(0.050, z, 0.012), at(0.056, z, -0.002)], "Metal", normal=(0, 0, -1 if z < 1 else 1))
+    studs(part, [(at(0.030, z, 0.012), local(ro, edge + way * 0.030 / ro(z), z).col[0].to_3d()) for z in (0.12 + 0.12 * j for j in range(int((ztop - 0.2) / 0.12)))], "Dark", 0.006, 0.003)
+    for z in latches:
+        if ro(z) < 0.5:
+            continue
+        a = edge + way * 0.125 / ro(z)
+        pad(part, ro, a, z, 0.11, 0.20, 0.022, slot, 0.02)
+        edge_screws(part, ro, a, z, 0.11, 0.20, 0.022, 0.07, 0.005, "Dark", 0.016)
