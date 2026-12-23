@@ -154,11 +154,13 @@ def pins(part, z):
 
 # --- 1º estágio -----------------------------------------------------------------------------------------------------------------------------------
 
-def boots(part, spots, height, r):
-    """As golas de manta em volta de cada motor. `height(raio)`: a altura da placa, que é um cone raso."""
-    for x, y, *_ in spots:
-        z = height(math.hypot(x, y))
-        part.lathe([(r * 1.2, z), (r, z - 0.01), (r * 0.9, z - 0.10), (r, z - 0.18), (r * 0.88, z - 0.26), (r * 0.5, z - 0.27)][::-1], "Foil", 28, offset=(x, y))
+def rims(part, spots, height):
+    """O aro em volta de cada motor da nave, no fundo, largo para as bombas dele. `spots`: [(x, y, é de vácuo)]; `height(raio)`: a altura do fundo, que é
+    um cone raso. Antes havia uma gola de manta estreita, que as bombas furavam."""
+    for x, y, vac in spots:
+        z, r = height(math.hypot(x, y)), 1.02 if vac else 0.56
+        part.lathe([(r, z + 0.05), (r, z - 0.035), (r + 0.07, z - 0.035), (r + 0.07, z + 0.05)][::-1], "Metal", 64, offset=(x, y), smooth=False)
+        D.studs(part, [((x + (r + 0.035) * math.cos(q), y + (r + 0.035) * math.sin(q), z - 0.035), (0, 0, -1)) for q in (TAU * k / 20 for k in range(20))], "Dark", 0.013, 0.009)
 
 
 def booster_tail(part, H):
@@ -168,7 +170,7 @@ def booster_tail(part, H):
     part.lathe([(ri, 0.0), (R, 0.0)], "Metal", SEG)
     part.lathe([(R, 0.0), (R, 0.25)], "Metal", SEG)
     part.lathe([(ri, P.PLATE_Z), (ri, 0.0)], "Dark", SEG)
-    D.engine_plate(part, P.booster_spots(), ri, P.PLATE_Z, P.BOOSTER_GIMBAL, P.WELL_R, (0.27, 0.35), [(TAU * (k + 0.5) / 12, 1.80, ri - 0.03) for k in range(12)], SEG)
+    D.engine_plate(part, P.booster_spots(), ri, P.PLATE_Z, P.BOOSTER_GIMBAL, P.WELL_R, (0.27, 0.35, 0.014), [(TAU * (k + 0.5) / 12, 1.80, ri - 0.03) for k in range(12)], SEG)
     doors = [46.0 * s + 180.0 * q for q in (0, 1) for s in (-1, 1)] + [90.0, 270.0, 0.0]
     for k in range(60):                         # as longarinas da saia, interrompidas nas garras, nas portas e na placa da torre
         a = TAU * (k + 0.5) / 60

@@ -122,7 +122,7 @@ def welds(part, z0, z1, bands, rng, n=4, avoid=()):
 def octaweb(part):
     """O fundo do estágio 1: a placa térmica com um poço para cada motor, e as emendas entre eles."""
     R = P.RADIUS - 0.03
-    D.engine_plate(part, P.stage1_engine_positions(), R, P.S1_HEATSHIELD_Z, P.S1_WELL_TOP_Z, P.S1_WELL_RADIUS, (0.24, 0.31), [(TAU * (j + 0.5) / 8, 0.62, R - 0.02) for j in range(8)], P.SEGMENTS)
+    D.engine_plate(part, P.stage1_engine_positions(), R, P.S1_HEATSHIELD_Z, P.S1_WELL_TOP_Z, P.S1_WELL_RADIUS, (0.24, 0.31, 0.014), [(TAU * (j + 0.5) / 8, 0.62, R - 0.02) for j in range(8)], P.SEGMENTS)
 
 
 def interior(part, ri, zi):

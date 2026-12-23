@@ -446,7 +446,7 @@ def quilt(part, ri, t0, t1, z0, z1, cols, rows, rng, amp=0.020, slot="Livery2"):
 
 def engine_plate(part, spots, R, z, zt, rw, collar, seams, seg=160):
     """A placa térmica no fundo de um estágio, na altura `z`, com um poço de raio `rw` até `zt` para cada motor de `spots`: o aro, o reforço do gimbal
-    (`collar`: os raios de dentro e de fora) e as emendas entre os poços, [(ângulo, raio de dentro, raio de fora)]."""
+    (`collar`: os raios de dentro e de fora, e a espessura, menor onde um cano do motor passa rente) e as emendas entre os poços, [(ângulo, raio de dentro, raio de fora)]."""
     pts, faces = [], []
     for cx, cy, r, n in [(0.0, 0.0, R, seg)] + [(x, y, rw, 48) for x, y in spots]:
         faces.append(list(range(len(pts), len(pts) + n)))
@@ -464,14 +464,15 @@ def engine_plate(part, spots, R, z, zt, rw, collar, seams, seg=160):
         part._finish(f, part.slot("Dark"), False)
     for v in [v for v in vs if not v.link_faces]:
         part.bm.verts.remove(v)
-    r0, r1 = collar
+    r0, r1, ch = (*collar, 0.03)[:3]
+    turn = 0.0 if len(collar) == 2 else 0.5     # com o anel fino, os parafusos saem de baixo do cano, que fica em +X
     for x, y in spots:
         part.lathe([(rw, zt), (rw, z)], "Metal", 48, offset=(x, y))                  # a parede do poço, virada para dentro
         part.lathe([(0.0, zt), (rw, zt)], "Dark", 48, offset=(x, y))
         part.lathe([(rw, z + 0.02), (rw - 0.024, z + 0.02), (rw - 0.024, z), (rw, z)], "Metal", 48, offset=(x, y), smooth=False)      # o aro, por dentro do furo: por fora, batia nas garras da mesa
-        part.lathe([(r0, zt), (r0, zt - 0.03), (r1, zt - 0.03), (r1, zt)][::-1], "Metal", 36, offset=(x, y), smooth=False)
+        part.lathe([(r0, zt), (r0, zt - ch), (r1, zt - ch), (r1, zt)][::-1], "Metal", 36, offset=(x, y), smooth=False)
         rm = (r0 + r1) / 2
-        studs(part, [((x + rm * math.cos(q), y + rm * math.sin(q), zt - 0.03), (0, 0, -1)) for q in (TAU * k / 12 for k in range(12))], "Dark", 0.011, 0.008)
+        studs(part, [((x + rm * math.cos(q), y + rm * math.sin(q), zt - ch), (0, 0, -1)) for q in (TAU * (k + turn) / 12 for k in range(12))], "Dark", 0.011, 0.008)
     for a, r0, r1 in seams:
         part.beam(polar(r0, a, z - 0.002), polar(r1, a, z - 0.002), 0.05, "Metal", height=0.016)
         studs(part, [(polar(r0 + 0.06 + 0.09 * j, a, z - 0.010), (0, 0, -1)) for j in range(int((r1 - r0 - 0.12) / 0.09) + 1)], "Dark", 0.007, 0.004)
@@ -537,3 +538,11 @@ def fairing_seam(part, ro, edge, way, ztop, latches, n=60, slot="Body"):
         a = edge + way * 0.125 / ro(z)
         pad(part, ro, a, z, 0.11, 0.20, 0.022, slot, 0.02)
         edge_screws(part, ro, a, z, 0.11, 0.20, 0.022, 0.07, 0.005, "Dark", 0.016)
+
+
+def shoe(part, rf, a, z, w, h=0.36, out=0.12, slot="Metal"):
+    """A caixa em que um ou mais canos entram no casco, com os quatro parafusos. `out` precisa passar dos canos, ou eles furam a tampa."""
+    def build():
+        part.box((out / 2 - 0.01, 0, 0), (out + 0.02, w, h), slot)
+        studs(part, [((out, sy * (w / 2 - 0.045), sz * (h / 2 - 0.045)), (1, 0, 0)) for sy in (-1, 1) for sz in (-1, 1)], "Dark", 0.018, 0.012)
+    on(part, rf, a, z, build)
