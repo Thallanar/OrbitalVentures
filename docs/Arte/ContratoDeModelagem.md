@@ -299,10 +299,10 @@ O foguete médio de **hidrogênio**: um tanque largo coberto de espuma laranja, 
 |---|---|---|---|
 | `CoreTail` | Cauda do núcleo, com a placa térmica e o vão do motor | 2,6 m | `Top`, `Side_A`, `Side_B`, `Engine_00` |
 | `TankLH2` | Tanque de hidrogênio, com a espuma e a tubulação de oxigênio por fora | 20 m | `Top` |
-| `Intertank` | Anel entre os tanques, que recebe o empurrão dos sólidos | 2 m | `Top`, `Side_A`, `Side_B` |
+| `Intertank` | Anel entre os tanques, que recebe o empurrão dos sólidos | 2 m | `Top`, `Side_A`, `Side_B`, `Vent_1`, `Vent_2` |
 | `TankLOX` | Tanque de oxigênio | 8 m | `Top` |
 | `Interstage` | Interestágio, aberto em cima | 5,4 m | `Top` |
-| `Upper` | 2º estágio | 8,6 m | `Top`, `Engine_00` |
+| `Upper` | 2º estágio | 8,6 m | `Top`, `Engine_00`, `Rcs_1` a `Rcs_4`, `Vent_1`, `Vent_2` |
 | `Avionics` | Computadores e o adaptador da carga | 1,2 m | `Top` |
 | `Fairing` | Metades da carenagem, `Fairing_A` (+Y) e `Fairing_B` (−Y) | 15 m | — |
 | `Booster` | Sólido lateral, com o bocal e a saia que apoia na mesa | 24,6 m | `Top`, `Exhaust` |
@@ -2320,6 +2320,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
     - **Albatroz atendido em 23/12/2026:** o topo do 1º estágio tem `Rcs_1` a `Rcs_4`, para ele se virar na volta. Os dois tanques dele e o da nave têm respiros; no Albatroz, o metano também ferve.
     - **Sucuri atendida em 23/12/2026:** `Rcs_1` a `Rcs_4` no `S2Upper`, e respiros nos dois tanques do núcleo e no de hidrogênio.
     - **Guará atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `S2Fuel` e no `S3`, e respiros nos tanques gelados. O de querosene, que não ferve, só tem válvula de alívio.
+    - **Tucano atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Upper`, e respiros nele e no `Intertank`, por onde respiram os dois tanques de espuma.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
 - **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
@@ -2750,3 +2751,10 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O que entrou:** motores em poços, ferragens nas oito garras, a placa das mangueiras, uma escotilha em cada interestágio e na carenagem, respiros, câmeras, dobradiças e fechos na porta da capa, e os cabos entre os computadores.
   - **Na Sucuri,** um respiro do `CoreLower` ficava em cima de uma solda e andou 4° para o lado. Os anéis de encaixe dos dois ganharam as mesmas divisões da pele: com menos, a borda ficava denteada.
   - **A plataforma dele não mudou:** os 647 grupos soltos da torre ficam para o repasse das plataformas.
+- 2026-12-23: o repasse de detalhes chega ao Tucano, nas duas versões. As formas, as medidas e as cores não mudaram. **Aprovado pelo dono do projeto no mesmo dia.**
+  - **274 grupos soltos nas duas versões:** painéis de som da carenagem, garrafas de hélio, o cone de empuxo do 2º estágio, que parava antes do fundo, e o fundo dos sólidos.
+  - **O bocal de cada sólido estava 60 cm no ar,** abaixo do fundo do motor. Ganhou a peça que o prende e os suportes dos atuadores.
+  - **O motor do núcleo atravessava a placa térmica:** o vão tinha 62 cm de raio, e as bombas chegam a uns 95 cm. Agora tem 1,02 m, e o gerador confere os dois motores contra as peças em que se prendem.
+  - **A tubulação de oxigênio** terminava num cotovelo quebrado, furado pelas nervuras do anel. Ganhou curva lisa e uma chapa em cada ponta. As chapas de apoio dos sólidos acompanham a inclinação da saia.
+  - **O que entrou:** ferragens para as garras dos sólidos, escotilhas no interestágio e na carenagem, placas de frente para os mastros e os braços da torre, respiros, jatos de manobra, câmeras, a cinta da carenagem e os cabos entre os computadores.
+  - **A plataforma e o braço dele não mudaram:** os 150 grupos soltos ficam para o repasse das plataformas, junto com a de nível 2.

@@ -35,6 +35,14 @@ SIDE = {"CoreTail": 0.90, "Intertank": 1.00}        # altura do encaixe lateral 
 LINK_ASSET = "SM_Tucano_Link"
 FAIRING_CYL = 7.50
 
+# Os detalhes do casco (repasse de 23/12/2026): ângulos em graus a partir de +X. Os sólidos ficam a ±90°, o conduíte a 180° e a tubulação a 0°
+WELL_R = 1.02                   # o vão do motor na placa térmica, por onde as bombas também passam
+VENT_DROP, VENT_OUT, RCS_OUT = 0.17, 0.04, 0.07         # a saída do respiro, abaixo do centro da chapa e para fora do casco, e a dos jatos
+VENTS = {"Intertank": ((45.0, 1.0), (225.0, 1.0)), "Upper": ((110.0, 6.40), (250.0, 6.40))}     # os dois tanques do núcleo, que são de espuma, respiram pelo anel do meio
+JETS = {"Upper": tuple((a, 6.40) for a in (45.0, 135.0, 225.0, 315.0))}
+TSM_PLATE_Z = 2.22              # no CoreTail, de frente para as mangueiras dos mastros da cauda, a 140° e 220°
+ARM_S2_PLATE_Z, ARM_FAIRING_PLATE_Z = 5.90, 5.60        # no Upper e na carenagem, de frente para os braços da torre
+
 # A plataforma
 PAD_ASSET, ARM_ASSET = "SM_LaunchPad_Tucano", "SM_LaunchPad_Tucano_Arm"
 ARM_FAIRING_Z = 55.5            # o braço do 2º estágio fica onde estava; o da carenagem desce para o trecho reto dela
@@ -99,6 +107,10 @@ def sockets(part):
     out = {"Top": ((0.0, 0.0, {**PARTS, **BOOSTER}[part][0]), 0.0)}
     if part in SIDE:
         out.update({"Side_A": ((0.0, R, SIDE[part]), 0.0), "Side_B": ((0.0, -R, SIDE[part]), 180.0)})
+    for spot, name, off, drop in ((VENTS, "Vent", VENT_OUT, VENT_DROP), (JETS, "Rcs", RCS_OUT, 0.0)):
+        for k, (deg, z) in enumerate(spot.get(part, ())):
+            a = math.radians(deg)
+            out[f"{name}_{k + 1}"] = (((R + off) * math.cos(a), (R + off) * math.sin(a), z - drop), deg)
     if part == "CoreTail":
         out["Engine_00"] = ((0.0, 0.0, CORE_ENGINE[2]), 0.0)
     if part == "Upper":
