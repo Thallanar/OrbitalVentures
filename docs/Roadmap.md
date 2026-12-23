@@ -2631,11 +2631,11 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#tamanduá).
 
 **O que falta:** ligar a conferência no gerador de cada modelo antigo (foguetes, prédios, plataformas, naves e cenário), corrigir o que ela achar e olhar os closes de cada um com zoom, porque a conferência não pega um vão menor que 2 cm, uma peça encostada no lugar errado nem uma peça atravessando outra. Desde já, todo modelo novo ou alterado passa por ela (regra no `CLAUDE.md`).
 
-### Arte · Repasse de detalhes nos foguetes (planejado)
+### Arte · Repasse de detalhes nos foguetes (em andamento)
 
 **O que vai entregar:** os foguetes que já existem com o mesmo acabamento das naves, por pedido do dono do projeto em 20/12/2026. As formas, as medidas e os encaixes não mudam.
 
-**Por que não agora:** primeiro vêm as naves, que faltam para as missões. O repasse vem depois delas, um foguete por vez, com as peças detalhadas que elas deixam prontas (`Tools/Art/ship_props.py`).
+**Por que agora:** as naves, que faltavam para as missões, ficaram prontas. Os foguetes passam um de cada vez, e cada um aproveita para passar também pela [revisão de encaixe](#arte--revisão-de-encaixe-em-todos-os-modelos-obrigatória-a-fazer).
 
 **O que entra em cada foguete:**
 
@@ -2646,7 +2646,41 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#tamanduá).
 - **Escotilhas de verdade,** com moldura, dobradiça e trava, no lugar das chapas lisas, e corrimãos para os técnicos.
 - **Emendas e rebites** mais finos, cabos, antenas e câmeras de bordo.
 
-**Como saberemos que funciona:** closes lado a lado, antes e depois; as mesmas conferências de encaixe e de folga com a plataforma; e o desempenho medido com o foguete mais detalhado na tela.
+**Como sabemos que funciona:** closes de cada detalhe; as conferências de encaixe e de folga com a plataforma; e, no fim, o desempenho medido com o foguete mais detalhado na tela.
+
+**O primeiro: o Kestrel 9 (23/12/2026).** É o foguete que voa no jogo, e era o mais liso de todos.
+
+![A base do Kestrel 9: os motores saem de poços na placa térmica, com as bombas, os canos e os escapes à mostra](img/foguetes/kestrel9/m3-kestrel9-motores.jpg)
+
+*Cada motor sai do seu próprio poço, com a bomba, os canos e o escape à mostra.*
+
+![Um grupo de quatro jatos de manobra e uma antena no segundo estágio do Kestrel 9](img/foguetes/kestrel9/m3-kestrel9-jatos.jpg)
+
+*Os quatro bocais pequenos giram o segundo estágio no espaço, onde não há ar para as aletas empurrarem.*
+
+![A traseira do segundo estágio, com as garrafas de hélio e o cone que passa a força do motor para o foguete](img/foguetes/kestrel9/m3-kestrel9-traseira.jpg)
+
+*Por trás do segundo estágio, que só aparece na separação: as bolas pretas são garrafas de hélio, que mantêm os tanques cheios de pressão.*
+
+As mangueiras da torre agora têm onde se ligar: há uma placa com engates em frente a cada mastro e a cada braço da plataforma.
+
+**O que falta:** a mesma varredura passou em todos os foguetes e contou os grupos de partes soltas, a mais de 2 cm do corpo. São 5.249, quase sempre o mesmo detalhe repetido muitas vezes:
+
+| Foguete | Grupos soltos |
+|---|---|
+| Kestrel 9 | 0 |
+| Peças pequenas | 8 |
+| Carcará | 16 |
+| Peças médias | 16 |
+| Peças pesadas | 45 |
+| Quero-quero e Sonda | 117 |
+| Colibri | 125 |
+| Gavião | 239 |
+| Jaburu | 327 |
+| Tucano | 424 |
+| Guará | 887 |
+| Sucuri | 982 |
+| Albatroz | 2.063 |
 
 ### Arte · A fila dos próximos prédios
 

@@ -76,9 +76,38 @@ FAIRING_LIVERY_BANDS = [(2.6, 4.8)]
 
 # Conduíte externo (slot Dark), no lado −X, de z inicial a z final
 RACEWAY_WIDTH = 0.26
-RACEWAY_DEPTH = 0.08
+RACEWAY_DEPTH = 0.08       # com a cabeça dos parafusos
 S1_RACEWAY = (S1_SKIRT_TOP_Z + 0.3, S1_INTERSTAGE_BOTTOM_Z - 0.2)
 S2_RACEWAY = (S2_AFT_RING_TOP_Z + 0.3, S2_FWD_RING_BOTTOM_Z - 0.3)
+
+# --- Detalhes do casco (repasse de 23/12/2026) ---------------------------------------------------------
+# Ângulos em graus a partir de +X, no sentido anti-horário visto de cima. A plataforma ocupa: as garras a 45°, 135°, 225° e 315° (até z = 3,3),
+# os mastros da cauda a 140° e 220° (z = 4,5) e os dois braços da torre a 180° (z = 46,1 e 60,1), do lado do conduíte.
+S1_WELL_RADIUS = 0.455     # cada motor sai de um poço na placa térmica, por onde a turbobomba também passa
+S1_WELL_TOP_Z = S1_GIMBAL_Z    # o teto do poço, onde o motor se prende
+S2_AFT_INNER_RADIUS = 1.50     # a traseira do estágio 2 é rebaixada: por dentro do anel, o cone de empuxo e as garrafas de hélio
+S2_AFT_DECK_Z = 0.38
+TSM_PLATES = (140.0, 220.0)    # placas umbilicais do estágio 1, de frente para os mastros da cauda
+TSM_PLATE_Z = 4.5
+ARM_PLATE_Z = 4.9              # no estágio 2, de frente para o braço de baixo, uma de cada lado do conduíte
+ARM_FAIRING_PLATE_Z = 6.3      # na carenagem, de frente para o braço de cima, uma em cada metade
+CLAMP_ANGLES = (45.0, 135.0, 225.0, 315.0)
+VENT_DROP, VENT_OUT = 0.17, 0.04   # a saída de um respiro: abaixo do centro da chapa e para fora do casco
+RCS_OUT = 0.07
+S1_VENTS = {"Vent_1": (100.0, 34.00), "Vent_2": (280.0, 34.00)}      # os do oxigênio, que ferve; o querosene só tem válvula de alívio
+S2_VENTS = {"Vent_1": (100.0, 11.25), "Vent_2": (280.0, 11.25)}
+S2_RCS = {"Rcs_1": (45.0, 11.25), "Rcs_2": (135.0, 11.25), "Rcs_3": (225.0, 11.25), "Rcs_4": (315.0, 11.25)}
+
+
+def hull_sockets(stage):
+    """Nome -> ((x, y, z), yaw em graus) dos respiros e dos jatos de manobra de um estágio."""
+    vents, jets = (S1_VENTS, {}) if stage == 1 else (S2_VENTS, S2_RCS)
+    out = {}
+    for spots, off, drop in ((vents, VENT_OUT, VENT_DROP), (jets, RCS_OUT, 0.0)):
+        for name, (deg, z) in spots.items():
+            a, r = math.radians(deg), RADIUS + off
+            out[name] = ((r * math.cos(a), r * math.sin(a), z - drop), deg)
+    return out
 
 
 class Engine:

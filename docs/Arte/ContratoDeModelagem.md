@@ -73,8 +73,8 @@ Cada item abaixo é um asset separado. Os motores são peças próprias, reaprov
 
 | Asset | Caminho na Unreal | Sockets |
 |---|---|---|
-| Estágio 1, sem motores | `/Game/Vehicles/Kestrel9/SM_Kestrel9_Stage1` | `Top`, `Engine_00` a `Engine_08` |
-| Estágio 2, sem motor | `/Game/Vehicles/Kestrel9/SM_Kestrel9_Stage2` | `Top`, `Engine_00` |
+| Estágio 1, sem motores | `/Game/Vehicles/Kestrel9/SM_Kestrel9_Stage1` | `Top`, `Engine_00` a `Engine_08`, `Vent_1`, `Vent_2` |
+| Estágio 2, sem motor | `/Game/Vehicles/Kestrel9/SM_Kestrel9_Stage2` | `Top`, `Engine_00`, `Rcs_1` a `Rcs_4`, `Vent_1`, `Vent_2` |
 | Metade da carenagem em +Y | `/Game/Vehicles/Kestrel9/SM_Kestrel9_Fairing_A` | — |
 | Metade da carenagem em −Y | `/Game/Vehicles/Kestrel9/SM_Kestrel9_Fairing_B` | — |
 | Motor de primeiro estágio | `/Game/Vehicles/Engines/SM_Harrier1` | `Exhaust` |
@@ -84,6 +84,7 @@ Cada item abaixo é um asset separado. Os motores são peças próprias, reaprov
   - `Top`: no eixo, em z = comprimento.
   - `Engine_NN`: no ponto de gimbal de cada motor, com o +Z do socket alinhado ao +Z da peça. `Engine_00` é o central, ou o único. Os do anel seguem em sentido anti-horário visto de cima, a partir de +X.
   - `Exhaust`: centro do plano de saída do bocal. É onde a pluma (Niagara, feita pelo código) vai se prender.
+  - `Rcs_*` e `Vent_*`: os jatos de manobra e os respiros do oxigênio, com o yaw para fora do casco. O vapor dos respiros sai para baixo. As posições estão em `hull_sockets`, no `kestrel9_params.py`.
 - **As duas metades da carenagem** se dividem pelo plano XZ e têm o **mesmo pivô**: o centro da interface de carga. Assim elas se encaixam sem deslocamento, e o código as gira para fora na ejeção.
 - **Nomes:** `SM_` para malhas, `M_` para materiais, `MI_` para instâncias de material e `T_` para texturas. Sem espaço nem acento.
 
@@ -102,6 +103,7 @@ Cada item abaixo é um asset separado. Os motores são peças próprias, reaprov
 | `Metal` | Estruturas expostas, flanges, octaweb |
 | `Nozzle` | Interior e exterior dos bocais, que esquentam em voo |
 | `Dark` | Isolamento térmico, juntas, detalhes escuros |
+| `Accent`, `Livery2`, `Foil`, `Glass`, `Gloss*` | Detalhes: molduras e etiquetas, forração, mantas, lentes e pintura brilhante (desde 23/12/2026) |
 
 - **Materiais PBR** (metallic/roughness), de preferência por parâmetro, sem textura pintada. Textura só para detalhe repetível, como rebites e soldas.
 - **Nada no ar:** cada parte encosta onde deveria, como na peça de verdade. Um corrimão tem pés; um cano sai de um lugar e entra em outro, preso por braçadeiras; uma caixa assenta no casco. Os geradores conferem isso com `Tools/Art/encaixe.py`, que separa a malha em partes soltas e aponta as que ficam a mais de 2 cm de tudo, e a revisão com zoom pega o resto.
@@ -2313,7 +2315,8 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para a arte e o código: os jatos de manobra, nas naves e nos foguetes.** Pedido do dono do projeto em 20/12/2026. São os bocais pequenos, em grupos de quatro, que giram a nave e a movem de lado no espaço.
   - **Do código:** um sopro branco e curto em cada jato que empurra, só nos que fazem aquele giro. Sem ar, o gás abre num leque e some logo, e não há som.
   - **Da arte, antes disso:** um socket `Rcs_*` por grupo, com o yaw para fora do casco. **Atendido nas naves em 20/12/2026:** o Jabuti, o Tatu, o Quero-quero Lunar, a Caranguejeira, o estágio de frenagem e a Saúva têm os sockets. Os dois primeiros têm quatro grupos no serviço e quatro pares na cápsula, cada um com o socket. Os respiros dos tanques também têm o deles, `Vent_*`.
-  - **Nos foguetes:** os jatos entram nos estágios de cima, que precisam se apontar entre uma queima e outra, no [repasse de detalhes](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-planejado). O 3º estágio do Guará já tem os módulos, também sem sockets.
+  - **Nos foguetes:** os jatos entram nos estágios de cima, que precisam se apontar entre uma queima e outra, no [repasse de detalhes](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-em-andamento). O 3º estágio do Guará já tem os módulos, também sem sockets.
+    - **Kestrel 9 atendido em 23/12/2026:** o estágio 2 tem `Rcs_1` a `Rcs_4`. Os dois estágios têm `Vent_1` e `Vent_2`, para o código soltar o vapor do oxigênio durante a espera na plataforma e parar pouco antes da decolagem.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
 - **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
@@ -2711,3 +2714,15 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **As patas são as do Teiú,** sem nenhuma mudança.
   - **As mangueiras são uma peça de um metro,** para o código curvar.
   - **Peças que se atravessavam:** o dono do projeto achou a caixa do rádio por cima da porta de serviço. A conferência de encaixe não acusa, porque quem se cruza conta como encostado. Uma varredura nova, `encaixe.crossings` (`--cruzamentos` no gerador), lista todos os pares que se cruzam, para olhar um a um, e achou mais oito casos, que nenhum close mostrava: as pontas dos tanques dentro do peito, uma travessa do quadro por dentro de um bocal, as escoras dos quadris nos tanques, o cabo de força nos berços e numa travessa, um cano nascendo numa cinta, as garrafas de gás no tanque e os faróis enterrados no focinho. Todos corrigidos. Um nono, o cabo de força fazendo um laço no piso, apareceu num close: a conta da curva passava do ponto quando um trecho comprido encontrava um curto.
+- 2026-12-23: o repasse de detalhes dos foguetes começa pelo Kestrel 9, que é o que voa no jogo e era o mais liso. As medidas, os encaixes e a pintura não mudaram. **Aprovado pelo dono do projeto no mesmo dia,** depois de ele olhar cada imagem.
+  - **Cada detalhe tem função:** respiros do oxigênio, válvulas de alívio do querosene, jatos de manobra no estágio 2, escotilhas, portas de serviço, câmeras, antenas, as ferragens das garras e as cintas que seguram as metades da carenagem.
+  - **As placas umbilicais ficam onde a plataforma já encostava:** de frente para os dois mastros da cauda e para os dois braços da torre. Antes, eles chegavam a um casco liso.
+  - **Os motores saem de poços na placa térmica.** O Harrier-1 e o de vácuo passaram a ser os da classe média (`SM_Part_M_Q2_Engine`), com computador e cabos. Têm as mesmas medidas.
+  - **Por dentro,** à mostra na separação: garrafas de hélio, cone de empuxo e manta no estágio 2, e forração acústica na carenagem.
+  - **A saliência máxima continua 10 cm,** e agora vale também para a carenagem, que antes tinha de ser lisa. A verificação da importação aceita isso.
+  - **Uma biblioteca nova,** `Tools/Art/rocket_props.py`, com os detalhes rentes ao casco, para os outros foguetes. As peças das naves saem até 15 cm e bateriam na plataforma.
+  - **O gerador confere o foguete contra a plataforma inteira,** face por face. A primeira passada achou os aros dos poços entrando nas garras da mesa.
+  - **Uma ferramenta nova,** `Tools/Art/varredura.py`, passa a conferência de encaixe e a lista de cruzamentos em qualquer gerador. No Kestrel 9, nada solto. Nos outros foguetes, ela achou milhares de partes soltas (veja o [roadmap](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-em-andamento)).
+  - **Achado pelo dono do projeto:** os cabos entre os computadores do estágio 2 não chegavam às caixas. Encostavam no piso pelo meio, e por isso passavam na conferência. Agora vão de conector a conector, com uma presilha, e a conferência nova `encaixe.loose_ends` acusa toda ponta de cabo ou cano que não chega a nada.
+  - **Os geradores das peças de foguete** mudaram num ponto pequeno, a boca do escape e o coletor da garganta dos motores. Os assets delas só mudam na próxima importação, no repasse das peças.
+  - **O foguete do museu,** na administração, ainda é o antigo, até ela ser gerada de novo.

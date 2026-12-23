@@ -258,6 +258,9 @@ def engine(q, vac):
     def torus(r, z, t, slot="Metal", a0=0.0, a1=TAU):
         n = 40
         full = a1 - a0 > TAU - 0.01
+        if full:                                # torneado: na varredura, a volta fechada deixava uma emenda à vista
+            part.lathe([(r + t * math.cos(TAU * k / 12), z + t * math.sin(TAU * k / 12)) for k in range(13)], slot, 72)
+            return
         part.sweep([(r * math.cos(a0 + (a1 - a0) * k / n), r * math.sin(a0 + (a1 - a0) * k / n), z) for k in range(n + (0 if full else 1))] + ([(r, 0, z)] if full else []), [t] * (n + 1), slot, sides=12)
     torus(rt + wl + u * 0.12, zt - u * 0.25, u * 0.075)         # o coletor de combustível na garganta
     if q.q == 4:
@@ -304,6 +307,8 @@ def engine(q, vac):
             zl = zt - (L + zt) * (0.35 if not vac else 0.12)
             xl = min(re * 0.92, max(radius(zl) + u * 0.12, xp))
             part.sweep([(xp, 0.0, zp - u * 0.45), (xp, 0.0, zt), (xl, 0.0, (zt + zl) / 2), (xl, 0.0, zl)], [u * 0.07, u * 0.08, u * 0.09, u * 0.10], "Nozzle", sides=16)
+            solid_lathe(part, [(0.0, zl + u * 0.02), (u * 0.088, zl + u * 0.02), (u * 0.088, zl)][::-1], "Dark", 24, (xl, 0.0))        # a boca do escape: o fundo escuro e a borda
+            solid_lathe(part, [(u * 0.088, zl), (u * 0.112, zl), (u * 0.112, zl + u * 0.05), (u * 0.095, zl + u * 0.05)], "Metal", 24, (xl, 0.0))
         else:                                   # segunda bomba e o pré-queimador
             can(-xp, 0.0, u * 0.19, zp - u * 0.40, zp + u * 0.25)
             duct([(-xp, 0.0, zp + u * 0.25), (-xp * 0.8, 0.0, zc1 + u * 0.08), (-rc * 0.7, 0.0, zc1 + u * 0.02)], u * 0.09, "Nozzle")

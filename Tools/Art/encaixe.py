@@ -120,6 +120,60 @@ def report(part, tol=TOL, ignore=lambda c, size, slot: False):
             "; ".join(f"{slot} de {100 * s:.0f} cm em ({c.x:.2f}, {c.y:.2f}, {c.z:.2f})" for c, s, slot in bad[:6])] if bad else []
 
 
+def loose_ends(part, reach=0.02, biggest=0.08):
+    """As pontas de cabos e canos que não chegam a nada: [texto].
+
+    Um cabo pode encostar no piso pelo meio, passar na conferência de encaixe e ter as duas pontas no ar (aconteceu nos computadores do Kestrel 9). Um
+    tubo varrido tem a ponta aberta: para cada borda aberta e redonda, de raio até `biggest`, um raio sai de dentro do tubo para a frente, e precisa
+    achar outra parte a menos de `reach` da ponta. Uma ponta tampada não é vista, nem uma com uma gola própria."""
+    bm = part.bm
+    bm.verts.index_update()
+    bm.faces.index_update()
+    owner = {i: k for k, g in enumerate(islands(bm)) for i in g}
+    tree = BVHTree.FromBMesh(bm)
+    near = {}
+    for e in bm.edges:
+        if len(e.link_faces) == 1:
+            for v in e.verts:
+                near.setdefault(v, []).append(e)
+    seen, bad = set(), []
+    for start in near:
+        if start in seen:
+            continue
+        loop, todo = [], [start]
+        while todo:
+            v = todo.pop()
+            if v not in seen:
+                seen.add(v)
+                loop.append(v)
+                todo += [e.other_vert(v) for e in near[v]]
+        c = sum((v.co for v in loop), Vector()) / len(loop)
+        r = max((v.co - c).length for v in loop)
+        if not 5 <= len(loop) <= 40 or r > biggest or min((v.co - c).length for v in loop) < 0.8 * r:
+            continue
+        mine = owner[near[loop[0]][0].link_faces[0].index]
+        back = [e.other_vert(v).co for v in loop for e in v.link_edges if e not in near[v]]
+        if len(back) < len(loop):
+            continue
+        d = c - sum(back, Vector()) / len(back)
+        if d.length < 1.2 * r:                  # um aro ou uma borda, e não um tubo
+            continue
+        if all(any(owner[i] != mine for _, _, i, _ in tree.find_nearest_range(v.co, 1e-3)) for v in loop):
+            continue                            # a borda está fechada por outra superfície, como o ombro de uma haste
+        d.normalize()
+        p, left, ok = c - d * 2 * r, 2 * r + reach, False
+        while left > 0 and not ok:
+            hit, _, i, dist = tree.ray_cast(p, d, left)
+            if hit is None:
+                break
+            ok = owner[i] != mine
+            p, left = hit + d * 1e-4, left - dist - 1e-4
+        if not ok:
+            slot = part.slots[near[loop[0]][0].link_faces[0].material_index]
+            bad.append(f"{part.name}: ponta solta de um tubo {slot} de {200 * r:.1f} cm em ({c.x:.2f}, {c.y:.2f}, {c.z:.2f})")
+    return bad
+
+
 def crossings(part, small=0.30, frame=lambda c: c):
     """As partes de `part` que se cruzam, para olhar uma a uma: [texto], das maiores para as menores.
 
