@@ -2767,7 +2767,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O que entrou:** ferragens nas quatro garras, portas, placas de frente para os mastros e os braços da torre, escotilhas no interestágio e na carenagem, respiros, jatos de manobra no lugar dos furos, câmeras, antenas, a cinta da carenagem e os cabos entre os computadores. As soldas verticais desviam das peças.
   - **A mesma conferência nos foguetes já aprovados** achou cruzamentos escondidos. Na nave do Albatroz, as bombas furavam as golas de manta dos seis motores: no lugar delas há um aro largo e baixo. No Kestrel 9 e no 1º estágio do Albatroz, um cano entrava 1 cm no reforço do gimbal, que ficou mais fino. A Sucuri e o Guará estavam limpos.
   - **A plataforma e os braços dele não mudaram:** os 153 grupos soltos ficam para o repasse das plataformas.
-- 2026-12-23: o repasse de detalhes chega ao Gavião. As formas, as medidas e as cores não mudaram. **Esperando a aprovação do dono do projeto.**
+- 2026-12-23: o repasse de detalhes chega ao Gavião. As formas, as medidas e as cores não mudaram. **Aprovado pelo dono do projeto no mesmo dia.**
   - **90 grupos soltos no foguete:** os painéis de som da carenagem e as garrafas de hélio do 2º estágio.
   - **Os motores do núcleo e dos laterais atravessavam a placa térmica,** como no Tucano e no Jaburu. Cada um sai agora de um poço, e o gerador confere os três modelos contra as peças em que se prendem.
   - **Pontas no ar:** os canos do núcleo e dos laterais acabavam sem entrar em nada, e ganharam uma caixa em cada ponta. A base de cada aleta é reta e o lateral se inclina: o alto dela ficava a 4 cm do casco, e agora entra nele.
