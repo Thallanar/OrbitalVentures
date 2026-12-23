@@ -477,12 +477,12 @@ O foguete pesado **da Lua**: três estágios em degraus, escarlate com as pontas
 | Peça | O que é | Comprimento | Sockets |
 |---|---|---|---|
 | `SM_Guara_S1Tail` | Saia do 1º estágio, com a placa dos sete motores | 6 m | `Top`, `Engine_00` a `Engine_06`, `Fin_1` a `Fin_4` |
-| `SM_Guara_S1Fuel`, `SM_Guara_S1Lox` | Tanques do 1º estágio | 11 e 19 m | `Top` |
+| `SM_Guara_S1Fuel`, `SM_Guara_S1Lox` | Tanques do 1º estágio, o de querosene e o de oxigênio | 11 e 19 m | `Top`; o de oxigênio, também `Vent_1` e `Vent_2` |
 | `SM_Guara_Inter12` | Interestágio em cone, aberto em cima | 5,3 m | `Top` |
-| `SM_Guara_S2Lox` | 2º estágio, embaixo, com os cinco motores | 7,5 m | `Top`, `Engine_00` a `Engine_04` |
-| `SM_Guara_S2Fuel` | Tanque de hidrogênio do 2º estágio | 16,5 m | `Top` |
+| `SM_Guara_S2Lox` | 2º estágio, embaixo, com os cinco motores | 7,5 m | `Top`, `Engine_00` a `Engine_04`, `Vent_1`, `Vent_2` |
+| `SM_Guara_S2Fuel` | Tanque de hidrogênio do 2º estágio | 16,5 m | `Top`, `Rcs_1` a `Rcs_4`, `Vent_1`, `Vent_2` |
 | `SM_Guara_Inter23` | Interestágio em cone, aberto em cima | 4,2 m | `Top` |
-| `SM_Guara_S3` | 3º estágio, o que leva à Lua | 12,5 m | `Top`, `Engine_00` |
+| `SM_Guara_S3` | 3º estágio, o que leva à Lua | 12,5 m | `Top`, `Engine_00`, `Rcs_1` a `Rcs_4`, `Vent_1`, `Vent_2` |
 | `SM_Guara_Unit` | Anel dos computadores, com o suporte da carga | 1,5 m | `Top` |
 | `SM_Guara_Engine`, `_Engine2`, `_Engine3` | Motores do 1º, do 2º e do 3º estágios | 3,6, 3,4 e 3,3 m | `Exhaust` |
 | `SM_Guara_Fin` | Aleta, quatro por foguete | 5 m de altura | — |
@@ -2315,10 +2315,11 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para a arte e o código: os jatos de manobra, nas naves e nos foguetes.** Pedido do dono do projeto em 20/12/2026. São os bocais pequenos, em grupos de quatro, que giram a nave e a movem de lado no espaço.
   - **Do código:** um sopro branco e curto em cada jato que empurra, só nos que fazem aquele giro. Sem ar, o gás abre num leque e some logo, e não há som.
   - **Da arte, antes disso:** um socket `Rcs_*` por grupo, com o yaw para fora do casco. **Atendido nas naves em 20/12/2026:** o Jabuti, o Tatu, o Quero-quero Lunar, a Caranguejeira, o estágio de frenagem e a Saúva têm os sockets. Os dois primeiros têm quatro grupos no serviço e quatro pares na cápsula, cada um com o socket. Os respiros dos tanques também têm o deles, `Vent_*`.
-  - **Nos foguetes:** os jatos entram nos estágios de cima, que precisam se apontar entre uma queima e outra, no [repasse de detalhes](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-em-andamento). O 3º estágio do Guará já tem os módulos, também sem sockets.
+  - **Nos foguetes:** os jatos entram nos estágios de cima, que precisam se apontar entre uma queima e outra, no [repasse de detalhes](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-em-andamento). 
     - **Kestrel 9 atendido em 23/12/2026:** o estágio 2 tem `Rcs_1` a `Rcs_4`. Os dois estágios têm `Vent_1` e `Vent_2`, para o código soltar o vapor do oxigênio durante a espera na plataforma e parar pouco antes da decolagem.
     - **Albatroz atendido em 23/12/2026:** o topo do 1º estágio tem `Rcs_1` a `Rcs_4`, para ele se virar na volta. Os dois tanques dele e o da nave têm respiros; no Albatroz, o metano também ferve.
     - **Sucuri atendida em 23/12/2026:** `Rcs_1` a `Rcs_4` no `S2Upper`, e respiros nos dois tanques do núcleo e no de hidrogênio.
+    - **Guará atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `S2Fuel` e no `S3`, e respiros nos tanques gelados. O de querosene, que não ferve, só tem válvula de alívio.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
 - **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
@@ -2742,3 +2743,10 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O que entrou:** motores em poços, ferragens nas dezoito garras, a placa das mangueiras, escotilhas no interestágio e na carenagem, respiros, jatos de manobra, câmeras viradas para baixo, antenas, a cinta e os fechos da carenagem e os cabos entre os computadores.
   - **As funções que ela divide com o Guará e o Gavião foram corrigidas na origem.** Os assets deles não mudaram: recebem a correção no repasse de cada um.
   - **A plataforma dela não mudou:** os 631 grupos soltos da torre ficam para o repasse das plataformas.
+- 2026-12-23: o repasse de detalhes chega ao Guará. As formas, as medidas e as cores não mudaram. **Aprovado pelo dono do projeto no mesmo dia.**
+  - **240 grupos soltos no foguete:** os painéis de som da carenagem, as garrafas de gás dos estágios de cima, as chapas de inspeção e os painéis pintados do adaptador da nave têm as mesmas causas da Sucuri. Os empurradores da separação, só dele, não alcançavam a parede, que no cone fica mais longe embaixo.
+  - **Defeitos antigos:** as placas dos braços da torre passavam por cima do conduíte, no 2º e no 3º estágio. Ficaram mais estreitas, e a do 3º tem os engates em coluna. Na torre de escape, o tubo do meio entrava num buraco aberto do motor. E os canos finos furavam por 1 cm a tampa das caixas em que entram no casco, nele e na Sucuri.
+  - **Os jatos de manobra do 3º estágio** eram caixas com três bocais, sem sockets. Agora são os da biblioteca, com quatro bocais cada um.
+  - **O que entrou:** motores em poços, ferragens nas oito garras, a placa das mangueiras, uma escotilha em cada interestágio e na carenagem, respiros, câmeras, dobradiças e fechos na porta da capa, e os cabos entre os computadores.
+  - **Na Sucuri,** um respiro do `CoreLower` ficava em cima de uma solda e andou 4° para o lado. Os anéis de encaixe dos dois ganharam as mesmas divisões da pele: com menos, a borda ficava denteada.
+  - **A plataforma dele não mudou:** os 647 grupos soltos da torre ficam para o repasse das plataformas.

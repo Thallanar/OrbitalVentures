@@ -392,7 +392,8 @@ def raceway(part, rf, a, z0, z1, w=0.26, out=0.075, slot="Dark", step=1.3, start
         L = (hi - lo) / n
         for j in range(4):
             for s in (-1, 1):
-                pts.append((polar(rf(z), a, z + L * (j + 0.5) / 4) + side * s * (w / 2 - 0.075) + out_ * out, out_))
+                zz = z + L * (j + 0.5) / 4
+                pts.append((polar(rf(zz), a, zz) + side * s * (w / 2 - 0.075) + out_ * out, out_))
     studs(part, pts, "Metal", 0.007, 0.004)
 
 
