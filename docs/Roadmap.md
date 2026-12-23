@@ -2726,6 +2726,16 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 *O fundo, com três motores em cada lateral e um no núcleo, cada um no seu poço.*
 
+**O oitavo: o Colibri (23/12/2026).** O foguete pequeno que volta e pousa em pernas. As peças novas entraram em tamanho menor, porque ele tem só 1,1 m de largura em cima. Ganhou o que um foguete que pousa precisa: trincos para segurar as pernas na subida, radares que medem a altura e câmeras viradas para o chão.
+
+![A dobradiça da perna do Colibri, aberta, com o pino que atravessa as duas orelhas](img/foguetes/colibri/m3-colibri-dobradica.jpg)
+
+*A dobradiça de uma perna aberta. Antes, a casca da perna passava por dentro das duas orelhas de metal; agora há folga, e um pino as atravessa.*
+
+![A ligação do Colibri com a mesa de lançamento, o radar de pouso e uma perna dobrada](img/foguetes/colibri/m3-colibri-ligacao.jpg)
+
+*Embaixo, a placa por onde ele é abastecido. O quadrado claro é um radar de pouso, ao lado da perna dobrada.*
+
 **O que falta:** a mesma varredura passou em todos os foguetes, antes do repasse, e contou os grupos de partes soltas, a mais de 2 cm do corpo. São 5.249, quase sempre o mesmo detalhe repetido muitas vezes:
 
 | Foguete | Grupos soltos |
@@ -2736,7 +2746,7 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 | Peças médias | 16 |
 | Peças pesadas | 45 |
 | Quero-quero e Sonda | 117 |
-| Colibri | 125 |
+| Colibri | 125: os 4 do foguete estão corrigidos, e os 121 da plataforma e da área de pouso ficam para o repasse delas |
 | Gavião | 239: os 90 do foguete estão corrigidos, e os 149 da plataforma ficam para o repasse delas |
 | Jaburu | 327: os 174 do foguete estão corrigidos, e os 153 da plataforma ficam para o repasse delas |
 | Tucano | 424: os 274 do foguete estão corrigidos, e os 150 da plataforma ficam para o repasse delas |
