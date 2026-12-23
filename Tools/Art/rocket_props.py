@@ -411,7 +411,7 @@ def bottle(part, c, r, up=(0, 0, 1), slot="Dark"):
     part.transformed(facing(c, up), build)
 
 
-def pipe(part, points, r, slot="GlossSilver", collars=True, bend=5):
+def pipe(part, points, r, slot="GlossSilver", collars=True, bend=5, sides=12):
     """Cano com curvas suaves entre os pontos (cantos arredondados, sem laço) e uma gola em cada ponta."""
     p = [Vector(q) for q in points]
     path = [p[0]]
@@ -420,7 +420,7 @@ def pipe(part, points, r, slot="GlossSilver", collars=True, bend=5):
         s, e = b + (a - b).normalized() * d, b + (c - b).normalized() * d
         path += [s * (1 - u) ** 2 + b * 2 * u * (1 - u) + e * u ** 2 for u in (k / bend for k in range(bend + 1))]
     path.append(p[-1])
-    part.sweep(path, [r] * len(path), slot, sides=12)
+    part.sweep(path, [r] * len(path), slot, sides=sides)
     if collars:
         for a, b in ((path[0], path[1]), (path[-1], path[-2])):
             d = (b - a).normalized()

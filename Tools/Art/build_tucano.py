@@ -24,10 +24,12 @@ import build_carcara as C  # noqa: E402
 import build_hangar as B  # noqa: E402
 import build_launchpad as BL  # noqa: E402
 import build_rocket_parts as G  # noqa: E402
+import encaixe  # noqa: E402
 import kestrel9_params as K  # noqa: E402
 import launchpad_n2 as N2  # noqa: E402
 import launchpad_params as L  # noqa: E402
 import pad_props as PP  # noqa: E402
+import rocket_props as D_  # noqa: E402 — D é a altura do pátio
 import tucano_params as P  # noqa: E402
 from build_kestrel9 import export, offset_inward  # noqa: E402
 from build_teststand import pipe, rail, span  # noqa: E402
@@ -77,13 +79,24 @@ def foam(part, r, z0, z1, name):
     part.grid([r_ + r_[:1] for r_ in rows], "Foam", [[(t, 0.0) for t in q] + [(q[0], 0.0)] for q in tone])
 
 
-def conduit(part, r, z0, z1):
-    """O conduíte, no lado −X."""
-    w, h = 0.34, P.PROTRUSION - 0.015
-    part.box((-(r + h / 2 - 0.03), 0, (z0 + z1) / 2), (h + 0.06, w, z1 - z0), "Livery2")
-    n = max(1, round((z1 - z0) / 1.6))
-    for k in range(n):
-        part.box((-(r + h / 2 - 0.029), 0, z0 + (z1 - z0) * (k + 0.5) / n), (h + 0.062, w + 0.08, 0.08), "Metal")
+rad = math.radians
+
+
+def core(z):
+    return P.R
+
+
+def conduit(part, r, z0, z1, start=False, end=False, w=0.34):
+    """O conduíte, no lado −X. Emenda com o da peça vizinha, menos onde nasce (`start`) e onde termina (`end`)."""
+    D_.raceway(part, lambda z: r, math.pi, z0, z1, w, P.PROTRUSION - 0.020, "Livery2", 1.6, start, end)
+
+
+def studs(part, *zs, r=None, n=180, slot="Metal", clear=()):
+    """Fileiras de rebites em volta do casco, menos sob o conduíte e nos ângulos (graus, meia largura em m) de `clear`."""
+    r = r or P.R
+    spots = ((180.0, 0.24), *clear)
+    for z in zs:
+        D_.stud_ring(part, lambda q: r, z, n, 0.010, 0.006, slot, skip=lambda a: any(abs(math.remainder(a - rad(d), TAU)) * r < w for d, w in spots))
 
 
 def feedline(part, z0, z1, elbow_top=False, elbow_low=False):
@@ -91,14 +104,18 @@ def feedline(part, z0, z1, elbow_top=False, elbow_low=False):
     x, q = P.R + 0.26, 0.17
     pts = [(x, 0, z0), (x, 0, z1)]
     if elbow_low:
-        pts = [(P.R - 0.15, 0, z0 - 0.55), (P.R + 0.12, 0, z0 - 0.42), (x, 0, z0 - 0.12)] + pts[1:]
+        pts = [(P.R - 0.10, 0, z0 - 0.62), (x, 0, z0 - 0.32), (x, 0, z1)]
     if elbow_top:
-        pts = pts[:-1] + [(x, 0, z1 - 0.60), (P.R + 0.12, 0, z1 - 0.22), (P.R - 0.15, 0, z1 - 0.08)]
-    part.sweep(pts, [q] * len(pts), "GlossWhite", sides=24)
+        pts = pts[:-1] + [(x, 0, z1 - 0.42), (P.R - 0.10, 0, z1 - 0.12)]
+    D_.pipe(part, pts, q, "GlossWhite", collars=False, bend=12, sides=24)
+    for on, z in ((elbow_low, z0 - 0.58), (elbow_top, z1 - 0.16)):
+        if on:                                  # a chapa por onde ela entra no casco
+            D_.pad(part, core, 0.0, z, 0.60, 0.56, 0.014, "Metal", 0.14)
+            D_.edge_screws(part, core, 0.0, z, 0.60, 0.56, 0.014, 0.12, 0.010, "Dark", 0.045)
     n = max(1, round((z1 - z0) / 2.2))
     for k in range(n):
         z = z0 + (z1 - z0) * (k + 0.5) / n
-        if elbow_top and z > z1 - 0.8:
+        if elbow_top and z > z1 - 0.62:
             continue
         solid_lathe(part, [(q, z - 0.06), (q + 0.035, z - 0.06), (q + 0.035, z + 0.06), (q, z + 0.06)], "Metal", 28, (x, 0.0))
         for s in (-1, 1):
@@ -122,24 +139,16 @@ def core_tail(v):
     e = G.EDGE * r / G.RR
     shell(part, r, 0.12, H - e, 2, [(0.12, 0.55, "Metal")], "Livery2" if v.v == 1 else "GlossWhite")
     part.lathe([(r - 0.08, 0.0), (r, 0.04), (r, 0.12)], "Metal", SEG)
-    q = 0.62                                    # a placa térmica, com o vão do motor
-    part.lathe([(q, 0.004), (r - 0.08, 0.0)], "Dark", SEG)
-    for k in range(12):                         # as mantas, em gomos
-        a = TAU * k / 12
-        part.beam(((q + 0.08) * math.cos(a), (q + 0.08) * math.sin(a), -0.004), ((r - 0.14) * math.cos(a), (r - 0.14) * math.sin(a), -0.004), 0.05, "Foil", height=0.02)
-    part.lathe([(q, 0.004), (q, 0.72)][::-1], "Foil", 64)
-    part.lathe([(0.0, P.CORE_ENGINE[2] + 0.012), (q, 0.72)][::-1], "Dark", 64)
-    for k in range(6):                          # a cruz que leva o empuxo
-        a = TAU * k / 6
-        part.beam((0.22 * math.cos(a), 0.22 * math.sin(a), 0.69), (q * math.cos(a), q * math.sin(a), 0.58), 0.07, "Metal", height=0.12)
+    D_.engine_plate(part, [(0.0, 0.0)], r - 0.08, 0.0, P.CORE_ENGINE[2], P.WELL_R, (0.34, 0.46), [(TAU * (k + 0.5) / 8, P.WELL_R + 0.03, r - 0.11) for k in range(8)], SEG)
     hardpoints(part, r, P.SIDE["CoreTail"])
-    for a in (140, 220, 40, 320):
-        lay(part, r, 0.0, lambda k: G.hatch(part, math.radians(a), 1.75 / k, 0.18, 0.16))
-    for a in (140, 220):                        # onde os mastros da cauda se ligam
-        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-        part.box(((r + 0.02) * c, (r + 0.02) * s, 2.30), (0.10, 0.5, 0.5), "Metal", rotation_z=math.radians(a))
+    slot = "Livery2" if v.v == 1 else "GlossWhite"
+    for a in (38, 142, 218, 322):
+        D_.door(part, core, rad(a), 1.15, 0.60, 0.72, slot, "Dark", 0.05)
+    for a, tag in ((140, "Livery"), (220, "Accent")):           # onde os mastros da cauda se ligam: hidrogênio de um lado, oxigênio do outro
+        D_.umbilical(part, core, rad(a), P.TSM_PLATE_Z, 0.66, 0.42, [(-0.17, 0.0, 0.11, tag), (0.17, 0.0, 0.11, tag)], face=0.045)
+    studs(part, 0.20, 0.47, 1.72, clear=((0.0, 0.34),))
     feedline(part, 1.95, H, elbow_low=True)
-    conduit(part, r, 0.6, H)
+    conduit(part, r, 0.6, H, start=True)
     return part
 
 
@@ -162,9 +171,16 @@ def intertank(v):
     part = artlib.Part(v.asset("Intertank"))
     e = ends(part, r, H)
     part.lathe([(r - 0.03, e), (r - 0.03, H - e)], "Livery", SEG)
+    plates = [(d, 0.36) for d, _ in P.VENTS["Intertank"]] + [(d, 0.42) for d in (135.0, 315.0)] + [(0.0, 0.36)]
+    for d, w in plates:                         # chapas lisas no lugar das nervuras, onde ficam os respiros e as portas
+        D_.pad(part, core, rad(d), H / 2, 2 * w, H - 2 * e - 0.06, 0.0, "Livery", 0.02, base=-0.031)
+    for d, z in P.VENTS["Intertank"]:
+        D_.vent(part, core, rad(d), z, "Livery")
+    for d in (135.0, 315.0):
+        D_.door(part, core, rad(d), H / 2, 0.62, 0.95, "Livery", "Dark", 0.05)
     for k in range(96):
         a = TAU * (k + 0.5) / 96
-        if min(abs(math.remainder(a - x, TAU)) for x in (math.pi / 2, -math.pi / 2)) < 0.19:
+        if min(abs(math.remainder(a - x, TAU)) for x in (math.pi / 2, -math.pi / 2)) < 0.19 or any(abs(math.remainder(a - rad(d), TAU)) * r < w + 0.03 for d, w in plates):
             continue
         part.box(((r - 0.018) * math.cos(a), (r - 0.018) * math.sin(a), H / 2), (0.036, 0.06, H - 2 * e - 0.02), "Livery", rotation_z=a)
     for s in (-1, 1):
@@ -204,6 +220,12 @@ def interstage(v):
     for k in range(48):
         a = TAU * (k + 0.5) / 48
         part.box(((ri - 0.03) * math.cos(a), (ri - 0.03) * math.sin(a), H / 2), (0.06, 0.05, H - 0.2), "Metal", rotation_z=a)
+    D_.hatch(part, core, rad(22.0), 2.70, 0.72, 1.15)
+    for d in (90.0, 270.0):
+        D_.camera(part, core, rad(d), 4.55, "GlossWhite")
+    for d in (75.0, 285.0):
+        D_.blade(part, core, rad(d), 0.95)
+    studs(part, 0.24, H - 0.05, H - 0.24)
     for k in range(4):                          # motores que acomodam o propelente, em calotas
         a = TAU * (k + 0.5) / 4
         c, s = math.cos(a), math.sin(a)
@@ -226,12 +248,26 @@ def upper(v):
     zg = P.UPPER_ENGINE[2]
     part.lathe([(ri, 1.1), (ri, 0.0)], "Dark", SEG)
     part.lathe([(0.0, 1.15), (ri, 1.10)], "Foil", SEG)
-    part.lathe([(0.25, zg + 0.01), (1.20, 1.10)], "Metal", 64)
+    part.lathe([(0.25, zg + 0.01), (1.20, 1.135)], "Metal", 64)          # chega ao fundo: antes, parava 2 cm antes
     part.lathe([(0.0, zg + 0.005), (0.25, zg + 0.01)], "Metal", 48)
     for k in range(6):                          # garrafas de hélio em volta do motor
         a = TAU * (k + 0.5) / 6
-        c = (1.62 * math.cos(a), 1.62 * math.sin(a))
-        part.lathe([(0.27 * math.cos(t), 0.62 + 0.27 * math.sin(t)) for t in (math.pi * (j / 16 - 0.5) for j in range(17))], "GlossBlack" if k % 2 else "GlossSilver", 36, offset=c)
+        c = Vector((1.62 * math.cos(a), 1.62 * math.sin(a), 0.62))
+        f = Vector((math.cos(a), math.sin(a), 0))
+        D_.bottle(part, c, 0.27, slot="GlossBlack" if k % 2 else "GlossSilver")          # presa por um berço, com o cano até o fundo
+        part.lathe([(0.20, 1.13), (0.20, 0.62 + 0.17)], "Metal", 30, offset=c[:2])
+        D_.pipe(part, [c - f * 0.265 - Vector((0, 0, 0.04)), c - f * 0.36 - Vector((0, 0, 0.04)), Vector((c.x, c.y, 1.12)) - f * 0.36], 0.020)
+    for d, z in P.JETS["Upper"]:
+        D_.rcs(part, core, rad(d), z)
+    for d, z in P.VENTS["Upper"]:
+        D_.vent(part, core, rad(d), z, "GlossWhite")
+        D_.relief(part, core, rad(d) + math.copysign(0.42 / r, d - 180.0), z)
+    for s in (-1, 1):                           # de frente para o braço da torre, uma placa de cada lado do conduíte
+        tag = "Livery" if s > 0 else "Accent"
+        D_.umbilical(part, core, math.pi + s * 0.37 / r, P.ARM_S2_PLATE_Z, 0.24, 0.84, [(0.0, 0.20, 0.070, tag), (0.0, -0.02, 0.070, tag)], [(-0.045, -0.19, 0.030), (0.045, -0.19, 0.030), (0.0, -0.28, 0.030)], face=0.040)
+    for d in (15.0, 75.0, 285.0, 345.0):
+        D_.door(part, core, rad(d), 0.80, 0.55, 0.62, "Metal", "Dark", 0.05)
+    studs(part, 0.24, 1.36, H - 0.24)
     conduit(part, r, 0.0, H)
     return part
 
@@ -250,8 +286,14 @@ def avionics(v):
     for k in range(8):
         a = TAU * (k + 0.5) / 8
         part.box((1.62 * math.cos(a), 1.62 * math.sin(a), deck + 0.17), (0.34, 0.50, 0.34), ("Body", "Accent", "Livery2", "Metal")[k % 4], rotation_z=a)
-        lay(part, r, 0.0, lambda k_: G.hatch(part, a + TAU / 16, H / 2 / k_, 0.13, 0.13))
-    conduit(part, r, 0.0, H - 0.15)
+        b = TAU * k / 8
+        D_.cable(part, 1.62, b, math.pi / 8 - math.atan(0.25 / 1.62), deck)
+        if k != 4:                              # a 180° passa o conduíte
+            D_.door(part, core, b, H / 2, 0.50, 0.50, "Livery2", "Dark", 0.05)
+    for d in (22.5, 157.5, 292.5):
+        D_.patch(part, core, rad(d), H / 2, 0.26)
+    studs(part, 0.07, H - 0.07)
+    conduit(part, r, 0.0, H - 0.15, end=True)
     return part
 
 
@@ -289,9 +331,32 @@ def fairing(v, half):
         q = r - w
         part.lathe([(q, z + 0.04), (q - 0.06, z + 0.04), (q - 0.06, z - 0.04), (q, z - 0.04)], "Metal", SEG, t0 + 0.02, t1 - 0.02, smooth=False)
         if k < 8:
-            for j in range(8):
-                a0, a1 = t0 + 0.06 + (t1 - t0 - 0.12) * j / 8 + 0.02, t0 + 0.06 + (t1 - t0 - 0.12) * (j + 1) / 8 - 0.02
-                part.lathe([(q - 0.035, z + 0.78), (q - 0.035, z + 0.08)], "Body", SEG, a0, a1)
+            D_.quilt(part, lambda h: q, t0 + 0.06, t1 - 0.06, z + 0.06, z + 0.79, 8, 1, B.seeded(f"forro{half}{k}"), 0.024, "Body")
+    pts = sorted((z, x) for x, z in outer)
+
+    def ro(z):
+        for (za, ra), (zb, rb) in zip(pts, pts[1:]):
+            if za <= z <= zb and zb > za:
+                return ra + (rb - ra) * (z - za) / (zb - za)
+        return pts[0][1] if z < pts[0][0] else pts[-1][1]
+    za, one = P.ARM_FAIRING_PLATE_Z, half == "A"
+    for edge, way in ((t0, 1), (t0 + math.pi, -1)):         # a cinta da emenda, com os fechos, e a ligação com o braço da torre
+        tower = math.cos(edge) < 0
+        D_.fairing_seam(part, ro, edge, way, H - 1.3, [z for z in (0.55 + 1.15 * j for j in range(11)) if not (tower and abs(z - za) < 0.75)], 80, "Metal")
+        if tower:
+            D_.umbilical(part, ro, edge + way * 0.256 / r, za, 0.30, 0.62, [(0.0, 0.10, 0.092, "Livery") if one else (0.0, 0.16, 0.055, "Accent")],
+                         [(-0.06, -0.19, 0.034), (0.06, -0.19, 0.034)] if one else [(x, y, 0.034) for x in (-0.06, 0.06) for y in (0.0, -0.10, -0.20)], face=0.036)
+    mid = t0 + math.pi / 2
+    D_.hatch(part, ro, mid, 3.40, 0.70, 1.10, "GlossBlack", rails=False)
+    for s in (-1, 1):
+        D_.door(part, ro, mid + s * 0.62, 3.40, 0.44, 0.44, "GlossBlack", "Metal")
+    for k in range(5):                          # as saídas de ar, com a lâmina que só abre para fora
+        a = t0 + math.pi * (k + 0.5) / 5
+        D_.pad(part, ro, a, 0.52, 0.30, 0.16, 0.005, "Metal", 0.07)
+        D_.pad(part, ro, a, 0.52, 0.24, 0.10, 0.009, "Dark", 0.05)
+        D_.pad(part, ro, a, 0.535, 0.22, 0.05, 0.016, "Metal", 0.02)
+    for z in (0.045, 0.105):
+        D_.stud_ring(part, ro, z, 72, 0.010, 0.006, "Dark", t0=t0 + 0.04, t1=t1 - 0.04)
     return part
 
 
@@ -306,11 +371,23 @@ def booster(v):
     part.lathe([(P.RS, 0.14), (r, zs)], "GlossWhite", SEG)
     part.lathe([(P.RS - 0.12, 0.0), (P.RS, 0.0)], "Metal", SEG)
     part.lathe([(r - 0.10, zs - 0.2), (P.RS - 0.12, 0.0)], "Dark", SEG)
-    part.lathe([(0.0, 0.62), (r - 0.04, 0.55)], "Dark", SEG)
-    for k in range(16):                         # as nervuras da saia
+    wall = P.RS - 0.12 + (r - 0.10 - P.RS + 0.12) * 0.55 / (zs - 0.2)
+    part.lathe([(0.0, 0.62), (wall, 0.55)], "Dark", SEG)         # o fundo vai até a parede da saia: antes, parava 7 cm antes
+    cone = lambda z: P.RS + (r - P.RS) * (min(max(z, 0.14), zs) - 0.14) / (zs - 0.14)  # noqa: E731
+    clamps = [s * d for d in P.HOLD_ANGLES for s in (-1, 1)]         # o mesmo sólido serve dos dois lados
+    holes = [(d, 0.17, 0.0, 0.66) for d in clamps] + [(0.0, 0.25, 0.55, 1.45)] + [(s * 90.0, 0.42, 0.55, 1.25) for s in (-1, 1)]
+    for k in range(16):                         # as nervuras da saia, interrompidas nas garras, na porta e nas chapas dos suportes
         a = TAU * (k + 0.5) / 16
-        c, s = math.cos(a), math.sin(a)
-        part.beam(((P.RS + 0.005) * c, (P.RS + 0.005) * s, 0.16), ((r + 0.005) * c, (r + 0.005) * s, zs), 0.06, "GlossWhite", height=0.05, up=(c, s, 0))
+        spans = [(0.16, zs)]
+        for d, w, lo, hi in holes:
+            if abs(math.remainder(a - rad(d), TAU)) * P.RS < w + 0.04:
+                spans = [q for u, v_ in spans for q in (((u, v_),) if hi <= u or lo >= v_ else ((u, lo), (hi, v_)))]
+        for u, v_ in spans:
+            if v_ - u > 0.15:
+                part.beam(((cone(u) + 0.005) * math.cos(a), (cone(u) + 0.005) * math.sin(a), u), ((cone(v_) + 0.005) * math.cos(a), (cone(v_) + 0.005) * math.sin(a), v_), 0.06, "GlossWhite", height=0.05, up=(math.cos(a), math.sin(a), 0))
+    for d in clamps:
+        D_.holddown(part, cone, rad(d), 0.16, 0.40, 0.26, 0.050)
+    D_.door(part, cone, 0.0, 1.0, 0.40, 0.66, "GlossWhite", "Dark", 0.05)
     lay(part, r, H, lambda k: G.joint(part, 0.0, 1, 0.1))
     e = G.EDGE * r / G.RR
     bands = [(H - 3.2, H - 1.8, "Livery"), (H - 3.35, H - 3.2, "Accent"), (zs, zs + 0.2, "Metal")]
@@ -332,12 +409,20 @@ def booster(v):
             c, s = math.cos(a), math.sin(a)
             part.tube(((r + 0.026) * c, (r + 0.026) * s, z - 0.095), ((r + 0.038) * c, (r + 0.038) * s, z - 0.095), 0.020, "Dark", 8, caps=True, smooth=False)
     for z in (P.SIDE["CoreTail"], P.stack_height("Intertank") + P.SIDE["Intertank"]):      # as chapas dos suportes, nos dois lados: o sólido serve dos dois
-        q = r if z > zs else P.RS + (r - P.RS) * (z - 0.14) / (zs - 0.14)
-        for s in (-1, 1):
-            part.box((0, s * (q + 0.005), z), (0.80, 0.05, 0.62), "Metal")
-    part.box((-(r + 0.03), 0, (zs + H) / 2), (0.10, 0.30, H - zs - 0.3), "Livery2")
+        for d in (90.0, 270.0):                 # acompanha a inclinação da saia: antes, a parte de baixo afundava nela
+            D_.on(part, cone, rad(d), z, lambda: (part.box((-0.03, 0, 0), (0.12, 0.80, 0.62), "Metal"),
+                                                  D_.studs(part, [((0.03, y, h), (1, 0, 0)) for y in (-0.36, -0.12, 0.12, 0.36) for h in (-0.27, 0.27)] + [((0.03, y, 0.0), (1, 0, 0)) for y in (-0.36, 0.36)], "Dark", 0.022, 0.016)))
+    conduit(part, r, zs + 0.25, H - 0.16, start=True, end=True, w=0.28)
+    D_.camera(part, lambda z: r, rad(40.0), H - 0.75, "GlossWhite")         # olha para baixo, ao longo do sólido
+    studs(part, zs + 0.10, H - 1.55, H - 0.20, r=r, n=100)
     nz = P.BOOSTER_NOZZLE
     C.nozzle(part, *nz, big=True)
+    re = nz[0] / 2                              # o fundo do motor, que leva o bocal, e os suportes dos dois atuadores: antes, o bocal ficava 60 cm no ar
+    part.lathe([(re * 0.70, -0.004), (re * 0.74, 0.03), (re * 0.82, 0.34), (re * 0.98, 0.592)], "Metal", 64)
+    part.lathe([(re * 0.79, 0.10), (re * 0.86, 0.11), (re * 0.86, 0.17), (re * 0.80, 0.18)], "Metal", 64, smooth=False)
+    for a in (math.radians(45), math.radians(135)):
+        c, s = math.cos(a), math.sin(a)
+        part.tube((re * 0.92 * c, re * 0.92 * s, -0.03), (re * 1.02 * c, re * 1.02 * s, 0.592), 0.038, "Metal", 14, caps=True)
     return part
 
 
@@ -352,6 +437,7 @@ def booster_nose(v):
     cut = next(k for k, (_, z) in enumerate(curve) if z > z0 + (H - z0) * 0.62)
     part.lathe(curve[:cut + 1], "GlossWhite", SEG)
     part.lathe(curve[cut:], "GlossBlack", SEG)
+    studs(part, 0.035, 0.12, 0.60, r=r, n=100)
     for s in (-1, 1):                           # os motores de afastamento, quatro de cada lado
         for k in range(4):
             a = s * math.pi / 2 + (k - 1.5) * 0.17
@@ -383,7 +469,10 @@ def main_engine(v, up):
     q = SimpleNamespace(q=v.style, engine=e, vac=e, asset=lambda n: v.asset("UpperEngine" if up else "CoreEngine"))
     part, _ = G.engine(q, up)
     G.to_metres(part)
+    k = G.P.MEDIUM.radius / G.RR
     G.use(G.P.SMALL)
+    q4 = v.style == 4
+    D_.electronics(part, d / 2, -length, 0.22 * k if up else d / 2, -0.36 * (k if up else length), 305.0 if q4 else 200.0, (-1.0, 0.0, 0.19) if q4 else (0.55, -0.80, 0.12))
     return part
 
 
@@ -531,6 +620,10 @@ def check_part(v, name, part):
         PROBLEMS.append(f"{part.name}: z de {lo:.3f} a {hi:.3f} (esperado {floor} a {H}), {len(out)} pontos além do raio {rmax:.2f}" + (f", ex. {tuple(round(c, 2) for c in out[0])}" if out else ""))
 
 
+def check_fit(part):
+    PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
+
+
 def transforms(v):
     """Onde cada peça fica no foguete montado, com o plano dos bocais em z = 0: [(peça, matriz)]."""
     T = Matrix.Translation
@@ -555,6 +648,16 @@ def check_pad(v, parts, pad, arm):
     for name, m in transforms(v):
         if name != "UpperEngine":
             C.copy(full, parts[name], m)
+    for host, name, z in (("CoreTail", "CoreEngine", P.CORE_ENGINE[2]), ("Upper", "UpperEngine", P.UPPER_ENGINE[2])):         # os motores no lugar deles
+        shell_, eng = PP.triangulated(parts[host].bm), PP.triangulated(parts[name].bm)
+        eng.transform(Matrix.Translation((0, 0, z)))
+        for bm in (shell_, eng):
+            bm.faces.ensure_lookup_table()
+        far = {tuple(round(c, 1) for c in shell_.faces[i].calc_center_median()) for i, j in BVHTree.FromBMesh(shell_).overlap(BVHTree.FromBMesh(eng)) if eng.faces[j].calc_center_median().z < z - 0.06 and shell_.faces[i].calc_center_median().z < z - 0.02}         # no teto, ele se prende
+        if far:
+            PROBLEMS.append(f"{v.preset}: o {name} atravessa o {host} em {sorted(far)[:4]}")
+        shell_.free()
+        eng.free()
     rocket = PP.triangulated(full.bm)
     tree = BVHTree.FromBMesh(rocket)
 
@@ -635,14 +738,23 @@ def review(objs):
         arms.append(G.inst(objs, P.ARM_ASSET, L.TOWER_FACE_X, 0.0, z))
     sets = {"versoes": put_rocket(v1, objs, Matrix.Translation((0, 11.0, 0))) + put_rocket(v2, objs, Matrix.Translation((0, -11.0, 0))), "plataforma": put_rocket(v1, objs) + pad + arms,
             "V1_explodido": explode(v1, objs), "motores": [G.inst(objs, v.asset(n), 0, y + k * 6.0 - 3.0, 3.9) for k, v in enumerate(P.VERSIONS) for n, y in (("CoreEngine", -1.4), ("UpperEngine", 1.4))]}
+    sets.update({"solo": put_rocket(v1, objs), "solo2": put_rocket(v2, objs), "traseira": [G.inst(objs, v1.asset("Upper"), 0, 0, 8.2), G.inst(objs, v1.asset("UpperEngine"), 0, 0, 8.5)],
+                 "computadores": [G.inst(objs, v1.asset("Avionics"), 0, 0, 2.0)]})
     for g in sets.values():
         for o in g:
             o.hide_render = True
+    if "--rascunho" in sys.argv:                # um quarto dos pontos e poucas amostras, para corrigir sem esperar
+        bpy.context.scene.render.resolution_percentage, bpy.context.scene.cycles.samples = 100, 16
     only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
     shots = [("versoes", (118.0, -26.0, 16.0), (0.0, 0.0, 32.5), 32), ("base", (21.0, -22.0, 7.5), (0.0, -11.5, 6.5), 26, 0.1), ("plataforma", (104.0, -20.0, 20.0), (-4.0, 0.0, 36.0), 27), ("mesa", (19.0, -16.0, 9.5), (0.0, 0.0, 3.8), 26, 0.1),
              ("bracos", (16.0, -22.0, 58.0), (-4.5, 0.0, 50.0), 30, 0.1), ("bico", (20.0, 18.0, 52.0), (0.0, 0.0, 56.5), 34, 0.0), ("suporte", (9.5, 11.5, 28.5), (0.0, 2.4, 25.6), 34, 0.2), ("motores", (14.0, -2.0, 1.6), (0.0, 0.0, 2.2), 34, 0.1),
+             ("saia", (8.4, 3.6, 5.0), (1.8, 1.0, 3.6), 28, 0.1), ("fundo", (5.6, -1.6, 0.0), (0.3, 0.0, 2.2), 26, 0.1), ("mangueiras", (-6.4, 4.4, 5.0), (-1.7, 1.4, 4.2), 32, 0.1),
+             ("anel", (5.6, 3.6, 26.8), (1.5, 1.3, 25.8), 32, 0.1), ("escotilha", (7.4, 1.6, 38.6), (2.2, 0.7, 37.4), 30, 0.1), ("jatos", (4.6, 5.6, 47.4), (1.0, 1.9, 46.6), 32, 0.1), ("placa_s2", (-6.4, 1.6, 47.0), (-2.3, 0.0, 46.1), 32, 0.1),
+             ("placa_carga", (-6.6, 2.0, 56.2), (-2.3, 0.0, 55.6), 32, 0.1), ("carenagem", (1.4, 7.6, 54.4), (0.0, 2.3, 53.2), 30, 0.1), ("solido", (6.0, 9.6, 5.2), (0.9, 4.2, 3.6), 30, 0.1), ("solido_v2", (6.0, 9.6, 26.0), (0.6, 4.2, 25.2), 30, 0.1),
+             ("traseira", (5.4, -3.2, 5.6), (0.0, 0.0, 9.2), 30, 0.1), ("computadores", (2.6, -1.6, 6.4), (1.2, -0.8, 2.6), 30, 0.1),
              ("V1_explodido", (72.0, 34.0, 34.0), (0.0, 41.0, 5.0), 27)]
-    use = {"base": "versoes", "mesa": "plataforma", "bracos": "plataforma", "bico": "plataforma", "suporte": "plataforma"}
+    use = {"base": "versoes", "mesa": "plataforma", "bracos": "plataforma", "bico": "plataforma", "suporte": "plataforma", "solido_v2": "solo2",
+           **{k: "solo" for k in ("saia", "fundo", "mangueiras", "anel", "escotilha", "jatos", "placa_s2", "placa_carga", "carenagem", "solido")}}
     ground = bpy.data.objects["Ground"]
     for name, *view in shots:
         if only and name not in only:
@@ -661,6 +773,7 @@ def main():
     artlib.reset_scene()
     OUT.mkdir(parents=True, exist_ok=True)
     G.use(G.P.SMALL)
+    G.SEG = SEG                                 # as mesmas divisões em todos os anéis, para as bordas não ficarem denteadas
     objs = {}
 
     def done(name, part, socks=()):
@@ -678,6 +791,7 @@ def main():
         parts = {n: make(v, n) for n in v.parts}
         for n in v.parts:
             check_part(v, n, parts[n])
+            check_fit(parts[n])
         check_pad(v, {**parts, "Link": joint}, pad, arm)
         for n in v.parts:
             done(v.asset(n), parts[n], P.sockets(n.split("_")[0]))
