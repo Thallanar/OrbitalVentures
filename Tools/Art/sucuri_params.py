@@ -38,7 +38,7 @@ RING1, RING2 = (6, 2.45), (4, 2.50)
 # Os detalhes do casco (repasse de 23/12/2026): ângulos em graus a partir de +X, fora das diagonais, onde ficam os sólidos
 PLATE_Z, WELL_R = 0.12, 1.12    # a placa térmica e o raio do poço de cada motor, que sobe até o gimbal
 VENT_DROP, VENT_OUT, RCS_OUT = 0.17, 0.04, 0.07         # a saída do respiro, abaixo do centro da chapa e para fora do casco, e a dos jatos
-VENTS = {"CoreLower": ((82.0, 20.60), (278.0, 20.60)), "CoreUpper": ((82.0, 23.15), (278.0, 23.15)), "S2Upper": ((82.0, 13.00), (278.0, 13.00))}
+VENTS = {"CoreLower": ((82.0, 20.60), (274.0, 20.60)), "CoreUpper": ((82.0, 23.15), (278.0, 23.15)), "S2Upper": ((82.0, 13.00), (278.0, 13.00))}
 JETS = {"S2Upper": tuple((a, 12.95) for a in (45.0, 135.0, 225.0, 315.0))}
 
 # empuxo no vácuo por motor (kN), Isp no vácuo, Isp no mar, propelente (kg), massa seca (kg)

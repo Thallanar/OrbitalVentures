@@ -403,7 +403,7 @@ def s3(part):
     lines(part, name, 1.85, H - 0.7, LOX_LINES, 0.04)
     shoes(part, name, 1.85, LOX_LINES)
     shoes(part, name, H - 0.7, LOX_LINES)
-    doors(part, name, [(d, 7.25) for d in (35.0, 125.0, 235.0, 325.0)], 0.60, 0.55, RED)
+    doors(part, name, [(d, 7.25) for d in (32.0, 122.0, 232.0, 322.0)], 0.60, 0.55, RED)
     tank_kit(part, name, RED)
     studs(part, name, 0.30, H - 0.30)
     conduit(part, name, 0.0, H)
