@@ -163,11 +163,11 @@ def shoes(part, name, z, angles):
     """A carenagem em que um tubo entra no casco."""
     for a in angles:
         up = (math.cos(a), math.sin(a), 0)
-        part.beam(polar(rad(name, z) + 0.045, a, z - 0.22), polar(rad(name, z) + 0.045, a, z + 0.16), 0.32, "Metal", height=0.13, up=up)
+        part.beam(polar(rad(name, z) + 0.045, a, z - 0.22), polar(rad(name, z) + 0.045, a, z + 0.16), 0.32, "Metal", height=0.19, up=up)          # cobre o cano, que antes furava a tampa por 1 cm
         for s in (-1, 1):
             for dz in (-0.15, 0.09):
                 b = a + s * 0.11 / rad(name, z)
-                part.tube(polar(rad(name, z) + 0.10, b, z + dz), polar(rad(name, z) + 0.125, b, z + dz), 0.022, "Dark", 6, caps=True, smooth=False)
+                part.tube(polar(rad(name, z) + 0.135, b, z + dz), polar(rad(name, z) + 0.152, b, z + dz), 0.022, "Dark", 6, caps=True, smooth=False)
 
 
 def port(part, r, z, w=1.5, h=1.5):
@@ -865,12 +865,12 @@ def review(objs):
              ("mesa", (25.0, -20.0, 13.0), (0.0, 0.0, 5.5), 26, 0.1), ("degrau", (22.0, -15.0, 46.0), (0.0, 0.0, 42.0), 30, 0.0), ("cabeca", (24.0, -20.0, 98.0), (0.0, 0.0, 97.5), 33, 0.0), ("passarela", (9.0, -20.0, 97.0), (-5.0, 0.0, 92.0), 30, 0.1),
              ("bracos", (22.0, -27.0, 78.0), (-4.0, 0.0, 72.0), 30, 0.1), ("separacao", (28.0, -17.0, 22.0), (0.0, 0.0, 24.5), 30, 0.0), ("abrindo", (62.0, -10.0, 27.0), (0.0, 0.0, 28.0), 38), ("carga", (120.0, -60.0, 80.0), (-4.0, 0.0, 78.0), 34),
              ("saia", (9.6, 0.0, 6.4), (4.2, 0.0, 5.9), 26, 0.1), ("fundo", (7.8, -0.6, 0.4), (1.0, 0.0, 3.0), 22, 0.1), ("mangueiras", (-9.4, 3.0, 6.4), (-4.2, 0.0, 5.4), 32, 0.1),
-             ("tanque", (3.6, 9.4, 37.6), (1.0, 4.1, 37.4), 32, 0.1), ("escotilha", (9.4, -1.8, 43.2), (3.8, 0.0, 42.4), 30, 0.1), ("jatos", (6.6, 6.2, 67.6), (2.4, 2.4, 66.8), 32, 0.1), ("braco", (-8.4, 2.6, 63.0), (-3.5, 0.0, 62.0), 32, 0.1),
+             ("tanque", (3.6, 9.4, 37.6), (1.0, 4.1, 37.4), 32, 0.1), ("cano", (6.4, 2.2, 39.0), (4.1, 0.9, 38.1), 40, 0.05), ("escotilha", (9.4, -1.8, 43.2), (3.8, 0.0, 42.4), 30, 0.1), ("jatos", (6.6, 6.2, 67.6), (2.4, 2.4, 66.8), 32, 0.1), ("braco", (-8.4, 2.6, 63.0), (-3.5, 0.0, 62.0), 32, 0.1),
              ("braco_s3", (-7.6, 2.4, 81.0), (-2.7, 0.0, 80.0), 32, 0.1), ("alto", (3.4, 6.6, 84.8), (0.7, 2.6, 84.2), 30, 0.1), ("capa", (-7.8, 2.8, 94.0), (-2.4, 0.0, 92.8), 30, 0.1), ("torre_escape", (4.6, -3.4, 101.4), (0.0, 0.0, 100.6), 28, 0.0),
              ("carga_porta", (1.4, 8.6, 27.9), (0.0, 2.7, 27.0), 30, 0.1), ("traseira", (6.4, -3.8, 6.6), (0.0, 0.0, 10.6), 30, 0.1), ("computadores", (2.6, -1.6, 28.4), (1.5, -1.1, 24.4), 30, 0.1),
              ("explodido", (140.0, 60.0, 56.0), (0.0, 74.0, 6.0), 27)]
     use = {"base": "solo", "motores": "solo", "degrau": "solo", "cabeca": "solo", "mesa": "plataforma", "passarela": "plataforma", "bracos": "plataforma", "carga_porta": "carga_solo", "traseira": "fundo_s3", "computadores": "abrindo",
-           **{k: "solo" for k in ("saia", "fundo", "mangueiras", "tanque", "escotilha", "jatos", "braco", "braco_s3", "capa", "torre_escape")}}
+           **{k: "solo" for k in ("saia", "fundo", "mangueiras", "tanque", "cano", "escotilha", "jatos", "braco", "braco_s3", "capa", "torre_escape")}}
     use["alto"] = "solo"
     ground = bpy.data.objects["Ground"]
     for name, *view in shots:

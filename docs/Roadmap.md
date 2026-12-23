@@ -2686,6 +2686,16 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 *A escotilha entre os dois estágios. As carenagens amarelas guardam os motores pequenos que afastam um estágio do outro.*
 
+**O quarto: o Guará (23/12/2026).** O foguete da Lua divide muitas peças com a Sucuri, e parte do trabalho já veio pronta.
+
+![O interestágio do Guará, com a escotilha dos técnicos e as carenagens vermelhas dos motores de separação](img/foguetes/guara/m3-guara-escotilha.jpg)
+
+*A escotilha por onde os técnicos entram entre os estágios.*
+
+![A traseira do terceiro estágio do Guará, com as garrafas de gás em volta do motor](img/foguetes/guara/m3-guara-traseira.jpg)
+
+*O motor que leva a nave à Lua, com as garrafas de gás presas em volta. Antes, elas ficavam 6 cm no ar.*
+
 **O que falta:** a mesma varredura passou em todos os foguetes, antes do repasse, e contou os grupos de partes soltas, a mais de 2 cm do corpo. São 5.249, quase sempre o mesmo detalhe repetido muitas vezes:
 
 | Foguete | Grupos soltos |
@@ -2700,7 +2710,7 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 | Gavião | 239 |
 | Jaburu | 327 |
 | Tucano | 424 |
-| Guará | 887 |
+| Guará | 887: os 240 do foguete estão corrigidos, e os 647 da torre ficam para o repasse das plataformas |
 | Sucuri | 982: os 351 do foguete estão corrigidos, e os 631 da torre ficam para o repasse das plataformas |
 | Albatroz | 2.063: os 1.445 do foguete estão corrigidos, e os 618 da torre ficam para o repasse das plataformas |
 
