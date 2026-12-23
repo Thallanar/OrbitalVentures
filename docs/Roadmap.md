@@ -2716,6 +2716,16 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 *A escotilha entre os estágios. As peças redondas embaixo são os motores que freiam o primeiro estágio na separação.*
 
+**O sétimo: o Gavião (23/12/2026).** Um núcleo e quatro laterais em cone, que se inclinam para ele. Essa inclinação escondia um defeito: a base de cada aleta era reta, e o alto dela ficava a 4 cm do casco. Os treze motores do chão também ganharam poços.
+
+![A base do Gavião: as placas das mangueiras, as portas e as ferragens nos laterais](img/foguetes/gaviao/m3-gaviao-mangueiras.jpg)
+
+*Entre dois laterais, de frente para um mastro da plataforma: cada placa de borda amarela recebe uma mangueira de combustível e uma de oxigênio.*
+
+![O fundo do Gavião: os motores saem de poços nas placas térmicas](img/foguetes/gaviao/m3-gaviao-fundo.jpg)
+
+*O fundo, com três motores em cada lateral e um no núcleo, cada um no seu poço.*
+
 **O que falta:** a mesma varredura passou em todos os foguetes, antes do repasse, e contou os grupos de partes soltas, a mais de 2 cm do corpo. São 5.249, quase sempre o mesmo detalhe repetido muitas vezes:
 
 | Foguete | Grupos soltos |
@@ -2727,7 +2737,7 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 | Peças pesadas | 45 |
 | Quero-quero e Sonda | 117 |
 | Colibri | 125 |
-| Gavião | 239 |
+| Gavião | 239: os 90 do foguete estão corrigidos, e os 149 da plataforma ficam para o repasse delas |
 | Jaburu | 327: os 174 do foguete estão corrigidos, e os 153 da plataforma ficam para o repasse delas |
 | Tucano | 424: os 274 do foguete estão corrigidos, e os 150 da plataforma ficam para o repasse delas |
 | Guará | 887: os 240 do foguete estão corrigidos, e os 647 da torre ficam para o repasse das plataformas |

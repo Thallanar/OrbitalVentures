@@ -345,12 +345,12 @@ O foguete médio robusto: um núcleo e **quatro laterais em cone que se inclinam
 | `SM_Gaviao_CoreTail` | Cauda do núcleo, com o berço de cada lateral | 2,4 m | `Top`, `Engine_00`, `Booster_1` a `Booster_4` |
 | `SM_Gaviao_CoreTank` | Tanque de baixo, reto, com as conchas onde a ponta dos laterais encaixa | 16 m | `Top` |
 | `SM_Gaviao_CoreFlare` | Onde o núcleo se alarga | 3,6 m | `Top` |
-| `SM_Gaviao_CoreTop` | Tanque de cima | 4,6 m | `Top` |
+| `SM_Gaviao_CoreTop` | Tanque de cima | 4,6 m | `Top`, `Vent_1`, `Vent_2` |
 | `SM_Gaviao_Truss` | Interestágio de treliça, aberto | 2,8 m | `Top` |
-| `SM_Gaviao_Upper` | 2º estágio, com o peito barrado e a caixa de ligações | 9 m | `Top`, `Engine_00` |
+| `SM_Gaviao_Upper` | 2º estágio, com o peito barrado e a caixa de ligações | 9 m | `Top`, `Engine_00`, `Rcs_1` a `Rcs_4`, `Vent_1`, `Vent_2` |
 | `SM_Gaviao_Avionics` | Computadores e o adaptador da carga | 1 m | `Top` |
 | `SM_Gaviao_Fairing` | Metades da carenagem, `Fairing_A` (+Y) e `Fairing_B` (−Y) | 12,6 m | — |
-| `SM_Gaviao_Booster` | Lateral, quatro por foguete | 18,35 m | `Engine_00` a `Engine_02` |
+| `SM_Gaviao_Booster` | Lateral, quatro por foguete | 18,35 m | `Engine_00` a `Engine_02`, `Vent_1` |
 | `SM_Gaviao_BoosterEngine` | Motor do lateral, três em cada | 1,75 m | `Exhaust` |
 | `SM_Gaviao_CoreEngine`, `SM_Gaviao_UpperEngine` | Motores do núcleo e do 2º estágio | 2,3 e 2,35 m | `Exhaust` |
 
@@ -2322,6 +2322,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
     - **Guará atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `S2Fuel` e no `S3`, e respiros nos tanques gelados. O de querosene, que não ferve, só tem válvula de alívio.
     - **Tucano atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Upper`, e respiros nele e no `Intertank`, por onde respiram os dois tanques de espuma.
     - **Jaburu atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Stage2`, e respiros nele e no `Tank1`.
+    - **Gavião atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Upper`, e respiros nele, no `CoreTop` e em cada lateral (`Vent_1`).
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
 - **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
@@ -2766,3 +2767,10 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O que entrou:** ferragens nas quatro garras, portas, placas de frente para os mastros e os braços da torre, escotilhas no interestágio e na carenagem, respiros, jatos de manobra no lugar dos furos, câmeras, antenas, a cinta da carenagem e os cabos entre os computadores. As soldas verticais desviam das peças.
   - **A mesma conferência nos foguetes já aprovados** achou cruzamentos escondidos. Na nave do Albatroz, as bombas furavam as golas de manta dos seis motores: no lugar delas há um aro largo e baixo. No Kestrel 9 e no 1º estágio do Albatroz, um cano entrava 1 cm no reforço do gimbal, que ficou mais fino. A Sucuri e o Guará estavam limpos.
   - **A plataforma e os braços dele não mudaram:** os 153 grupos soltos ficam para o repasse das plataformas.
+- 2026-12-23: o repasse de detalhes chega ao Gavião. As formas, as medidas e as cores não mudaram. **Esperando a aprovação do dono do projeto.**
+  - **90 grupos soltos no foguete:** os painéis de som da carenagem e as garrafas de hélio do 2º estágio.
+  - **Os motores do núcleo e dos laterais atravessavam a placa térmica,** como no Tucano e no Jaburu. Cada um sai agora de um poço, e o gerador confere os três modelos contra as peças em que se prendem.
+  - **Pontas no ar:** os canos do núcleo e dos laterais acabavam sem entrar em nada, e ganharam uma caixa em cada ponta. A base de cada aleta é reta e o lateral se inclina: o alto dela ficava a 4 cm do casco, e agora entra nele.
+  - **O que entrou:** ferragens nas garras dos laterais, placas de frente para os mastros e os braços da torre, engates na caixa de ligações, portas, uma escotilha na carenagem, respiros, jatos de manobra, câmeras, a cinta da carenagem e os cabos entre os computadores.
+  - **A placa de cada lateral é rente,** com 1,8 cm: a mangueira do mastro para a 6 cm do casco, e a plataforma não mudou. O ângulo dela (72,5°) é o da mangueira.
+  - **A plataforma e o braço dele não mudaram:** os 149 grupos soltos ficam para o repasse das plataformas.
