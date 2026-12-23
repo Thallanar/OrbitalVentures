@@ -32,6 +32,15 @@ FIN = (1.15, 0.35, 3.60)            # quanto a aleta sai do casco, e de que altu
 # diâmetro da saída, comprimento do gimbal à saída e altura do gimbal na peça
 BOOSTER_ENGINE, CORE_ENGINE, UPPER_ENGINE = (0.86, 1.75, 0.30), (1.50, 2.30, 0.45), (1.50, 2.35, 0.35)
 
+# Os detalhes do casco (repasse de 23/12/2026): ângulos em graus a partir de +X; no lateral, a partir de fora. Só o oxigênio ferve
+WELL_CORE, WELL_BOOSTER = 0.80, 0.46    # o poço de cada motor na placa térmica, por onde as bombas também passam
+VENT_DROP, VENT_OUT, RCS_OUT = 0.17, 0.04, 0.07         # a saída do respiro, abaixo do centro da chapa e para fora do casco, e a dos jatos
+VENTS = {"CoreTop": ((100.0, 2.90), (260.0, 2.90)), "Upper": ((105.0, 2.30), (255.0, 2.30)), "Booster": ((0.0, 12.90),)}
+JETS = {"Upper": tuple((a, 2.30) for a in (45.0, 135.0, 225.0, 315.0))}
+TSM_PLATE_Z, BOOSTER_PLATE = 2.02, (72.47, 1.40)        # de frente para as mangueiras dos mastros, no núcleo e nos laterais (±ângulo, altura)
+BOOSTER_CLAMPS = (-52.0, 52.0)          # as garras da mesa em volta da base de cada lateral
+ARM_FAIRING_PLATE_Z = 4.50              # na carenagem, de frente para o braço
+
 # cada um: empuxo no vácuo (kN), Isp no vácuo, Isp no mar, propelente (kg), massa seca (kg)
 BOOSTER, CORE, UPPER = (1080, 312, 268, 42000, 3900), (1150, 320, 258, 105000, 8300), (380, 350, 0, 42000, 3900)
 FAIRING_MASS, PAYLOAD, PAYLOAD_HIGH = 2000, 10400, 4100     # kg; a carga é a 200 e a 800 km
@@ -103,6 +112,11 @@ def sockets(part):
     if part == "Booster":
         q, n = BOOSTER_ENGINES
         out.update({f"Engine_{k:02d}": ((q * math.cos(2 * math.pi * k / n), q * math.sin(2 * math.pi * k / n), BOOSTER_ENGINE[2]), 0.0) for k in range(n)})
+    for spot, name, off, drop in ((VENTS, "Vent", VENT_OUT, VENT_DROP), (JETS, "Rcs", RCS_OUT, 0.0)):
+        for k, (deg, z) in enumerate(spot.get(part, ())):
+            a, h = math.radians(deg), z - drop
+            r = (booster_radius(h) if part == "Booster" else R1) + off
+            out[f"{name}_{k + 1}"] = ((r * math.cos(a) - (LEAN * h if part == "Booster" else 0.0), r * math.sin(a), h), deg)
     for name, e in (("BoosterEngine", BOOSTER_ENGINE), ("CoreEngine", CORE_ENGINE), ("UpperEngine", UPPER_ENGINE)):
         if part == name:
             out["Exhaust"] = ((0.0, 0.0, -e[1]), 0.0)
