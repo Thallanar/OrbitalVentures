@@ -30,6 +30,7 @@ import kestrel9_params as K  # noqa: E402
 import launchpad_n2 as N2  # noqa: E402
 import launchpad_params as L  # noqa: E402
 import pad_props as PP  # noqa: E402
+import rocket_props as D  # noqa: E402
 from build_kestrel9 import export, offset_inward  # noqa: E402
 from build_teststand import span  # noqa: E402
 from lab_props import solid_lathe  # noqa: E402
@@ -65,7 +66,7 @@ def hatches(part, r, z, n, w=0.18, h=0.16, turn=0.5):
     for k in range(n):
         a = TAU * (k + turn) / n
         if abs(math.remainder(a - math.pi, TAU)) > 0.30:
-            T.lay(part, r, 0.0, lambda s: G.hatch(part, a, z / s, w, h))
+            D.door(part, lambda q: r, a, z, w * r / G.RR, h * r / G.RR, "Metal", "Dark", 0.05)      # antes, a chapa ficava 3 cm no ar
 
 
 # --- O núcleo ----------------------------------------------------------------------------------------------------------------------------------------

@@ -156,6 +156,8 @@ def loose_ends(part, reach=0.02, biggest=0.08):
         if len(back) < len(loop):
             continue
         d = c - sum(back, Vector()) / len(back)
+        if max((b - sum(back, Vector()) / len(back)).length for b in back) > 3 * r:
+            continue                            # termina em ponta, como o bico de uma carenagem
         if d.length < 1.2 * r:                  # um aro ou uma borda, e não um tubo
             continue
         if all(any(owner[i] != mine for _, _, i, _ in tree.find_nearest_range(v.co, 1e-3)) for v in loop):
