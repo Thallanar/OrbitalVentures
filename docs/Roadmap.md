@@ -2696,6 +2696,16 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 *O motor que leva a nave à Lua, com as garrafas de gás presas em volta. Antes, elas ficavam 6 cm no ar.*
 
+**O quinto: o Tucano (23/12/2026).** Um foguete central cercado por dois sólidos, e nele a varredura achou os defeitos mais graves até aqui: o motor do meio atravessava o fundo, e os bocais dos sólidos estavam soltos no ar.
+
+![A base do Tucano: o núcleo branco e laranja entre os dois foguetes sólidos, com portas e ferragens](img/foguetes/tucano/m3-tucano-saia.jpg)
+
+*A base: o núcleo fica pendurado entre os dois sólidos, que são quem apoia na plataforma. O cano branco leva o oxigênio até o motor.*
+
+![O anel entre os tanques do Tucano, com o respiro e a chegada do cano de oxigênio](img/foguetes/tucano/m3-tucano-anel.jpg)
+
+*O anel entre os tanques: a peça em gota é o respiro, por onde sai o gás que ferve lá dentro.*
+
 **O que falta:** a mesma varredura passou em todos os foguetes, antes do repasse, e contou os grupos de partes soltas, a mais de 2 cm do corpo. São 5.249, quase sempre o mesmo detalhe repetido muitas vezes:
 
 | Foguete | Grupos soltos |
@@ -2709,7 +2719,7 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 | Colibri | 125 |
 | Gavião | 239 |
 | Jaburu | 327 |
-| Tucano | 424 |
+| Tucano | 424: os 274 do foguete estão corrigidos, e os 150 da plataforma ficam para o repasse delas |
 | Guará | 887: os 240 do foguete estão corrigidos, e os 647 da torre ficam para o repasse das plataformas |
 | Sucuri | 982: os 351 do foguete estão corrigidos, e os 631 da torre ficam para o repasse das plataformas |
 | Albatroz | 2.063: os 1.445 do foguete estão corrigidos, e os 618 da torre ficam para o repasse das plataformas |
