@@ -545,7 +545,7 @@ def fairing(half, paint=PAINT):
             if za <= z <= zb and zb > za:
                 return ra + (rb - ra) * (z - za) / (zb - za)
         return pts[0][1] if z < pts[0][0] else pts[-1][1]
-    arm = P.ARMS["Arm_Fairing"] - P.REST - P.base("Fairing") if "Fairing" in P.STACK else -9.0       # a carenagem do Guará é uma peça à parte
+    arm = P.ARMS["Arm_Fairing"] - P.REST - P.base("Fairing") if "Fairing" in getattr(P, "STACK", ()) else -9.0       # a carenagem do Guará é uma peça à parte
     for edge, way in ((t0, 1), (t0 + math.pi, -1)):         # as cintas da emenda, com os fechos, e a ligação com o braço da torre
         tower = math.cos(edge) < 0 and arm > 0
         D.fairing_seam(part, ro, edge, way, H - 1.8, [z for z in (0.9 + 1.3 * j for j in range(int((H - 3.5) / 1.3))) if not (tower and abs(z - arm) < 0.95)], 90)
