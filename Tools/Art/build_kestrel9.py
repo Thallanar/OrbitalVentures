@@ -310,9 +310,14 @@ def deck_kit(part, rb, deck, rim):
         for s in (-1, 1):
             q = a + s * 0.075
             D.studs(part, [(D.polar(rm, q, deck + 0.12), (0, 0, 1))], "Dark", 0.010, 0.006)
-        b = TAU * k / 12                        # o cabo entre uma caixa e a seguinte, com o conector nas duas pontas
-        h = 0.13 / rm
-        part.sweep([D.polar(rm, b - h + 2 * h * j / 8 , deck + 0.05 - 0.030 * math.sin(math.pi * j / 8)) for j in range(9)], [0.012] * 9, "Dark", sides=8)
+        b = TAU * k / 12                        # o cabo de uma caixa à seguinte: sai de um conector, passa por uma presilha no piso e entra no outro
+        h = math.pi / 12 - math.atan(0.15 / rm)
+        path = [D.polar(rm, b - h + 2 * h * j / 12, deck + 0.055 - 0.032 * math.sin(math.pi * j / 12)) for j in range(13)]
+        part.sweep(path, [0.012] * 13, "Dark", sides=10)
+        for p, q in ((path[0], path[1]), (path[-1], path[-2])):
+            d = (q - p).normalized()
+            part.tube(p - d * 0.008, p + d * 0.030, 0.021, "GlossSilver", 14, caps=True)
+        part.box(D.polar(rm, b, deck + 0.018), (0.050, 0.022, 0.040), "Metal", rotation_z=b)
 
 
 def build_stage2():
@@ -522,7 +527,7 @@ def check_part(part, z0, z1):
         PROBLEMS.append(f"{part.name}: sai {100 * reach:.1f} cm do casco em ({far.x:.2f}, {far.y:.2f}, {far.z:.2f})")
     if any(v.co.z < P.S1_HEATSHIELD_Z - 1e-4 and math.hypot(v.co.x, v.co.y) > 1.80 for v in part.bm.verts) and part.name.endswith("Stage1"):
         PROBLEMS.append(f"{part.name}: algo no lugar das garras da mesa")
-    PROBLEMS.extend(encaixe.report(part))
+    PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     print(f"{part.name}: saliência máxima de {100 * reach:.1f} cm")
 
 
@@ -573,7 +578,7 @@ def build_engine(e):
     G.use(before)
     electronics(part, e, 0.22 * G.P.MEDIUM.radius / G.RR if vac else e.exit_radius, -(e.exit_z * -0.36) if not vac else -0.36 * G.P.MEDIUM.radius / G.RR)
     part.name = "SM_" + e.name
-    PROBLEMS.extend(encaixe.report(part))
+    PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     print(f"{part.name}: raio de {max(math.hypot(v.co.x, v.co.y) for v in part.bm.verts):.3f} m, z de {min(v.co.z for v in part.bm.verts):.3f} a {max(v.co.z for v in part.bm.verts):.3f}")
     obj = part.build(mirror_y=P.FBX_MIRROR_Y)
     artlib.socket(obj, "Exhaust", (0.0, 0.0, e.exit_z), P.FBX_MIRROR_Y)
@@ -729,6 +734,7 @@ def review(s1, s2, fa, fb, h1, hv):
     close("braco", s2y, s2z, 180.0, 4.9, 2.6, 45, 200, 0.4)
     close("traseira", s2y, s2z, 0.0, 0.1, 3.6, 30, 0, -1.7, 0.4)
     close("computadores", s2y, s2z, 30.0, 12.5, 1.8, 35, 30, 1.5, 1.4)
+    close("cabos", s2y, s2z, 0.0, 12.40, 1.1, 40, 180, 0.95, 1.60)
     close("garrafas", 7.0, 0.0, 180.0, 35.1, 1.9, 24, 0, 5.2, 0.5)
     close("motor", 7.0, 0.0, 180.0, 1.6, 2.6, 40, 200, 0.1, 1.5)
     close("vacuo", s2y, s2z, 200.0, -0.7, 3.2, 40, 215, 0.2, 0.3)

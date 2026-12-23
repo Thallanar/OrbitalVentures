@@ -2723,5 +2723,6 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Uma biblioteca nova,** `Tools/Art/rocket_props.py`, com os detalhes rentes ao casco, para os outros foguetes. As peças das naves saem até 15 cm e bateriam na plataforma.
   - **O gerador confere o foguete contra a plataforma inteira,** face por face. A primeira passada achou os aros dos poços entrando nas garras da mesa.
   - **Uma ferramenta nova,** `Tools/Art/varredura.py`, passa a conferência de encaixe e a lista de cruzamentos em qualquer gerador. No Kestrel 9, nada solto. Nos outros foguetes, ela achou milhares de partes soltas (veja o [roadmap](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-em-andamento)).
+  - **Achado pelo dono do projeto:** os cabos entre os computadores do estágio 2 não chegavam às caixas. Encostavam no piso pelo meio, e por isso passavam na conferência. Agora vão de conector a conector, com uma presilha, e a conferência nova `encaixe.loose_ends` acusa toda ponta de cabo ou cano que não chega a nada.
   - **Os geradores das peças de foguete** mudaram num ponto pequeno, a boca do escape e o coletor da garganta dos motores. Os assets delas só mudam na próxima importação, no repasse das peças.
   - **O foguete do museu,** na administração, ainda é o antigo, até ela ser gerada de novo.
