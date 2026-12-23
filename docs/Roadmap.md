@@ -2706,6 +2706,16 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 *O anel entre os tanques: a peça em gota é o respiro, por onde sai o gás que ferve lá dentro.*
 
+**O sexto: o Jaburu (23/12/2026).** Corpo fino de aço e cabeça larga, como a ave. Os cinco motores dele também atravessavam o fundo, e agora cada um sai do seu poço.
+
+![O fundo do Jaburu: os motores saem de poços na placa térmica, entre as aletas](img/foguetes/jaburu/m3-jaburu-motores.jpg)
+
+*Os motores nos poços e, na faixa preta, as portas dos técnicos e uma das ferragens por onde a plataforma segura o foguete.*
+
+![O interestágio preto do Jaburu, com a escotilha e os corrimãos](img/foguetes/jaburu/m3-jaburu-escotilha.jpg)
+
+*A escotilha entre os estágios. As peças redondas embaixo são os motores que freiam o primeiro estágio na separação.*
+
 **O que falta:** a mesma varredura passou em todos os foguetes, antes do repasse, e contou os grupos de partes soltas, a mais de 2 cm do corpo. São 5.249, quase sempre o mesmo detalhe repetido muitas vezes:
 
 | Foguete | Grupos soltos |
@@ -2718,7 +2728,7 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 | Quero-quero e Sonda | 117 |
 | Colibri | 125 |
 | Gavião | 239 |
-| Jaburu | 327 |
+| Jaburu | 327: os 174 do foguete estão corrigidos, e os 153 da plataforma ficam para o repasse delas |
 | Tucano | 424: os 274 do foguete estão corrigidos, e os 150 da plataforma ficam para o repasse delas |
 | Guará | 887: os 240 do foguete estão corrigidos, e os 647 da torre ficam para o repasse das plataformas |
 | Sucuri | 982: os 351 do foguete estão corrigidos, e os 631 da torre ficam para o repasse das plataformas |

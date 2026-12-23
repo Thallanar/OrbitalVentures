@@ -117,7 +117,7 @@ def tank1(part):
     H, r = P.PARTS["Tank1"], P.R
     e = T.ends(part, r, H)
     steel(part, r, e, H - e, "tanque1", [(13.80, 13.95, "Accent"), (13.95, 16.60, "Livery"), (16.60, 16.75, "Accent")],
-          avoid=[*P.VENTS["Tank1"], (60.0, 3.04), (300.0, 3.04), *((d, 12.9) for d in (45.0, 135.0, 225.0, 315.0))])
+          avoid=[*P.VENTS["Tank1"], (60.0, 3.04), (300.0, 3.04), *((d, z) for d in P.FIN_YAWS for z in (0.6, 1.6, 12.48))])
     tank_kit(part, "Tank1")
     for d in (60.0, 300.0):
         D.manhole(part, body, rad(d), 3.04, 0.26, STEEL)
@@ -136,7 +136,7 @@ def tank1(part):
         part.box((r + 0.035, 0, 1.2 + k * 2.2), (0.11, 0.36, 0.07), "Metal")
     for z in (0.44, H - 0.44):                  # onde os dois canos entram no casco: antes, acabavam no ar
         D.shoe(part, body, 0.0, z, 0.30, 0.30, 0.088)
-    GV.hatches(part, r, 12.9, 4, 0.14, 0.14)
+    GV.hatches(part, r, 12.48, 4, 0.14, 0.14)
     T.conduit(part, r, 0.0, H)
 
 

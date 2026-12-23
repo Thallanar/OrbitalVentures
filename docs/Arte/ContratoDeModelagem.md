@@ -384,9 +384,9 @@ O foguete médio das **cargas volumosas**: um corpo fino de aço polido, com um 
 | Peça | O que é | Comprimento | Sockets |
 |---|---|---|---|
 | `SM_Jaburu_Tail` | Cauda, com a placa dos cinco motores | 2,4 m | `Top`, `Engine_00` a `Engine_04`, `Fin_1` a `Fin_4` |
-| `SM_Jaburu_Tank1` | Tanques do 1º estágio | 22,6 m | `Top` |
+| `SM_Jaburu_Tank1` | Tanques do 1º estágio | 22,6 m | `Top`, `Vent_1`, `Vent_2` |
 | `SM_Jaburu_Interstage` | Interestágio, aberto em cima | 4,2 m | `Top` |
-| `SM_Jaburu_Stage2` | 2º estágio | 10,6 m | `Top`, `Engine_00` |
+| `SM_Jaburu_Stage2` | 2º estágio | 10,6 m | `Top`, `Engine_00`, `Rcs_1` a `Rcs_4`, `Vent_1`, `Vent_2` |
 | `SM_Jaburu_Collar` | O colar vermelho: computadores e o adaptador largo da carga | 2,6 m | `Top`, `Payload` |
 | `SM_Jaburu_Fairing` | Metades da carenagem, `Fairing_A` (+Y) e `Fairing_B` (−Y) | 20 m | — |
 | `SM_Jaburu_Engine` | Motor do 1º estágio, cinco por foguete | 2,6 m | `Exhaust` |
@@ -2321,6 +2321,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
     - **Sucuri atendida em 23/12/2026:** `Rcs_1` a `Rcs_4` no `S2Upper`, e respiros nos dois tanques do núcleo e no de hidrogênio.
     - **Guará atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `S2Fuel` e no `S3`, e respiros nos tanques gelados. O de querosene, que não ferve, só tem válvula de alívio.
     - **Tucano atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Upper`, e respiros nele e no `Intertank`, por onde respiram os dois tanques de espuma.
+    - **Jaburu atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Stage2`, e respiros nele e no `Tank1`.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
 - **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
@@ -2758,3 +2759,10 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **A tubulação de oxigênio** terminava num cotovelo quebrado, furado pelas nervuras do anel. Ganhou curva lisa e uma chapa em cada ponta. As chapas de apoio dos sólidos acompanham a inclinação da saia.
   - **O que entrou:** ferragens para as garras dos sólidos, escotilhas no interestágio e na carenagem, placas de frente para os mastros e os braços da torre, respiros, jatos de manobra, câmeras, a cinta da carenagem e os cabos entre os computadores.
   - **A plataforma e o braço dele não mudaram:** os 150 grupos soltos ficam para o repasse das plataformas, junto com a de nível 2.
+- 2026-12-23: o repasse de detalhes chega ao Jaburu. As formas, as medidas e as cores não mudaram. **Esperando a aprovação do dono do projeto.**
+  - **174 grupos soltos:** os painéis de som da carenagem, as garrafas de hélio e os empurradores da separação.
+  - **Os motores atravessavam a placa térmica,** como no Tucano: as bombas chegam a 50 cm do eixo, e o furo tinha 34 cm. Agora cada um sai de um poço de 51 cm, e o gerador confere os motores contra as peças em que se prendem.
+  - **Os dois canos do tanque** acabavam no ar. Entram no casco por uma caixa em cada ponta.
+  - **O que entrou:** ferragens nas quatro garras, portas, placas de frente para os mastros e os braços da torre, escotilhas no interestágio e na carenagem, respiros, jatos de manobra no lugar dos furos, câmeras, antenas, a cinta da carenagem e os cabos entre os computadores. As soldas verticais desviam das peças.
+  - **A mesma conferência nos foguetes já aprovados** achou cruzamentos escondidos. Na nave do Albatroz, as bombas furavam as golas de manta dos seis motores: no lugar delas há um aro largo e baixo. No Kestrel 9 e no 1º estágio do Albatroz, um cano entrava 1 cm no reforço do gimbal, que ficou mais fino. A Sucuri e o Guará estavam limpos.
+  - **A plataforma e os braços dele não mudaram:** os 153 grupos soltos ficam para o repasse das plataformas.
