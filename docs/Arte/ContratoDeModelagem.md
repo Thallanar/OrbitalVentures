@@ -2759,7 +2759,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **A tubulação de oxigênio** terminava num cotovelo quebrado, furado pelas nervuras do anel. Ganhou curva lisa e uma chapa em cada ponta. As chapas de apoio dos sólidos acompanham a inclinação da saia.
   - **O que entrou:** ferragens para as garras dos sólidos, escotilhas no interestágio e na carenagem, placas de frente para os mastros e os braços da torre, respiros, jatos de manobra, câmeras, a cinta da carenagem e os cabos entre os computadores.
   - **A plataforma e o braço dele não mudaram:** os 150 grupos soltos ficam para o repasse das plataformas, junto com a de nível 2.
-- 2026-12-23: o repasse de detalhes chega ao Jaburu. As formas, as medidas e as cores não mudaram. **Esperando a aprovação do dono do projeto.**
+- 2026-12-23: o repasse de detalhes chega ao Jaburu. As formas, as medidas e as cores não mudaram. **Aprovado pelo dono do projeto no mesmo dia.**
   - **174 grupos soltos:** os painéis de som da carenagem, as garrafas de hélio e os empurradores da separação.
   - **Os motores atravessavam a placa térmica,** como no Tucano: as bombas chegam a 50 cm do eixo, e o furo tinha 34 cm. Agora cada um sai de um poço de 51 cm, e o gerador confere os motores contra as peças em que se prendem.
   - **Os dois canos do tanque** acabavam no ar. Entram no casco por uma caixa em cada ponta.
