@@ -381,13 +381,22 @@ def leg(part):
         z0, z1 = 0.10 + (L - 0.5) * k / 8, 0.10 + (L - 0.5) * (k + 1) / 8
         s = 1 if k % 2 else -1
         part.beam((0.010, s * (0.125 - 0.007 * k), z0), (0.010, -s * (0.118 - 0.007 * k), z1), 0.018, "Metal", height=0.014)
-    part.tube((0.045, 0, L - 0.36), (0.045, 0, L - 0.08), 0.038, "GlossSilver", 20, caps=True)       # o amortecedor
-    turn = Matrix.Translation((0.045, 0, L)) @ Matrix.Rotation(math.radians(180.0 - P.LEG_OPEN), 4, "Y")
+    tilt = math.radians(180.0 - P.LEG_OPEN)     # o tornozelo: a esfera fica no eixo do amortecedor, e o pé anda ao longo do chão para recebê-la
+    ball = 0.070                                # a altura do centro da esfera acima do pé
+    slide = ball * math.tan(tilt)
+    turn = Matrix.Translation((0.045, 0, L)) @ Matrix.Rotation(tilt, 4, "Y") @ Matrix.Translation((slide, 0, 0))
+    ankle = turn @ Vector((0, 0, -ball))
+    part.tube((0.045, 0, L - 0.36), (0.045, 0, L - 0.225), 0.047, "Metal", 24, caps=True)            # o amortecedor: a camisa, o anel e a haste
+    part.tube((0.045, 0, L - 0.240), (0.045, 0, L - 0.215), 0.052, "Dark", 24, caps=True)
+    part.tube((0.045, 0, L - 0.36), ankle, 0.034, "GlossSilver", 24, caps=True)
     q = P.FOOT_R                                # o pé, já no ângulo em que encosta no chão
 
     def foot():
         solid_lathe(part, [(0.0, 0.45 * q), (q * 0.75, 0.45 * q), (q, 0.28 * q), (q, 0.12 * q), (q * 0.80, 0.0), (0.05, -0.04), (0.0, -0.04)][::-1], "Dark", 36)
         part.lathe([(q * 1.01, 0.15 * q), (q * 1.01, 0.25 * q)], "Accent", 36)
+        solid_lathe(part, [(0.092, -0.022), (0.092, -0.052), (0.080, -0.064), (0.050, -0.064)], "Metal", 36)                # o colar que segura a esfera
+        part.lathe([(0.052 * math.cos(t), -ball + 0.052 * math.sin(t)) for t in (math.pi * (j / 18 - 0.5) for j in range(19))], "GlossSilver", 32)
+        D.studs(part, [((0.124 * math.cos(t), 0.124 * math.sin(t), -0.0235), (0, 0, -1)) for t in (TAU * j / 8 for j in range(8))], "Metal", 0.009, 0.006)
     part.transformed(turn, foot)
 
 
@@ -696,8 +705,8 @@ def review(objs, low):
              ("motor", (3.0, -7.2, 0.6), (0.0, -4.4, 1.6), 24, 0.4), ("cima", (9.0, 0.0, 34.0), (0.0, 0.0, 0.0), 36), ("mesa", (5.2, -5.4, 3.8), (0.0, 0.0, 2.4), 26, 0.2), ("explodido", (21.0, 9.0, 6.0), (0.0, 10.6, 2.2), 27), ("descida", (40.0, -20.0, 6.0), (0.0, 0.0, 13.0), 28),
              ("saia", (4.4, 4.6, 3.4), (0.4, 3.7, 2.2), 28, 0.1), ("mangueiras", (-2.2, 1.9, 7.6), (-1.1, 0.0, 6.9), 24, 0.1), ("ligacao", (-3.4, 5.0, 2.4), (-0.9, 3.4, 1.8), 28, 0.1), ("respiros", (2.0, 7.0, 9.3), (0.1, 3.7, 8.7), 28, 0.1),
              ("topo", (3.0, 4.4, 11.2), (0.0, 3.4, 10.6), 28, 0.1), ("estagio2", (2.9, 5.6, 13.1), (0.0, 3.4, 12.4), 28, 0.1), ("carenagem", (1.6, 6.6, 15.8), (0.0, 3.5, 15.3), 28, 0.1), ("dobradica", (3.2, 0.0, 1.6), (0.9, 0.0, 0.62), 26, 0.1),
-             ("traseira", (2.3, -1.4, 0.9), (0.0, 0.0, 2.1), 28, 0.1), ("dentro", (0.3, -2.8, 1.3), (0.0, 0.2, 0.9), 28, 0.1)]
-    use = {"pernas": "pouso", "motor": "foguete", "mesa": "plataforma", "mangueiras": "plataforma", **{k: "foguete" for k in ("saia", "ligacao", "respiros", "topo", "estagio2", "carenagem")}}
+             ("pe", (4.5, -3.0, 1.15), (2.65, -2.65, 0.42), 30, 0.1), ("pe_dobrado", (3.0, -1.0, 5.6), (0.75, -0.75, 4.75), 26, 0.1), ("traseira", (2.3, -1.4, 0.9), (0.0, 0.0, 2.1), 28, 0.1), ("dentro", (0.3, -2.8, 1.3), (0.0, 0.2, 0.9), 28, 0.1)]
+    use = {"pernas": "pouso", "motor": "foguete", "mesa": "plataforma", "mangueiras": "plataforma", "pe": "pouso", "pe_dobrado": "plataforma", **{k: "foguete" for k in ("saia", "ligacao", "respiros", "topo", "estagio2", "carenagem")}}
     turn = Matrix.Rotation(rad(-45), 4, "Z")
     sets["dobradica"] = show(objs, [x for x in transforms("stage1", P.LEG_OPEN) if x[0] in ("Tail", "Leg", "Engine1")], turn @ Tr((0, 0, -P.REST)))
     sets["traseira"] = show(objs, [("Stage2", Tr((0, 0, 2.0))), ("Engine2", Tr((0, 0, 2.0 + P.ENGINE2[2])))])

@@ -1034,7 +1034,7 @@ O foguete pequeno que volta: um cone fino, de 2,3 m na base e 17,2 m de altura n
 | `SM_Colibri_Fin` | Aleta de controle, quatro por foguete | 0,46 m para fora | — |
 
 - **O que volta:** `Tail`, `Tank1` e `Top1`, com o motor, as pernas e as aletas.
-- **As pernas se movem.** O pivô é a dobradiça, e a malha sobe em +Z, com a frente para +X. Use o yaw do socket `Leg_*` e gire em torno do Y local: **−1° dobrada, na subida, e +128° aberta, no pouso**. Abertas, elas têm 7,9 m de ponta a ponta, e o motor fica a 0,45 m do chão.
+- **As pernas se movem.** O pivô é a dobradiça, e a malha sobe em +Z, com a frente para +X. Use o yaw do socket `Leg_*` e gire em torno do Y local: **−1° dobrada, na subida, e +128° aberta, no pouso**. Abertas, elas têm 7,7 m de ponta a ponta, e o motor fica a 0,45 m do chão.
 - **As aletas** usam o yaw dos sockets `Fin_*` e giram em torno do próprio X.
 - **O casco é cônico:** as peças só encaixam nesta ordem, e nenhuma serve na classe pequena, de 1,2 m.
 
@@ -2778,6 +2778,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
 - 2026-12-23: o repasse de detalhes chega ao Colibri. As formas, as medidas e as cores não mudaram. **Esperando a aprovação do dono do projeto.**
   - **4 grupos soltos no foguete:** as garrafas de hélio do 2º estágio, que ganharam um berço e o cano delas.
   - **Defeitos que a conferência não via:** o teto da saia ficava 5 cm abaixo do lugar e cortava o motor em anel. A casca de cada perna passava por dentro das orelhas da dobradiça, que ficaram 3,6 cm mais afastadas, com um pino que as atravessa. Uma das cinco portas do 2º estágio ficava embaixo do conduíte. E os empurradores da separação estavam a 1 cm da parede, sem suporte.
+  - **O pé de cada perna,** achado pelo dono do projeto na revisão: o amortecedor só encostava de raspão na borda dele. Ganhou um tornozelo, com uma esfera presa num colar parafusado, e o pé andou 9 cm para receber a haste reta. A largura com as pernas abertas foi de 7,9 para 7,7 m, e a altura do pouso é a mesma.
   - **As peças da biblioteca entram em escala menor,** de 0,42 a 0,7: elas foram feitas para corpos de 3 m ou mais, e este tem de 1,1 a 2,3 m.
   - **O que entrou:** uma placa curva de frente para as mangueiras do mastro, os engates na ligação com a mesa, chapas rentes onde as garras apertam (elas ficam a 1 cm do casco), trincos para as pernas dobradas, dois radares de pouso, câmeras, respiros, jatos de manobra, uma escotilha e a forração na carenagem.
   - **Para o repasse das plataformas:** além dos 107 grupos soltos da plataforma e dos 14 do resto, as mangueiras do mastro de nível 1 aparecem por fora da caixa em que terminam.
