@@ -2775,7 +2775,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O que entrou:** ferragens nas garras dos laterais, placas de frente para os mastros e os braços da torre, engates na caixa de ligações, portas, uma escotilha na carenagem, respiros, jatos de manobra, câmeras, a cinta da carenagem e os cabos entre os computadores.
   - **A placa de cada lateral é rente,** com 1,8 cm: a mangueira do mastro para a 6 cm do casco, e a plataforma não mudou. O ângulo dela (72,5°) é o da mangueira.
   - **A plataforma e o braço dele não mudaram:** os 149 grupos soltos ficam para o repasse das plataformas.
-- 2026-12-23: o repasse de detalhes chega ao Colibri. As formas, as medidas e as cores não mudaram. **Esperando a aprovação do dono do projeto.**
+- 2026-12-23: o repasse de detalhes chega ao Colibri. As formas e as cores não mudaram, e das medidas, só a largura com as pernas abertas. **Aprovado pelo dono do projeto no mesmo dia.**
   - **4 grupos soltos no foguete:** as garrafas de hélio do 2º estágio, que ganharam um berço e o cano delas.
   - **Defeitos que a conferência não via:** o teto da saia ficava 5 cm abaixo do lugar e cortava o motor em anel. A casca de cada perna passava por dentro das orelhas da dobradiça, que ficaram 3,6 cm mais afastadas, com um pino que as atravessa. Uma das cinco portas do 2º estágio ficava embaixo do conduíte. E os empurradores da separação estavam a 1 cm da parede, sem suporte.
   - **O pé de cada perna,** achado pelo dono do projeto na revisão: o amortecedor só encostava de raspão na borda dele. Ganhou um tornozelo, com uma esfera presa num colar parafusado, e o pé andou 9 cm para receber a haste reta. A largura com as pernas abertas foi de 7,9 para 7,7 m, e a altura do pouso é a mesma.
