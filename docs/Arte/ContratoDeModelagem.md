@@ -421,12 +421,12 @@ O foguete pesado de ponta: aço inteiriço, 7 m de diâmetro e 107 m de altura, 
 | Peça | O que é | Comprimento | Sockets |
 |---|---|---|---|
 | `BoosterTail` | Saia do 1º estágio, com a placa térmica | 4,5 m | `Top`, `Engine_00` a `Engine_18` |
-| `BoosterLower` | Tanque de baixo | 22 m | `Top` |
-| `BoosterUpper` | Tanque de cima | 24,5 m | `Top` |
-| `BoosterTop` | Topo do 1º estágio, com os pinos de captura e as grades | 6 m | `Top`, `Pin_A`, `Pin_B`, `GridFin_1` a `GridFin_4` |
+| `BoosterLower` | Tanque de baixo | 22 m | `Top`, `Vent_1`, `Vent_2` |
+| `BoosterUpper` | Tanque de cima | 24,5 m | `Top`, `Vent_1`, `Vent_2` |
+| `BoosterTop` | Topo do 1º estágio, com os pinos de captura e as grades | 6 m | `Top`, `Pin_A`, `Pin_B`, `GridFin_1` a `GridFin_4`, `Rcs_1` a `Rcs_4` |
 | `HotRing` | Anel vazado da separação a quente | 2 m | `Top` |
 | `ShipTail` | Saia da nave, com os seis motores por dentro | 5 m | `Top`, `Engine_00` a `_02`, `EngineVac_00` a `_02`, `Tail_A`, `Tail_B`, `Rcs_1`, `Rcs_2` |
-| `ShipTank` | Tanques da nave | 17 m | `Top`, `Wing_A`, `Wing_B` |
+| `ShipTank` | Tanques da nave | 17 m | `Top`, `Wing_A`, `Wing_B`, `Vent_1`, `Vent_2` |
 | `ShipBay` | Porão de carga, com a porta grande, a escotilha da tripulação e os pinos | 10 m | `Top`, `Pin_A`, `Pin_B` |
 | `ShipNose` | Nariz: a cabine com as janelas e o bico amarelo, curvo para a barriga, com as narinas de tubo | 13 m | `Rcs_3` a `Rcs_6` |
 | `Engine`, `EngineVac` | Motores a metano, de nível do mar e de vácuo | 2,9 e 3,4 m | `Exhaust` |
@@ -2317,6 +2317,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
   - **Da arte, antes disso:** um socket `Rcs_*` por grupo, com o yaw para fora do casco. **Atendido nas naves em 20/12/2026:** o Jabuti, o Tatu, o Quero-quero Lunar, a Caranguejeira, o estágio de frenagem e a Saúva têm os sockets. Os dois primeiros têm quatro grupos no serviço e quatro pares na cápsula, cada um com o socket. Os respiros dos tanques também têm o deles, `Vent_*`.
   - **Nos foguetes:** os jatos entram nos estágios de cima, que precisam se apontar entre uma queima e outra, no [repasse de detalhes](../Roadmap.md#arte--repasse-de-detalhes-nos-foguetes-em-andamento). O 3º estágio do Guará já tem os módulos, também sem sockets.
     - **Kestrel 9 atendido em 23/12/2026:** o estágio 2 tem `Rcs_1` a `Rcs_4`. Os dois estágios têm `Vent_1` e `Vent_2`, para o código soltar o vapor do oxigênio durante a espera na plataforma e parar pouco antes da decolagem.
+    - **Albatroz atendido em 23/12/2026:** o topo do 1º estágio tem `Rcs_1` a `Rcs_4`, para ele se virar na volta. Os dois tanques dele e o da nave têm respiros; no Albatroz, o metano também ferve.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
 - **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
@@ -2726,3 +2727,10 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Achado pelo dono do projeto:** os cabos entre os computadores do estágio 2 não chegavam às caixas. Encostavam no piso pelo meio, e por isso passavam na conferência. Agora vão de conector a conector, com uma presilha, e a conferência nova `encaixe.loose_ends` acusa toda ponta de cabo ou cano que não chega a nada.
   - **Os geradores das peças de foguete** mudaram num ponto pequeno, a boca do escape e o coletor da garganta dos motores. Os assets delas só mudam na próxima importação, no repasse das peças.
   - **O foguete do museu,** na administração, ainda é o antigo, até ela ser gerada de novo.
+- 2026-12-23: o repasse de detalhes chega ao Albatroz. As formas, as medidas e os movimentos não mudaram. **Esperando a aprovação do dono do projeto.**
+  - **Quase 1.450 partes soltas, e poucas causas:** as telhas pretas eram lâminas sem espessura, a 2,3 cm da manta. Ganharam corpo até encostar. As golas dos motores de vácuo e os corrimãos da escotilha estavam a até 10 cm do lugar.
+  - **O 1º estágio, que era um cano liso,** ganhou motores em poços, ferragens nas oito garras, portas e escotilha, respiros, tampas de inspeção, reforços nas juntas, câmeras viradas para baixo e jatos de manobra.
+  - **As placas umbilicais** da saia têm um engate de frente para cada mangueira do mastro. As dos braços trocaram os dois tubos lisos por engates.
+  - **Defeitos antigos que ninguém tinha visto:** a antena parabólica do nariz estava ao contrário, com o prato para o casco; telhas atravessavam a chapa dos pinos de captura; e a moldura da porta do porão não fechava nos cantos.
+  - **A antena parabólica do `ship_props.py`** tinha as nervuras a 6 mm do prato. A correção chega às outras naves quando elas forem geradas de novo.
+  - **A plataforma dele não mudou.** A torre, dividida com a de nível 3, o Guará e o Sucuri, tem 618 grupos soltos, que ficam para o repasse das plataformas, as quatro juntas.

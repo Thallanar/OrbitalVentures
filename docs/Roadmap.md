@@ -2664,7 +2664,19 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#tamanduá).
 
 As mangueiras da torre agora têm onde se ligar: há uma placa com engates em frente a cada mastro e a cada braço da plataforma.
 
-**O que falta:** a mesma varredura passou em todos os foguetes e contou os grupos de partes soltas, a mais de 2 cm do corpo. São 5.249, quase sempre o mesmo detalhe repetido muitas vezes:
+**O segundo: o Albatroz (23/12/2026).** Era o que tinha mais partes soltas, e o primeiro estágio dele era um cano liso.
+
+![O fundo do Albatroz: os motores saem de poços na placa térmica](img/foguetes/albatroz/m3-albatroz-motores.jpg)
+
+*Os dezenove motores do primeiro estágio, cada um no seu poço.*
+
+![O topo do primeiro estágio do Albatroz, com a escotilha, uma grade aberta, um pino de captura e os jatos de manobra](img/foguetes/albatroz/m3-albatroz-topo.jpg)
+
+*O topo do primeiro estágio: a escotilha dos técnicos, as grades que o guiam na volta e o pino por onde a torre o segura.*
+
+Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e pairando a 2 cm do casco. Agora elas têm corpo e encostam. A varredura também achou uma antena montada ao contrário, virada para dentro da nave.
+
+**O que falta:** a mesma varredura passou em todos os foguetes, antes do repasse, e contou os grupos de partes soltas, a mais de 2 cm do corpo. São 5.249, quase sempre o mesmo detalhe repetido muitas vezes:
 
 | Foguete | Grupos soltos |
 |---|---|
@@ -2680,7 +2692,7 @@ As mangueiras da torre agora têm onde se ligar: há uma placa com engates em fr
 | Tucano | 424 |
 | Guará | 887 |
 | Sucuri | 982 |
-| Albatroz | 2.063 |
+| Albatroz | 2.063: os 1.445 do foguete estão corrigidos, e os 618 da torre ficam para o repasse das plataformas |
 
 ### Arte · A fila dos próximos prédios
 
