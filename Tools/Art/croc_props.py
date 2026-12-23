@@ -114,25 +114,35 @@ def tiles(p, z0, z1, cols, rng, gap=0.02):
         p.grid([[at(z, t, 0.014) for t in tt] for z in (z0 + d, (z0 + z1) / 2, z1 - d)], "GlossBlack", [[(rng.random(), 0.0)] * 4] * 3)
 
 
-def hull(p, z0, z1, rng, bay):
-    """A pele de um trecho: a barriga preta com as telhas, o dorso branco com as cavernas, as emendas e os rebites, e o friso entre os dois.
-    `bay`: o meio do vão da barriga, que a pele e as telhas contornam."""
-    rows = round((z1 - z0) / P.TILE_Z)
-    n = 2 * rows
-    zs = [z0 + (z1 - z0) * k / n for k in range(n + 1)]
+def rows_of(z0, z1):
+    """As alturas da pele de um trecho: duas por fileira de telhas."""
+    n = 2 * round((z1 - z0) / P.TILE_Z)
+    return [z0 + (z1 - z0) * k / n for k in range(n + 1)]
+
+
+def belly_skin(p, z0, z1, bay):
+    """A pele preta da barriga, com o vão do encaixe aberto. `bay`: o meio do vão."""
+    zs = rows_of(z0, z1)
     belly = arcs(2 * P.TILE_COLS, -PI / 2, PI / 2)
     i0 = round((bay - z0) / P.TILE_Z) - P.BAY_ROWS // 2                      # a primeira fileira de telhas do vão
     i1, j0, j1 = i0 + P.BAY_ROWS, P.TILE_COLS - P.BAY_COLS, P.TILE_COLS + P.BAY_COLS
-    for za, zb, ja, jb in ((0, 2 * i0, 0, 2 * P.TILE_COLS), (2 * i1, n, 0, 2 * P.TILE_COLS), (2 * i0, 2 * i1, 0, j0), (2 * i0, 2 * i1, j1, 2 * P.TILE_COLS)):
+    for za, zb, ja, jb in ((0, 2 * i0, 0, 2 * P.TILE_COLS), (2 * i1, len(zs) - 1, 0, 2 * P.TILE_COLS), (2 * i0, 2 * i1, 0, j0), (2 * i0, 2 * i1, j1, 2 * P.TILE_COLS)):
         p.grid([[at(z, t) for t in belly[ja:jb + 1]] for z in zs[za:zb + 1]], "Dark")
-    p.grid([[at(z, t) for t in BACK] for z in zs], "GlossWhite")
+
+
+def belly_tiles(p, z0, z1, rng, bay):
+    """As telhas da barriga, que contornam o vão, e o vão."""
+    rows = round((z1 - z0) / P.TILE_Z)
+    i0 = round((bay - z0) / P.TILE_Z) - P.BAY_ROWS // 2
     cols = list(zip(BELLY, BELLY[1:]))
     m0, m1 = P.TILE_COLS // 2 - P.BAY_COLS // 2, P.TILE_COLS // 2 + P.BAY_COLS // 2
     for i in range(rows):
-        tiles(p, z0 + i * P.TILE_Z, z0 + (i + 1) * P.TILE_Z, cols[:m0] + cols[m1:] if i0 <= i < i1 else cols, rng)
+        tiles(p, z0 + i * P.TILE_Z, z0 + (i + 1) * P.TILE_Z, cols[:m0] + cols[m1:] if i0 <= i < i0 + P.BAY_ROWS else cols, rng)
     bay_well(p, bay)
-    for s in (-1, 1):                            # o friso da junta entre a barriga e o dorso
-        p.sweep([at(z, s * PI / 2, 0.004) for z in zs], [0.028] * len(zs), "Metal", sides=8, cap=True)
+
+
+def seams(p, z0, z1):
+    """As emendas das cavernas no dorso, com os rebites, e as emendas ao comprido."""
     ribs = [z for z in (z0 + 1.25 * k for k in range(1, 20)) if z < z1 - 0.5]
     arc = arcs(60, PI / 2 + 0.03, 3 * PI / 2 - 0.03)
     for z in ribs:                               # as emendas das cavernas, com os rebites dos dois lados
@@ -147,6 +157,18 @@ def hull(p, z0, z1, rng, bay):
             t = arc[round(60 * (k + 0.35 + 0.4 * (j % 2)) / 8)]
             m = max(2, round((b - a) / 0.4) + 1)
             p.sweep([at(a + (b - a) * q / (m - 1), t) for q in range(m)], [0.006] * m, "Metal", sides=6)
+
+
+def hull(p, z0, z1, rng, bay):
+    """A pele de um trecho: a barriga preta com as telhas, o dorso branco com as cavernas, as emendas e os rebites, e o friso entre os dois.
+    `bay`: o meio do vão da barriga, que a pele e as telhas contornam."""
+    zs = rows_of(z0, z1)
+    belly_skin(p, z0, z1, bay)
+    p.grid([[at(z, t) for t in BACK] for z in zs], "GlossWhite")
+    belly_tiles(p, z0, z1, rng, bay)
+    for s in (-1, 1):                            # o friso da junta entre a barriga e o dorso
+        p.sweep([at(z, s * PI / 2, 0.004) for z in zs], [0.028] * len(zs), "Metal", sides=8, cap=True)
+    seams(p, z0, z1)
 
 
 def bay_well(p, zc):

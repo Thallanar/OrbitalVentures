@@ -133,15 +133,15 @@ def point(z, t, off=0.0, scale=1.0):
     return superellipse(section(z), z, t, off, scale)
 
 
-def superellipse(sec, z, t, off=0.0, scale=1.0):
+def superellipse(sec, z, t, off=0.0, scale=1.0, power=POWER):
     """O ponto no ângulo t de uma seção (meia largura, dorso, barriga)."""
     half, top, bottom = sec
     half, top, bottom = half * scale, top * scale, bottom * scale
     c, s = math.cos(t), math.sin(t)
-    a, e = (bottom if c > 0 else top), 2.0 / POWER
+    a, e = (bottom if c > 0 else top), 2.0 / power
     x, y = a * math.copysign(abs(c) ** e, c), half * math.copysign(abs(s) ** e, s)
     if off:
-        nx, ny = math.copysign(abs(x / a) ** (POWER - 1), x) / a, math.copysign(abs(y / half) ** (POWER - 1), y) / half
+        nx, ny = math.copysign(abs(x / a) ** (power - 1), x) / a, math.copysign(abs(y / half) ** (power - 1), y) / half
         n = math.hypot(nx, ny)
         x, y = x + off * nx / n, y + off * ny / n
     return (x, y, z)

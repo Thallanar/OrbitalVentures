@@ -118,3 +118,31 @@ def report(part, tol=TOL, ignore=lambda c, size, slot: False):
     bad = [(c, s, slot) for c, s, slot in floating(part, tol) if not ignore(c, s, slot)]
     return [f"{part.name}: {len(bad)} grupos de partes soltos, sem chegar ao corpo (a mais de {100 * tol:.0f} cm), ex. " +
             "; ".join(f"{slot} de {100 * s:.0f} cm em ({c.x:.2f}, {c.y:.2f}, {c.z:.2f})" for c, s, slot in bad[:6])] if bad else []
+
+
+def crossings(part, small=0.30, frame=lambda c: c):
+    """As partes de `part` que se cruzam, para olhar uma a uma: [texto], das maiores para as menores.
+
+    Cruzar não é erro: um tubo entra num tambor, um berço abraça um tanque. Mas uma caixa por cima de uma porta, uma viga por dentro de um bocal ou um
+    cabo que atravessa um apoio também se cruzam, passam na conferência de encaixe e quase não aparecem nos closes (aconteceu no Tamanduá). Esta lista
+    não decide: mostra os pares, com o material, o tamanho e o lugar, e quem modela confere cada um. `small`: ignora as partes menores que isso, em
+    metros; `frame(c)`: leva o lugar para outro sistema, para ler."""
+    bm = part.bm
+    bm.verts.index_update()
+    bm.faces.index_update()
+    groups = islands(bm)
+    owner = {i: k for k, g in enumerate(groups) for i in g}
+    info = []
+    for g in groups:
+        pts = [v.co for i in g for v in bm.faces[i].verts]
+        lo, hi = Vector([min(p[k] for p in pts) for k in range(3)]), Vector([max(p[k] for p in pts) for k in range(3)])
+        info.append((lo, hi, (hi - lo).length, part.slots[bm.faces[next(iter(g))].material_index]))
+    tree = BVHTree.FromBMesh(bm)
+    pairs = {tuple(sorted((owner[a], owner[b]))) for a, b in tree.overlap(tree) if owner[a] != owner[b]}
+    kinds = {}
+    for a, b in pairs:
+        (la, ha, da, sa), (lb, hb, db, sb) = sorted((info[a], info[b]), key=lambda x: -x[2])
+        if db >= small:
+            c = frame((Vector([max(x, y) for x, y in zip(la, lb)]) + Vector([min(x, y) for x, y in zip(ha, hb)])) / 2)
+            kinds.setdefault((sa, round(da, 1), sb, round(db, 1)), []).append(f"({c.x:.2f}, {c.y:.2f}, {c.z:.2f})")
+    return [f"CRUZA;{part.name};{sa} de {da} m;{sb} de {db} m;{len(where)}x;{' '.join(where[:3])}" for (sa, da, sb, db), where in sorted(kinds.items(), key=lambda x: -x[0][3])]
