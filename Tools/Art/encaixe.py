@@ -160,8 +160,10 @@ def loose_ends(part, reach=0.02, biggest=0.08):
             continue
         if all(any(owner[i] != mine for _, _, i, _ in tree.find_nearest_range(v.co, 1e-3)) for v in loop):
             continue                            # a borda está fechada por outra superfície, como o ombro de uma haste
+        if any(owner[i] != mine for _, _, i, _ in tree.find_nearest_range(c, 0.95 * r)):
+            continue                            # meio enterrada ao longo de uma pele, como um cordão de solda
         d.normalize()
-        p, left, ok = c - d * 2 * r, 2 * r + reach, False
+        p, left, ok = c - d * (2 * r + 0.03), 2 * r + 0.03 + reach, False      # também vale ter entrado na outra parte até 3 cm antes
         while left > 0 and not ok:
             hit, _, i, dist = tree.ray_cast(p, d, left)
             if hit is None:

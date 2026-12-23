@@ -15,6 +15,7 @@ import albatroz_params as P
 import build_hangar as B
 import build_rocket_parts as G
 import build_tucano as T
+import rocket_props as D
 import ship_props as X
 
 TAU = 2 * math.pi
@@ -48,6 +49,9 @@ WINDOWS = (35.5, 39.8)          # o painel preto das janelas da cabine
 BEAK = P.BEAK
 
 
+MANHOLES = ((130.0, 11.0), (230.0, 11.0), (152.0, 21.0), (208.0, 21.0))         # as tampas de inspeção dos tanques: ângulo e altura na nave
+
+
 def hatch_z():
     return P.CREW_Z - P.REST - P.base("ShipTail") + 0.15
 
@@ -65,8 +69,13 @@ def free(a, z):
         return False
     if (d(math.pi / 2) < 0.30 or d(-math.pi / 2) < 0.30) and abs(z - P.ship_z("ShipBay") - P.PIN_Z["ShipBay"]) < 1.0:
         return False                            # os pinos de captura
+    if any(d(math.radians(yaw)) < 0.07 and abs(z - q[2]) < 0.22 for q, yaw in rcs_spots()[:4]):
+        return False
     if any(d(math.radians(y)) < 0.13 for y in P.TAIL_YAWS) and z < P.TAIL_Z + P.TAIL_TOP[0][1] + 0.4:
         return False
+    for deg, h in (*MANHOLES, *((g, P.ship_z("ShipTank") + q) for g, q in P.VENTS["ShipTank"])):
+        if d(math.radians(deg)) < 0.115 and abs(z - h) < 0.32:
+            return False
     if WINDOWS[0] - 0.2 < z < WINDOWS[1] + 0.2 and d(math.pi) < 1.30:
         return False
     return z < BEAK - 0.4
@@ -81,13 +90,15 @@ def back(p, z0, z1, rng):
     while 0.3 + k0 * h + h <= z1 + 1e-6:
         z = 0.3 + k0 * h
         k0 += 1
+        if any(z < b and z + h > a for a, b, q in BANDS if q == "Accent"):
+            continue                            # o friso amarelo fica à vista na volta inteira, e não aos pedaços
         r = RR(z + 0.5)
         n = max(3, int((TAU - 2 * HOT) * r / 1.30))
         slot = "Livery" if BANDS[1][0] - 0.1 < z + h / 2 < BANDS[1][1] + 0.1 else "GlossWhite"         # a faixa da empresa; o friso amarelo fica na pele
         for i in range(n):
             a0 = HOT + (TAU - 2 * HOT) * (i + 0.012) / n
             a1 = HOT + (TAU - 2 * HOT) * (i + 0.988) / n
-            if not (free(a0, z) and free(a1, z) and free(a0, z + h) and free(a1, z + h) and free((a0 + a1) / 2, z + h / 2)):
+            if not all(free(a0 + (a1 - a0) * u / 6, z + h * v / 5) for u in range(7) for v in range(6)):
                 continue
             tone = rng.random() * 0.5
             p.grid([[polar(RR(z + 0.02 + (h - 0.04) * b / 4) + 0.012 + 0.020 * (math.sin(math.pi * a / 4) * math.sin(math.pi * b / 4)) ** 0.5, a0 + (a1 - a0) * a / 4, z + 0.02 + (h - 0.04) * b / 4)
@@ -96,7 +107,8 @@ def back(p, z0, z1, rng):
 
 def belly(p, z0, z1):
     import build_albatroz as AL
-    AL.tiles(p, RR, z0, z1, 0.33)
+    pin = P.ship_z("ShipBay") + P.PIN_Z["ShipBay"]
+    AL.tiles(p, RR, z0, z1, 0.33, lambda t, z: abs(z - pin) < 0.65 + 0.33 and (math.pi / 2 - abs(t)) * R < 0.75 + 0.30)       # a chapa dos pinos de captura fica no lugar delas
     for s in (-1, 1):                           # o friso entre a barriga e as costas
         pin = P.ship_z("ShipBay") + P.PIN_Z["ShipBay"]
         for a, b in ((z0, min(z1, pin - 2.2)), (max(z0, pin + 1.0), z1)):        # interrompido nos pinos, onde passa o braço de captura
@@ -132,7 +144,8 @@ def hull(p, name, rng):
             p.lathe([(R - 0.10, 0.0), (R, 0.0), (R, 0.16)], "Metal", SEG, smooth=False)
             p.lathe([(R - 0.10, P.SHIP_GIMBAL + 0.05), (R - 0.10, 0.0)], "Metal", SEG)
             p.lathe([(0.0, P.SHIP_GIMBAL - 0.05), (R - 0.10, P.SHIP_GIMBAL + 0.05)], "Dark", SEG)
-            AL.boots(p, P.ship_spots(), P.SHIP_GIMBAL - 0.05, 0.30)
+            AL.boots(p, P.ship_spots(), lambda r: P.SHIP_GIMBAL - 0.05 + 0.10 * r / (R - 0.10) + 0.012, 0.30)
+            aft(p)
             for k in range(24):                 # as cavernas da saia, por dentro
                 a = TAU * (k + 0.5) / 24
                 p.box(((R - 0.13) * math.cos(a), (R - 0.13) * math.sin(a), 1.8), (0.06, 0.08, 3.4), "Metal", rotation_z=a)
@@ -157,6 +170,10 @@ def hull(p, name, rng):
         if name == "ShipTank":
             for z in P.ARMS.values():
                 AL.port(p, z - P.REST - P.base("ShipTail"), 1.3, 1.5)
+            for deg, z in P.VENTS[name]:
+                D.vent(p, RR, math.radians(deg), z0 + z, "GlossWhite")
+            for deg, z in MANHOLES:
+                D.manhole(p, RR, math.radians(deg), z, 0.24)
         if name == "ShipBay":
             bay(p, z0)
         if name == "ShipNose":
@@ -165,6 +182,26 @@ def hull(p, name, rng):
     if name == "ShipNose":                      # por fim, o bico se curva, com tudo o que está nele
         for v in p.bm.verts:
             v.co.x += bend(v.co.z + z0)
+
+
+def aft(p):
+    """Em volta dos motores, à mostra quando o 1º estágio se solta: as garrafas de hélio e o anel que as liga."""
+    zp = lambda r: P.SHIP_GIMBAL - 0.05 + 0.10 * r / (R - 0.10)  # noqa: E731
+    rb, r0 = 0.20, 2.95
+    c = None
+    for k in range(3):
+        for d in (-0.30, -0.10, 0.10, 0.30):
+            a = TAU * k / 3 + d
+            c = polar(r0, a, zp(r0) - rb - 0.05)
+            c = Vector(c)
+            D.bottle(p, c, rb, (0, 0, -1))
+            p.lathe([(rb * 0.80, c.z + rb * 0.58), (rb * 0.80, zp(r0) + 0.02)], "Metal", 24, offset=c[:2])
+            D.pipe(p, [c - Vector((0, 0, rb * 1.08)), c - Vector((0, 0, rb * 1.08 + 0.08)), D.polar(2.55, a, c.z - rb * 1.08 - 0.08), D.polar(2.55, a, zp(2.55) - 0.03)], 0.016, collars=False)
+        n = 14
+        arc = [D.polar(2.55, TAU * k / 3 - 0.36 + 0.72 * j / n, zp(2.55) - 0.035) for j in range(n + 1)]
+        p.sweep(arc, [0.024] * (n + 1), "GlossSilver", sides=10)
+        for q in (arc[0], arc[-1]):             # a válvula em cada ponta do anel
+            p.tube(q + Vector((0, 0, 0.045)), q - Vector((0, 0, 0.055)), 0.045, "Accent", 18, caps=True)
 
 
 def bay(p, z0):
@@ -182,16 +219,14 @@ def bay(p, z0):
     frame = [(a0, zd0), (a1, zd0), (a1, zd1), (a0, zd1), (a0, zd0)]
     for (ta, za), (tb, zb) in zip(frame, frame[1:]):
         p.sweep([polar(R + 0.04, ta + (tb - ta) * k / 12, za + (zb - za) * k / 12) for k in range(13)], [0.05] * 13, "Dark", sides=8)
+    for t, z in frame[:4]:                      # os cantos da moldura
+        p.box(polar(R + 0.04, t, z), (0.10, 0.13, 0.13), "Dark", rotation_z=t)
     for k in range(5):                          # as dobradiças, do lado de cima, e as travas
         z = zd0 + 0.8 + k * 1.45
         p.box(polar(R + 0.05, a0, z), (0.10, 0.30, 0.5), "Metal", rotation_z=a0)
         p.box(polar(R + 0.06, a1, z), (0.10, 0.22, 0.30), "Accent", rotation_z=a1)
     z = hatch_z()
-    p.box((-(R + 0.005), 0, z), (0.08, 1.5, 2.5), "Accent")
-    p.box((-(R + 0.03), 0, z), (0.08, 1.2, 2.2), "GlossWhite")
-    p.tube((-(R + 0.065), 0, z + 0.5), (-(R + 0.085), 0, z + 0.5), 0.22, "Glass", 28, caps=True)
-    for y in (-0.85, 0.85):
-        X.handrail(p, [(-R, y, z + d) for d in (-0.9, 0.0, 0.9)], lambda q: Vector((-1, 0, 0)), off=0.045, r=0.012)
+    D.hatch(p, RR, math.pi, z, 1.2, 2.1)
     p.transformed(Tr((0, 0, z0)), lambda: AL.pins(p, P.PIN_Z["ShipBay"]))
 
 
@@ -213,7 +248,7 @@ def nose(p, rng):
         p.tube(polar(RR(z1) + 0.10, a, z1 - 0.03), polar(RR(z1) + 0.10, a, z1 + 0.03), 0.14, "Dark", 24, caps=True)
     for a in (-0.42, 0.42):                     # as luzes de navegação e a antena
         X.on(p, RR, a, 37.0, lambda: (p.box((0.02, 0, 0), (0.05, 0.22, 0.14), "Metal"), p.box((0.047, 0, 0), (0.01, 0.17, 0.09), "LightPanel")))
-    X.dish(p, Tr(polar(RR(39.2) + 0.25, math.pi - 1.45, 39.2)) @ Matrix.Rotation(math.pi - 1.45, 4, "Z") @ Matrix.Rotation(math.radians(-60), 4, "Y"), 0.30, 0.25)
+    X.dish(p, Tr(polar(RR(39.2) + 0.25, math.pi - 1.45, 39.2)) @ Matrix.Rotation(math.pi - 1.45, 4, "Z") @ Matrix.Rotation(math.radians(60), 4, "Y"), 0.30, 0.29)      # o prato para fora: antes, olhava para o casco
 
 
 # --- As asas -----------------------------------------------------------------------------------------------------------------------------------------
@@ -260,7 +295,7 @@ def hexes(p, s, inside, rng, a=0.34):
             y, z = 0.30 + (i + 0.5 * (j % 2)) * w, 0.4 + j * 1.5 * a
             corners = [(y + a * 0.94 * math.cos(TAU * (k + 0.5) / 6), z + a * 0.94 * math.sin(TAU * (k + 0.5) / 6)) for k in range(6)]
             if all(inside(*q) for q in corners):
-                p.quad([wing_point(s, yy, zz, 1, 0.022) for yy, zz in corners], "GlossBlack", normal=(1, 0, 0), panel=rng.random())
+                X.tile(p, [wing_point(s, yy, zz, 1, 0.022) for yy, zz in corners], [wing_point(s, yy, zz, 1, -0.002) for yy, zz in corners], (1, 0, 0), rng.random())
 
 
 def ribs(p, s, ys, low, top):
@@ -277,7 +312,7 @@ def wing(p, s):
     z90 = lambda y: LO(y) + 0.90 * (HI(y) - LO(y))  # noqa: E731
     for ya, yb in ((0.0, ye0), (ye0, ye1), (ye1, FOLD)):
         low = (lambda y: zh + g) if ya == ye0 else LO
-        wing_skin(p, s, ya, yb, low, z90, ("GlossWhite", "Dark"), 8, 10)
+        wing_skin(p, s, ya, yb, low, z90, ("GlossWhite", "Dark"), 12, 24)
         wing_skin(p, s, ya, yb, z90, HI, ("GlossBlack", "GlossBlack"), 8, 3)
     zs = lambda y0, y1, n: [y0 + (y1 - y0) * k / n for k in range(n + 1)]  # noqa: E731
     wall(p, [wing_point(s, y, zh + g, -1) for y in zs(ye0, ye1, 12)], [wing_point(s, y, zh + g, 1) for y in zs(ye0, ye1, 12)], "Dark", Vector((0, 0, -1)))
@@ -294,7 +329,7 @@ def wing(p, s):
     p.sweep([wing_point(s, y, zh + g + 0.03, -1, 0.0) for y in zs(ye0, ye1, 12)], [0.04] * 13, "Dark", sides=8)      # o bordo de cima do vão do elevon
     for y in (1.6, 3.4):                        # as carenagens dos atuadores do elevon, nas costas
         c = wing_point(s, y, zh + g, -1)
-        p.sweep([c + Vector((0, 0, 1.5)), c + Vector((-0.14, 0, 0.7)), c + Vector((-0.12, 0, 0.12)), c + Vector((0.0, 0, 0.02))], [0.03, 0.16, 0.14, 0.05], "GlossWhite", sides=14)
+        p.sweep([wing_point(s, y, zh + g + 1.5, -1), c + Vector((-0.14, 0, 0.7)), c + Vector((-0.12, 0, 0.12)), c + Vector((0.0, 0, 0.02))], [0.03, 0.16, 0.14, 0.05], "GlossWhite", sides=14)
     axis = fold_axis(s)
     knuckle(p, axis, 0)
     r0, z0, z1 = R + 0.10, P.WING_LO[0][1] + 0.2, P.WING_HI[0][1] - 1.1         # a carenagem da raiz
@@ -321,7 +356,7 @@ def wing_tip(p, s):
     rng = B.seeded(f"ponta{s}")
     y0 = FOLD + P.FOLD_GAP
     z90 = lambda y: LO(y) + 0.90 * (HI(y) - LO(y))  # noqa: E731
-    wing_skin(p, s, y0, P.WING_SPAN, LO, z90, ("GlossBlack", "Dark"), 14, 10)
+    wing_skin(p, s, y0, P.WING_SPAN, LO, z90, ("GlossBlack", "Dark"), 20, 28)
     wing_skin(p, s, y0, P.WING_SPAN, z90, HI, ("GlossBlack", "GlossBlack"), 14, 3)
     zz = [LO(y0) + (HI(y0) - LO(y0)) * k / 16 for k in range(17)]
     wall(p, [wing_point(s, y0, z, -1) for z in zz], [wing_point(s, y0, z, 1) for z in zz], "Dark", Vector((0, -s, 0)))

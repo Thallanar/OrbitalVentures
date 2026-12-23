@@ -34,6 +34,13 @@ PIN_Z = {"BoosterTop": 1.50, "ShipBay": 8.00}   # altura dos pinos de captura em
 FIN_Z = 3.40                    # as grades, no BoosterTop, acima dos pinos: os braços passam por baixo
 GRID_FIN = (2.60, 2.60, 0.45)   # para fora, largura e espessura
 
+# Os detalhes do casco (repasse de 23/12/2026). Ângulos em graus a partir de +X. O oxigênio e o metano fervem, e os dois tanques têm respiro
+PLATE_Z, WELL_R = 0.10, 0.50    # a placa térmica do 1º estágio e o raio do poço de cada motor, que sobe até o gimbal
+CLAMPS = (24, -24, 68, -68, 112, -112, 156, -156)       # as garras da mesa
+VENT_DROP, VENT_OUT, RCS_OUT = 0.17, 0.04, 0.07         # a saída do respiro: abaixo do centro da chapa e para fora do casco; e a dos jatos
+VENTS = {"BoosterLower": ((140.0, 20.2), (220.0, 20.2)), "BoosterUpper": ((140.0, 22.6), (220.0, 22.6)), "ShipTank": ((145.0, 14.9), (215.0, 14.9))}
+JETS = {"BoosterTop": tuple((a, 5.0) for a in (45.0, 135.0, 225.0, 315.0))}      # o 1º estágio se vira para voltar
+
 # A nave, redesenhada em 21/12/2026 (albatroz_ship.py): alturas contadas da base dela
 SHIP_PROFILE = [(0.0, R), (32.0, R), (34.6, 3.42), (38.07, 2.75), (41.1, 1.75), (43.61, 0.85), (44.65, 0.42), (45.0, 0.03)]       # (z, raio)
 BEAK_BEND = (33.0, 12.0, 1.25)  # o bico se curva para a barriga: de onde, em quantos metros e quanto
@@ -110,6 +117,10 @@ def sockets(part):
         out.update({f"GridFin_{k + 1}": ((R * math.cos(math.radians(a)), R * math.sin(math.radians(a)), FIN_Z), float(a)) for k, a in enumerate((45, 135, 225, 315))})
     if part in PIN_Z:
         out.update({"Pin_A": ((0.0, R, PIN_Z[part]), 0.0), "Pin_B": ((0.0, -R, PIN_Z[part]), 0.0)})
+    for spots, name, off, drop in ((VENTS, "Vent", VENT_OUT, VENT_DROP), (JETS, "Rcs", RCS_OUT, 0.0)):
+        for k, (deg, z) in enumerate(spots.get(part, ())):
+            a = math.radians(deg)
+            out[f"{name}_{k + 1}"] = (((R + off) * math.cos(a), (R + off) * math.sin(a), z - drop), deg)
     out.update(ship_sockets(part))
     if part == "Engine":
         out["Exhaust"] = ((0.0, 0.0, -ENGINE[1]), 0.0)
