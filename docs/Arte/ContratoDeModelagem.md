@@ -2731,6 +2731,6 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Quase 1.450 partes soltas, e poucas causas:** as telhas pretas eram lâminas sem espessura, a 2,3 cm da manta. Ganharam corpo até encostar. As golas dos motores de vácuo e os corrimãos da escotilha estavam a até 10 cm do lugar.
   - **O 1º estágio, que era um cano liso,** ganhou motores em poços, ferragens nas oito garras, portas e escotilha, respiros, tampas de inspeção, reforços nas juntas, câmeras viradas para baixo e jatos de manobra.
   - **As placas umbilicais** da saia têm um engate de frente para cada mangueira do mastro. As dos braços trocaram os dois tubos lisos por engates.
-  - **Defeitos antigos que ninguém tinha visto:** a antena parabólica do nariz estava ao contrário, com o prato para o casco; telhas atravessavam a chapa dos pinos de captura; e a moldura da porta do porão não fechava nos cantos.
+  - **Defeitos antigos que ninguém tinha visto:** a antena parabólica do nariz estava ao contrário, com o prato para o casco; telhas atravessavam a chapa dos pinos de captura e o friso prateado da borda; as mantas cobriam pedaços do friso amarelo; e a moldura da porta do porão não fechava nos cantos.
   - **A antena parabólica do `ship_props.py`** tinha as nervuras a 6 mm do prato. A correção chega às outras naves quando elas forem geradas de novo.
   - **A plataforma dele não mudou.** A torre, dividida com a de nível 3, o Guará e o Sucuri, tem 618 grupos soltos, que ficam para o repasse das plataformas, as quatro juntas.

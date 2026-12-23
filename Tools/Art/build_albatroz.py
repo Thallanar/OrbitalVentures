@@ -84,7 +84,7 @@ def tiles(part, radius, z0, z1, a=0.33, skip=lambda t, z: False):
                 f = TAU * (q + 0.5) / 6
                 zz = z + a * 0.93 * math.sin(f)
                 rr = radius(zz) + 0.035
-                th = t + w / math.sqrt(3) * 0.93 * math.cos(f) / r
+                th = max(-HOT + 0.02, min(HOT - 0.02, t + w / math.sqrt(3) * 0.93 * math.cos(f) / r))       # as da borda são cortadas retas: as pontas furavam o friso
                 pts.append((rr * math.cos(th), rr * math.sin(th), zz))
                 low.append(((rr - 0.026) * math.cos(th), (rr - 0.026) * math.sin(th), zz))
             X.tile(part, pts, low, (math.cos(t), math.sin(t), 0), rng.random())

@@ -90,6 +90,8 @@ def back(p, z0, z1, rng):
     while 0.3 + k0 * h + h <= z1 + 1e-6:
         z = 0.3 + k0 * h
         k0 += 1
+        if any(z < b and z + h > a for a, b, q in BANDS if q == "Accent"):
+            continue                            # o friso amarelo fica à vista na volta inteira, e não aos pedaços
         r = RR(z + 0.5)
         n = max(3, int((TAU - 2 * HOT) * r / 1.30))
         slot = "Livery" if BANDS[1][0] - 0.1 < z + h / 2 < BANDS[1][1] + 0.1 else "GlossWhite"         # a faixa da empresa; o friso amarelo fica na pele
