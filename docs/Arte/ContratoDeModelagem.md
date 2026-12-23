@@ -2735,7 +2735,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Defeitos antigos que ninguém tinha visto:** a antena parabólica do nariz estava ao contrário, com o prato para o casco; telhas atravessavam a chapa dos pinos de captura e o friso prateado da borda; as mantas cobriam pedaços do friso amarelo; e a moldura da porta do porão não fechava nos cantos.
   - **A antena parabólica do `ship_props.py`** tinha as nervuras a 6 mm do prato. A correção chega às outras naves quando elas forem geradas de novo.
   - **A plataforma dele não mudou.** A torre, dividida com a de nível 3, o Guará e o Sucuri, tem 618 grupos soltos, que ficam para o repasse das plataformas, as quatro juntas.
-- 2026-12-23: o repasse de detalhes chega à Sucuri. As formas, as medidas e as cores não mudaram. **Esperando a aprovação do dono do projeto.**
+- 2026-12-23: o repasse de detalhes chega à Sucuri. As formas, as medidas e as cores não mudaram. **Aprovado pelo dono do projeto no mesmo dia.**
   - **351 grupos soltos no foguete, e quatro causas:** as manchas da pele pairavam a até 2,6 cm do casco e viraram pintura grossa, de 1 cm, com a borda até ele; os painéis de som da carenagem, a 3,5 cm da parede, viraram uma forração acolchoada; as garrafas de gás do 2º estágio ganharam berço e cano; e as chapas de inspeção viraram portas de verdade.
   - **Peças que se atravessavam:** as longarinas do interestágio furavam as carenagens dos motores de separação. Agora param antes delas, das portas e das garras.
   - **Algumas manchas deram lugar** aos respiros e às tampas dos tanques. As outras estão onde estavam.
