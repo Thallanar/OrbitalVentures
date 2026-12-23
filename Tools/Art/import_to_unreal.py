@@ -575,8 +575,18 @@ def verify(m):
     fa, fb = m["SM_Kestrel9_Fairing_A"], m["SM_Kestrel9_Fairing_B"]
     h1, hv = m["SM_Harrier1"], m["SM_Harrier1Vac"]
 
+    slots = ROCKET_SLOTS + GLOSS + ("Livery2", "Accent", "Foil", "Glass")
+
+    def hull_points(name, mesh, stage):
+        """Os respiros e os jatos de manobra, no lugar do arquivo de medidas."""
+        for sock, (want, _) in P.hull_sockets(stage).items():
+            q = socket_location(mesh, sock)
+            check(q is not None and math.dist((q.x, q.y, q.z), [c * CM for c in want]) <= TOL, f"{name}, socket {sock} no lugar")
+
     # estágio 1: com os 9 motores, do plano de saída dos bocais até o topo do interestágio
-    check_common(check, "SM_Kestrel9_Stage1", s1, ["Top"] + [f"Engine_{i:02d}" for i in range(9)])
+    hs = P.hull_sockets(1)
+    check_common(check, "SM_Kestrel9_Stage1", s1, ["Top"] + [f"Engine_{i:02d}" for i in range(9)] + list(hs), slots, {k: v[1] for k, v in hs.items()})
+    hull_points("estágio 1", s1, 1)
     lo, hi = assembled_bounds(s1, h1, P.STAGE1_ENGINE_COUNT)
     check_round(check, lo, hi, R, "estágio 1")
     check.near(lo[2], 0.0, "estágio 1 montado, z mínimo (saída dos bocais)")
@@ -591,7 +601,9 @@ def verify(m):
         check.near(p.z, P.STAGE1_LENGTH * CM, "estágio 1, socket Top")
 
     # estágio 2: do plano de separação até a interface de carga; o bocal desce em z negativo
-    check_common(check, "SM_Kestrel9_Stage2", s2, ["Top", "Engine_00"])
+    hs = P.hull_sockets(2)
+    check_common(check, "SM_Kestrel9_Stage2", s2, ["Top", "Engine_00", *hs], slots, {k: v[1] for k, v in hs.items()})
+    hull_points("estágio 2", s2, 2)
     lo2, hi2 = bounds(s2)
     check_round(check, [lo2.x, lo2.y], [hi2.x, hi2.y], R, "estágio 2")
     check.near(lo2.z, 0.0, "estágio 2 sem motor, z mínimo")
@@ -605,7 +617,7 @@ def verify(m):
 
     # carenagem: cada metade do seu lado, e as duas juntas formam o cilindro com ogiva
     for name, mesh in (("SM_Kestrel9_Fairing_A", fa), ("SM_Kestrel9_Fairing_B", fb)):
-        check_common(check, name, mesh, [])
+        check_common(check, name, mesh, [], slots)
     alo, ahi = bounds(fa)
     blo, bhi = bounds(fb)
     check(alo.y >= -TOL, f"Fairing_A em +Y (y mínimo {alo.y:.1f})")
@@ -613,15 +625,13 @@ def verify(m):
     lo = [min(alo.x, blo.x), min(alo.y, blo.y), min(alo.z, blo.z)]
     hi = [max(ahi.x, bhi.x), max(ahi.y, bhi.y), max(ahi.z, bhi.z)]
     rf = P.FAIRING_DIAMETER / 2 * CM
-    for i, axis in enumerate("XY"):
-        check.near(-lo[i], rf, f"carenagem montada, −{axis}")
-        check.near(hi[i], rf, f"carenagem montada, +{axis}")
+    check_round(check, lo, hi, rf, "carenagem montada")
     check.near(lo[2], 0.0, "carenagem, z mínimo")
     check.near(hi[2], P.FAIRING_LENGTH * CM, "carenagem, z máximo (ponta)")
 
     # motores
     for name, mesh, e in (("SM_Harrier1", h1, P.HARRIER1), ("SM_Harrier1Vac", hv, P.HARRIER1_VAC)):
-        check_common(check, name, mesh, ["Exhaust"])
+        check_common(check, name, mesh, ["Exhaust"], slots)
         p = socket_location(mesh, "Exhaust")
         if p is not None:
             check(math.dist((p.x, p.y, p.z), (0, 0, e.exit_z * CM)) <= TOL, f"{name}, Exhaust no centro da saída")

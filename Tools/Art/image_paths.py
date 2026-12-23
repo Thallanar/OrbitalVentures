@@ -9,7 +9,7 @@ from pathlib import Path
 # o começo do nome do arquivo, depois de "review_" -> a pasta
 SUBJECTS = {
     **{k: f"foguetes/{v}" for k, v in {
-        "engines": "kestrel9", "interstage": "kestrel9", "vac": "kestrel9", "hull": "kestrel9", "adapter": "kestrel9", "fairing": "kestrel9", "parts": "pecas",
+        "kestrel": "kestrel9", "engines": "kestrel9", "interstage": "kestrel9", "vac": "kestrel9", "hull": "kestrel9", "adapter": "kestrel9", "fairing": "kestrel9", "parts": "pecas",
         "carcara": "carcara", "tucano": "tucano", "albatroz": "albatroz", "quero": "quero-quero", "colibri": "colibri", "gaviao": "gaviao", "jaburu": "jaburu",
         "guara": "guara", "sucuri": "sucuri"}.items()},
     "jabuti": "naves/jabuti",
