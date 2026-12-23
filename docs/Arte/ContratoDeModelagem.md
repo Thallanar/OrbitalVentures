@@ -2727,7 +2727,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Achado pelo dono do projeto:** os cabos entre os computadores do estágio 2 não chegavam às caixas. Encostavam no piso pelo meio, e por isso passavam na conferência. Agora vão de conector a conector, com uma presilha, e a conferência nova `encaixe.loose_ends` acusa toda ponta de cabo ou cano que não chega a nada.
   - **Os geradores das peças de foguete** mudaram num ponto pequeno, a boca do escape e o coletor da garganta dos motores. Os assets delas só mudam na próxima importação, no repasse das peças.
   - **O foguete do museu,** na administração, ainda é o antigo, até ela ser gerada de novo.
-- 2026-12-23: o repasse de detalhes chega ao Albatroz. As formas, as medidas e os movimentos não mudaram. **Esperando a aprovação do dono do projeto.**
+- 2026-12-23: o repasse de detalhes chega ao Albatroz. As formas, as medidas e os movimentos não mudaram. **Aprovado pelo dono do projeto no mesmo dia.**
   - **Quase 1.450 partes soltas, e poucas causas:** as telhas pretas eram lâminas sem espessura, a 2,3 cm da manta. Ganharam corpo até encostar. As golas dos motores de vácuo e os corrimãos da escotilha estavam a até 10 cm do lugar.
   - **O 1º estágio, que era um cano liso,** ganhou motores em poços, ferragens nas oito garras, portas e escotilha, respiros, tampas de inspeção, reforços nas juntas, câmeras viradas para baixo e jatos de manobra.
   - **As placas umbilicais** da saia têm um engate de frente para cada mangueira do mastro. As dos braços trocaram os dois tubos lisos por engates.
