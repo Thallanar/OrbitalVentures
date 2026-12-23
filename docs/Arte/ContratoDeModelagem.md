@@ -2743,7 +2743,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O que entrou:** motores em poços, ferragens nas dezoito garras, a placa das mangueiras, escotilhas no interestágio e na carenagem, respiros, jatos de manobra, câmeras viradas para baixo, antenas, a cinta e os fechos da carenagem e os cabos entre os computadores.
   - **As funções que ela divide com o Guará e o Gavião foram corrigidas na origem.** Os assets deles não mudaram: recebem a correção no repasse de cada um.
   - **A plataforma dela não mudou:** os 631 grupos soltos da torre ficam para o repasse das plataformas.
-- 2026-12-23: o repasse de detalhes chega ao Guará. As formas, as medidas e as cores não mudaram. **Esperando a aprovação do dono do projeto.**
+- 2026-12-23: o repasse de detalhes chega ao Guará. As formas, as medidas e as cores não mudaram. **Aprovado pelo dono do projeto no mesmo dia.**
   - **240 grupos soltos no foguete:** os painéis de som da carenagem, as garrafas de gás dos estágios de cima, as chapas de inspeção e os painéis pintados do adaptador da nave têm as mesmas causas da Sucuri. Os empurradores da separação, só dele, não alcançavam a parede, que no cone fica mais longe embaixo.
   - **Defeitos antigos:** as placas dos braços da torre passavam por cima do conduíte, no 2º e no 3º estágio. Ficaram mais estreitas, e a do 3º tem os engates em coluna. Na torre de escape, o tubo do meio entrava num buraco aberto do motor. E os canos finos furavam por 1 cm a tampa das caixas em que entram no casco, nele e na Sucuri.
   - **Os jatos de manobra do 3º estágio** eram caixas com três bocais, sem sockets. Agora são os da biblioteca, com quatro bocais cada um.
