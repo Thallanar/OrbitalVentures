@@ -634,7 +634,8 @@ def instance(obj, location, rotation_z=0.0):
 
 
 def review(s1, s2, fa, fb, h1, hv):
-    """As vistas gerais e os closes. `--shots=saia,jatos` faz só esses closes, e `--rascunho`, imagens pequenas e rápidas."""
+    """As vistas gerais e os closes. `--shots=saia,jatos` faz só essas imagens, e `--rascunho`, imagens pequenas e rápidas."""
+    only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
     scene = bpy.context.scene
     z2 = P.STAGE1_LENGTH
     zf = z2 + P.STAGE2_LENGTH
@@ -693,6 +694,8 @@ def review(s1, s2, fa, fb, h1, hv):
     scene.camera = cam
 
     def shoot(path, location, target, res, ortho_scale=None, lens=50):
+        if only and Path(path).stem.replace("review_kestrel_", "").replace("review_", "") not in only:
+            return
         cam.location = Vector(location)
         direction = Vector(target) - cam.location
         cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
@@ -710,12 +713,8 @@ def review(s1, s2, fa, fb, h1, hv):
         bpy.ops.render.render(write_still=True)
         print("revisão:", path)
 
-    only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
-
     def close(name, y0, z0, deg, z, dist, lens=50, az=None, dz=0.0, r=P.RADIUS):
         """Close de um ponto do casco, no ângulo `deg` da peça: a câmera a `dist` metros dele, vinda do ângulo `az` e `dz` acima."""
-        if only and name not in only:
-            return
         m = -1 if P.FBX_MIRROR_Y else 1
         at = lambda rr, d, zz: Vector((rr * math.cos(rad(d)), y0 + m * rr * math.sin(rad(d)), z0 + zz))  # noqa: E731
         target = at(r, deg, z)
@@ -741,8 +740,6 @@ def review(s1, s2, fa, fb, h1, hv):
     close("porta_carga", 0.0, zf, 90.0, 1.5, 3.4, 42, 75, 0.4)
     close("fairing_torre", 0.0, zf, 180.0, 6.0, 3.6, 42, 202, 0.4)
     close("emenda", 0.0, zf, 0.0, 10.4, 5.0, 45, 12, 0.6, 1.4)
-    if only:
-        return
     # vista geral de frente (+X), ortográfica: altura útil ~72 m
     shoot(OUT / "review.png", (200, 10.5, 34), (0, 10.5, 34), (1000, 2000), ortho_scale=74)
     # detalhe dos motores do estágio 1 (o separado, em y = 7), de baixo e de lado
