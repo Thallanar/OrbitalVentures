@@ -271,8 +271,10 @@ def tower(part):
                     part.box((x, y * 0.92 - math.copysign(0.41, y), z + h * 0.7), (1.2, 0.02, 0.3), "Dark")
                     part.box((x + 0.6, y * 0.92 - math.copysign(0.415, y), z + h * 0.7), (0.06, 0.02, 0.06), "ScreenLine")
     # subidas de propelente no vão, com as juntas de expansão
-    for y, r, slot, zt in ((-3.75, 0.34, "Body", P.arms["Arm_S2"]), (3.75, 0.34, "Livery", P.arms["Arm_S2"]), (-3.0, 0.16, "Metal", P.arms["Arm_Fairing"]), (3.0, 0.16, "Accent", P.arms["Arm_Fairing"]), (2.6, 0.11, "Metal", P.tower_top - 8)):
-        x = FACE - 0.95
+    # cada par num plano, do mais grosso, na frente, à linha fina, atrás: assim a que vira para o braço não atravessa as que seguem para cima
+    for y, back, r, slot, zt in ((-3.75, 0.95, 0.34, "Body", P.arms["Arm_S2"]), (3.75, 0.95, 0.34, "Livery", P.arms["Arm_S2"]), (-3.0, 1.75, 0.16, "Metal", P.arms["Arm_Fairing"]),
+                                 (3.0, 1.75, 0.16, "Accent", P.arms["Arm_Fairing"]), (2.6, 2.25, 0.11, "Metal", P.tower_top - 8)):
+        x = FACE - back
         end = zt - 1.6 if zt in P.arms.values() else zt - 0.2
         part.tube((x, y, D + 1.2), (x, y, end), r, slot, 20)
         for k, z in enumerate(LEVELS[1:]):
@@ -285,7 +287,8 @@ def tower(part):
             h, q = arm_line(zt, r), math.copysign(0.52, y)
             pipe(part, [(x, y, zt - 1.7), (x, y, h), (x, q, h), (FACE - 0.16, q, h)], r, slot, flanges=False, bend=1.25)
             G.joint(part, Vector((x, y, zt - 1.6)), up, r)
-    x = FACE - 0.95                     # a linha fina vai até o teto do último piso, onde alimenta o guindaste
+            G.joint(part, Vector((FACE - 0.27, q, h)), Vector((1, 0, 0)), r)
+    x = FACE - 2.25                     # a linha fina vai até o teto do último piso, onde alimenta o guindaste
     pipe(part, [(x, 2.6, P.tower_top - 8.3), (x, 2.6, P.tower_top - 0.15)], 0.11, "Metal", flanges=False)
     # mísulas das dobradiças: duas vigas até as bordas das cascas, e a chapa onde as linhas passam para as mangueiras do braço
     for z, h, crew in [(z, 3.9, False) for z in P.arms.values()] + [(P.crew_z, 4.9, True)]:
@@ -300,11 +303,14 @@ def tower(part):
         if not crew:
             span(part, FACE - 0.18, FACE + 0.10, -1.0, 1.0, z - h / 2 + 0.17, z + h / 2 - 0.17, "Livery2")
             for y, dz, r, slot in ((-0.52, -0.9, 0.17, "Body"), (0.52, -0.9, 0.17, "Livery"), (-0.52, 0.7, 0.10, "Metal"), (0.52, 0.7, 0.10, "Accent")):
-                a, b = Vector((FACE + 0.08, y, z + dz)), Vector((P.hinge_x - 0.30, y * 0.35, z + dz))
-                part.tube(a, a + Vector((0.14, 0, 0)), r * 1.45, slot, 20, caps=True, smooth=False)
-                sag = [a * (1 - t) ** 2 + ((a + b) / 2 - up * 0.45) * 2 * t * (1 - t) + b * t * t for t in (j / 10 for j in range(11))]
-                part.sweep(sag, [r] * 11, "Dark", sides=12)
-                part.tube(b - (b - sag[-2]).normalized() * 0.10, b + (b - sag[-2]).normalized() * 0.03, r * 1.35, "Metal", 18, caps=True, smooth=False)
+                ahead = Vector((1, 0, 0))       # a mangueira sai reta do meio do encaixe, faz a curva e entra reta na coluna do braço
+                a, b = Vector((FACE + 0.10, y, z + dz)), Vector((P.hinge_x - 0.31, y * 0.30, z + dz))
+                G.joint(part, a + ahead * 0.06, ahead, r)
+                part.tube(a + ahead * 0.08, a + ahead * 0.24, r * 1.22, slot, 24, caps=True, smooth=False)
+                p0, p3 = a + ahead * 0.20, b
+                p1, p2 = p0 + ahead * 0.40, p3 - ahead * 0.40
+                part.sweep([p0 * (1 - t) ** 3 + p1 * 3 * t * (1 - t) ** 2 + p2 * 3 * t * t * (1 - t) + p3 * t ** 3 for t in (j / 14 for j in range(15))], [r] * 15, "Dark", sides=16)
+                part.tube(b - ahead * 0.12, b + ahead * 0.02, r * 1.22, "Metal", 24, caps=True, smooth=False)
     crew_deck(part)
     elevators(part)
     roof(part)
@@ -984,7 +990,7 @@ SHOTS = [("N3", (205.0, -150.0, 62.0), (-2.0, 4.0, 76.0), 31), ("N3_tras", (-190
          ("N3_vala", (2.5, 64.0, 3.0), (0.0, 0.0, -2.0), 26, 0.3), ("N3_bracos", (16.0, 26.0, 93.0), (-12.0, -1.0, 92.0), 24), ("N3_topo", (34.0, 44.0, 146.0), (-22.0, 0.0, 124.0), 28),
          ("N3_agua", (72.0, 8.0, 12.0), (26.0, 34.0, 30.0), 20), ("N3_esferas", (-84.0, 16.0, 22.0), (-46.0, 8.0, 5.0), 24), ("N3_elevadores", (-46.0, -20.0, 5.0), (-32.0, -2.0, 10.0), 22, 0.2),
          ("N3_fuga", (-46.0, -24.0, 108.0), (-33.0, -5.0, 99.0), 30), ("N3_tripulacao", (-9.0, -9.0, 104.0), (-21.0, -1.0, 100.0), 24), ("N3_fuga_acesso", (-40.0, 3.5, 104.5), (-30.0, -4.0, 100.0), 24),
-         ("N3_piso", (-10.5, 9.0, 40.0), (-24.0, -1.0, 37.5), 24), ("N3_pontes", (-40.0, 5.0, 40.5), (-30.0, 0.0, 37.5), 26), ("N3_linhas", (-11.0, 7.5, 82.0), (-17.0, -0.3, 78.0), 26),
+         ("N3_piso", (-10.5, 9.0, 40.0), (-24.0, -1.0, 37.5), 24), ("N3_pontes", (-40.0, 5.0, 40.5), (-30.0, 0.0, 37.5), 26), ("N3_linhas", (-11.0, 7.5, 82.0), (-17.0, -0.3, 78.0), 26), ("N3_mangueiras", (-13.6, 4.2, 79.6), (-16.9, 0.0, 78.0), 30), ("N3_linhas_alto", (-11.0, 7.5, 98.0), (-17.5, 0.0, 94.0), 26),
          ("N3_mesa_escada", (21.0, -17.5, 6.0), (13.5, -10.5, 2.0), 28), ("N3_adutoras", (24.0, 0.5, 6.5), (14.5, 10.0, 1.6), 26), ("N3_valvulas", (-30.0, 17.0, 6.0), (-43.0, 1.0, 2.4), 24),
          ("N3_ponte", (-76.0, -15.0, 8.0), (-60.0, 0.0, 2.6), 26), ("N3_energia", (-20.0, 43.0, 7.0), (-39.0, 60.0, 2.4), 26), ("N3_baterias", (-25.0, 82.0, 6.5), (-39.0, 70.0, 1.6), 28),
          ("N3_abrigo", (-34.0, -58.0, 5.0), (-43.0, -71.0, 1.6), 28), ("N3_agua_pe", (41.0, 26.5, 5.0), (34.0, 36.5, 2.2), 26), ("N3_fuligem", (0.0, 58.0, 34.0), (0.0, 26.0, -8.0), 28),
