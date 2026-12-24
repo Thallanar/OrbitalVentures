@@ -100,8 +100,8 @@ def scorch(part, bottom, knots, half, x0, x1):
             wave = 0.10 * (1 - c * c) - 0.06 + 0.030 * math.sin(3.1 * c + f1 + i) + 0.022 * math.sin(7.3 * c + f2 + 2 * i) + 0.014 * math.sin(17.0 * c + f3)
             e = max(full + 0.1, min(x1 - 0.05, x0 + L * (front + wave + fray * (rng.random() ** 1.6 - 0.45))))
             root = full + (e - full) * rng.uniform(0.15, 0.55)
-            over = (yb - ya) * 0.35             # as pontas se sobrepõem um pouco, para não sobrar fresta entre elas
-            part.quad([at(full - 0.02, max(-w, ya - over)), at(root, max(-w, ya - over)), at(e, ya + (yb - ya) * rng.random()), at(root, min(w, yb + over)), at(full - 0.02, min(w, yb + over))], slot, normal=(0, 0, 1))
+            # as pontas se encostam sem se sobrepor: duas faces no mesmo plano sujavam a sombra e marcavam uma linha reta
+            part.quad([at(full, ya), at(root, ya), at(e, ya + (yb - ya) * rng.random()), at(root, yb), at(full, yb)], slot, normal=(0, 0, 1))
 
 
 def kerb(part, x0, x1, half, h=0.5):
