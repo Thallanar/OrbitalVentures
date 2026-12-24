@@ -37,6 +37,11 @@ def on(part, rf, a, z, build):
     part.transformed(local(rf, a, z), build)
 
 
+def mini(part, rf, s, fn, a, z, *args, **kw):
+    """Uma peça daqui, feita para os foguetes médios, na escala `s`: `fn(part, raio, a, z, ...)`, no casco `rf`."""
+    part.transformed(Matrix.Translation((0, 0, z)) @ Matrix.Scale(s, 4), lambda: fn(part, lambda h: rf(z + h * s) / s, a, 0.0, *args, **kw))
+
+
 def facing(p, d):
     """A matriz que leva +Z para a direção `d`, no ponto `p`: para tornear uma peça virada para lá."""
     return Matrix.Translation(p) @ Vector(d).to_track_quat("Z", "Y").to_matrix().to_4x4()
