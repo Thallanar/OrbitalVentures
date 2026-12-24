@@ -1024,9 +1024,9 @@ O foguete pequeno que volta: um cone fino, de 2,3 m na base e 17,2 m de altura n
 | Peça | O que é | Comprimento | Sockets |
 |---|---|---|---|
 | `SM_Colibri_Tail` | Saia do motor, com as dobradiças das pernas | 1,6 m | `Top`, `Engine_00`, `Leg_1` a `Leg_4` |
-| `SM_Colibri_Tank1` | Tanques do 1º estágio | 7,4 m | `Top` |
-| `SM_Colibri_Top1` | Topo do 1º estágio: esconde o motor de cima e leva as aletas e os jatos de manobra | 1,2 m | `Top`, `Fin_1` a `Fin_4` |
-| `SM_Colibri_Stage2` | 2º estágio | 3,2 m | `Top`, `Engine_00` |
+| `SM_Colibri_Tank1` | Tanques do 1º estágio | 7,4 m | `Top`, `Vent_1`, `Vent_2` |
+| `SM_Colibri_Top1` | Topo do 1º estágio: esconde o motor de cima e leva as aletas e os jatos de manobra | 1,2 m | `Top`, `Fin_1` a `Fin_4`, `Rcs_1` a `Rcs_4` |
+| `SM_Colibri_Stage2` | 2º estágio | 3,2 m | `Top`, `Engine_00`, `Rcs_1` a `Rcs_4`, `Vent_1` |
 | `SM_Colibri_Fairing` | Metades da carenagem, `Fairing_A` (+Y) e `Fairing_B` (−Y) | 2,6 m | — |
 | `SM_Colibri_Engine1` | Motor em anel: 16 câmaras em volta de um tampão de cobre | 1,3 m | `Exhaust` |
 | `SM_Colibri_Engine2` | Motor de vácuo | 1 m | `Exhaust` |
@@ -1034,7 +1034,7 @@ O foguete pequeno que volta: um cone fino, de 2,3 m na base e 17,2 m de altura n
 | `SM_Colibri_Fin` | Aleta de controle, quatro por foguete | 0,46 m para fora | — |
 
 - **O que volta:** `Tail`, `Tank1` e `Top1`, com o motor, as pernas e as aletas.
-- **As pernas se movem.** O pivô é a dobradiça, e a malha sobe em +Z, com a frente para +X. Use o yaw do socket `Leg_*` e gire em torno do Y local: **−1° dobrada, na subida, e +128° aberta, no pouso**. Abertas, elas têm 7,9 m de ponta a ponta, e o motor fica a 0,45 m do chão.
+- **As pernas se movem.** O pivô é a dobradiça, e a malha sobe em +Z, com a frente para +X. Use o yaw do socket `Leg_*` e gire em torno do Y local: **−1° dobrada, na subida, e +128° aberta, no pouso**. Abertas, elas têm 7,7 m de ponta a ponta, e o motor fica a 0,45 m do chão.
 - **As aletas** usam o yaw dos sockets `Fin_*` e giram em torno do próprio X.
 - **O casco é cônico:** as peças só encaixam nesta ordem, e nenhuma serve na classe pequena, de 1,2 m.
 
@@ -2323,6 +2323,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
     - **Tucano atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Upper`, e respiros nele e no `Intertank`, por onde respiram os dois tanques de espuma.
     - **Jaburu atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Stage2`, e respiros nele e no `Tank1`.
     - **Gavião atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Upper`, e respiros nele, no `CoreTop` e em cada lateral (`Vent_1`).
+    - **Colibri atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Top1`, que volta, e no `Stage2`, e respiros nele e no `Tank1`.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
 - **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
@@ -2774,3 +2775,10 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O que entrou:** ferragens nas garras dos laterais, placas de frente para os mastros e os braços da torre, engates na caixa de ligações, portas, uma escotilha na carenagem, respiros, jatos de manobra, câmeras, a cinta da carenagem e os cabos entre os computadores.
   - **A placa de cada lateral é rente,** com 1,8 cm: a mangueira do mastro para a 6 cm do casco, e a plataforma não mudou. O ângulo dela (72,5°) é o da mangueira.
   - **A plataforma e o braço dele não mudaram:** os 149 grupos soltos ficam para o repasse das plataformas.
+- 2026-12-23: o repasse de detalhes chega ao Colibri. As formas e as cores não mudaram, e das medidas, só a largura com as pernas abertas. **Aprovado pelo dono do projeto no mesmo dia.**
+  - **4 grupos soltos no foguete:** as garrafas de hélio do 2º estágio, que ganharam um berço e o cano delas.
+  - **Defeitos que a conferência não via:** o teto da saia ficava 5 cm abaixo do lugar e cortava o motor em anel. A casca de cada perna passava por dentro das orelhas da dobradiça, que ficaram 3,6 cm mais afastadas, com um pino que as atravessa. Uma das cinco portas do 2º estágio ficava embaixo do conduíte. E os empurradores da separação estavam a 1 cm da parede, sem suporte.
+  - **O pé de cada perna,** achado pelo dono do projeto na revisão: o amortecedor só encostava de raspão na borda dele. Ganhou um tornozelo, com uma esfera presa num colar parafusado, e o pé andou 9 cm para receber a haste reta. A largura com as pernas abertas foi de 7,9 para 7,7 m, e a altura do pouso é a mesma.
+  - **As peças da biblioteca entram em escala menor,** de 0,42 a 0,7: elas foram feitas para corpos de 3 m ou mais, e este tem de 1,1 a 2,3 m.
+  - **O que entrou:** uma placa curva de frente para as mangueiras do mastro, os engates na ligação com a mesa, chapas rentes onde as garras apertam (elas ficam a 1 cm do casco), trincos para as pernas dobradas, dois radares de pouso, câmeras, respiros, jatos de manobra, uma escotilha e a forração na carenagem.
+  - **Para o repasse das plataformas:** além dos 107 grupos soltos da plataforma e dos 14 do resto, as mangueiras do mastro de nível 1 aparecem por fora da caixa em que terminam.

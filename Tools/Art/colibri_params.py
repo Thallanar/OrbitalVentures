@@ -37,6 +37,13 @@ STAGES = ((16 * 22, 322, 288, 16500, 1750), (28, 338, 0, 2500, 240))    # kN, Is
 RESERVE, FAIRING_MASS = 2100, 70
 PAYLOAD, PAYLOAD_EXPENDED = 300, 590                    # kg a 200 km: voltando o 1º estágio, ou sem voltar
 
+# Os detalhes: a biblioteca (rocket_props.py) é dos foguetes médios, e aqui as peças dela entram menores, nesta escala
+S_VENT, S_JET = 0.55, 0.50
+VENT_DROP, VENT_OUT, RCS_OUT = 0.17, 0.04, 0.07         # a saída do respiro, abaixo do centro e para fora do casco, e a dos jatos, antes da escala
+VENTS = {"Tank1": ((100.0, 6.25), (260.0, 6.25)), "Stage2": ((70.0, 1.55),)}                # (ângulo, altura na peça)
+JETS = {"Top1": ((0.0, 0.76), (90.0, 0.76), (197.0, 0.76), (270.0, 0.76)), "Stage2": tuple((a, 0.62) for a in (45.0, 135.0, 225.0, 315.0))}
+HOSE_PLATE_Z = 4.30                 # no Tank1, de frente para as mangueiras do mastro
+
 # A plataforma de nível 1 adaptada
 PAD, MAST = "SM_LaunchPad_Colibri", "SM_LaunchPad_Colibri_Mast"
 GRIP, HOLE = 0.45, 0.98
@@ -101,6 +108,11 @@ def sockets(part):
         out.update(ring("Fin", radius(base("Top1") + FIN_Z), FIN_Z))
     if part == "Stage2":
         out["Engine_00"] = ((0.0, 0.0, ENGINE2[2]), 0.0)
+    for spot, name, off, drop, k in ((VENTS, "Vent", VENT_OUT, VENT_DROP, S_VENT), (JETS, "Rcs", RCS_OUT, 0.0, S_JET)):
+        for n, (deg, z) in enumerate(spot.get(part, ())):
+            a, h = math.radians(deg), z - drop * k
+            q = radius(base(part) + h) + off * k
+            out[f"{name}_{n + 1}"] = ((q * math.cos(a), q * math.sin(a), h), deg)
     if part == "Engine1":
         out["Exhaust"] = ((0.0, 0.0, -ENGINE[3]), 0.0)
     if part == "Engine2":
