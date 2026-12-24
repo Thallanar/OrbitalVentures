@@ -2858,6 +2858,26 @@ As formas do pano ficam gravadas na própria peça, e dois números dizem quanto
 
 **O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574, das plataformas e das torres, também: os três níveis estão prontos, com as cópias e a área de pouso. As naves também. Faltam todos os outros prédios da base e, por último, a medição de desempenho.
 
+**A ordem dos prédios (aprovada em 24/12/2026).** Antes de mexer no primeiro, todos foram olhados e conferidos. Os quatro mais antigos são os mais fracos, e muitos defeitos se repetem: uma cobertura solar consertada na origem resolve em vários prédios. Vai um pacote por prédio, nesta ordem:
+
+| # | Prédio | Partes soltas | Pontas no ar | O que mais pesa |
+|---|---|---|---|---|
+| 0 | Objetos comuns, junto com a bancada | – | – | Coberturas solares, contêineres, postes e muretas, que aparecem em vários prédios |
+| 1 | Bancada de teste | 225 | 2 | O motor mal preso, o duto que entra por um buraco irregular, muitas caixas lisas |
+| 2 | Depósito de propelente | 587 | 37 | Os canos que se encontram em bolas, e a ponte de tubos que acaba no ar |
+| 3 | Galpão de integração | 2.964 | 569 | A passarela que termina no vazio, e as cabines em contêineres improvisados |
+| 4 | Fábrica | 8.765 | 424 | As manchas da parede, que parecem espinhos, e as estantes com caixas lisas |
+| 5 | Preparação de cargas | 1.273 | 318 | O chuveiro de ar, que é uma parede sem porta nem bicos |
+| 6 | Rastreio | 3.202 | 536 | As muretas ocas; metade dos soltos são os pontos do globo |
+| 7 | Controle de missão | 1.032 | 406 | Acabamento |
+| 8 | P&D | 822 | 1.047 | Os cabos e canos sem ligação |
+| 9 | Administração | 1.857 | 1.169 | Reparo; a ala do museu passa a se chamar área de visitas, sem redesenho |
+| 10 | Apoio: portaria, bombeiros e subestação | 328 | 255 | A fiação da subestação e os bombeiros |
+| 11 | Energia: solar e eólica | 703 | 210 | Pequenos consertos |
+| 12 | Pista de pouso | 11 | 0 | Quase pronta |
+
+As folhas e a grama ficam fora da conta. **O museu fica para depois:** ele vai ser refeito por inteiro quando houver os novos satélites e as bases espaciais, para mostrar o acervo de verdade. A medição de desempenho vem depois de todos os prédios.
+
 | Foguete | Grupos soltos |
 |---|---|
 | Kestrel 9 | 0 |
@@ -2882,7 +2902,7 @@ Com a meta de a empresa se tornar completa (veja o GDD, "Da prestadora à empres
 
 | Prédio | Como rende |
 |---|---|
-| Museu de foguetes e satélites | Ingressos; o acervo cresce com os marcos da empresa. **Estacionado:** esperava as peças dos foguetes, que agora existem nas três classes (o primeiro modelo está no branch `arte/museu`) |
+| Museu de foguetes e satélites | Ingressos; o acervo cresce com os marcos da empresa. **Estacionado (24/12/2026):** será refeito por inteiro depois dos novos satélites e das bases espaciais. As peças dos foguetes já existem nas três classes (o primeiro modelo está no branch `arte/museu`) |
 | Arquibancada de lançamento | Ingressos para ver os voos, com mais público nos lançamentos marcantes |
 | Hotel e resort | Turistas, imprensa e equipes de clientes; depois, os turistas espaciais |
 | Loja da empresa | Vendas para os visitantes |
