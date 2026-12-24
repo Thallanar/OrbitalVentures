@@ -254,7 +254,7 @@ def lightning(part):
             ra = P.LIGHTNING_BASE_RADIUS + (P.LIGHTNING_TOP_RADIUS - P.LIGHTNING_BASE_RADIUS) * (za - z0) / P.LIGHTNING_HEIGHT + 0.01
             rb = P.LIGHTNING_BASE_RADIUS + (P.LIGHTNING_TOP_RADIUS - P.LIGHTNING_BASE_RADIUS) * (zb - z0) / P.LIGHTNING_HEIGHT + 0.01
             part.lathe([(ra, za), (rb, zb)], "Livery", 24, offset=(x, y))
-        G.lamp(part, x, y, P.LIGHTNING_TOP_Z + 0.16, 0.33)
+        G.lamp(part, x, y, P.LIGHTNING_TOP_Z + 0.143, 0.33)
         zm = z0 + P.LIGHTNING_HEIGHT / 2        # a do meio, num suporte preso ao mastro
         part.box((x + 0.75, y, zm - 0.14), (0.60, 0.34, 0.05), "Metal")
         part.beam((x + 0.52, y, zm - 0.60), (x + 0.98, y, zm - 0.16), 0.06, "Metal")

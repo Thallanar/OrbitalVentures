@@ -2776,7 +2776,23 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 *A sala de instrumentos, montada num contêiner. Ela foi refeita, porque a primeira versão tinha a porta e a janela coladas por fora da parede.*
 
-**O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574 são das plataformas e das torres. O repasse delas começou pela de nível 1, com as cópias do Colibri e do Quero-quero e a área de pouso, que estão prontas:
+**A plataforma de nível 2 (24/12/2026).** É a industrial, a que o jogo usa com o Kestrel 9, e as do Tucano, do Gavião e do Jaburu dividem com ela a torre e o pátio. Um conserto só resolveu as quatro. A pergunta que guiou o trabalho foi: uma pessoa conseguiria trabalhar aqui? A resposta era não. O elevador atravessava os pisos, a escada da esfera de oxigênio começava a 3,4 metros do chão, e os canos passavam por dentro das vigas.
+
+![A escada da torre, com as passarelas que levam a cada piso e a porta do elevador](img/base/plataforma/m2-plataforma-n2-torre.jpg)
+
+*Agora dá para subir a pé do chão ao teto. Cada patamar tem uma passarela até o piso, por onde as vigas cruzadas deixam passagem.*
+
+![A saída da esfera de oxigênio, com a curva, as flanges e a válvula na linha](img/base/plataforma/m2-plataforma-n2-canos.jpg)
+
+*A linha de oxigênio saindo da esfera. Antes, os canos se encontravam em quina ou numa bola. Agora cada linha é um cano só, com curvas, flanges parafusadas e a válvula no meio do caminho.*
+
+![A casa elétrica, com o telhado de duas águas, as portas e as escadas de grade](img/base/plataforma/m2-plataforma-n2-casa.jpg)
+
+*A casa elétrica foi refeita. Os cabos entram por uma abertura na parede, e um transformador ao lado a alimenta.*
+
+**Como sabemos que funciona:** os geradores param se alguma parte ficar solta ou se um cabo terminar no ar, os braços giram o curso inteiro sem bater, e nada entra no foguete montado. A importação na Unreal confere que as medidas e os encaixes são os de antes.
+
+**O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574 são das plataformas e das torres. As de nível 1 e de nível 2 estão prontas, com as cópias delas e a área de pouso. Falta a de nível 3, com as cópias do Guará, do Sucuri e do Albatroz:
 
 | Foguete | Grupos soltos |
 |---|---|
@@ -2787,9 +2803,9 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 | Peças pesadas | 0 (eram 45) |
 | Quero-quero e Sonda | 117: os 8 do foguete estão corrigidos, e os 109 da plataforma e do mastro também |
 | Colibri | 125: os 4 do foguete estão corrigidos, e os 121 da plataforma, do mastro e da área de pouso também |
-| Gavião | 239: os 90 do foguete estão corrigidos, e os 149 da plataforma ficam para o repasse delas |
-| Jaburu | 327: os 174 do foguete estão corrigidos, e os 153 da plataforma ficam para o repasse delas |
-| Tucano | 424: os 274 do foguete estão corrigidos, e os 150 da plataforma ficam para o repasse delas |
+| Gavião | 239: os 90 do foguete estão corrigidos, e os 149 da plataforma também |
+| Jaburu | 327: os 174 do foguete estão corrigidos, e os 153 da plataforma também |
+| Tucano | 424: os 274 do foguete estão corrigidos, e os 150 da plataforma também |
 | Guará | 887: os 240 do foguete estão corrigidos, e os 647 da torre ficam para o repasse das plataformas |
 | Sucuri | 982: os 351 do foguete estão corrigidos, e os 631 da torre ficam para o repasse das plataformas |
 | Albatroz | 2.063: os 1.445 do foguete estão corrigidos, e os 618 da torre ficam para o repasse das plataformas |
