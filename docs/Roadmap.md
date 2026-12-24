@@ -2850,6 +2850,10 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 As formas do pano ficam gravadas na própria peça, e dois números dizem quanto ele já saiu da bolsa e quanto já encheu. O jogo vai usar esses dois números quando a Arraia pousar.
 
+![Seis momentos da abertura do paraquedas, lado a lado, dentro da Unreal](img/naves/arraia/m6-arraia-paraquedas-unreal.jpg)
+
+*O teste dentro da Unreal, com seis momentos da abertura lado a lado: o pano sai esticado da bolsa, para meio aberto e enche.*
+
 **Como sabemos que funciona:** há três conferências novas. Uma monta a nave e procura peças que não encostam em nenhuma outra. Outra lista os tubos que terminam no ar. A terceira segue a abertura do paraquedas à procura de panos sobrepostos, que faziam as cores piscarem. As dez naves passam, e continuam cabendo nos seus foguetes. Mesmo assim, boa parte dos defeitos foi achada pelo dono do projeto, olhando as imagens de perto.
 
 **O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574, das plataformas e das torres, também: os três níveis estão prontos, com as cópias e a área de pouso. As naves também. Faltam todos os outros prédios da base e, por último, a medição de desempenho.

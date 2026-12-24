@@ -974,7 +974,7 @@ O **avião espacial do turismo**: um corpo achatado que vira asa, como o peixe, 
 | `Reach` | Até onde ele já saiu, em metros para −Z. O que passa disso fica recolhido naquele ponto, dentro da bolsa. Um número grande (99) mostra tudo |
 
 - **A linha do tempo** está em `Tools/Art/chute_motion.py` (`pose`), em segundos desde que a tampa se solta: o extrator salta em 0,10 e está cheio em 0,62; a bolsa sai de 0,62 a 1,50; o velame fica meio aberto de 1,85 a 2,35, e cheio em 2,95. O [vídeo](../video/m6-arraia-paraquedas.mp4) é feito com essas contas, por `Tools/Art/arraia_pouso.py`.
-- **As formas** estão nos mapas UV1 a UV3 da malha, em metros. Por isso estas duas peças têm quatro mapas, precisão cheia nos UVs e **ficam sem o Nanite**. Os slots são `ChuteWhite`, `ChuteLivery` (a cor da empresa), `ChuteAccent` e `ChuteLine`.
+- **As formas** estão nos mapas UV1 a UV3 da malha, em metros. Por isso estas duas peças têm quatro mapas, precisão cheia nos UVs e **ficam sem o Nanite** e sem o campo de distância, que faria uma segunda sombra, com a forma cheia. Os slots são `ChuteWhite`, `ChuteLivery` (a cor da empresa), `ChuteAccent` e `ChuteLine`.
 - **O velame é uma camada só,** com o material de dois lados. Duas camadas caíam no mesmo plano quando ele mudava de forma, e as cores piscavam.
 
 | Massa e motores (proposta) | Arraia |
@@ -2872,4 +2872,4 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Capivara, Jacaré-açu e Teiú:** as vigas da placa dos motores vão de parede a parede. **Jabuti:** as antenas estavam enterradas no casco. **Tatu:** o mastro da antena chega ao casco.
   - **Conferências novas:** `encaixe.apart` monta a nave e acusa a peça que não encosta em nenhuma outra: as outras olham cada peça sozinha, e um motor pendurado passava. Os dez geradores param com ela. `Tools/Art/pontas.py` lista os tubos tampados que terminam no ar. Ele não para o gerador, porque pinos e eixos também aparecem.
   - **Em `ship_props.py`,** `gimbal_mount` prende um motor pequeno pelo topo, com os canos até as bombas: use-o em toda nave nova. O motor é uma peça separada, e sem ele fica no ar.
-  - **O material novo,** `M_ParachuteCloth`, com quatro instâncias `MI_VehicleChute*`, é o único das naves que muda a forma da malha.
+  - **O material novo,** `M_ParachuteCloth`, com quatro instâncias `MI_VehicleChute*`, é o único das naves que muda a forma da malha. Foi testado dentro da Unreal, com seis poses lado a lado e o meio aberto em movimento. A sequência no pouso fica para o passo do código.

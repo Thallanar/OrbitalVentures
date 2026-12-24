@@ -409,8 +409,8 @@ def chute_bag(p):
     p.tube((0, 0, -0.030), (0, 0, 0.002), 0.030, "Metal", 20, caps=True)
 
 
-MAIN = CM.Canopy(P.CHUTE_R, -P.CHUTE_LINE, 1.82, 16, -0.90)
-PILOT = CM.Canopy(0.55, -2.30, 0.36, 8, -0.57, 10)
+MAIN = CM.Canopy(P.CHUTE_R, -P.CHUTE_LINE, 1.82, 16, -0.90, 30)
+PILOT = CM.Canopy(0.55, -2.30, 0.36, 8, -0.57, 18)
 
 
 def canopy(p, c, line_r, rim_h, vent):
@@ -423,7 +423,7 @@ def canopy(p, c, line_r, rim_h, vent):
     bands = (([0.0, rim_h], "ChuteAccent"), (body, None), ([crown, *(k for k in range(1, c.rows) if k > crown + 0.2), c.rows], "ChuteAccent"))
     for g in range(c.gores):
         a = gore * g
-        for cols, own in (([a + seam, *(a + gore * q / 4 for q in (1, 2, 3)), a + gore - seam], ("ChuteWhite", "ChuteLivery")[g % 2]), ([a - seam, a, a + seam], "ChuteLine")):
+        for cols, own in (([a + seam, *(a + gore * q / 8 for q in range(1, 8)), a + gore - seam], ("ChuteWhite", "ChuteLivery")[g % 2]), ([a - seam, a, a + seam], "ChuteLine")):
             for rows, slot in bands:
                 sh.add(lambda: p.grid([[Vector((k, q, 0)) for q in cols] for k in rows], slot or own), lambda f, q: c.point(f, q.x, q.y))
         sh.add(lambda: p.tube((0, 0, 0), (0, 0, 1), line_r, "ChuteLine", 6), lambda f, q: c.on_line(f, q.z, a, q.x, q.y))
@@ -473,7 +473,7 @@ def chute_pilot(p):
     """O extrator: o paraquedas pequeno que salta depois da tampa e puxa a bolsa. z = 0 é a alça da bolsa; ele se estende para −Z."""
     p.tube((0, 0, -0.55), (0, 0, -0.02), 0.012, "ChuteLine", 10, caps=True)          # a cinta até a bolsa, e a argola onde os tirantes se juntam
     p.tube((0, 0, -0.60), (0, 0, -0.53), 0.045, "Metal", 20, caps=True)
-    canopy(p, PILOT, 0.005, 0.7, 1.0)
+    canopy(p, PILOT, 0.005, 1.25, 1.8)
 
 
 def chute(p):
@@ -483,7 +483,7 @@ def chute(p):
         p.sweep([Vector((s * 0.018, 0, hook)), Vector((s * 0.022, 0, 0.30)), Vector((s * 0.026, 0, -0.30)), Vector((s * 0.022, 0, knot))], [0.020] * 4, "ChuteLine", sides=10, cap=True)
     p.tube((0, 0, hook - 0.02), (0, 0, hook + 0.024), 0.030, "ChuteLine", 16, caps=True)
     p.tube((0, 0, knot - 0.05), (0, 0, knot + 0.05), 0.062, "Metal", 24, caps=True)
-    canopy(p, MAIN, 0.010, 0.35, 1.5)
+    canopy(p, MAIN, 0.010, 0.65, 2.8)
 
 
 def adapter(p):

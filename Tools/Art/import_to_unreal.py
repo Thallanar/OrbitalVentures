@@ -424,6 +424,7 @@ def chute_mesh(mesh, below):
     sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     bs = sme.get_lod_build_settings(mesh, 0)
     bs.set_editor_property("use_full_precision_u_vs", True)
+    bs.set_editor_property("distance_field_resolution_scale", 0.0)      # o campo de distância é da forma cheia: com ele, o velame fazia duas sombras
     sme.set_lod_build_settings(mesh, 0, bs)
     mesh.set_editor_property("negative_bounds_extension", unreal.Vector(10.0, 10.0, below * CM))
 
