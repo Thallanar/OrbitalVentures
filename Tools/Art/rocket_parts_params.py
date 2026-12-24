@@ -139,6 +139,25 @@ class RocketClass:
     def propellant(self, q):
         return sum(q.tanks[t][1] for t in self.stack1), sum(q.tanks[t][1] for t in self.stack2)
 
+    @property
+    def scale(self):
+        """O tamanho das peças da biblioteca (rocket_props.py) nesta classe: elas foram feitas para a média, e na pequena só cabem 2 cm de saliência."""
+        return {"S": 0.18, "M": 1.0, "H": 1.25}[self.letter]
+
+    def hull_sockets(self, part):
+        """Os respiros dos tanques e os jatos de manobra dos computadores: nome -> (posição, yaw em graus)."""
+        k, s, out = self.radius / 0.6, self.scale, {}
+        if part.startswith("Tank"):
+            spots = [(f"Vent_{n + 1}", a, self.lengths[part] - 0.155 * k, 0.040, 0.17) for n, a in enumerate((140.0, 220.0))]
+        elif part == "Avionics":
+            spots = [(f"Rcs_{n + 1}", a, self.lengths[part] * 0.5, 0.070, 0.0) for n, a in enumerate((45.0, 135.0, 225.0, 315.0))]
+        else:
+            return out
+        for name, a, z, off, drop in spots:
+            r = self.radius + off * s
+            out[name] = ((r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), z - drop * s), a)
+        return out
+
     def check(self):
         errors = []
         total = self.rest + self.stack_z()[1]

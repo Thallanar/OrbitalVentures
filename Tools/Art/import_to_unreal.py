@@ -1587,7 +1587,9 @@ def verify_parts(check, c, q, m):
             if part in c.side:
                 want.update({"Side_A": (0.0, c.radius, c.side[part]), "Side_B": (0.0, -c.radius, c.side[part])})
             want.update(spots if part == "Mount" else {"Engine_00": (0.0, 0.0, c.vac_gimbal_z)} if part == "MountVac" else {})
-            check_common(check, name, mesh, list(want), slots)
+            hull = c.hull_sockets(part)
+            want.update({k: p for k, (p, _) in hull.items()})
+            check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in hull.items()})
             lo, hi = bounds(mesh)
             check.near(hi.z, length * CM, f"{name} z máximo (o encaixe de cima)", 0.3)
             if part != "Mount":                 # na seção dos motores, as mantas descem um pouco
