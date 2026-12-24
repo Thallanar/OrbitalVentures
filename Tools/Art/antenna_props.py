@@ -242,7 +242,7 @@ def ladder(part, x, y, z0, z1, out, cage=True):
     s = Vector((-o.y, o.x, 0))
     p = Vector((x, y, 0))
     for k in (-1, 1):
-        part.tube(p + s * 0.22 * k + Vector((0, 0, z0)), p + s * 0.22 * k + Vector((0, 0, z1 + 1.0)), 0.022, "Accent", 8)
+        part.tube(p + s * 0.22 * k + Vector((0, 0, z0)), p + s * 0.22 * k + Vector((0, 0, z1 + 1.0)), 0.022, "Accent", 8, caps=True)
     for k in range(int((z1 - z0) / 0.3) + 1):
         z = z0 + 0.15 + k * 0.3
         part.tube(p - s * 0.22 + Vector((0, 0, z)), p + s * 0.22 + Vector((0, 0, z)), 0.014, "Accent", 6)

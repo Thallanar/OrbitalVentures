@@ -26,6 +26,7 @@ import launchpad_n1  # noqa: E402
 import launchpad_n2 as N2  # noqa: E402
 import launchpad_n3  # noqa: E402
 import launchpad_params as P  # noqa: E402
+import pad_props as G  # noqa: E402
 from build_kestrel9 import export  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -197,8 +198,12 @@ def tower(part):
             if i == 1:  # recuada, como as diagonais dessa face: o braço da carenagem gira rente a ela
                 a, b = a - Vector((0.18, 0, 0)), b - Vector((0.18, 0, 0))
             part.beam(a, b, P.TOWER_BEAM, "Body")
-        if k % 2 == 0 and k > 0:  # piso de grade a cada dois níveis
-            part.box((cx, 0, zc + P.TOWER_BEAM / 2 + 0.05), (2 * inset, 2 * inset, 0.10), "Metal")
+        if 0 < k < P.TOWER_LEVELS:  # o piso, sobre as vigas, com a abertura do poço do elevador
+            zf, hole, xe, xw = zc + P.TOWER_BEAM / 2 + 0.05, 1.35, 3.30, 3.50
+            for s in (-1, 1):
+                part.box((cx + (xe - xw) / 2, s * (hole + 3.5) / 2, zf), (xe + xw, 3.5 - hole, 0.10), "Metal")
+            part.box((cx - (xw + hole) / 2, 0, zf), (xw - hole, 2 * hole, 0.10), "Metal")
+            part.box((cx + (xe + hole) / 2, 0, zf), (xe - hole, 2 * hole, 0.10), "Metal")
     # contraventamento em X em cada face, nível a nível
     for k in range(P.TOWER_LEVELS):
         za, zb = levels[k], levels[k + 1]
@@ -218,22 +223,19 @@ def tower(part):
         c = mid + out * (leg / 2 + 0.06)
         size = ((0.12, 2 * inset - leg, zb - za) if abs(out.x) > 0.5 else (2 * inset - leg, 0.12, zb - za))
         part.box((c.x, c.y, (za + zb) / 2), size, "Livery")
-    part.lathe([(0.0, z1 + 0.3), (0.30, z1 + 0.3), (0.08, P.TOWER_MAST_TOP_Z), (0.0, P.TOWER_MAST_TOP_Z)],
-               "Metal", 16, offset=(cx, 0))
-    lamp(part, (cx, 0, P.TOWER_MAST_TOP_Z + 0.25))
-    for x, y in corners:
-        lamp(part, (x, y, z1 + 0.6))
+    mx, my = cx - 2.8, -2.6     # fora da casa de máquinas do elevador, que fica no meio
+    part.lathe([(0.0, z1 + 0.3), (0.55, z1 + 0.3), (0.55, z1 + 0.38), (0.30, z1 + 0.38), (0.08, P.TOWER_MAST_TOP_Z), (0.0, P.TOWER_MAST_TOP_Z)],
+               "Metal", 16, offset=(mx, my), smooth=False)
+    part.box((mx, my, P.TOWER_MAST_TOP_Z - 0.02), (0.46, 0.46, 0.05), "Metal")
+    G.lamp(part, mx, my, P.TOWER_MAST_TOP_Z + 0.12, 0.26)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            G.lamp(part, cx + sx * 3.45, sy * 3.45, z1 + 0.42, 0.24)
     # dobradiças dos braços na face leste
     for z in (P.ARM_S2_Z, P.ARM_FAIRING_Z):
         part.box((P.TOWER_FACE_X - 0.35, 0, z), (0.7, 1.0, P.ARM_HEIGHT + 0.8), "Metal")
         part.beam((P.TOWER_FACE_X - 0.35, -inset, z + 1.3), (P.TOWER_FACE_X - 0.35, inset, z + 1.3), 0.35, "Metal")
         part.beam((P.TOWER_FACE_X - 0.35, -inset, z - 1.3), (P.TOWER_FACE_X - 0.35, inset, z - 1.3), 0.35, "Metal")
-
-
-def lamp(part, center, radius=0.3):
-    x, y, z = center
-    part.lathe([(radius * math.sin(math.pi * i / 8), z - radius * math.cos(math.pi * i / 8)) for i in range(9)],
-               "Lamp", 16, offset=(x, y))
 
 
 # --- Para-raios, propelentes, canos e câmeras -----------------------------------------------------
@@ -252,8 +254,11 @@ def lightning(part):
             ra = P.LIGHTNING_BASE_RADIUS + (P.LIGHTNING_TOP_RADIUS - P.LIGHTNING_BASE_RADIUS) * (za - z0) / P.LIGHTNING_HEIGHT + 0.01
             rb = P.LIGHTNING_BASE_RADIUS + (P.LIGHTNING_TOP_RADIUS - P.LIGHTNING_BASE_RADIUS) * (zb - z0) / P.LIGHTNING_HEIGHT + 0.01
             part.lathe([(ra, za), (rb, zb)], "Livery", 24, offset=(x, y))
-        lamp(part, (x, y, P.LIGHTNING_TOP_Z + 0.3), 0.35)
-        lamp(part, (x + P.LIGHTNING_BASE_RADIUS * 0.75, y, z0 + P.LIGHTNING_HEIGHT / 2), 0.25)
+        G.lamp(part, x, y, P.LIGHTNING_TOP_Z + 0.16, 0.33)
+        zm = z0 + P.LIGHTNING_HEIGHT / 2        # a do meio, num suporte preso ao mastro
+        part.box((x + 0.75, y, zm - 0.14), (0.60, 0.34, 0.05), "Metal")
+        part.beam((x + 0.52, y, zm - 0.60), (x + 0.98, y, zm - 0.16), 0.06, "Metal")
+        G.lamp(part, x + 0.85, y, zm, 0.22)
         tops.append(Vector((x, y, P.LIGHTNING_TOP_Z - 0.5)))
     # cabos em catenária (parábola) entre mastros vizinhos
     n = 24
@@ -296,10 +301,10 @@ def propellants(part):
     # linhas até a torre, no pátio, e subindo pela face leste até os braços
     pz = P.PIPE_Z
     tx = P.TOWER_CENTER_X - P.TOWER_HALF - 2.0
-    face = P.TOWER_FACE_X - 0.5
-    lox = [(x, y, pz), (tx, y, pz), (tx, 2.6, pz), (face, 2.6, pz), (face, 2.6, P.ARM_FAIRING_Z - 1.4)]
+    face, over = P.TOWER_FACE_X - 1.1, pz + 0.45     # por dentro das vigas e do guarda-corpo; na torre, por cima da sapata e da viga de baixo
+    lox = [(x, y, pz), (tx, y, pz), (tx, 2.6, pz), (tx, 2.6, over), (face, 2.6, over), (face, 2.6, P.ARM_FAIRING_Z - 1.4)]
     rp1_y = (P.RP1_TANKS[0][1] + P.RP1_TANKS[1][1]) / 2
-    rp1 = [(P.RP1_TANKS[0][0] + P.RP1_LENGTH / 2, rp1_y, pz), (tx, rp1_y, pz), (tx, -2.6, pz), (face, -2.6, pz),
+    rp1 = [(P.RP1_TANKS[0][0] + P.RP1_LENGTH / 2, rp1_y, pz), (tx, rp1_y, pz), (tx, -2.6, pz), (tx, -2.6, over), (face, -2.6, over),
            (face, -2.6, P.ARM_S2_Z - 1.4)]
     for line in (lox, rp1):
         for p, q in zip(line, line[1:]):
@@ -307,23 +312,21 @@ def propellants(part):
         for p in line[1:-1]:  # cotovelos
             part.lathe([(P.PIPE_RADIUS * 1.25 * math.sin(math.pi * i / 6), p[2] - P.PIPE_RADIUS * 1.25 * math.cos(math.pi * i / 6))
                         for i in range(7)], "Metal", 16, offset=p[:2])
-        for p, q in zip(line[:3], line[1:4]):  # apoios no chão
+        for p, q in zip(line[:2], line[1:3]):  # apoios no chão
             seg = Vector(q) - Vector(p)
             for t in range(1, max(2, int(seg.length / 6))):
                 s = Vector(p) + seg * (t / max(2, int(seg.length / 6)))
-                part.box((s.x, s.y, (z0 + pz) / 2), (0.5, 0.5, pz - z0 - P.PIPE_RADIUS), "Concrete")
+                part.box((s.x, s.y, (z0 + pz - P.PIPE_RADIUS * 0.7) / 2), (0.5, 0.5, pz - z0 - P.PIPE_RADIUS * 0.7), "Concrete")
 
 
 def cameras(part):
-    for name, (x, y, z) in P.CAMERAS.items():
-        a = math.atan2(-y, -x)  # o abrigo aponta para o foguete
-        part.box((x, y, z), (0.45, 0.28, 0.28), "Dark", a)
-        part.box((x + 0.25 * math.cos(a), y + 0.25 * math.sin(a), z), (0.06, 0.20, 0.20), "Metal", a)
-        if name.startswith("Camera_Deck"):
-            part.tube((x, y, P.DECK_Z), (x, y, z - 0.14), 0.06, "Metal", 8)
-            part.box((x, y, P.DECK_Z + 0.1), (0.6, 0.6, 0.2), "Concrete")
-        elif name == "Camera_Table":
-            part.tube((x, y, P.TABLE_TOP_Z), (x, y, z - 0.14), 0.06, "Metal", 8)
+    """Os abrigos das câmeras: num poste no pátio e na mesa, e num braço preso ao pilar da torre."""
+    for name, p in P.CAMERAS.items():
+        G.camera_post(part, name, p, base=P.DECK_Z if name.startswith("Camera_Deck") else P.TABLE_TOP_Z if name == "Camera_Table" else None)
+        if name == "Camera_Tower":
+            x, y, z = p
+            part.beam((P.TOWER_FACE_X - 0.05, y + 0.35, z - 0.23), (x, y, z - 0.23), 0.16, "Metal", height=0.08)
+            part.box((x, y, z - 0.20), (0.24, 0.24, 0.08), "Metal")
 
 
 def pad_part():
@@ -335,6 +338,7 @@ def pad_part():
     lightning(part)
     propellants(part)
     N2.detail(part)
+    cameras(part)
     return part
 
 
@@ -375,7 +379,7 @@ def arm_part():
                 part.beam(a, b, 0.10, "Body")
     # passarela com guarda-corpo, faixa da empresa nas laterais
     part.box(((x0 + x1) / 2, 0, -hh + 0.05), (x1 - x0, 2 * hw - 0.1, 0.06), "Metal")
-    for y in (-hw - 0.02, hw + 0.02):
+    for y in (-hw + 0.027, hw - 0.027):
         part.box((x0 + 1.6, y, 0), (2.2, 0.02, 0.5), "Livery")
     # mangueiras e a placa umbilical na ponta
     for y in (-0.3, 0.0, 0.3):
@@ -480,6 +484,8 @@ def review(pad, arm, shots=()):
     scene.world = world
 
     artlib.review_render(scene, 40)
+    if "--rascunho" in sys.argv:                # um quarto dos pontos e poucas amostras, para corrigir sem esperar
+        scene.render.resolution_percentage, scene.cycles.samples = 100, 16
     scene.cycles.use_denoising = True
     scene.view_settings.view_transform = "AgX"
     cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
@@ -508,6 +514,18 @@ def review(pad, arm, shots=()):
     shoot(OUT / "review_pad_tanks.png", (-56.0, -38.0, 17.0), (-25.0, -3.0, 4.0), 26)
     shoot(OUT / "review_pad_tower.png", (0.0, 27.0, 5.0), (-13.0, 4.0, 13.0), 22)
     shoot(OUT / "review_pad_roof.png", (10.0, -18.0, 84.0), (-14.0, 0.0, 70.0), 26)
+    shoot(OUT / "review_pad_escada.png", (-3.0, 17.0, 15.0), (-14.0, 5.0, 11.5), 30)
+    shoot(OUT / "review_pad_escada_pe.png", (-24.0, 16.0, 4.5), (-15.0, 6.0, 2.0), 28)
+    shoot(OUT / "review_pad_piso.png", (-4.5, 6.5, 21.5), (-13.0, 0.5, 19.5), 24)
+    shoot(OUT / "review_pad_linhas.png", (-4.0, -7.0, 44.5), (-11.0, -1.0, 45.0), 28)
+    shoot(OUT / "review_pad_mesa_escada.png", (12.5, 11.5, 4.8), (7.6, 6.3, 1.8), 32)
+    shoot(OUT / "review_pad_leitos.png", (-13.0, -9.5, 5.0), (-8.5, -3.2, 2.0), 28)
+    shoot(OUT / "review_pad_esfera.png", (-14.0, 27.0, 6.5), (-28.0, 17.0, 6.5), 26)
+    shoot(OUT / "review_pad_esfera_topo.png", (-35.5, 9.0, 17.0), (-29.0, 17.0, 12.0), 35)
+    shoot(OUT / "review_pad_casa.png", (-22.5, -5.5, 4.0), (-29.5, 0.5, 1.8), 24)
+    shoot(OUT / "review_pad_teto.png", (-24.0, 11.0, 78.0), (-14.0, 0.0, 73.0), 28)
+    shoot(OUT / "review_pad_mastro.png", (-24.5, -22.0, 12.5), (-33.5, -29.0, 8.0), 30)
+    shoot(OUT / "review_pad_topo_torre.png", (-3.0, 9.0, 72.0), (-10.0, 2.5, 70.0), 30)
 
 
 def report(obj, export_it):

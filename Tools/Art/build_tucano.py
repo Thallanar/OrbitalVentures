@@ -537,16 +537,7 @@ def table(part, q=P, stands=None, beam_x=3.3, masts=None):
             part.tube((x, y, z1), (x, y, z1 + 0.05), 0.045, "Dark", 6, caps=True, smooth=False)
     for x, y in ((6.6, -3.0), (6.6, 3.0), (4.2, 6.9), (4.2, -6.9), (-4.2, 6.9), (-4.2, -6.9)):
         PP.nozzle(part, x, y, z1, 1.5, math.degrees(math.atan2(-y, -x)), 0.20)
-    e = h - 0.15
-    rail(part, (e, -e, z1), (e, -0.9, z1))
-    rail(part, (e, 0.9, z1), (e, e, z1))
-    for s in (-1, 1):
-        rail(part, (-e, s * e, z1), (e, s * e, z1))
-    for k in range(7):                          # a escada, no canto que cai fora da vala
-        part.box((h + 0.2 + k * 0.28, 6.6, z1 - 0.16 - k * 0.25), (0.30, 1.2, 0.04), "Metal")
-    for t in (-1, 1):
-        part.beam((h, 6.6 + t * 0.63, z1 - 0.1), (h + 2.05, 6.6 + t * 0.63, D), 0.06, "Body", height=0.26)
-        part.beam((h, 6.6 + t * 0.63, z1 + 0.95), (h + 2.05, 6.6 + t * 0.63, D + 1.05), 0.05, "Accent")
+    N2.table_rails(part)
     if masts:
         return masts(part)
     for deg in L.TSM_ANGLES_DEG:                # os mastros da cauda: hidrogênio de um lado, oxigênio do outro
@@ -578,7 +569,7 @@ def build_pad():
             extra(part)
         x, y, r = P.LH2_SPHERE                  # a esfera de hidrogênio, longe da de oxigênio, e a linha que desce para o duto
         PP.cryo_sphere(part, x, y, r, "GlossWhite", band="Accent")
-        pipe(part, [(x - r - 0.2, y, D + 2.2), (x - r - 2.2, y, D + 2.2), (x - r - 2.2, y, D + 0.2)], 0.18, "GlossWhite")
+        pipe(part, [(x, y, D + 3.1), (x, y, D + 2.2), (x - r - 2.2, y, D + 2.2), (x - r - 2.2, y, D + 0.2)], 0.18, "GlossWhite")
         span(part, x - r - 2.9, x - r - 1.5, y - 0.7, y + 0.7, D, D + 0.35, "Concrete")
         BL.cameras(part)
     finally:
@@ -787,6 +778,8 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     pad, arm, joint = build_pad(), build_arm(), link()
+    check_fit(pad)
+    check_fit(arm)
     for v in P.VERSIONS:
         parts = {n: make(v, n) for n in v.parts}
         for n in v.parts:

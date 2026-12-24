@@ -343,7 +343,13 @@ def alloy(part, x, side, yo, r, style):
 
 def wheels_and_arches(part, b, style, lip):
     t = b.t
+    xm = sum(t["wheels"]) / 2
+    for x in (xm - 0.7, xm, xm + 0.7):      # as travessas, do assoalho às duas soleiras
+        p, q = b.side(x, 0.0, -1), b.side(x, 0.0, 1)
+        part.beam(p, q, 0.08, "Dark", height=0.05)
     for wx in t["wheels"]:
+        hub = b.at("w", wx) - 0.012 - 0.12
+        part.tube((wx, -hub, t["r"]), (wx, hub, t["r"]), 0.045, "Dark", 10, caps=True)      # o eixo, de roda a roda
         for s in (-1, 1):
             alloy(part, wx, s, b.at("w", wx) - 0.012, t["r"], style)
             pts = []                    # a borda da caixa de roda, seguindo a lataria
@@ -562,7 +568,7 @@ def van(part, slot="GlossWhite", band="Livery"):
     both(sides)
     b.seam(part, "rear", [(0.0, 0.66), (0.0, 2.25)], 0.009)
     b.seam(part, "rear", [(-0.82, 0.64), (0.82, 0.64)], 0.009)
-    b.seam(part, "rear", [(-0.80, 0.54), (0.80, 0.54)], 0.16, "Dark", 0.030)                 # degrau do para-choque
+    b.seam(part, "rear", [(-0.80, 0.54), (0.80, 0.54)], 0.16, "Dark", 0.012)                 # degrau do para-choque
     b.decal(part, "top", [(4.16, -0.755), (4.84, -0.775), (4.84, 0.775), (4.16, 0.755)], "GlossBlack", 0.003, (14, 18), 0.03)
     b.decal(part, "top", [(4.20, -0.710), (4.81, -0.730), (4.81, 0.730), (4.20, 0.710)], "Glass", 0.006, (14, 18), 0.04)
     for y in (-0.16, 0.46):

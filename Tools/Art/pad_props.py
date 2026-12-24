@@ -197,26 +197,54 @@ def camera_post(part, name, p, target=(0.0, 0.0), base=None):
         solid_lathe(part, [(0.34, base), (0.34, base + 0.10), (0.16, base + 0.12), (0.07, base + 0.16), (0.07, z - 0.24), (0.13, z - 0.22), (0.13, z - 0.17), (0.0, z - 0.17)], "Metal", 24, (x, y))
 
 
-def sphere_stairs(part, x, y, zc, r, turns=0.62, phi0=-62.0, phi1=74.0):
-    """Escada que sobe em volta de um tanque esférico, com o corrimão."""
-    n = int(r * 11)
-    posts, inner = [], []
-    for k in range(n + 1):
-        t = k / n
-        phi, a = math.radians(phi0 + (phi1 - phi0) * t), TAU * turns * t
-        rr, z = (r + 0.10) * math.cos(phi), zc + (r + 0.10) * math.sin(phi)
-        if phi < 0:             # embaixo do equador, a escada sobe na vertical por fora
-            rr = (r + 0.10)
-        part.box((x + (rr + 0.45) * math.cos(a), y + (rr + 0.45) * math.sin(a), z), (0.9, 0.30, 0.04), "Metal", rotation_z=a)
-        posts.append(Vector((x + (rr + 0.9) * math.cos(a), y + (rr + 0.9) * math.sin(a), z)))
-        inner.append(Vector((x + (rr + 0.02) * math.cos(a), y + (rr + 0.02) * math.sin(a), z)))
-    up = Vector((0, 0, 1))
-    for line in (posts, inner):
-        part.sweep([p - up * 0.05 for p in line], [0.05] * len(line), "Metal", sides=6)
-    for dz in (0.55, 1.05):
-        part.sweep([p + up * dz for p in posts], [0.024] * len(posts), "Accent", sides=6)
-    for p in posts[::4]:
-        part.tube(p, p + up * 1.05, 0.022, "Accent", 6)
+def sphere_stairs(part, x, y, zc, r, top=1.3, a0=0.30):
+    """Escada que sai do chão em volta de um tanque esférico, por fora das colunas, e chega à borda da plataforma do topo, de raio `top`. Até o
+    equador ela se apoia em postes; daí para cima, em braços presos à esfera. Devolve (ângulo da chegada, último ponto do corrimão de fora)."""
+    phi1 = math.acos(top / (r + 0.10))
+    n1, n2 = round((zc - D) / 0.20), round((r + 0.10) * phi1 / 0.22)
+    outer, inner, a, up = [], [], a0, Vector((0, 0, 1))
+    for k in range(n1 + n2 + 1):
+        if k <= n1:
+            z, rr = D + (zc - D) * k / n1, r + 0.70
+        else:
+            t = (k - n1) / n2
+            z, rr = zc + (r + 0.10) * math.sin(phi1 * t), (r + 0.10) * math.cos(phi1 * t) + 0.60 * (1 - t)
+        c, s = math.cos(a), math.sin(a)
+        if k:
+            part.box((x + (rr + 0.45) * c, y + (rr + 0.45) * s, z), (0.9, 0.30, 0.04), "Metal", rotation_z=a)
+        inner.append(Vector((x + rr * c, y + rr * s, z)))
+        outer.append(Vector((x + (rr + 0.9) * c, y + (rr + 0.9) * s, z)))
+        if k and k <= n1 and k % 6 == 0:
+            for p in (inner[-1], outer[-1]):
+                part.tube((p.x, p.y, D), p, 0.04, "Metal", 10)
+        elif k > n1 and k % 5 == 0:
+            d = inner[-1] - Vector((x, y, zc))
+            part.tube(inner[-1], Vector((x, y, zc)) + d.normalized() * (r - 0.02), 0.035, "Metal", 8)
+        last, a = a, a + 0.27 / (rr + 0.45)
+    for line in (outer, inner):
+        part.sweep([p - up * 0.05 for p in line], [0.05] * len(line), "Metal", sides=6, cap=True)
+    for line in (outer, inner[:n1 + n2 // 2]):
+        for dz in (0.55, 1.05):
+            part.sweep([p + up * dz for p in line], [0.024] * len(line), "Accent", sides=6, cap=True)
+        for p in (*line[:-3:4], line[-1]):
+            part.tube(p, p + up * 1.07, 0.022, "Accent", 6, caps=True)
+    return last, outer[-1]
+
+
+def sphere_top(part, x, y, zc, r, R, arrival, end):
+    """A plataforma do topo de uma esfera: a saia que a apoia na chapa, o piso e o guarda-corpo, aberto só na chegada da escada."""
+    zt, rs = zc + r, R * 0.85
+    part.lathe([(rs, zc + math.sqrt(r * r - rs * rs) - 0.04), (rs, zt + 0.03)], "Metal", 32, offset=(x, y))
+    solid_lathe(part, [(R, zt + 0.02), (R, zt + 0.08), (0.0, zt + 0.08)], "Metal", 32, (x, y))
+    a0, a1 = arrival + 0.10, arrival + 0.10 + TAU - 0.95 / R
+    n = 28
+    ring = [Vector((x + (R - 0.04) * math.cos(a0 + (a1 - a0) * k / n), y + (R - 0.04) * math.sin(a0 + (a1 - a0) * k / n), zt + 0.08)) for k in range(n + 1)]
+    for dz, low in ((0.6, 0.55), (1.1, 1.05)):
+        up = Vector((0, 0, dz))
+        part.sweep([p + up for p in ring], [0.024] * len(ring), "Accent", sides=6, cap=True)
+        part.tube(ring[0] + up, end + Vector((0, 0, low)), 0.024, "Accent", 6, caps=True)       # fecha o fim da escada
+    for p in ring[::4]:
+        part.tube(p, p + Vector((0, 0, 1.12)), 0.022, "Accent", 6, caps=True)
 
 
 def cryo_sphere(part, x, y, r, slot="Body", legs=10, band="Livery"):
@@ -233,17 +261,12 @@ def cryo_sphere(part, x, y, r, slot="Body", legs=10, band="Livery"):
         solid_lathe(part, [(0.55, D), (0.55, D + 0.35), (0.30, D + 0.40), (0.22, D + 0.40), (0.22, zc), (0.30, zc), (0.0, zc + 0.35)], "Metal", 18, (px, py))
         for a, b in (((px, py), (qx, qy)), ((qx, qy), (px, py))):
             part.tube((*a, D + 0.7), (*b, zc - 1.6), 0.035, "Metal", 8)
-    sphere_stairs(part, x, y, zc, r)
+    top = 1.9 if r > 6.0 else 1.3
+    sphere_top(part, x, y, zc, r, top, *sphere_stairs(part, x, y, zc, r, top))
     zt = zc + r
-    solid_lathe(part, [(1.9, zt + 0.02), (1.9, zt + 0.10), (0.0, zt + 0.10)], "Metal", 32, (x, y))
-    ring = [(x + 1.85 * math.cos(TAU * k / 32), y + 1.85 * math.sin(TAU * k / 32)) for k in range(29)]
-    for dz in (0.6, 1.1):
-        part.sweep([(u, v, zt + 0.10 + dz) for u, v in ring], [0.024] * len(ring), "Accent", sides=6)
-    for u, v in ring[::4]:
-        part.tube((u, v, zt + 0.1), (u, v, zt + 1.2), 0.022, "Accent", 6)
     for k in range(3):          # válvulas de alívio
         a = TAU * k / 3
-        valve(part, x + 0.8 * math.cos(a), y + 0.8 * math.sin(a), zt + 0.10, 0.9)
+        valve(part, x + 0.42 * top * math.cos(a), y + 0.42 * top * math.sin(a), zt + 0.08, 0.9)
     return zc
 
 
