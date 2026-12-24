@@ -2766,7 +2766,7 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 *As saias entre os motores, na versão de carbono e na de aço. A faixa vertical é o conduíte dos cabos, que agora vai de uma ponta à outra do foguete.*
 
-**O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos. Os outros 2.578 são das plataformas e das torres, e ficam para o repasse delas:
+**O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574 são das plataformas e das torres, e ficam para o repasse delas:
 
 | Foguete | Grupos soltos |
 |---|---|
@@ -2775,8 +2775,8 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 | Carcará | 0 (eram 16) |
 | Peças médias | 0 (eram 16) |
 | Peças pesadas | 0 (eram 45) |
-| Quero-quero e Sonda | 117: os 8 do foguete estão corrigidos, e os 109 da plataforma ficam para o repasse delas |
-| Colibri | 125: os 4 do foguete estão corrigidos, e os 121 da plataforma e da área de pouso ficam para o repasse delas |
+| Quero-quero e Sonda | 117: os 8 do foguete estão corrigidos, os 2 do mastro também, e os 107 da plataforma ficam para o repasse delas |
+| Colibri | 125: os 4 do foguete estão corrigidos, os 2 do mastro também, e os 119 da plataforma e da área de pouso ficam para o repasse delas |
 | Gavião | 239: os 90 do foguete estão corrigidos, e os 149 da plataforma ficam para o repasse delas |
 | Jaburu | 327: os 174 do foguete estão corrigidos, e os 153 da plataforma ficam para o repasse delas |
 | Tucano | 424: os 274 do foguete estão corrigidos, e os 150 da plataforma ficam para o repasse delas |
