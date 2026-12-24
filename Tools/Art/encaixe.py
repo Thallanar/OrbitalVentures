@@ -69,7 +69,7 @@ def floating(part, tol=TOL, sample=40):
             parent[a] = b
     pts_of = []
     for k, g in enumerate(groups):
-        verts = list({v for i in g for v in bm.faces[i].verts})
+        verts = sorted({v for i in g for v in bm.faces[i].verts}, key=lambda v: v.index)       # em ordem: a de um conjunto muda a cada execução
         pts_of.append(verts)
         step = max(1, len(verts) // sample)
         found = False
@@ -93,11 +93,38 @@ def floating(part, tol=TOL, sample=40):
                 o = owner.get(j)
                 if o is not None and o != k:
                     join(k, o)
-    size = {}
-    for k, g in enumerate(groups):
-        r = find(k)
-        size[r] = size.get(r, 0) + len(g)
-    main = max(size, key=size.get)
+
+    def biggest():
+        size = {}
+        for k, g in enumerate(groups):
+            r = find(k)
+            size[r] = size.get(r, 0) + len(g)
+        return max(size, key=size.get)
+
+    # A primeira passada olha uma amostra dos vértices, e pode perder o ponto em que duas partes se tocam: antes de acusar um grupo, confere todos os
+    # vértices dele contra o resto, e os do resto contra as faces dele.
+    main, again = biggest(), True
+    while again:
+        again = False
+        for k, g in enumerate(groups):
+            if find(k) == find(main):
+                continue
+            before = find(k)
+            for v in pts_of[k]:
+                for _, _, i, _ in tree.find_nearest_range(v.co, tol):
+                    if owner[i] != k:
+                        join(k, owner[i])
+            idx = {v.index: n for n, v in enumerate(pts_of[k])}
+            own = BVHTree.FromPolygons([v.co for v in pts_of[k]], [[idx[v.index] for v in bm.faces[i].verts] for i in g])
+            lo = [min(v.co[a] for v in pts_of[k]) - tol for a in range(3)]
+            hi = [max(v.co[a] for v in pts_of[k]) + tol for a in range(3)]
+            for v in bm.verts:
+                if v.link_faces and all(lo[a] <= v.co[a] <= hi[a] for a in range(3)):
+                    o = owner[v.link_faces[0].index]
+                    if find(o) != find(k) and own.find_nearest(v.co, tol)[0] is not None:
+                        join(k, o)
+            again = again or find(k) != before
+        main = biggest()
     out = {}
     for k in range(len(groups)):
         r = find(k)
