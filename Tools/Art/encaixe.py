@@ -11,6 +11,7 @@ cada parte encostasse em alguma outra, e um motor inteiro no ar passava, porque 
 Uso pelos geradores: no check_part, `PROBLEMS += encaixe.report(part)`. Regra em CLAUDE.md, seção Modelos.
 """
 
+import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -103,12 +104,18 @@ def floating(part, tol=TOL, sample=40):
 
     # A primeira passada olha uma amostra dos vértices, e pode perder o ponto em que duas partes se tocam: antes de acusar um grupo, confere todos os
     # vértices dele contra o resto, e os do resto contra as faces dele.
-    main, again = biggest(), True
+    # As duas partes se tocam ou não, seja qual for a passada: cada grupo é conferido uma vez só, e a passada seguinte olha apenas os que saíram do corpo.
+    co = np.array([v.co for v in bm.verts])
+    of = np.array([owner[v.link_faces[0].index] if v.link_faces else -1 for v in bm.verts])
+    by_x = np.argsort(co[:, 0], kind="stable")
+    xs = co[by_x, 0]
+    main, again, seen = biggest(), True, set()
     while again:
         again = False
         for k, g in enumerate(groups):
-            if find(k) == find(main):
+            if k in seen or find(k) == find(main):
                 continue
+            seen.add(k)
             before = find(k)
             for v in pts_of[k]:
                 for _, _, i, _ in tree.find_nearest_range(v.co, tol):
@@ -116,13 +123,15 @@ def floating(part, tol=TOL, sample=40):
                         join(k, owner[i])
             idx = {v.index: n for n, v in enumerate(pts_of[k])}
             own = BVHTree.FromPolygons([v.co for v in pts_of[k]], [[idx[v.index] for v in bm.faces[i].verts] for i in g])
-            lo = [min(v.co[a] for v in pts_of[k]) - tol for a in range(3)]
-            hi = [max(v.co[a] for v in pts_of[k]) + tol for a in range(3)]
-            for v in bm.verts:
-                if v.link_faces and all(lo[a] <= v.co[a] <= hi[a] for a in range(3)):
-                    o = owner[v.link_faces[0].index]
-                    if find(o) != find(k) and own.find_nearest(v.co, tol)[0] is not None:
-                        join(k, o)
+            mine = co[[v.index for v in pts_of[k]]]
+            lo, hi = mine.min(axis=0) - tol, mine.max(axis=0) + tol
+            # só os vértices da fatia em X do grupo: num prédio com jardim há dezenas de milhares de folhas soltas, e olhar todos para cada uma levava horas
+            part_x = np.sort(by_x[np.searchsorted(xs, lo[0], "left"):np.searchsorted(xs, hi[0], "right")])
+            near = np.all((co[part_x] >= lo) & (co[part_x] <= hi), axis=1) & (of[part_x] >= 0) & (of[part_x] != k)
+            for n in part_x[near]:
+                o = int(of[n])
+                if find(o) != find(k) and own.find_nearest(co[n], tol)[0] is not None:
+                    join(k, o)
             again = again or find(k) != before
         main = biggest()
     out = {}
