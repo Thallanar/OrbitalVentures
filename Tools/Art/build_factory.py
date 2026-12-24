@@ -474,7 +474,7 @@ def container(part, x, y, z, slot):
         for sy in (-1, 1):
             part.box((x + sx * (lx / 2 - 0.08), y + sy * (ly / 2 - 0.08), z + lz / 2), (0.16, 0.16, lz), slot)
     for sy in (-0.7, -0.25, 0.25, 0.7):
-        part.tube((x + lx / 2 - 0.02, y + sy, z + 0.2), (x + lx / 2 - 0.02, y + sy, z + lz - 0.2), 0.025, "Metal", 6)
+        part.tube((x + lx / 2 - 0.02, y + sy, z + 0.2), (x + lx / 2 - 0.02, y + sy, z + lz - 0.2), 0.025, "Metal", 6, caps=True)
 
 
 def container_yard(part, y):

@@ -77,8 +77,7 @@ def table(part, grip=0.0):
             part.tube((1.62, 0, zt + 0.06), (1.28, 0, zt + 0.22), 0.075, "Livery", 16, caps=True)
             part.box((1.62, 0, zt + 0.05), (0.16, 0.22, 0.10), "Metal")
         put(part, grip * math.cos(math.radians(deg)), grip * math.sin(math.radians(deg)), 0, deg, clamp)
-    ring = [(1.12 * math.cos(TAU * k / 40), 1.12 * math.sin(TAU * k / 40), zt - 0.40) for k in range(41)]
-    part.sweep(ring, [0.05] * 41, "Livery", sides=10)
+    part.lathe([(1.12 + 0.05 * math.cos(TAU * k / 12), zt - 0.40 + 0.05 * math.sin(TAU * k / 12)) for k in range(13)], "Livery", 48)
     for k in range(12):
         a = TAU * k / 12 + 0.13
         part.tube((1.12 * math.cos(a), 1.12 * math.sin(a), zt - 0.40), (0.90 * math.cos(a), 0.90 * math.sin(a), zt - 0.52), 0.022, "Metal", 8, caps=True)
@@ -194,7 +193,6 @@ def mast(part, hoses=HOSES):
     part.box((xc, 0, H + 0.03), (wx + 0.1, w + 0.1, 0.06), "Metal")
     part.tube((xc, 0.0, H + 0.05), (xc, 0.0, H + 0.17), 0.05, "Metal", 16, caps=True)
     G.lamp(part, xc, 0.0, H + 0.15, 0.14)
-    part.tube((xc, 0.0, H + 0.350), (xc, 0.0, H + 0.372), 0.088, "Metal", 20, caps=True)     # a tampa da grade
     for s in (-1, 1):
         G.projector(part, Matrix.Translation((x1 + 0.1, s * 0.5, H - 0.5)) @ Matrix.Rotation(math.radians(40), 4, "Y"), 0.34, 0.26)
 
@@ -209,24 +207,28 @@ def light_tower(part, x, y, yaw):
         span(part, -1.15, 1.0, -0.5, 0.5, 0.45, 0.55, "Dark")
         for s in (-1, 1):
             truck.tire(part, truck.along_y(-0.1, s * 0.66, 0.34, s), 0.34, 0.20)
-            part.transformed(truck.along_y(-0.1, s * 0.66, 0.34, s), lambda: solid_lathe(part, [(0.22, 0.20), (0.18, 0.15), (0.07, 0.15), (0.06, 0.21), (0.0, 0.21)], "Body", 22))
+            part.transformed(truck.along_y(-0.1, s * 0.66, 0.34, s), lambda: solid_lathe(part, [(0.22, 0.075), (0.18, 0.025), (0.07, 0.025), (0.06, 0.085), (0.0, 0.085)], "Body", 22))
             for dx in (-1.0, 0.9):      # patolas
                 part.beam((dx, s * 0.45, 0.5), (dx, s * 1.05, 0.5), 0.07, "Metal")
                 part.tube((dx, s * 1.05, 0.04), (dx, s * 1.05, 0.75), 0.035, "Metal", 10, caps=True)
                 solid_lathe(part, [(0.13, 0.0), (0.13, 0.03), (0.0, 0.04)], "Metal", 16, (dx, s * 1.05))
+        part.tube((-0.1, -0.68, 0.34), (-0.1, 0.68, 0.34), 0.035, "Dark", 14, caps=True)       # o eixo, preso no chassi
+        part.box((-0.1, 0, 0.40), (0.12, 0.86, 0.14), "Dark")
+        part.box((1.06, 0, 0.90), (0.16, 0.16, 0.92), "Metal")                                 # o pé do mastro
         for s in (-1, 1):       # lança de reboque
             part.beam((1.0, s * 0.35, 0.5), (1.95, 0, 0.5), 0.07, "Dark")
         part.tube((1.95, 0, 0.5), (2.12, 0, 0.5), 0.05, "Metal", 12, caps=True)
         part.tube((1.75, 0, 0.0), (1.75, 0, 0.7), 0.03, "Metal", 10, caps=True)
-        part.tube((-0.6, 0.3, 1.45), (-0.6, 0.3, 1.85), 0.035, "Metal", 12)
+        part.tube((-0.6, 0.3, 1.45), (-0.6, 0.3, 1.85), 0.035, "Metal", 12, caps=True)
         z = 1.3
         for k, (b, h) in enumerate(((0.16, 2.6), (0.12, 2.4), (0.09, 2.3))):
             part.box((1.06, 0, z + h / 2), (b, b, h), "Metal")
             z += h - 0.25
         part.box((1.06, 0, z + 0.25), (0.10, 1.9, 0.10), "Metal")
         for k in range(4):
+            part.box((1.09, -0.72 + k * 0.48, z + 0.315), (0.06, 0.10, 0.10), "Metal")
             G.projector(part, Matrix.Translation((1.14, -0.72 + k * 0.48, z + 0.60)) @ Matrix.Rotation(math.radians(-6 if k % 2 else 4), 4, "Y"), 0.40, 0.34)
-        part.sweep([(0.98, 0.10 + 0.09 * math.sin(j * 1.3), 1.5 + (z - 1.5) * j / 40) for j in range(41)], [0.014] * 41, "Dark", sides=6)
+        part.sweep([(1.02, 0.04, 1.30), (0.96, 0.10, 1.38)] + [(0.98, 0.10 + 0.09 * math.sin(j * 0.325), 1.5 + (z - 1.5) * j / 160) for j in range(161)] + [(1.0, 0.10, z + 0.10), (1.05, 0.10, z + 0.24)], [0.014] * 165, "Dark", sides=6)
     put(part, x, y, D, yaw, make)
 
 
@@ -241,7 +243,7 @@ def generator(part, x, y):
             part.box((1.2, s * 0.755, 1.1), (0.75, 0.012, 1.4), "Livery2")
             part.box((0.92, s * 0.77, 1.1), (0.04, 0.03, 0.16), "Metal")
         part.box((1.35, -0.768, 1.45), (0.3, 0.012, 0.2), "Screen")
-        solid_lathe(part, [(0.09, 1.95), (0.09, 2.45), (0.07, 2.45), (0.07, 2.2)], "Metal", 18, (-1.4, 0.3))
+        solid_lathe(part, [(0.09, 1.95), (0.09, 2.45), (0.07, 2.45), (0.07, 2.2), (0.0, 2.2)], "Metal", 18, (-1.4, 0.3))
         solid_lathe(part, [(0.45, 1.95), (0.45, 2.02), (0.0, 2.02)], "Dark", 28, (-0.4, 0))
     put(part, x, y, D, 0, make)
 
@@ -254,15 +256,15 @@ def ibc(part, x, y, rng):
         R.rounded(part, 0, 0, 0.54, 0.45, 0.07, 0.16, 1.08, "GlossWhite", bevel=0.06)
         for z in (0.22, 0.45, 0.70, 0.95):
             for s in (-1, 1):
-                part.tube((-0.58, s * 0.49, z), (0.58, s * 0.49, z), 0.012, "Metal", 6)
-                part.tube((s * 0.58, -0.49, z), (s * 0.58, 0.49, z), 0.012, "Metal", 6)
+                part.tube((-0.58, s * 0.49, z), (0.58, s * 0.49, z), 0.012, "Metal", 6, caps=True)
+                part.tube((s * 0.58, -0.49, z), (s * 0.58, 0.49, z), 0.012, "Metal", 6, caps=True)
         for k in range(7):
             for s in (-1, 1):
-                part.tube((-0.58 + k * 1.16 / 6, s * 0.49, 0.14), (-0.58 + k * 1.16 / 6, s * 0.49, 1.10), 0.012, "Metal", 6)
-                part.tube((s * 0.58, -0.49 + k * 0.98 / 6, 0.14), (s * 0.58, -0.49 + k * 0.98 / 6, 1.10), 0.012, "Metal", 6)
+                part.tube((-0.58 + k * 1.16 / 6, s * 0.49, 0.14), (-0.58 + k * 1.16 / 6, s * 0.49, 1.10), 0.012, "Metal", 6, caps=True)
+                part.tube((s * 0.58, -0.49 + k * 0.98 / 6, 0.14), (s * 0.58, -0.49 + k * 0.98 / 6, 1.10), 0.012, "Metal", 6, caps=True)
         solid_lathe(part, [(0.11, 1.08), (0.11, 1.13), (0.0, 1.14)], "Dark", 18)
         part.tube((0.5, 0, 0.26), (0.68, 0, 0.26), 0.035, "Dark", 12, caps=True)
-        part.box((0.66, 0, 0.33), (0.04, 0.12, 0.03), "GlossRed")
+        part.box((0.66, 0, 0.32), (0.04, 0.12, 0.06), "GlossRed")
     put(part, x, y, D, rng.uniform(-3, 3), make)
 
 
@@ -287,7 +289,7 @@ def instruments(part, rng):
     """Os contêineres de instrumentação, com a escada, o ar-condicionado, a antena, a mesa do lado de fora e o gerador."""
     FB.container(part, 13.0, 11.5, D + 0.15, "Livery")
     FB.container(part, 13.0, 14.6, D + 0.15, "Livery2")
-    for x in (10.4, 15.6):
+    for x in (10.10, 15.90):                    # embaixo dos cantos dos contêineres
         for y in (11.5, 14.6):
             part.box((x, y, D + 0.075), (0.4, 2.3, 0.15), "Concrete")
     part.box((11.4, 10.24, D + 1.65), (1.5, 0.08, 0.8), "Glass")
@@ -299,10 +301,10 @@ def instruments(part, rng):
     part.transformed(Matrix.Translation((16.46, 11.5, D + 1.9)) @ Matrix.Rotation(math.radians(90), 4, "Y"), lambda: solid_lathe(part, [(0.28, 0.0), (0.28, 0.03), (0.05, 0.02), (0.0, 0.02)], "Dark", 24))
     part.tube((10.4, 11.0, D + 2.7), (10.4, 11.0, D + 6.2), 0.035, "Metal", 10, caps=True)
     for k in range(6):          # antena Yagi apontada para a subida
-        part.tube((10.4 - 0.2 * k, 11.0 - 0.32 + 0.02 * k, D + 5.9 + 0.12 * k), (10.4 - 0.2 * k, 11.0 + 0.32 - 0.02 * k, D + 5.9 + 0.12 * k), 0.008, "Metal", 6)
-    part.tube((10.5, 11.0, D + 5.85), (9.3, 11.0, D + 6.55), 0.014, "Metal", 8)
+        part.tube((10.4 - 0.2 * k, 11.0 - 0.32 + 0.02 * k, D + 5.9 + 0.12 * k), (10.4 - 0.2 * k, 11.0 + 0.32 - 0.02 * k, D + 5.9 + 0.12 * k), 0.008, "Metal", 6, caps=True)
+    part.tube((10.5, 11.0, D + 5.85), (9.3, 11.0, D + 6.55), 0.014, "Metal", 8, caps=True)
     dish = [(0.55 * t, 0.16 * t * t) for t in (k / 8 for k in range(9))]
-    part.transformed(Matrix.Translation((14.2, 14.6, D + 3.4)) @ Matrix.Rotation(math.radians(-48), 4, "Y"), lambda: (part.lathe(dish, "GlossWhite", 36), part.lathe([(r, z - 0.012) for r, z in dish][::-1], "Body", 36), part.tube((0, 0, 0), (0, 0, 0.45), 0.015, "Metal", 8)))
+    part.transformed(Matrix.Translation((14.2, 14.6, D + 3.4)) @ Matrix.Rotation(math.radians(-48), 4, "Y"), lambda: (part.lathe(dish, "GlossWhite", 36), part.lathe([(r, z - 0.012) for r, z in dish][::-1], "Body", 36), part.tube((0, 0, 0), (0, 0, 0.45), 0.015, "Metal", 8, caps=True)))
     part.tube((14.2, 14.6, D + 2.7), (14.2, 14.6, D + 3.4), 0.05, "Metal", 10)
     generator(part, 18.2, 16.2)
     put(part, 7.6, 11.4, D, 12, lambda: (R.folding_table(part, 1.8), put(part, 0.05, 0.35, 0.74, 180, lambda: R.monitor(part, 0.5, 0.3, "orbit", rng)), R.mug(part, 0.2, -0.5, 0.74)))
@@ -314,14 +316,14 @@ def propellants(part, rng):
     truck.truck(part, -22.4, 11.6)
     for k, (x, slot) in enumerate(((7.0, "Body"), (14.6, "Livery2"))):
         DP.frame_tank(part, x, -11.5, D + 0.12, slot)
-        for dx in (-2.6, 2.6):
+        for dx in (-2.87, 2.87):
             part.box((x + dx, -11.5, D + 0.06), (0.4, 2.6, 0.12), "Concrete")
     DP.pump_skid(part, 10.8, -8.0, "Accent")
     hoses = [[(-22.5, 11.6, D + 1.2), (-23.1, 11.4, D + 1.0), (-23.6, 10.0, D + 0.1), (-21.0, 7.4, D + 0.1), (-14.0, 6.4, D + 0.1), (-7.0, 5.6, D + 0.1), (-3.0, 4.0, D + 0.1), (-2.1, 2.5, D + 0.5), (-1.7, 1.7, P.table_top + 0.15)],
              [(7.0, -10.3, D + 0.9), (7.2, -9.6, D + 0.3), (8.2, -8.6, D + 0.1), (9.2, -8.1, D + 0.6), (9.5, -8.0, D + 0.85)],
              [(14.6, -10.3, D + 0.9), (14.2, -9.4, D + 0.1), (12.8, -9.3, D + 0.1), (10.2, -9.2, D + 0.1), (9.3, -8.4, D + 0.6), (9.45, -8.1, D + 0.8)],
              [(11.65, -8.0, D + 1.95), (11.9, -7.5, D + 1.2), (11.0, -6.2, D + 0.1), (6.0, -5.0, D + 0.1), (1.6, -4.2, D + 0.1), (-1.0, -3.2, D + 0.2), (-1.6, -2.4, D + 0.6), (-1.7, -1.7, P.table_top + 0.15)],
-             [(-5.0, -12.4, D + 1.2), (-4.0, -10.6, D + 0.1), (-3.0, -7.6, D + 0.1), (-3.6, -5.2, D + 0.1), (-2.9, -3.4, D + 0.1), (-2.0, -2.4, D + 0.6), (-1.85, -1.3, P.table_top + 0.12)]]
+             [(-4.36, -12.5, D + 1.78), (-4.02, -12.5, D + 1.66), (-3.65, -12.2, D + 0.9), (-3.4, -11.0, D + 0.1), (-3.0, -7.6, D + 0.1), (-3.6, -5.2, D + 0.1), (-2.9, -3.4, D + 0.1), (-2.0, -2.4, D + 0.6), (-1.85, -1.3, P.table_top + 0.12)]]
     for k, pts in enumerate(hoses):
         truck.hose(part, pts, 0.065 if k < 4 else 0.03)
     for y in (-1.7, 1.7):       # painéis de engate, em cima da mesa
@@ -336,12 +338,14 @@ def propellants(part, rng):
             for s in (-1, 1):
                 part.box((x, -12.5 + s * 0.6, D + z), (1.5, 0.05, 0.06), "Accent")
                 part.box((x + s * 0.75, -12.5, D + z), (0.05, 1.2, 0.06), "Accent")
+        part.box((x, -12.5, D + 0.10), (1.5, 1.2, 0.04), "Accent")       # o fundo do cesto
         for i in range(5):
             for j in range(4):
                 cx, cy = x - 0.56 + i * 0.28, -12.92 + j * 0.28
                 FB.tank(part, 0.115, 1.5, "Livery2" if x < -6 else "Body", 14, offset=(cx, cy), z0=D + 0.12, welds=False)
                 part.tube((cx, cy, D + 1.6), (cx, cy, D + 1.74), 0.025, "Nozzle", 8, caps=True)
-        part.tube((x - 0.6, -12.5, D + 1.78), (x + 0.6, -12.5, D + 1.78), 0.02, "Nozzle", 8)
+                part.tube((cx, cy, D + 1.71), (cx, -12.5, D + 1.78), 0.008, "Nozzle", 6, caps=True)          # a ligação com o coletor
+        part.tube((x - 0.6, -12.5, D + 1.78), (x + 0.6, -12.5, D + 1.78), 0.02, "Nozzle", 8, caps=True)
 
 
 def jersey(part, x, y, yaw):
@@ -355,7 +359,7 @@ def jersey(part, x, y, yaw):
         for s in (-1, 1):
             part.quad([(s * 1.48, a, b) for a, b in prof[:4]] + [(s * 1.48, a, b) for a, b in prof[4:]], "Concrete", normal=(s, 0, 0))
             part.box((s * 0.9, 0, 0.845), (0.12, 0.10, 0.05), "Metal")
-        part.box((0, 0.165, 0.45), (0.5, 0.02, 0.10), "Accent")
+        part.box((0, 0.130, 0.45), (0.5, 0.02, 0.10), "Accent")
     put(part, x, y, D, yaw, make)
 
 
@@ -395,6 +399,8 @@ def build(name=L.N1_ASSET, mesa=table):
     return part
 
 
+
+
 def loose(part):
     """O que ficou solto no mastro, para o gerador de cada plataforma parar."""
     import encaixe
@@ -413,6 +419,9 @@ def build_mast():
 def check(part, pieces):
     pts = [v.co.copy() for v in part.bm.verts]
     m = pieces["SM_LaunchPad_N1_Mast"]
+    bad = loose(part)
+    if bad:
+        raise SystemExit("Plataforma de nível 1:\n  " + "\n  ".join(bad))
     hinge_at = Vector(P.hinge)
     G.rocket_check("N1", pts + [v.co + hinge_at for v in m.bm.verts], [0.0], P.clear, P.rest, P.rocket.length, P.engines)
     G.sweep_check("N1, mastro", part, m, P.hinge, "Y", list(range(0, -90, -5)) + [-89.5], 0.75)
@@ -439,6 +448,8 @@ def mock_rocket(part):
 
 
 POSTED = [("Mast", "SM_LaunchPad_N1_Mast", 0.0)]
-SHOTS = [("N1", (30.0, 34.0, 20.0), (-2.0, -1.0, 3.5), 26), ("N1_mesa", (5.0, -3.4, 2.7), (-0.6, 0.1, 1.5), 24, 0.2), ("N1_mastro", (-10.5, -9.5, 9.5), (-0.8, 0.0, 10.5), 24),
+SHOTS = [("N1_carreta", (-14.0, 4.6, 2.6), (-14.5, 11.6, 1.6), 24, 0.2), ("N1_carreta_tras", (-26.4, 8.4, 2.6), (-20.5, 11.6, 1.7), 26, 0.2), ("N1_cavalo", (-9.6, 7.6, 1.6), (-9.6, 11.6, 1.2), 26, 0.2), ("N1_luz", (17.6, -13.6, 2.2), (20.4, -17.4, 1.6), 26, 0.2),
+         ("N1_refletores", (15.5, -11.0, 7.2), (19.6, -16.8, 8.2), 40, 0.1), ("N1_gas", (-5.6, -8.4, 2.8), (-6.2, -12.5, 1.1), 26, 0.2), ("N1_armacao", (7.0, -6.6, 2.4), (9.4, -11.5, 1.4), 24, 0.2),
+         ("N1", (30.0, 34.0, 20.0), (-2.0, -1.0, 3.5), 26), ("N1_mesa", (5.0, -3.4, 2.7), (-0.6, 0.1, 1.5), 24, 0.2), ("N1_mastro", (-10.5, -9.5, 9.5), (-0.8, 0.0, 10.5), 24),
          ("N1_vala", (15.5, 0.6, 2.4), (0.0, 0.0, 0.2), 26, 0.3), ("N1_tanques", (-29.0, 20.5, 7.5), (-8.0, 5.0, 1.0), 28), ("N1_agua", (-24.5, -3.0, 4.0), (-12.0, -10.5, 0.8), 28, 0.1),
          ("N1_conteiner", (5.6, 7.2, 2.9), (13.0, 12.2, 1.5), 24, 0.2), ("N1_cima", (-1.0, 0.0, 78.0), (-1.0, 0.1, 0.0), 36)]

@@ -65,12 +65,17 @@ def wheel(part, x, y, side, dual):
         part.transformed(hole, lambda: part.lathe([(0.026, 0.0), (0.0, 0.002)], "Dark", 10))
 
 
-def axle(part, x, y, dual):
-    part.tube((x, y - 0.9, D + WHEEL_R), (x, y + 0.9, D + WHEEL_R), 0.075, "Dark", 14)
+def axle(part, x, y, dual, frame=None):
+    """O eixo, do cubo de uma roda ao da outra. `frame`: a altura da longarina, quando a bolsa de ar precisa de um calço até ela."""
+    reach = 1.07 + (0.05 if dual else 0.19)
+    part.tube((x, y - reach, D + WHEEL_R), (x, y + reach, D + WHEEL_R), 0.060, "Dark", 14, caps=True)
     for s in (-1, 1):
         wheel(part, x, y, s, dual)
         if dual:            # bolsa de ar da suspensão
             part.tube((x + 0.28, y + s * 0.48, D + 0.5), (x + 0.28, y + s * 0.48, D + 0.95), 0.13, "Dark", 16, caps=True)
+            part.box((x + 0.15, y + s * 0.48, D + 0.49), (0.40, 0.12, 0.08), "Dark")            # o braço, do eixo à bolsa
+            if frame:
+                span(part, x + 0.22, x + 0.34, y + s * 0.42, y + s * 0.54, D + 0.93, D + frame, "Dark")
 
 
 def fender(part, x, y, side, r, slot, a0=10, a1=170, width=0.66, thick=0.018):
@@ -197,7 +202,7 @@ def cab_front(part, x, y):
     for k in range(5):
         part.box((x + 16.80, y - 0.72 + k * 0.36, D + 3.60), (0.10, 0.12, 0.055), "Accent")
     for s in (-1, 1):
-        part.tube((x + 15.95, y + s * 0.62, D + 3.76), (x + 16.45, y + s * 0.62, D + 3.76), 0.028, "Metal", 12)
+        part.tube((x + 15.95, y + s * 0.62, D + 3.76), (x + 16.45, y + s * 0.62, D + 3.76), 0.028, "Metal", 12, caps=True)
         part.transformed(along_x(x + 16.45, y + s * 0.62, D + 3.76), lambda: part.lathe([(0.028, 0.0), (0.04, 0.10), (0.085, 0.20), (0.07, 0.20), (0.0, 0.12)], "Metal", 20))
         part.box((x + 16.1, y + s * 0.62, D + 3.71), (0.06, 0.06, 0.08), "Dark")
 
@@ -225,7 +230,7 @@ def cab_sides(part, x, y):
         # retrovisor: braço, carcaça arredondada e os dois espelhos
         mx, my = x + 17.02, y + s * 1.46
         for z in (2.18, 2.92):
-            part.tube((x + 16.86, y + s * 1.20, D + z), (mx, my, D + z), 0.020, "Dark", 10)
+            part.tube((x + 16.86, y + s * 1.20, D + z), (mx, my, D + z), 0.020, "Dark", 10, caps=True)
         hx, hy = 0.085, 0.145
         prof = [(math.copysign(abs(math.cos(a)) ** 0.5, math.cos(a)) * hx, math.copysign(abs(math.sin(a)) ** 0.5, math.sin(a)) * hy)
                 for a in (2 * math.pi * k / 20 for k in range(20))]
@@ -274,11 +279,18 @@ def tractor(part, x, y):
     for px in (11.12, 12.45, 14.2):
         span(part, x + px - 0.05, x + px + 0.05, y - 0.4, y + 0.4, D + 0.74, D + 0.98, "Dark")
     part.transformed(Matrix.Translation((x + 12.4, y, D + 1.03)), lambda: part.lathe([(0.0, 0.0), (0.50, 0.0), (0.50, 0.09), (0.0, 0.09)], "Metal", 40, smooth=False))
+    for s in (-1, 1):                           # as molas do eixo da frente
+        a, b = sorted((y + s * 0.36, y + s * 0.44))
+        span(part, x + 16.23, x + 16.33, a, b, D + 0.50, D + 0.76, "Dark")
     for px, dual in ((11.75, True), (13.05, True), (16.28, False)):
         axle(part, x + px, y, dual)
         for s in (-1, 1):
             if dual:
                 fender(part, x + px, y, s, 0.60, "Dark", 20, 160)
+                a, b = sorted((y + s * 0.44, y + s * 0.53))                 # o suporte do para-lama
+                span(part, x + px - 0.03, x + px + 0.03, a, b, D + 0.98, D + 1.13, "Dark")
+                a, b = sorted((y + s * 0.44, y + s * 0.68))
+                span(part, x + px - 0.03, x + px + 0.03, a, b, D + 1.07, D + 1.13, "Dark")
             else:
                 fender(part, x + px, y, s, 0.63, "Dark", -8, 188, width=0.46, thick=0.055)
                 # o vão da roda, recortado na lateral da cabine
@@ -293,29 +305,36 @@ def tractor(part, x, y):
             part.transformed(along_x(x + 13.82, ty, tz), lambda: part.lathe([a, b], "Metal", 40))
         for dx in (0.18, 0.68):
             part.transformed(along_x(x + 13.82 + dx, ty, tz), lambda: part.lathe([(0.295, 0.0), (0.302, 0.0), (0.302, 0.06), (0.295, 0.06)], "Dark", 40, smooth=False))
+        for dx in (0.18, 0.68):                 # os braços até a longarina
+            a, b = sorted((y + s * 0.42, y + s * 0.70))
+            span(part, x + 13.82 + dx, x + 13.88 + dx, a, b, D + 0.73, D + 0.81, "Dark")
         part.tube((x + 14.5, ty + s * 0.12, tz + 0.22), (x + 14.5, ty + s * 0.17, tz + 0.33), 0.055, "Dark", 16, caps=True)
     # atrás da cabine: escapamento com proteção furada, balões de ar, passarela e as mangueiras de ar
     ex, ey = x + 14.52, y + 0.98
-    part.tube((ex, ey, D + 1.0), (ex, ey, D + 3.75), 0.065, "Metal", 20)
+    part.tube((ex, ey, D + 1.0), (ex, ey, D + 3.75), 0.065, "Metal", 20, caps=True)
     part.tube((ex, ey, D + 1.35), (ex, ey, D + 2.75), 0.115, "Metal", 24, caps=True)
     for k in range(9):
         for j in range(5):
             a = math.radians(100 + j * 40)
             part.box((ex + 0.115 * math.cos(a), ey + 0.115 * math.sin(a), D + 1.48 + k * 0.14), (0.02, 0.05, 0.08), "Dark", rotation_z=a)
-    part.tube((ex, ey, D + 3.70), (ex - 0.16, ey, D + 3.92), 0.065, "Metal", 20)
+    part.tube((ex, ey, D + 3.70), (ex - 0.16, ey, D + 3.92), 0.065, "Metal", 20, caps=True)
     for k, sl in enumerate(("Livery", "Accent", "Dark")):
         yy = y - 0.22 + k * 0.2
         pts = []
-        for i in range(41):
-            t = i / 40
+        for i in range(169):                    # 12 pontos por volta: com menos, a mola saía em zigue-zague
+            t = i / 168
             sagz = 1.95 - 0.45 * math.sin(math.pi * t)
-            c = 0.05 if 0.12 < t < 0.88 else 0.0
-            pts.append((x + 14.70 - 1.55 * t, yy + c * math.cos(t * 75), D + sagz + c * math.sin(t * 75)))
+            c = 0.045 * min(1.0, max(0.0, min(t, 1.0 - t) - 0.06) / 0.08)
+            pts.append((x + 14.70 - 2.07 * t, yy + c * math.cos(t * math.tau * 14), D + sagz + c * math.sin(t * math.tau * 14)))
         part.sweep(pts, [0.014] * len(pts), sl, sides=6)
     span(part, x + 13.5, x + 14.55, y - 0.62, y + 0.62, D + 1.01, D + 1.035, "Metal")
+    for px in (13.65, 14.35):                   # os pés da passarela
+        span(part, x + px, x + px + 0.08, y - 0.52, y + 0.52, D + 0.98, D + 1.015, "Dark")
+    span(part, x + 14.29, x + 14.43, y - 0.42, y + 0.42, D + 0.70, D + 0.78, "Dark")            # a cinta do reservatório de ar
     part.tube((x + 14.36, y - 0.3, D + 0.6), (x + 14.36, y + 0.3, D + 0.6), 0.13, "Livery2", 18, caps=True)
     for s in (-1, 1):       # para-barros
         span(part, x + 11.02, x + 11.05, y + s * 0.62, y + s * 1.24, D + 0.12, D + 0.80, "Dark")
+        span(part, x + 11.02, x + 11.14, y + s * 0.40, y + s * 0.70, D + 0.74, D + 0.82, "Dark")
 
 
 # --- Carreta ----------------------------------------------------------------------------------------------------------
@@ -366,7 +385,7 @@ def trailer(part, x, y):
         for s in (-1, 1):
             part.beam((x + px, y + s * 1.02, D + 1.28), (x + px, y + s * 0.86, D + 1.66), 0.12, "Dark")
     for px in (2.0, 3.35, 4.70):
-        axle(part, x + px, y, True)
+        axle(part, x + px, y, True, 1.14)
         for s in (-1, 1):
             fender(part, x + px, y, s, 0.58, "Livery2", 22, 158)
     # proteção lateral, pés de apoio com manivela, porta-mangueiras e estepe
@@ -379,10 +398,16 @@ def trailer(part, x, y):
         span(part, x + 9.65, x + 9.75, y + s * 0.81, y + s * 0.91, D + 0.06, D + 0.5, "Metal")
         span(part, x + 9.52, x + 9.88, y + s * 0.70, y + s * 1.02, D, D + 0.06, "Metal")
         hazard(part, x + 6.6, y + s * (r + 0.02), cz)
+    span(part, x + 9.63, x + 9.77, y - 0.94, y + 0.94, D + 1.13, D + 1.25, "Dark")              # a travessa dos pés de apoio
     part.beam((x + 9.7, y - 0.94, D + 1.05), (x + 9.7, y - 1.12, D + 1.05), 0.03, "Accent")
     part.beam((x + 9.7, y - 1.12, D + 1.05), (x + 9.55, y - 1.12, D + 0.86), 0.03, "Accent")
     part.tube((x + 5.6, y + 0.82, D + 0.92), (x + 9.2, y + 0.82, D + 0.92), 0.12, "Body", 20, caps=True)
+    for px in (6.2, 8.6):                       # os suportes do porta-mangueiras
+        span(part, x + px - 0.04, x + px + 0.04, y + 0.50, y + 1.10, D + 1.02, D + 1.16, "Dark")
     tire(part, Matrix.Translation((x + 7.6, y - 0.35, D + 0.86)))
+    part.tube((x + 7.6, y - 0.35, D + 0.965), (x + 7.6, y - 0.35, D + 0.990), 0.30, "Metal", 28, caps=True)      # o prato do estepe, pendurado numa travessa
+    part.tube((x + 7.6, y - 0.35, D + 0.98), (x + 7.6, y - 0.35, D + 1.14), 0.05, "Metal", 14, caps=True)
+    span(part, x + 7.54, x + 7.66, y - 0.52, y + 0.52, D + 1.12, D + 1.20, "Dark")
     # gabinete traseiro, com as portas abertas e as válvulas à vista
     gx0, gx1, z0, z1 = x + 0.12, x + 1.0, D + 1.0, D + 2.75
     span(part, gx1 - 0.06, gx1 + 0.1, y - 1.05, y + 1.05, z0, z1, "Body")
@@ -401,18 +426,19 @@ def trailer(part, x, y):
         elbow = [(0.052 * math.sin(math.pi * j / 10), z0 + 1.15 - 0.052 * math.cos(math.pi * j / 10)) for j in range(11)]
         elbow[0], elbow[-1] = (0.0, z0 + 1.098), (0.0, z0 + 1.202)
         part.lathe(elbow, "Metal", 16, offset=(gx0 + 0.45, yy))
-        part.tube((gx0 + 0.45, yy, z0 + 0.55), (gx0 + 0.20, yy, z0 + 0.55), 0.022, "Metal", 10)
+        part.tube((gx0 + 0.45, yy, z0 + 0.55), (gx0 + 0.165, yy, z0 + 0.55), 0.022, "Metal", 10, caps=True)
         wheel_m = along_x(gx0 + 0.16, yy, z0 + 0.55)
         part.transformed(wheel_m, lambda: part.lathe([(0.095, 0.0), (0.12, 0.0), (0.12, 0.025), (0.095, 0.025), (0.095, 0.0)], "Accent" if k % 2 else "Livery", 24, smooth=False))
         part.box((gx0 + 0.17, yy, z0 + 0.55), (0.02, 0.21, 0.025), "Dark")
         part.box((gx0 + 0.17, yy, z0 + 0.55), (0.02, 0.025, 0.21), "Dark")
     for k in range(3):      # manômetros
+        part.tube((gx0 + 0.77, y - 0.4 + k * 0.4, z1 - 0.28), (gx1 - 0.05, y - 0.4 + k * 0.4, z1 - 0.28), 0.018, "Metal", 10, caps=True)
         part.transformed(along_x(gx0 + 0.72, y - 0.4 + k * 0.4, z1 - 0.28), lambda: part.lathe([(0.0, 0.0), (0.10, 0.0), (0.10, 0.06), (0.0, 0.06)], "Metal", 24, smooth=False))
         part.transformed(along_x(gx0 + 0.712, y - 0.4 + k * 0.4, z1 - 0.28), lambda: part.lathe([(0.0, 0.0), (0.085, 0.0)], "Body", 24))
         part.beam((gx0 + 0.706, y - 0.4 + k * 0.4, z1 - 0.28), (gx0 + 0.706, y - 0.4 + k * 0.4 + 0.045, z1 - 0.23), 0.012, "Dark")
     # bocais onde engatam a mangueira e o braço
     for yy in (y - 0.5, y, y + 0.5):
-        part.transformed(along_x(x - 0.12, yy, D + 1.2), lambda: part.lathe([(0.0, 0.0), (0.10, 0.0), (0.10, 0.07), (0.065, 0.07), (0.065, 0.6)], "Metal", 24, smooth=False))
+        part.transformed(along_x(x - 0.12, yy, D + 1.2), lambda: part.lathe([(0.0, 0.0), (0.10, 0.0), (0.10, 0.07), (0.065, 0.07), (0.065, 0.6), (0.0, 0.6)], "Metal", 24, smooth=False))
     # para-choque traseiro, lanternas, placa, escada e para-barros
     span(part, x + 0.30, x + 0.42, y - 1.15, y + 1.15, D + 0.48, D + 0.64, "Metal")
     for k in range(8):
@@ -420,13 +446,16 @@ def trailer(part, x, y):
     for s in (-1, 1):
         span(part, x + 0.34, x + 0.42, y + s * 0.5, y + s * 0.6, D + 0.6, D + 1.14, "Dark")
         span(part, x + 0.30, x + 0.40, y + s * 0.72, y + s * 1.12, D + 0.72, D + 0.90, "Dark")
+        span(part, x + 0.35, x + 0.39, y + s * 0.55, y + s * 0.80, D + 0.77, D + 0.85, "Dark")
         for k in range(3):
             part.transformed(along_x(x + 0.285, y + s * (0.80 + k * 0.12), D + 0.81), lambda: part.lathe([(0.0, 0.0), (0.045, 0.004), (0.048, 0.02)], "Accent", 18))
         span(part, x + 1.30, x + 1.33, y + s * 0.58, y + s * 1.24, D + 0.14, D + 0.92, "Dark")
-        part.tube((x + 1.12, y + 0.62 + s * 0.17, z1), (x + 1.12, y + 0.62 + s * 0.17, cz + r * 0.95), 0.018, "Metal", 10)
+        span(part, x + 1.29, x + 1.34, y + s * 0.95, y + s * 1.10, D + 0.88, D + 1.17, "Dark")
+        part.tube((x + 1.09, y + 0.62 + s * 0.17, z1 - 0.04), (x + 1.09, y + 0.62 + s * 0.17, cz + r * 0.95), 0.018, "Metal", 10, caps=True)
     span(part, x + 0.29, x + 0.31, y - 0.26, y + 0.26, D + 0.74, D + 0.88, "Body")
+    span(part, x + 0.30, x + 0.36, y - 0.55, y + 0.55, D + 0.79, D + 0.83, "Dark")              # a travessa da placa
     for k in range(3):
-        part.tube((x + 1.12, y + 0.45, z1 + 0.15 + k * 0.28), (x + 1.12, y + 0.79, z1 + 0.15 + k * 0.28), 0.016, "Metal", 8)
+        part.tube((x + 1.09, y + 0.45, z1 + 0.15 + k * 0.28), (x + 1.09, y + 0.79, z1 + 0.15 + k * 0.28), 0.016, "Metal", 8)
 
 
 def hose(part, points, r=0.065):

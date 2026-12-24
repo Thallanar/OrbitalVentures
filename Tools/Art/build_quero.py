@@ -708,6 +708,7 @@ def main():
     check_engines(parts)
     check_sonda(parts)
     pad, mast = build_pad(), build_mast()
+    PROBLEMS.extend(N1.loose(pad))
     check_pad(parts, pad, mast)
     for n, part in parts.items():
         done(P.asset(n), part, P.sockets(n.split("_")[0]))

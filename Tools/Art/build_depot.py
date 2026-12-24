@@ -46,6 +46,10 @@ def frame_tank(part, x, y, z, slot):
         for zz in (z + 0.08, z + lz - 0.08):
             part.box((x, y + sy * (ly / 2 - 0.06), zz), (lx, 0.12, 0.12), "Accent")
     part.transformed(FB.along_x(x - 2.85, y, z + 1.3), lambda: FB.tank(part, 1.08, 5.7, slot, 44, welds=False))
+    for dx in (-1.9, 1.9):                      # os berços, nas longarinas da armação
+        part.box((x + dx, y, z + 0.08), (0.20, ly - 0.10, 0.11), "Accent")
+        for sy in (-1, 1):
+            part.box((x + dx, y + sy * 0.55, z + 0.24), (0.20, 0.28, 0.26), "Accent")
     part.box((x, y, z + lz - 0.08), (1.4, 0.7, 0.14), "Metal")
     part.tube((x, y, z + 2.3), (x, y, z + 2.62), 0.22, "Metal", 16, caps=True)
 
