@@ -451,11 +451,26 @@ def trailer(part, x, y):
             part.transformed(along_x(x + 0.285, y + s * (0.80 + k * 0.12), D + 0.81), lambda: part.lathe([(0.0, 0.0), (0.045, 0.004), (0.048, 0.02)], "Accent", 18))
         span(part, x + 1.30, x + 1.33, y + s * 0.58, y + s * 1.24, D + 0.14, D + 0.92, "Dark")
         span(part, x + 1.29, x + 1.34, y + s * 0.95, y + s * 1.10, D + 0.88, D + 1.17, "Dark")
-        part.tube((x + 1.09, y + 0.62 + s * 0.17, z1 - 0.04), (x + 1.09, y + 0.62 + s * 0.17, cz + r * 0.95), 0.018, "Metal", 10, caps=True)
     span(part, x + 0.29, x + 0.31, y - 0.26, y + 0.26, D + 0.74, D + 0.88, "Body")
     span(part, x + 0.30, x + 0.36, y - 0.55, y + 0.55, D + 0.79, D + 0.83, "Dark")              # a travessa da placa
-    for k in range(3):
-        part.tube((x + 1.09, y + 0.45, z1 + 0.15 + k * 0.28), (x + 1.09, y + 0.79, z1 + 0.15 + k * 0.28), 0.016, "Metal", 8)
+    # a escada: sai do teto do gabinete, acompanha a calota a 10 cm dela e chega à passarela. Antes era reta, e entrava no tanque
+    def rail(a, side, off):
+        """O ponto da escada no ângulo `a` da calota (0 no meio dela, 90° na borda), a `off` dela."""
+        yy, rho = side * 0.19, r * math.sin(a)
+        dz = math.sqrt(max(rho * rho - yy * yy, 0.0))
+        nx, nr = -math.cos(a) / cap, math.sin(a) / r
+        n = math.hypot(nx, nr)
+        return Vector((x0 + cap * (1 - math.cos(a)) + off * nx / n, y + yy, cz + dz + off * nr / n))
+    turns = [math.radians(26 + 62 * k / 15) for k in range(16)]
+    for side in (-1, 1):
+        low = rail(turns[0], side, 0.10)
+        top = [Vector((x0 + 0.70, low.y, cz + r + 0.10)), Vector((x0 + 0.95, low.y, cz + r + 0.10)), Vector((x0 + 1.04, low.y, cz + r + 0.035))]
+        path = [Vector((low.x, low.y, z1 + 0.015))] + [rail(t, side, 0.10) for t in turns] + top
+        part.sweep(path, [0.018] * len(path), "Metal", sides=10, cap=True)
+        for t in (turns[2], turns[7], turns[12]):
+            part.tube(rail(t, side, 0.10), rail(t, side, -0.01), 0.012, "Metal", 8, caps=True)
+    for t in turns[1::2]:
+        part.tube(rail(t, -1, 0.10), rail(t, 1, 0.10), 0.014, "Metal", 10, caps=True)
 
 
 def hose(part, points, r=0.065):
