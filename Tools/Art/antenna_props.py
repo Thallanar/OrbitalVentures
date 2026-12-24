@@ -248,9 +248,9 @@ def ladder(part, x, y, z0, z1, out, cage=True):
         part.tube(p - s * 0.22 + Vector((0, 0, z)), p + s * 0.22 + Vector((0, 0, z)), 0.014, "Accent", 6)
     if cage and z1 - z0 > 3.5:
         n = int((z1 - z0 - 2.2) / 0.9) + 1
-        hoop = lambda z: [p + s * 0.36 * math.cos(b) + o * (0.05 + 0.62 * math.sin(b)) + Vector((0, 0, z)) for b in (math.pi * j / 10 for j in range(11))]  # noqa: E731
+        hoop = lambda z: [p + s * 0.215 + Vector((0, 0, z))] + [p + s * 0.36 * math.cos(b) + o * (0.05 + 0.62 * math.sin(b)) + Vector((0, 0, z)) for b in (math.pi * j / 10 for j in range(11))] + [p - s * 0.215 + Vector((0, 0, z))]      # os aros nascem nos montantes  # noqa: E731
         for k in range(n + 1):
-            part.sweep(hoop(z0 + 2.2 + k * (z1 + 1.0 - z0 - 2.2) / n), [0.014] * 11, "Accent", sides=6)
+            part.sweep(hoop(z0 + 2.2 + k * (z1 + 1.0 - z0 - 2.2) / n), [0.014] * 13, "Accent", sides=6)
         for j in (2, 5, 8):
             b = math.pi * j / 10
             q = p + s * 0.36 * math.cos(b) + o * (0.05 + 0.62 * math.sin(b))

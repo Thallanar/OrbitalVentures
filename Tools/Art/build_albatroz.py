@@ -718,6 +718,8 @@ def main():
         return part
     pad = build_pad()
     pieces = {P.ARM: patched(lambda: named(P.ARM, N3.arm)), P.CREW: patched(lambda: named(P.CREW, N3.crew_arm)), P.CARRIAGE: carriage(), P.CATCH["A"]: catch_arm("A"), P.CATCH["B"]: catch_arm("B")}
+    for part in (pad, *pieces.values()):
+        check_fit(part)
     check_pad(parts, pad, pieces)
     for n, part in parts.items():
         done(P.asset(n), part, P.sockets(n))

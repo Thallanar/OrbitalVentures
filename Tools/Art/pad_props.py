@@ -81,18 +81,25 @@ def chute(part, profile, half, steel, soot=0.0):
 
 
 def scorch(part, bottom, knots, half, x0, x1):
-    """A fuligem do fundo da vala: uma mancha cheia, com a borda irregular em línguas. `bottom(x)` é o fundo; `knots`, onde ele
-    muda de inclinação."""
-    rng, m = B.seeded("fuligem"), 72
+    """A fuligem do fundo da vala: cheia perto do defletor e cada vez mais rala para fora, em pinceladas finas no sentido do jato. De longe, elas se
+    juntam num esfumado; uma mancha só, de borda recortada, parecia uma sombra quebrada. `bottom(x)` é o fundo; `knots`, onde ele muda de inclinação."""
+    rng = B.seeded("fuligem")
     f1, f2, f3 = (rng.uniform(0, TAU) for _ in range(3))
-    edge = [x0 + (x1 - x0) * (0.50 + 0.28 * (1 - (2 * k / m - 1) ** 2) + 0.07 * math.sin(0.42 * k + f1) + 0.05 * math.sin(0.95 * k + f2) + 0.03 * math.sin(2.1 * k + f3) + 0.03 * rng.random()) for k in range(m + 1)]
-    y = lambda k: half * 0.97 * (2 * k / m - 1)  # noqa: E731
-    flat = lambda q: part.quad([(a, b, bottom(a) + 0.012) for a, b in q], "Dark", normal=(0, 0, 1), panel=rng.random())  # noqa: E731
-    for k in range(m):
-        cuts = [x0] + [x for x in knots if x0 < x < min(edge[k], edge[k + 1])]
-        for u, v in zip(cuts, cuts[1:]):
-            flat([(u, y(k)), (v, y(k)), (v, y(k + 1)), (u, y(k + 1))])
-        flat([(cuts[-1], y(k)), (edge[k], y(k)), (edge[k + 1], y(k + 1)), (cuts[-1], y(k + 1))])
+    full, w = x0 + (x1 - x0) * 0.24, half * 0.985
+    cuts = [x0] + [x for x in knots if x0 < x < full] + [full]
+    for a, b in zip(cuts, cuts[1:]):
+        part.quad([(a, -w, bottom(a) + 0.012), (b, -w, bottom(b) + 0.012), (b, w, bottom(b) + 0.012), (a, w, bottom(a) + 0.012)], "Dark", normal=(0, 0, 1))
+    for _ in range(int(3.6 * (x1 - full) * 2 * half)):
+        c = rng.uniform(-1, 1)                  # de um lado ao outro da vala: o meio queima mais longe
+        reach = 0.62 + 0.20 * (1 - c * c) + 0.06 * math.sin(3.1 * c + f1) + 0.05 * math.sin(7.3 * c + f2) + 0.03 * math.sin(17.0 * c + f3)
+        t = rng.random() ** 1.75
+        L, r = rng.uniform(1.0, 3.4) * (1.15 - 0.55 * t), rng.uniform(0.05, 0.17) * (1.25 - 0.85 * t)
+        a = full - 0.6 + (x1 - full) * reach * t
+        b, m = min(a + L, x1 - 0.05), a + L * rng.uniform(0.2, 0.5)
+        if m >= b:
+            continue
+        y = max(-w + r, min(w - r, c * w))
+        part.quad([(a, y, bottom(a) + 0.014), (m, y - r, bottom(m) + 0.014), (b, y + r * rng.uniform(-0.6, 0.6), bottom(b) + 0.014), (m, y + r, bottom(m) + 0.014)], "Dark", normal=(0, 0, 1), panel=rng.random())
 
 
 def kerb(part, x0, x1, half, h=0.5):
@@ -141,13 +148,14 @@ def joint(part, p, d, r):
 
     def make():
         t = 0.03 + r * 0.10
+        e = min(0.42 * r, 0.14)                 # a aba: a de um cano grosso não cresce com ele, ou bateria na do vizinho
         for z in (-t - 0.004, 0.004):
-            part.tube((0, 0, z), (0, 0, z + t), r * 1.42, "Metal", 28, caps=True, smooth=False)
+            part.tube((0, 0, z), (0, 0, z + t), r + e, "Metal", 28, caps=True, smooth=False)
         n = 12 if r > 0.12 else 8
         for k in range(n):
             a = TAU * k / n
-            c, s = r * 1.23 * math.cos(a), r * 1.23 * math.sin(a)
-            part.tube((c, s, -t - 0.02), (c, s, t + 0.02), max(0.006, r * 0.055), "Dark", 6, caps=True, smooth=False)
+            c, s = (r + e * 0.55) * math.cos(a), (r + e * 0.55) * math.sin(a)
+            part.tube((c, s, -t - 0.02), (c, s, t + 0.02), max(0.006, min(0.022, r * 0.055)), "Dark", 6, caps=True, smooth=False)
     part.transformed(Matrix.Translation(p) @ q, make)
 
 
