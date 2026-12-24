@@ -134,10 +134,10 @@ As medidas estão em `Tools/Art/rocket_parts_params.py`, e o gerador é o `Tools
 | Peça | O que é | Comprimento | Sockets |
 |---|---|---|---|
 | `Mount` | Seção dos motores do 1º estágio, com os pontos por onde a plataforma segura | 0,90 m | `Top`, `Engine_00` em diante |
-| `TankS`, `TankM`, `TankL` | Tanques dos dois estágios | 1,5, 3 e 6 m | `Top` |
+| `TankS`, `TankM`, `TankL` | Tanques dos dois estágios | 1,5, 3 e 6 m | `Top`, `Vent_1`, `Vent_2` |
 | `Interstage` | Interestágio, aberto em cima. Vai com o 1º estágio | 1,90 m | `Top` |
 | `MountVac` | Anel do motor do 2º estágio | 0,35 m | `Top`, `Engine_00` |
-| `Avionics` | Computadores, antenas e o adaptador da carga | 0,40 m | `Top` |
+| `Avionics` | Computadores, antenas, jatos de manobra e o adaptador da carga | 0,40 m | `Top`, `Rcs_1` a `Rcs_4` |
 | `Fairing_A`, `Fairing_B` | Metades da carenagem, A em +Y e B em −Y | 2,60 m | — |
 | `Engine`, `EngineVac` | Motores do 1º e do 2º estágio | veja abaixo | `Exhaust` |
 
@@ -175,7 +175,8 @@ As medidas estão em `Tools/Art/rocket_parts_params.py`, e o gerador é o `Tools
 - **Na carga máxima, nenhum aguenta perder um motor na decolagem.** Com menos carga a folga cresce; quanto, é para o código medir quando as peças entrarem nos dados.
 - **O que muda de uma geração para a outra,** à vista: Q1, chapa rebitada, com longarinas por fora e bocal de tubos; Q2, anéis de alumínio soldados; Q3, fibra de carbono enrolada e bombas elétricas; Q4, pele lisa, bocal impresso e interestágio vazado, para o 2º estágio acender ainda preso.
 - **Slots:** os do foguete, mais `Foil`, `Livery2`, `Accent` e a pintura brilhante.
-- **Verificação:** no gerador, medidas, saliências e o motor de vácuo com 4° de gimbal sem tocar no interestágio; na importação, encaixes, sockets, diâmetro, e a pilha montada pelos sockets dentro de 20 m.
+- **Os jatos e os respiros** estão nas mesmas posições em toda qualidade, e nas três classes: `Rcs_*` a 45°, 135°, 225° e 315°, e `Vent_*` a 140° e 220°, com o yaw para fora.
+- **Verificação:** no gerador, medidas, saliências, encaixe das partes, cada motor contra a peça em que se prende e o motor de vácuo com 4° de gimbal sem tocar no interestágio; na importação, encaixes, sockets, diâmetro, e a pilha montada pelos sockets dentro de 20 m.
 
 ### Classe média
 
@@ -2325,6 +2326,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
     - **Gavião atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Upper`, e respiros nele, no `CoreTop` e em cada lateral (`Vent_1`).
     - **Colibri atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Top1`, que volta, e no `Stage2`, e respiros nele e no `Tank1`.
     - **Quero-quero atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Stage3`, e um respiro no `Stage1` e outro no `Stage2`. A Sonda não tem jatos nem respiros.
+    - **Peças de foguete atendidas em 23/12/2026:** nas três classes, `Rcs_1` a `Rcs_4` no `Avionics` e `Vent_1` e `Vent_2` em todo tanque.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
 - **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
@@ -2791,3 +2793,11 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O que entrou:** um conduíte por fora, entre as janelas e as aletas, as placas das mangueiras do mastro, ferragens de frente para as garras da mesa, portas, respiros, válvulas de alívio, jatos de manobra, câmeras, empurradores da separação, e a escotilha, os fechos e a forração da carenagem. A Sonda ganhou a tampa do paraquedas, uma câmera e tornozelos nos pés.
   - **`rocket_props.mini`** põe as peças da biblioteca em escala menor. Nasceu no Colibri e agora serve aos dois.
   - **A plataforma e o mastro dele não mudaram:** os 109 grupos soltos ficam para o repasse das plataformas.
+- 2026-12-23: o repasse de detalhes chega às peças de foguete, nas três classes e nas quatro qualidades. As formas, as medidas e as cores não mudaram. **Esperando a aprovação do dono do projeto.**
+  - **69 grupos soltos:** 8 nas pequenas, 16 nas médias e 45 nas pesadas. Eram as travas da carenagem, nos cones, as garrafas de hélio e os cabos dos computadores.
+  - **Os motores do 1º estágio atravessavam a placa térmica,** que era fechada, em todas as doze qualidades. Cada um sai agora de um poço do tamanho da bomba dele, e o gerador confere os motores contra o `Mount`, o `MountVac` e o `Interstage`.
+  - **No adaptador da classe média,** o fundo de dentro furava o cone e aparecia por fora como um anel preto. Ficou mais raso.
+  - **Portas:** no `Mount` das classes pequena e pesada e no `Avionics`, uma ficava embaixo do conduíte. Os tubos de enchimento do fundo do `Mount` caíam dentro dos poços e viraram uma placa no lado −X.
+  - **O casco rebitado da Q1 ganhou recortes:** as longarinas param em volta de cada porta. No carbono da Q3, cada peça assenta numa base por cima das fitas.
+  - **O que entrou:** ferragens para as garras da plataforma (menos na classe pequena, onde só cabem 2 cm de saliência), escotilha e câmeras no interestágio, respiros, válvulas de alívio e tampas de inspeção nos tanques, jatos de manobra, antenas, o computador e os cabos de cada motor, e a cinta, os fechos, a escotilha e a forração da carenagem.
+  - **`G.engine`, `G.joint` e `G.skin` são de quase todos os foguetes:** nenhum deles muda. As opções novas só valem quando pedidas.

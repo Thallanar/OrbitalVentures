@@ -2746,15 +2746,25 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 *O 2º estágio visto por baixo. Antes, o motor não se prendia em nada; as seis vigas levam a força dele ao casco.*
 
+**As peças avulsas (23/12/2026).** São as que o jogador vai usar para montar os próprios foguetes: três tamanhos, com quatro gerações de tecnologia em cada um. Em todas as doze combinações, os motores atravessavam o fundo do foguete, e agora saem de poços. Os detalhes novos ficam no mesmo lugar em qualquer geração, para as peças combinarem quando o jogador misturar.
+
+![O fundo da base pesada de última geração, com os 19 motores nos poços](img/foguetes/pecas/m3-pecas-fundo.jpg)
+
+*A base da classe pesada, com 19 motores. Cada um tem o seu poço, na medida da bomba que o alimenta.*
+
+![As peças médias da primeira geração, de chapa rebitada](img/foguetes/pecas/m3-pecas-rebitadas.jpg)
+
+*As peças médias da primeira geração. Os reforços verticais do casco param em volta das portas, como numa construção de verdade.*
+
 **O que falta:** a mesma varredura passou em todos os foguetes, antes do repasse, e contou os grupos de partes soltas, a mais de 2 cm do corpo. São 5.249, quase sempre o mesmo detalhe repetido muitas vezes:
 
 | Foguete | Grupos soltos |
 |---|---|
 | Kestrel 9 | 0 |
-| Peças pequenas | 8 |
+| Peças pequenas | 0 (eram 8) |
 | Carcará | 16 |
-| Peças médias | 16 |
-| Peças pesadas | 45 |
+| Peças médias | 0 (eram 16) |
+| Peças pesadas | 0 (eram 45) |
 | Quero-quero e Sonda | 117: os 8 do foguete estão corrigidos, e os 109 da plataforma ficam para o repasse delas |
 | Colibri | 125: os 4 do foguete estão corrigidos, e os 121 da plataforma e da área de pouso ficam para o repasse delas |
 | Gavião | 239: os 90 do foguete estão corrigidos, e os 149 da plataforma ficam para o repasse delas |
