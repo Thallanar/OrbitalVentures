@@ -9,6 +9,8 @@ metal, e por isso os tanques são redondos. O lançador os mostra por janelas; a
 Uma versão só, básica (fábrica nível 1).
 """
 
+import math
+
 import launchpad_levels_params as LL
 
 N1 = LL.N1
@@ -28,6 +30,14 @@ WINDOW = {"Stage1": 0.36, "Stage2": 0.32}
 ENGINES = {"Engine1": (1.05, 1.90, 0.70, "Tail"), "Engine2": (0.90, 1.15, 0.15, "Stage2"), "Engine3": (0.34, 0.50, 0.12, "Stage3")}
 STAGES = ((300, 266, 236, 12000, 1500), (62, 290, 0, 3700, 480), (7, 298, 0, 520, 115))         # kN, Isp no vácuo e no mar, propelente e massa seca
 FAIRING_MASS, PAYLOAD = 60, 190
+
+# Os detalhes, da biblioteca dos foguetes médios (rocket_props.py), nesta escala
+S_VENT, S_JET = 0.60, 0.50
+VENT_DROP, VENT_OUT, RCS_OUT = 0.17, 0.04, 0.07         # a saída do respiro, abaixo do centro e para fora do casco, e a dos jatos, antes da escala
+VENTS = {"Stage1": ((45.0, 6.15),), "Stage2": ((45.0, 1.05),)}                              # (ângulo, altura na peça)
+RELIEFS = {"Stage1": ((315.0, 6.15),), "Stage2": ((315.0, 1.05),)}
+JETS = {"Stage3": tuple((a, 0.45) for a in (40.0, 140.0, 220.0, 320.0))}    # longe do conduíte
+CONDUIT = 126.0              # o ângulo do conduíte: entre as janelas, as aletas e as tampas de estouro
 
 # A Sonda: um estágio, de pé sobre as próprias pernas
 SR = 0.56
@@ -80,6 +90,10 @@ def sockets(part):
             out["Exhaust"] = ((0.0, 0.0, -length), 0.0)
     if part == "Tail":
         out.update(around(FIN_YAWS, R, FIN[2]))
+    for spot, name, off, drop, k in ((VENTS, "Vent", VENT_OUT, VENT_DROP, S_VENT), (JETS, "Rcs", RCS_OUT, 0.0, S_JET)):
+        for n, (deg, z) in enumerate(spot.get(part, ())):
+            a, q = math.radians(deg), R + off * k
+            out[f"{name}_{n + 1}"] = ((q * math.cos(a), q * math.sin(a), z - drop * k), deg)
     if part == "SondaFrame":
         out["Engine_00"] = ((0.0, 0.0, SONDA_ENGINE[2]), 0.0)
         out.update(around(SONDA_LEGS, SR, 0.0))

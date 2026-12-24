@@ -39,6 +39,7 @@ SEG = 112
 E = G.EDGE
 PROBLEMS = []
 rad = math.radians
+mini = D.mini
 
 
 # --- Casco cônico ---------------------------------------------------------------------------------------------------------------------------------------
@@ -67,11 +68,6 @@ def joints(part, name, low=True, top=True, dome=0.1):
 def at(name):
     """O raio do casco de uma peça, como função da altura nela."""
     return lambda z: P.radius(P.base(name) + z)
-
-
-def mini(part, rf, s, fn, a, z, *args, **kw):
-    """Uma peça da biblioteca, feita para os foguetes médios, na escala `s`: `fn(part, raio, a, z, ...)`, no casco `rf`."""
-    part.transformed(Matrix.Translation((0, 0, z)) @ Matrix.Scale(s, 4), lambda: fn(part, lambda h: rf(z + h * s) / s, a, 0.0, *args, **kw))
 
 
 def conduit(part, name, z0, z1, start=False, end=False):

@@ -2736,6 +2736,16 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 *Embaixo, a placa por onde ele é abastecido. O quadrado claro é um radar de pouso, ao lado da perna dobrada.*
 
+**O nono: o Quero-quero, com a Sonda (23/12/2026).** Os dois mostram os tanques redondos, e era neles que estava o defeito: canos e barras passavam por dentro das esferas. Na Sonda, a treliça tinha quatro lados, e o meio de cada um entrava nos tanques. Com oito lados, ela dá a volta por fora.
+
+![A treliça da Sonda, com os canos e os fios por fora dos tanques](img/foguetes/quero-quero/m3-quero-sonda-tanques.jpg)
+
+*A treliça de oito lados. A caixa branca é o controle, e os fios dela descem até o motor sem encostar nos tanques.*
+
+![O 2º motor do Quero-quero, preso ao casco por seis vigas](img/foguetes/quero-quero/m3-quero-motor2.jpg)
+
+*O 2º estágio visto por baixo. Antes, o motor não se prendia em nada; as seis vigas levam a força dele ao casco.*
+
 **O que falta:** a mesma varredura passou em todos os foguetes, antes do repasse, e contou os grupos de partes soltas, a mais de 2 cm do corpo. São 5.249, quase sempre o mesmo detalhe repetido muitas vezes:
 
 | Foguete | Grupos soltos |
@@ -2745,7 +2755,7 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 | Carcará | 16 |
 | Peças médias | 16 |
 | Peças pesadas | 45 |
-| Quero-quero e Sonda | 117 |
+| Quero-quero e Sonda | 117: os 8 do foguete estão corrigidos, e os 109 da plataforma ficam para o repasse delas |
 | Colibri | 125: os 4 do foguete estão corrigidos, e os 121 da plataforma e da área de pouso ficam para o repasse delas |
 | Gavião | 239: os 90 do foguete estão corrigidos, e os 149 da plataforma ficam para o repasse delas |
 | Jaburu | 327: os 174 do foguete estão corrigidos, e os 153 da plataforma ficam para o repasse delas |
