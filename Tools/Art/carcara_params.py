@@ -11,6 +11,7 @@ Duas versões: V1, de aço (fábrica nível 1), e V2, de fibra de carbono (fábr
 jogo: de Alcântara, as duas chegam a 200 km com a carga daqui.
 """
 
+import math
 from dataclasses import dataclass
 
 import launchpad_levels_params as LL
@@ -34,6 +35,7 @@ COLLAR_ASSET = "SM_Carcara_Collar"
 JAWS = tuple(LL.N1.hinge[2] + z for z in LL.N1.jaws)      # as garras do mastro, a partir do plano dos bocais
 COLLAR_Z = JAWS[1]              # o colar fecha o vão da garra de cima, onde o foguete é mais fino
 COLLAR_H = 0.30
+JETS, S_JET, RCS_OUT = tuple((a, 0.31) for a in (45.0, 135.0, 225.0, 315.0)), 0.18, 0.07        # no Stage4: (ângulo, altura), a escala da peça da biblioteca e a saída dela
 
 
 @dataclass
@@ -77,6 +79,9 @@ def sockets(part):
     if part == "Motor1":
         x = {0.0: (R1, 0.0), 90.0: (0.0, R1), 180.0: (-R1, 0.0), 270.0: (0.0, -R1)}
         out.update({n: ((*x[a], FIN_Z), a) for n, a in FIN_YAWS.items()})
+    if part == "Stage4":
+        r = R4 + RCS_OUT * S_JET
+        out.update({f"Rcs_{k + 1}": ((r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), z), a) for k, (a, z) in enumerate(JETS)})
     return out
 
 

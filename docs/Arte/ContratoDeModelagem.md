@@ -270,7 +270,7 @@ O primeiro dos modelos pré-definidos novos: um foguete pequeno de **combustíve
 | `Inter23` | Saia do 2º para o 3º | 0,9 m | 0,94 para 0,72 m | `Top` |
 | `Motor3` | 3º motor | 1,9 m | 0,72 m | `Top`, `Exhaust` |
 | `Inter34` | Saia do 3º para o 4º | 0,4 m | 0,72 para 0,84 m | `Top` |
-| `Stage4` | Estágio líquido, com os computadores e o adaptador da carga | 0,6 m | 0,84 m | `Top`, `Exhaust` |
+| `Stage4` | Estágio líquido, com os computadores e o adaptador da carga | 0,6 m | 0,84 m | `Top`, `Exhaust`, `Rcs_1` a `Rcs_4` |
 | `Fairing` | Metades da carenagem, `Fairing_A` (+Y) e `Fairing_B` (−Y) | 2,4 m | 0,84 m | — |
 | `Fin` | Aleta, quatro por foguete | 2,35 m de altura, 0,56 m para fora | — | — |
 
@@ -2327,6 +2327,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
     - **Colibri atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Top1`, que volta, e no `Stage2`, e respiros nele e no `Tank1`.
     - **Quero-quero atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Stage3`, e um respiro no `Stage1` e outro no `Stage2`. A Sonda não tem jatos nem respiros.
     - **Peças de foguete atendidas em 23/12/2026:** nas três classes, `Rcs_1` a `Rcs_4` no `Avionics` e `Vent_1` e `Vent_2` em todo tanque.
+    - **Carcará atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Stage4`. Não há respiros: os motores sólidos não têm nada que ferva.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
 - **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
@@ -2801,3 +2802,11 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O casco rebitado da Q1 ganhou recortes:** as longarinas param em volta de cada porta. No carbono da Q3, cada peça assenta numa base por cima das fitas.
   - **O que entrou:** ferragens para as garras da plataforma (menos na classe pequena, onde só cabem 2 cm de saliência), escotilha e câmeras no interestágio, respiros, válvulas de alívio e tampas de inspeção nos tanques, jatos de manobra, antenas, o computador e os cabos de cada motor, e a cinta, os fechos, a escotilha e a forração da carenagem.
   - **`G.engine`, `G.joint` e `G.skin` são de quase todos os foguetes:** nenhum deles muda. As opções novas só valem quando pedidas.
+- 2026-12-23: o repasse de detalhes chega ao Carcará, nas duas versões, e termina nos foguetes. As formas, as medidas e as cores não mudaram. **Aprovado pelo dono do projeto no mesmo dia.**
+  - **16 grupos soltos, 8 em cada versão:** os três bocais não se prendiam no motor e ganharam uma flange aparafusada. No 4º estágio, o motor e os quatro tanques flutuavam: agora há uma coluna até o piso, berços e canos.
+  - **Os atuadores dos bocais** acabavam no ar em cima e encostavam de raspão embaixo. Ganharam um suporte em cada ponta.
+  - **O conduíte** parava no fim de cada motor. Agora passa também pelas saias, e as longarinas dão lugar a ele. As chapas onde a mesa segura atravessavam a parede de dentro e ficaram só por fora.
+  - **O que entrou,** dentro dos 2 cm de saliência: portas nos motores e nas saias, antenas, câmeras viradas para as aletas, jatos de quatro bocais no lugar dos pares de furos, garrafas de gás, os cabos dos computadores, e a cinta, os fechos, a escotilha e a forração da carenagem.
+  - **O gerador confere** cada bocal dentro da saia, além do encaixe, da mesa e do mastro. O colar do mastro não mudou.
+  - **O mastro da plataforma de nível 1,** achado pelo dono do projeto na revisão do colar: os anéis das garras tinham as pontas ocas, os braços delas acabavam ao lado das colunas, atravessando a mangueira grossa, e os pistões não se prendiam em nada. Os braços saem agora das colunas, por fora das mangueiras, os pistões têm um suporte no piso e um olhal nos anéis, e cada ponta tem uma ponteira.
+  - **No mesmo mastro:** a mangueira grossa era maior que a caixa em que termina, todas começavam no ar, no pé, e a lâmpada de cima estava solta. O conserto vale para `SM_LaunchPad_N1_Mast`, `SM_LaunchPad_Colibri_Mast` e `SM_LaunchPad_QueroQuero_Mast`, que usam a mesma função, e os geradores deles passam a conferir o encaixe do mastro. As mesas e os pátios continuam para o repasse das plataformas.

@@ -511,6 +511,7 @@ def build_pad():
 def build_mast():
     part = artlib.Part(P.MAST)
     patched(lambda: N1.mast(part, P.HOSES))
+    PROBLEMS.extend(N1.loose(part))
     return part
 
 
