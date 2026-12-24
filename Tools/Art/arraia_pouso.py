@@ -3,9 +3,11 @@
     blender -b --factory-startup -P Tools/Art/arraia_pouso.py -- [--quadros=0,30,60] [--previa]
 
 Renderiza os quadros em Intermediate/Clips/arraia_pouso/ (só os de `--quadros`, se vier) e, no fim, monta Intermediate/Art/Imagens/revisao/naves/arraia/
-arraia_paraquedas.mp4. O velame é animado com as formas gravadas nos mapas de UV da própria peça (chute_motion.py), como a Unreal vai fazer."""
+arraia_paraquedas.mp4. O velame é animado com as formas gravadas nos mapas de UV da própria peça (chute_motion.py), como a Unreal vai fazer.
+O ffmpeg é o do sistema (o do Anaconda, que pode vir antes no PATH, não tem o libx264); FFMPEG troca o caminho."""
 
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -185,7 +187,7 @@ def main():
         sys.exit("o velame raspa na pista")
     if picked is None:
         VIDEO.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(FRAMES / "q%04d.png"), "-c:v", "libx264", "-crf", "18", "-preset", "slow",
+        subprocess.run([os.environ.get("FFMPEG", "/usr/bin/ffmpeg"), "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(FRAMES / "q%04d.png"), "-c:v", "libx264", "-crf", "18", "-preset", "slow",
                         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(VIDEO)], check=True)
         print("vídeo:", VIDEO)
 
