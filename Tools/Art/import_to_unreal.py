@@ -967,7 +967,7 @@ def verify_sockets(check, mesh, want, tol=0.5):
 
 def verify_quero(check, m):
     """Quero-quero e a Sonda: encaixes, sockets (aletas e pernas com yaw), altura, e a plataforma de nível 1 adaptada, com os limites da original."""
-    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "LightPanel", "ScreenLine")
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "LightPanel", "ScreenLine", "Glass")
     for part in QQ.PIECES:
         key, name = part.split("_")[0], QQ.asset(part)
         mesh, want = m[name], QQ.sockets(key)

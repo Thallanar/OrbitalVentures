@@ -978,11 +978,11 @@ O foguete pequeno mais barato e mais arriscado: baixo e gordo, de chapa rebitada
 | Peça | O que é | Comprimento | Sockets |
 |---|---|---|---|
 | `SM_QueroQuero_Tail` | Saia do 1º motor, com as bases das aletas | 1,3 m | `Top`, `Engine_00`, `Fin_1`, `Fin_2`, `Fin_3`, `Fin_4` |
-| `SM_QueroQuero_Stage1` | 1º estágio: quatro tanques esféricos e 16 janelas | 7,2 m | `Top` |
+| `SM_QueroQuero_Stage1` | 1º estágio: quatro tanques esféricos e 16 janelas | 7,2 m | `Top`, `Vent_1` |
 | `SM_QueroQuero_Inter12` | Interestágio, aberto em cima | 1,4 m | `Top` |
-| `SM_QueroQuero_Stage2` | 2º estágio: dois tanques e 8 janelas | 3,3 m | `Top`, `Engine_00` |
+| `SM_QueroQuero_Stage2` | 2º estágio: dois tanques e 8 janelas | 3,3 m | `Top`, `Engine_00`, `Vent_1` |
 | `SM_QueroQuero_Inter23` | Anel para o 3º motor | 0,5 m | `Top` |
-| `SM_QueroQuero_Stage3` | 3º estágio: quatro tanques pequenos, os computadores e o adaptador da carga | 0,9 m | `Top`, `Engine_00` |
+| `SM_QueroQuero_Stage3` | 3º estágio: quatro tanques pequenos, os computadores e o adaptador da carga | 0,9 m | `Top`, `Engine_00`, `Rcs_1` a `Rcs_4` |
 | `SM_QueroQuero_Fairing` | Metades da carenagem, `Fairing_A` (+Y) e `Fairing_B` (−Y) | 2 m | — |
 | `SM_QueroQuero_Engine1`, `2` e `3` | Os motores, sem bombas | 1,9, 1,15, 0,5 m | `Exhaust` |
 | `SM_QueroQuero_Fin` | Aleta, quatro por foguete | 1,9 m de altura | — |
@@ -2324,6 +2324,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
     - **Jaburu atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Stage2`, e respiros nele e no `Tank1`.
     - **Gavião atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Upper`, e respiros nele, no `CoreTop` e em cada lateral (`Vent_1`).
     - **Colibri atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Top1`, que volta, e no `Stage2`, e respiros nele e no `Tank1`.
+    - **Quero-quero atendido em 23/12/2026:** `Rcs_1` a `Rcs_4` no `Stage3`, e um respiro no `Stage1` e outro no `Stage2`. A Sonda não tem jatos nem respiros.
 - **Para o código: os painéis do Jabuti e do Tatu.** No Jabuti, o braço levanta, o leque abre e o painel segue o Sol. No Tatu, as folhas abrem em sanfona. Os pivôs estão em [Jabuti](#jabuti) e [Tatu](#tatu).
 - **Para o código: as pernas do Quero-quero Lunar.** O braço que trava cada perna tem um joelho, e o código precisa resolver o ângulo dele a cada quadro. A tabela e a conta estão em [Quero-quero Lunar](#quero-quero-lunar).
 - **Para o dono do projeto e a arte: quem freia o Quero-quero Lunar na chegada à Lua.** Ele gasta tudo para descer e subir. Para entrar na órbita da Lua, precisa de um estágio de frenagem por baixo ou da carona de outra nave. O Guará tem peso de sobra para isso. **Atendido em 20/12/2026, por decisão do dono do projeto:** um estágio de frenagem separado, o mesmo para as duas naves, descartado antes do pouso. Está em [Caranguejeira](#caranguejeira). Falta a ligação com o Guará.
@@ -2782,3 +2783,11 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **As peças da biblioteca entram em escala menor,** de 0,42 a 0,7: elas foram feitas para corpos de 3 m ou mais, e este tem de 1,1 a 2,3 m.
   - **O que entrou:** uma placa curva de frente para as mangueiras do mastro, os engates na ligação com a mesa, chapas rentes onde as garras apertam (elas ficam a 1 cm do casco), trincos para as pernas dobradas, dois radares de pouso, câmeras, respiros, jatos de manobra, uma escotilha e a forração na carenagem.
   - **Para o repasse das plataformas:** além dos 107 grupos soltos da plataforma e dos 14 do resto, as mangueiras do mastro de nível 1 aparecem por fora da caixa em que terminam.
+- 2026-12-23: o repasse de detalhes chega ao Quero-quero e à Sonda. As formas, as medidas e as cores não mudaram, menos a treliça da Sonda. **Esperando a aprovação do dono do projeto.**
+  - **8 grupos soltos no foguete:** os quatro tanques e as quatro garrafas do 3º estágio, que ganharam berços no piso e canos até a coluna do motor.
+  - **A treliça da Sonda tinha quatro faces, e as barras passavam por dentro dos três tanques:** o meio de cada face ficava a 36 cm do eixo, e os tanques têm 44 cm de raio. Agora tem oito faces, com quatro tubos finos a mais. Os canos e os fios, que também entravam nos tanques ou acabavam no ar, passam por fora e chegam à coluna do motor. O gerador confere os três tanques.
+  - **No 1º estágio, os canos furavam os tanques redondos,** porque entre eles e o forro sobram 2,7 cm: viraram dutos achatados. Os anéis de luz têm um vão para eles.
+  - **O 2º motor não se prendia em nada.** Ganhou uma cruz de seis vigas. No 1º, os canos do motor cruzavam a cruz dele, que girou 30°.
+  - **O que entrou:** um conduíte por fora, entre as janelas e as aletas, as placas das mangueiras do mastro, ferragens de frente para as garras da mesa, portas, respiros, válvulas de alívio, jatos de manobra, câmeras, empurradores da separação, e a escotilha, os fechos e a forração da carenagem. A Sonda ganhou a tampa do paraquedas, uma câmera e tornozelos nos pés.
+  - **`rocket_props.mini`** põe as peças da biblioteca em escala menor. Nasceu no Colibri e agora serve aos dois.
+  - **A plataforma e o mastro dele não mudaram:** os 109 grupos soltos ficam para o repasse das plataformas.
