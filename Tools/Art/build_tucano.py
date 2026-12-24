@@ -569,7 +569,7 @@ def build_pad():
             extra(part)
         x, y, r = P.LH2_SPHERE                  # a esfera de hidrogênio, longe da de oxigênio, e a linha que desce para o duto
         PP.cryo_sphere(part, x, y, r, "GlossWhite", band="Accent")
-        pipe(part, [(x, y, D + 3.1), (x, y, D + 2.2), (x - r - 2.2, y, D + 2.2), (x - r - 2.2, y, D + 0.2)], 0.18, "GlossWhite")
+        PP.bend_pipe(part, [(x, y, D + 3.1), (x, y, D + 2.2), (x - r - 2.2, y, D + 2.2), (x - r - 2.2, y, D + 0.2)], 0.18, "GlossWhite")
         span(part, x - r - 2.9, x - r - 1.5, y - 0.7, y + 0.7, D, D + 0.35, "Concrete")
         BL.cameras(part)
     finally:

@@ -302,16 +302,13 @@ def propellants(part):
     pz = P.PIPE_Z
     tx = P.TOWER_CENTER_X - P.TOWER_HALF - 2.0
     face, over = P.TOWER_FACE_X - 1.1, pz + 0.45     # por dentro das vigas e do guarda-corpo; na torre, por cima da sapata e da viga de baixo
-    lox = [(x, y, pz), (tx, y, pz), (tx, 2.6, pz), (tx, 2.6, over), (face, 2.6, over), (face, 2.6, P.ARM_FAIRING_Z - 1.4)]
     rp1_y = (P.RP1_TANKS[0][1] + P.RP1_TANKS[1][1]) / 2
-    rp1 = [(P.RP1_TANKS[0][0] + P.RP1_LENGTH / 2, rp1_y, pz), (tx, rp1_y, pz), (tx, -2.6, pz), (tx, -2.6, over), (face, -2.6, over),
-           (face, -2.6, P.ARM_S2_Z - 1.4)]
-    for line in (lox, rp1):
-        for p, q in zip(line, line[1:]):
-            part.tube(p, q, P.PIPE_RADIUS, "Metal", 16)
-        for p in line[1:-1]:  # cotovelos
-            part.lathe([(P.PIPE_RADIUS * 1.25 * math.sin(math.pi * i / 6), p[2] - P.PIPE_RADIUS * 1.25 * math.cos(math.pi * i / 6))
-                        for i in range(7)], "Metal", 16, offset=p[:2])
+    for start, side, zt in (([(x, y, zc - r + 0.05), (x, y, pz)], 2.6, P.ARM_FAIRING_Z - 1.4), ([(P.RP1_TANKS[0][0] + 6.9, rp1_y, pz)], -2.6, P.ARM_S2_Z - 1.4)):
+        line = [*start, (tx, start[-1][1], pz), (tx, side, pz), (tx + 0.42, side, pz), (tx + 0.95, side, over), (face, side, over), (face, side, zt)]
+        G.bend_pipe(part, line, P.PIPE_RADIUS)
+        for u in (-18.6, -12.4):                # os berços, sobre a sapata da torre
+            part.box((u, side, (z0 + 0.6 + over - 0.15) / 2), (0.30, 0.36, over - 0.15 - z0 - 0.6), "Metal")
+        line = line[len(start) - 1:]
         for p, q in zip(line[:2], line[1:3]):  # apoios no chão
             seg = Vector(q) - Vector(p)
             for t in range(1, max(2, int(seg.length / 6))):
@@ -522,7 +519,14 @@ def review(pad, arm, shots=()):
     shoot(OUT / "review_pad_leitos.png", (-13.0, -9.5, 5.0), (-8.5, -3.2, 2.0), 28)
     shoot(OUT / "review_pad_esfera.png", (-14.0, 27.0, 6.5), (-28.0, 17.0, 6.5), 26)
     shoot(OUT / "review_pad_esfera_topo.png", (-35.5, 9.0, 17.0), (-29.0, 17.0, 12.0), 35)
-    shoot(OUT / "review_pad_casa.png", (-22.5, -5.5, 4.0), (-29.5, 0.5, 1.8), 24)
+    shoot(OUT / "review_pad_casa.png", (-21.5, -7.5, 4.6), (-30.5, -0.8, 1.9), 24)
+    shoot(OUT / "review_pad_casa_porta.png", (-24.6, -4.6, 2.6), (-30.5, -2.6, 1.8), 24)
+    shoot(OUT / "review_pad_casa_tras.png", (-45.5, 9.5, 5.5), (-36.5, -0.5, 2.0), 26)
+    shoot(OUT / "review_pad_trafo.png", (-28.6, -11.0, 3.6), (-34.4, -9.0, 1.4), 26)
+    shoot(OUT / "review_pad_canos.png", (-20.5, 21.5, 3.2), (-26.5, 16.0, 1.2), 26)
+    shoot(OUT / "review_pad_canos_torre.png", (-22.0, 8.5, 3.4), (-17.5, 1.5, 1.2), 26)
+    shoot(OUT / "review_pad_canos_rp1.png", (-17.0, -13.0, 3.4), (-21.5, -18.5, 1.0), 26)
+    shoot(OUT / "review_pad_adutora.png", (11.5, -15.5, 4.2), (5.5, -9.0, 1.2), 28)
     shoot(OUT / "review_pad_teto.png", (-24.0, 11.0, 78.0), (-14.0, 0.0, 73.0), 28)
     shoot(OUT / "review_pad_mastro.png", (-24.5, -22.0, 12.5), (-33.5, -29.0, 8.0), 30)
     shoot(OUT / "review_pad_topo_torre.png", (-3.0, 9.0, 72.0), (-10.0, 2.5, 70.0), 30)

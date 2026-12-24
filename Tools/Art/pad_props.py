@@ -107,6 +107,71 @@ def kerb(part, x0, x1, half, h=0.5):
         rail(part, (x0 + 0.1, s * (half + 0.18), D + h), (x1 - 0.1, s * (half + 0.18), D + h), "Metal")
 
 
+def bend_pipe(part, points, r, slot="Metal", flanges=True, bend=1.6):
+    """Tubulação inteira num tubo só, com curvas de raio `bend` × r nas quinas, onde cabem, e um par de flanges parafusados nos trechos longos."""
+    pts = [Vector(p) for p in points]
+    line = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        a, p, b = pts[i - 1], pts[i], pts[i + 1]
+        u, v = (a - p).normalized(), (b - p).normalized()
+        half = u.angle(v) / 2                   # metade do ângulo entre os dois trechos
+        if half > math.radians(89.5):
+            line.append(p)
+            continue
+        room = min((a - p).length * (0.92 if i == 1 else 0.48), (b - p).length * (0.92 if i == len(pts) - 2 else 0.48))
+        t = min(bend * r / math.tan(half), room)
+        c = p + (u + v).normalized() * (t / math.cos(half))
+        p0, p1 = p + u * t - c, p + v * t - c
+        n = max(3, round((math.pi - 2 * half) / math.radians(9)))
+        w = math.pi - 2 * half
+        line += [c + (p0 * math.sin((1 - k / n) * w) + p1 * math.sin(k / n * w)) / math.sin(w) for k in range(n + 1)]
+    line.append(pts[-1])
+    part.sweep(line, [r] * len(line), slot, sides=max(12, min(28, round(r * 90))), cap=True)
+    if flanges:
+        for a, b in zip(pts, pts[1:]):
+            if (b - a).length > 3.0:
+                d = (b - a).normalized()
+                for p in (a + d * (bend * r + 0.30), b - d * (bend * r + 0.30)):
+                    joint(part, p, d, r)
+
+
+def joint(part, p, d, r):
+    """Um par de flanges em volta de um cano de eixo `d`, com os parafusos."""
+    q = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+
+    def make():
+        t = 0.03 + r * 0.10
+        for z in (-t - 0.004, 0.004):
+            part.tube((0, 0, z), (0, 0, z + t), r * 1.42, "Metal", 28, caps=True, smooth=False)
+        n = 12 if r > 0.12 else 8
+        for k in range(n):
+            a = TAU * k / n
+            c, s = r * 1.23 * math.cos(a), r * 1.23 * math.sin(a)
+            part.tube((c, s, -t - 0.02), (c, s, t + 0.02), max(0.006, r * 0.055), "Dark", 6, caps=True, smooth=False)
+    part.transformed(Matrix.Translation(p) @ q, make)
+
+
+def line_valve(part, p, d, r, up=(0.0, 0.0, 1.0)):
+    """Válvula de gaveta na linha: o cano, de raio `r` e eixo `d`, passa por dentro do corpo, entre dois pares de flanges; a haste e o volante sobem para `up`."""
+    d, z = Vector(d).normalized(), Vector(up).normalized()
+    y = z.cross(d)
+    m = Matrix((d, y, z)).transposed().to_4x4()
+
+    def make():
+        for s in (-1, 1):
+            joint(part, Vector((s * r * 2.1, 0, 0)), Vector((1, 0, 0)), r)
+        body = [(r * 0.98, -r * 1.9), (r * 1.12, -r * 1.8), (r * 1.55, -r * 0.9), (r * 1.62, 0.0), (r * 1.55, r * 0.9), (r * 1.12, r * 1.8), (r * 0.98, r * 1.9)]
+        part.transformed(Matrix.Rotation(math.radians(90), 4, "Y"), lambda: part.lathe(body, "Metal", 28))
+        h = r * 1.3 + 0.02
+        solid_lathe(part, [(r * 1.0, r * 0.8), (r * 1.0, h + r * 0.5), (r * 1.35, h + r * 0.5), (r * 1.35, h + r * 0.8), (r * 0.8, h + r * 0.9), (r * 0.5, h + r * 1.9), (r * 0.22 + 0.006, h + r * 1.95), (r * 0.22 + 0.006, h + r * 3.4), (0.0, h + r * 3.4)], "Metal", 24)
+        w, zw = r * 1.15 + 0.05, h + r * 3.1
+        t = r * 0.10 + 0.008
+        part.lathe([(w + t * math.cos(TAU * k / 8), zw + t * math.sin(TAU * k / 8)) for k in range(9)], "Accent", 28)
+        for k in range(2):
+            part.box((0, 0, zw), (2 * w, t * 1.6, t * 1.2), "Accent", rotation_z=math.pi / 2 * k + 0.4)
+    part.transformed(Matrix.Translation(p) @ m, make)
+
+
 # --- Equipamentos -------------------------------------------------------------------------------------------------------------------
 
 def nozzle(part, x, y, z, h, yaw, r=0.16):

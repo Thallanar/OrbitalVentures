@@ -9,6 +9,7 @@ import antenna_props as A
 import build_depot as DP
 import build_teststand as T
 import car
+import ehouse_props as EH
 import encaixe
 import launchpad_params as P
 import pad_props as G
@@ -17,7 +18,7 @@ import truck
 from lab_props import solid_lathe
 
 D, TAU = P.DECK_Z, 2 * math.pi
-span, put, rail, pipe = G.span, G.put, G.rail, G.pipe
+span, put, rail, pipe = G.span, G.put, G.rail, G.bend_pipe
 CX, HH = P.TOWER_CENTER_X, P.TOWER_HALF
 INSET = HH - P.TOWER_LEG / 2
 BASE = D + 0.6
@@ -147,8 +148,9 @@ def tower(part):
             if z < zt - 0.4:    # a braçadeira de cada piso, com o braço até a viga
                 part.tube((x, y, z - 0.10), (x, y, z + 0.40), P.PIPE_RADIUS * 1.35, "Metal", 18, caps=True, smooth=False)
                 span(part, x, CX + 3.32, y - 0.08, y + 0.08, z - 0.08, z + 0.08, "Metal")
-        pipe(part, end, 0.17, "Metal", flanges=False)
-        G.valve(part, x, math.copysign(1.4, y), zt + 0.5, 0.7, 0.09)
+        pipe(part, [(x, y, zt - 0.3), *end[1:]], 0.17, "Metal", flanges=False)
+        G.joint(part, Vector((x, y, zt - 0.02)), Vector((0, 0, 1)), P.PIPE_RADIUS)          # a redução, da linha para a mangueira do braço
+        G.line_valve(part, (x, math.copysign(1.45, y), zt + 0.4), (0, 1, 0), 0.17)
     # o teto: guarda-corpo, guincho, ar-condicionado e projetores
     z = top + 0.3
     for a, b in (((-3.9, -3.9), (3.9, -3.9)), ((-3.9, 3.9), (-0.63, 3.9)), ((0.63, 3.9), (3.9, 3.9)), ((-3.9, -3.9), (-3.9, 3.9)), ((3.9, -3.9), (3.9, 3.9))):
@@ -250,7 +252,7 @@ def trench(part):
             p = c + Vector((0, y, 0)) + n * 0.02
             part.tube(p, p + n * 0.05, 0.05, "Metal", 6, caps=True, smooth=False)
     xw = P.PIT_WEST_X - 0.55     # o coletor da cortina: sai do chão ao norte e corre sobre berços
-    pipe(part, [(xw, -hw - 2.4, D - 0.1), (xw, -hw - 2.4, D + 0.35), (xw, hw + 1.4, D + 0.35)], 0.24, "Livery")
+    pipe(part, [(xw, -hw - 2.4, D - 0.4), (xw, -hw - 2.4, D + 0.35), (xw, hw + 1.4, D + 0.35)], 0.24, "Livery")
     part.box((xw, -hw - 2.4, D + 0.04), (0.8, 0.8, 0.08), "Concrete")
     for y in (-4.6, -1.6, 1.6, 4.6, hw + 1.1):
         part.box((xw, y, D + 0.09), (0.55, 0.25, 0.18), "Concrete")
@@ -274,7 +276,7 @@ def trench(part):
     zz = D + 0.75
     for k, x in enumerate((4.6, 6.4)):
         R.rounded(part, x, P.APRON_Y[0] + 1.4, 0.80, 0.85, 0.10, D, D + 0.35, "Concrete", bevel=0.05)      # a caixa por onde a adutora sai do chão
-        pipe(part, [(x, P.APRON_Y[0] + 1.4, D + 0.1), (x, P.APRON_Y[0] + 1.4, zz), (x, -P.TABLE_HALF - 0.6, zz), (x, -P.TABLE_HALF - 0.6, D + 1.35), (x, -P.TABLE_HALF + 0.4, D + 1.35)], 0.42, "Livery")
+        pipe(part, [(x, P.APRON_Y[0] + 1.4, D - 0.3), (x, P.APRON_Y[0] + 1.4, zz), (x, -P.TABLE_HALF - 1.9, zz), (x, -P.TABLE_HALF - 0.7, D + 1.35), (x, -P.TABLE_HALF + 0.4, D + 1.35)], 0.42, "Livery")
         for y in (-31.0, -24.0, -17.0, -11.0):
             span(part, x - 0.35, x + 0.35, y - 0.3, y + 0.3, D, D + 0.4, "Concrete")
         y = -20.5 + k * 1.8
@@ -299,15 +301,16 @@ def propellants(part):
         G.valve(part, x + 0.55 * math.cos(2.1 * k), y + 0.55 * math.sin(2.1 * k), zt + 0.08, 0.8, 0.07)
     for xa, xb, ya, yb in ((x - 7.2, x + 7.2, y - 7.2, y - 7.0), (x - 7.2, x + 7.2, y + 7.0, y + 7.2), (x - 7.2, x - 7.0, y - 7.2, y + 7.2), (x + 7.0, x + 7.2, y - 7.2, y - 0.6), (x + 7.0, x + 7.2, y + 0.6, y + 7.2)):
         span(part, xa, xb, ya, yb, D, D + 0.8, "Concrete")
-    pipe(part, [(x, y, zc - r), (x, y, P.PIPE_Z)], 0.24, "Metal", flanges=False)
-    G.valve(part, x + 2.5, y, P.PIPE_Z + 0.2, 0.9, 0.12)
+    G.joint(part, Vector((x, y, zc - r - 0.35)), Vector((0, 0, 1)), P.PIPE_RADIUS)       # o bocal do fundo da esfera
+    G.line_valve(part, (x + 2.5, y, P.PIPE_Z), (1, 0, 0), P.PIPE_RADIUS)
     for k in range(6):          # vaporizador
         span(part, x + 4.6, x + 6.2, y - 6.2 + k * 0.32, y - 6.16 + k * 0.32, D + 0.3, D + 2.6, "Metal")
     for u in (x + 4.8, x + 6.0):        # os pés, e os coletores que ligam as aletas por baixo e por cima
         span(part, u - 0.08, u + 0.08, y - 6.4, y - 4.4, D, D + 0.32, "Metal")
     # o líquido sai da linha principal e entra por baixo; o gás volta por cima para a esfera, e é ele que a mantém sob pressão
-    pipe(part, [(x + 6.0, y - 6.35, D + 0.60), (x + 6.0, y, D + 0.60)], 0.06, "Metal", flanges=False)
-    G.valve(part, x + 6.0, y - 2.4, D + 0.64, 0.55, 0.05)
+    pipe(part, [(x + 6.0, y - 6.35, D + 0.60), (x + 6.0, y - P.PIPE_RADIUS + 0.03, D + 0.60)], 0.06, "Metal", flanges=False)
+    G.line_valve(part, (x + 6.0, y - 2.4, D + 0.60), (0, 1, 0), 0.06)
+    G.joint(part, Vector((x + 6.0, y - 0.34, D + 0.60)), Vector((0, 1, 0)), 0.06)
     c = Vector((x, y, zc))
     p = Vector((x + 4.8, y - 4.1, zc - 1.6))
     pipe(part, [(x + 4.8, y - 6.35, D + 2.35), (x + 4.8, y - 4.1, D + 2.35), p, c + (p - c).normalized() * (r - 0.03)], 0.06, "Metal", flanges=False)
@@ -325,8 +328,12 @@ def propellants(part):
         part.sweep([(ax - 4.0, ty, top + 1.25), (ax - 4.0, ty + 0.12, top + 1.45), (ax - 4.0, ty + 0.3, top + 1.3)], [0.07] * 3, "Metal", sides=10, cap=True)
         part.tube((ax - 4.0, ty + 0.27, top + 1.325), (ax - 4.0, ty + 0.34, top + 1.27), 0.085, "Dark", 12, caps=True)       # a tela da boca
         pipe(part, [(ax + 5.2, ty, P.RP1_CENTER_Z - P.RP1_RADIUS + 0.1), (ax + 5.2, ty, P.PIPE_Z), (ax + 6.9, ty, P.PIPE_Z), (ax + 6.9, (ay + by) / 2, P.PIPE_Z)], 0.16, "Metal", flanges=False)
-        G.valve(part, ax + 6.2, ty, P.PIPE_Z + 0.12, 0.7, 0.09)
+        G.line_valve(part, (ax + 6.9, (ty + (ay + by) / 2) / 2, P.PIPE_Z), (0, 1, 0), 0.16)
     ym = (ay + by) / 2
+    tee = Vector((ax + 6.9, ym, P.PIPE_Z))      # o tê onde as saídas dos dois tanques viram uma linha só
+    part.tube(tee - Vector((0, 0.34, 0)), tee + Vector((0, 0.34, 0)), 0.245, "Metal", 28, caps=True)
+    for s in (-1, 1):
+        G.joint(part, tee + Vector((0, s * 0.38, 0)), Vector((0, 1, 0)), 0.17)
     span(part, ax - 5.0, ax + 4.4, ym - 0.9, ym + 0.9, top - 0.15, top - 0.08, "Metal")
     for s in (-1, 1):
         rail(part, (ax - 5.0, ym + s * 0.88, top - 0.08), (ax + 4.4, ym + s * 0.88, top - 0.08))
@@ -347,33 +354,10 @@ def yard(part):
         put(part, s * 2.5, P.TABLE_HALF + 1.4, D, 0, lambda: (R.rounded(part, 0, 0, 0.55, 0.8, 0.10, 0.0, 0.55, "Concrete", bevel=0.05),
                                                              [span(part, q * 0.28 - 0.06, q * 0.28 + 0.06, -0.35, 0.35, 0.55, 1.25, "Accent") for q in (-1, 1)],
                                                              part.tube((-0.45, 0, 0.98), (0.45, 0, 0.98), 0.15, "Metal", 22, caps=True)))
-    # casa elétrica
-    x0, x1, y0, y1 = -38.0, -30.5, -7.0, 5.0
-    for y in (y0 + 1.0, (y0 + y1) / 2, y1 - 1.0):
-        span(part, x0 + 0.3, x1 - 0.3, y - 0.3, y + 0.3, D, D + 0.7, "Concrete")
-    span(part, x0, x1, y0, y1, D + 0.7, D + 4.2, "Body")
-    for k in range(24):         # nervuras da chapa
-        y = y0 + 0.25 + k * (y1 - y0 - 0.5) / 23
-        for x in (x0 - 0.02, x1 + 0.02):
-            part.box((x, y, D + 2.4), (0.05, 0.16, 3.3), "Body")
-    span(part, x0 - 0.2, x1 + 0.2, y0 - 0.2, y1 + 0.2, D + 4.2, D + 4.42, "Livery")
-    span(part, x1 + 0.03, x1 + 0.09, -2.2, -0.2, D + 0.75, D + 3.1, "Livery2")
-    part.box((x1 + 0.10, -1.2, D + 1.9), (0.02, 0.03, 2.3), "Dark")
-    part.box((x1 + 0.12, -1.35, D + 1.8), (0.05, 0.04, 0.25), "Metal")
-    part.box((x1 + 0.08, -1.2, D + 3.4), (0.16, 0.5, 0.10), "LightPanel")
-    for k in range(4):
-        part.box((x1 + 0.25 + k * 0.28, -1.2, D + 0.62 - k * 0.17), (0.3, 1.8, 0.04), "Metal")
-    for s in (-1, 1):           # as longarinas e o corrimão, com pés
-        a, b, up = Vector((x1, -1.2 + s * 0.92, D + 0.72)), Vector((x1 + 1.20, -1.2 + s * 0.92, D + 0.03)), Vector((0, 0, 1.0))
-        part.beam(a, b, 0.05, "Body", height=0.18)
-        part.beam(a + up, b + up, 0.045, "Accent")
-        for t in (0.05, 0.95):
-            p = a.lerp(b, t)
-            part.tube(p, p + up, 0.022, "Accent", 6, caps=True)
-    for y in (-5.4, 2.1, 3.9):
-        R.rounded(part, x1 + 0.46, y, 0.42, 0.75, 0.05, D + 1.2, D + 2.9, "Livery2", bevel=0.03)
-        part.transformed(Matrix.Translation((x1 + 0.878, y, D + 2.05)) @ Matrix.Rotation(math.radians(90), 4, "Y"), lambda: solid_lathe(part, [(0.5, 0.0), (0.5, 0.04), (0.08, 0.03), (0.0, 0.03)], "Dark", 28))
-    G.tray(part, (x1, 0.4, D + 2.6), (CX - HH - 0.6, 0.4, D + 2.6), 0.9, 8)
+    x1 = -30.5                  # a casa elétrica, com o transformador ao norte dela
+    part.transformed(Matrix.Translation((x1 - EH.HX, -1.0, D + 0.70)), lambda: EH.house(part, -0.70))
+    EH.transformer(part, x1 - EH.HX - 0.3, -9.35, D, -7.0)
+    G.tray(part, (x1 + 0.045, 0.4, D + 2.6), (CX - HH - 0.6, 0.4, D + 2.6), 0.9, 8)
     span(part, CX - HH - 0.62, CX - HH - 0.17, -0.25, 1.05, BASE, D + 3.1, "Livery2")       # o armário onde os cabos entram, ao pé da torre
     span(part, CX - HH - 0.632, CX - HH - 0.62, 0.39, 0.41, BASE + 0.1, D + 2.3, "Dark")
     for x in (-28.5, -25.0, -21.5):

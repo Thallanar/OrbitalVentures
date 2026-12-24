@@ -202,26 +202,28 @@ def door(part, f, u0, u1, z0, z1, hinge=-1):
     box(part, f, m - 0.095, m + 0.095, 0.058, 0.102, z1 + 0.006, z1 + 0.014, "LightPanel")
 
 
-def steps(part, f, u0, u1, top, ground):
-    """O patamar de grade e o degrau, com os pés, as longarinas e o corrimão de um lado. `ground`: a altura do chão, na peça."""
+def steps(part, f, u0, u1, top, ground, n=1):
+    """O patamar de grade e os `n` degraus, com os pés, as longarinas e o corrimão de um lado. `ground`: a altura do chão, na peça."""
     a, b = u0 - 0.10, u1 + 0.10
-    mid = (top + ground) / 2
+    low = [(0.80 + 0.29 * k, top - (top - ground) * (k + 1) / (n + 1)) for k in range(n)]
+    end, mid = low[-1][0] + 0.26, low[-1][1]
 
     def grate(o0, o1, z):
         for c, d, e, g in ((a, b, o0, o0 + 0.03), (a, b, o1 - 0.03, o1), (a, a + 0.03, o0, o1), (b - 0.03, b, o0, o1)):
             box(part, f, c, d, e, g, z - 0.045, z, "Metal")
-        n = round((b - a) / 0.045)
-        for k in range(1, n):
-            u = a + (b - a) * k / n
+        bars = round((b - a) / 0.045)
+        for k in range(1, bars):
+            u = a + (b - a) * k / bars
             box(part, f, u - 0.0035, u + 0.0035, o0 + 0.02, o1 - 0.02, z - 0.032, z - 0.002, "Metal")
         for k in (1, 2):
             o = o0 + (o1 - o0) * k / 3
             box(part, f, a + 0.02, b - 0.02, o - 0.004, o + 0.004, z - 0.030, z - 0.010, "Metal")
         box(part, f, a, b, o1 - 0.032, o1 + 0.002, z - 0.004, z + 0.003, "Accent")          # a quina, pintada
     grate(0.045, 0.80, top)
-    grate(0.80, 1.09, mid)
+    for o, z in low:
+        grate(o, o + 0.29, z)
     for u in (a + 0.02, b - 0.02):
-        for o, z in ((0.08, top), (0.77, top), (1.06, mid)):
+        for o, z in ((0.08, top), (0.77, top), *((o + 0.26, z) for o, z in low)):
             box(part, f, u - 0.02, u + 0.02, o - 0.02, o + 0.02, ground, z - 0.04, "Metal")
             box(part, f, u - 0.05, u + 0.05, o - 0.05, o + 0.05, ground, ground + 0.012, "Metal")
     u = b - 0.015                               # o corrimão, do lado da maçaneta
@@ -229,8 +231,8 @@ def steps(part, f, u0, u1, top, ground):
         rod(part, f, (u, o, z - 0.03), (u, o, z + 0.98), 0.020, "Accent", 14)
     for h in (0.52, 0.98):
         rod(part, f, (u, 0.09, top + h), (u, 0.77, top + h), 0.020, "Accent", 14)
-    rod(part, f, (u, 0.77, top + 0.98), (u, 1.06, mid + 0.90), 0.020, "Accent", 14)
-    rod(part, f, (u, 1.06, mid - 0.03), (u, 1.06, mid + 0.91), 0.020, "Accent", 14)
+    rod(part, f, (u, 0.77, top + 0.98), (u, end, mid + 0.90), 0.020, "Accent", 14)
+    rod(part, f, (u, end, mid - 0.03), (u, end, mid + 0.91), 0.020, "Accent", 14)
 
 
 def air_unit(part, f, u, z, w=0.86, h=0.60, d=0.32):
