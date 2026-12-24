@@ -170,15 +170,16 @@ def tower(part):
             span(part, P.TOWER_FACE_X - 0.05, P.TOWER_FACE_X + 0.26, s * 3.6 - 0.15, s * 3.6 + 0.15, LEVELS[k] + 0.99, LEVELS[k] + 1.06, "Metal")      # presa no pilar
 
 
-def table_rails(part):
+def table_rails(part, trays=True):
     """O guarda-corpo da mesa, aberto só na escada do canto sudeste e nos leitos de cabos, e a escada, que passa por fora da mureta da vala."""
     h, z = P.TABLE_HALF, P.TABLE_TOP_Z
     e, y, w = h - 0.15, 6.8, 0.63
     rail(part, (e, -e, z), (e, y - w, z))
     for s in (-1, 1):
         rail(part, (-e, s * e, z), (e, s * e, z))
-        rail(part, (-e, s * e, z), (-e, s * 4.05, z))
-    rail(part, (-e, -3.15, z), (-e, 3.15, z))
+        if trays:
+            rail(part, (-e, s * e, z), (-e, s * 4.05, z))
+    rail(part, (-e, -3.15 if trays else -e, z), (-e, 3.15 if trays else e, z))
     for k in range(7):
         part.box((h + 0.2 + k * 0.28, y, z - 0.16 - k * 0.25), (0.30, 1.2, 0.04), "Metal")
     for q in (-1, 1):
@@ -287,11 +288,12 @@ def propellants(part):
     x, y = P.LOX_SPHERE
     r, zc = P.LOX_RADIUS, P.LOX_CENTER_Z
     for k in range(8):
-        a, b = TAU * k / 8, TAU * (k + 1) / 8
-        p, q = ((x + (r + 0.35) * math.cos(t), y + (r + 0.35) * math.sin(t)) for t in (a, b))
-        for u, v in ((p, q), (q, p)):
-            part.tube((*u, D + 0.6), (*v, zc - 1.4), 0.03, "Metal", 8)
-    G.sphere_top(part, x, y, zc, r, 1.3, *G.sphere_stairs(part, x, y, zc, r))
+        def leg(j, z):          # o eixo da perna j na altura z: elas se inclinam para dentro
+            a, rr = TAU * (j + 0.5) / 8, r + 0.4 + (r * 0.97 - r - 0.4) * (z - D) / (zc - D)
+            return (x + rr * math.cos(a), y + rr * math.sin(a), z)
+        for i, j in ((k, k + 1), (k + 1, k)):
+            part.tube(leg(i, D + 0.6), leg(j, zc - 1.4), 0.03, "Metal", 8)
+    G.sphere_top(part, x, y, zc, r, 1.3, *G.sphere_stairs(part, x, y, zc, r, a0=0.58))
     zt = zc + r
     for k in range(3):
         G.valve(part, x + 0.55 * math.cos(2.1 * k), y + 0.55 * math.sin(2.1 * k), zt + 0.08, 0.8, 0.07)
@@ -303,7 +305,12 @@ def propellants(part):
         span(part, x + 4.6, x + 6.2, y - 6.2 + k * 0.32, y - 6.16 + k * 0.32, D + 0.3, D + 2.6, "Metal")
     for u in (x + 4.8, x + 6.0):        # os pés, e os coletores que ligam as aletas por baixo e por cima
         span(part, u - 0.08, u + 0.08, y - 6.4, y - 4.4, D, D + 0.32, "Metal")
-        part.tube((u, y - 6.35, D + (0.55 if u < x + 5 else 2.35)), (u, y - 4.4, D + (0.55 if u < x + 5 else 2.35)), 0.06, "Metal", 12, caps=True)
+    # o líquido sai da linha principal e entra por baixo; o gás volta por cima para a esfera, e é ele que a mantém sob pressão
+    pipe(part, [(x + 6.0, y - 6.35, D + 0.60), (x + 6.0, y, D + 0.60)], 0.06, "Metal", flanges=False)
+    G.valve(part, x + 6.0, y - 2.4, D + 0.64, 0.55, 0.05)
+    c = Vector((x, y, zc))
+    p = Vector((x + 4.8, y - 4.1, zc - 1.6))
+    pipe(part, [(x + 4.8, y - 6.35, D + 2.35), (x + 4.8, y - 4.1, D + 2.35), p, c + (p - c).normalized() * (r - 0.03)], 0.06, "Metal", flanges=False)
     # querosene: cintas, passarela entre os dois, escada, suspiros, coletor e a bacia
     (ax, ay), (_, by) = P.RP1_TANKS
     top = P.RP1_CENTER_Z + P.RP1_RADIUS

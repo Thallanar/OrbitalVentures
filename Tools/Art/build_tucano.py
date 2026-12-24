@@ -537,7 +537,7 @@ def table(part, q=P, stands=None, beam_x=3.3, masts=None):
             part.tube((x, y, z1), (x, y, z1 + 0.05), 0.045, "Dark", 6, caps=True, smooth=False)
     for x, y in ((6.6, -3.0), (6.6, 3.0), (4.2, 6.9), (4.2, -6.9), (-4.2, 6.9), (-4.2, -6.9)):
         PP.nozzle(part, x, y, z1, 1.5, math.degrees(math.atan2(-y, -x)), 0.20)
-    N2.table_rails(part)
+    N2.table_rails(part, trays=False)
     if masts:
         return masts(part)
     for deg in L.TSM_ANGLES_DEG:                # os mastros da cauda: hidrogênio de um lado, oxigênio do outro
@@ -737,14 +737,14 @@ def review(objs):
     if "--rascunho" in sys.argv:                # um quarto dos pontos e poucas amostras, para corrigir sem esperar
         bpy.context.scene.render.resolution_percentage, bpy.context.scene.cycles.samples = 100, 16
     only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
-    shots = [("versoes", (118.0, -26.0, 16.0), (0.0, 0.0, 32.5), 32), ("base", (21.0, -22.0, 7.5), (0.0, -11.5, 6.5), 26, 0.1), ("plataforma", (104.0, -20.0, 20.0), (-4.0, 0.0, 36.0), 27), ("mesa", (19.0, -16.0, 9.5), (0.0, 0.0, 3.8), 26, 0.1),
+    shots = [("versoes", (118.0, -26.0, 16.0), (0.0, 0.0, 32.5), 32), ("esfera_lh2", (20.0, -14.0, 9.0), (35.0, -26.5, 5.5), 28, 0.1), ("base", (21.0, -22.0, 7.5), (0.0, -11.5, 6.5), 26, 0.1), ("plataforma", (104.0, -20.0, 20.0), (-4.0, 0.0, 36.0), 27), ("mesa", (19.0, -16.0, 9.5), (0.0, 0.0, 3.8), 26, 0.1),
              ("bracos", (16.0, -22.0, 58.0), (-4.5, 0.0, 50.0), 30, 0.1), ("bico", (20.0, 18.0, 52.0), (0.0, 0.0, 56.5), 34, 0.0), ("suporte", (9.5, 11.5, 28.5), (0.0, 2.4, 25.6), 34, 0.2), ("motores", (14.0, -2.0, 1.6), (0.0, 0.0, 2.2), 34, 0.1),
              ("saia", (8.4, 3.6, 5.0), (1.8, 1.0, 3.6), 28, 0.1), ("fundo", (5.6, -1.6, 0.0), (0.3, 0.0, 2.2), 26, 0.1), ("mangueiras", (-6.4, 4.4, 5.0), (-1.7, 1.4, 4.2), 32, 0.1),
              ("anel", (5.6, 3.6, 26.8), (1.5, 1.3, 25.8), 32, 0.1), ("escotilha", (7.4, 1.6, 38.6), (2.2, 0.7, 37.4), 30, 0.1), ("jatos", (4.6, 5.6, 47.4), (1.0, 1.9, 46.6), 32, 0.1), ("placa_s2", (-6.4, 1.6, 47.0), (-2.3, 0.0, 46.1), 32, 0.1),
              ("placa_carga", (-6.6, 2.0, 56.2), (-2.3, 0.0, 55.6), 32, 0.1), ("carenagem", (1.4, 7.6, 54.4), (0.0, 2.3, 53.2), 30, 0.1), ("solido", (6.0, 9.6, 5.2), (0.9, 4.2, 3.6), 30, 0.1), ("solido_v2", (6.0, 9.6, 26.0), (0.6, 4.2, 25.2), 30, 0.1),
              ("traseira", (5.4, -3.2, 5.6), (0.0, 0.0, 9.2), 30, 0.1), ("computadores", (2.6, -1.6, 6.4), (1.2, -0.8, 2.6), 30, 0.1),
              ("V1_explodido", (72.0, 34.0, 34.0), (0.0, 41.0, 5.0), 27)]
-    use = {"base": "versoes", "mesa": "plataforma", "bracos": "plataforma", "bico": "plataforma", "suporte": "plataforma", "solido_v2": "solo2",
+    use = {"base": "versoes", "mesa": "plataforma", "esfera_lh2": "plataforma", "bracos": "plataforma", "bico": "plataforma", "suporte": "plataforma", "solido_v2": "solo2",
            **{k: "solo" for k in ("saia", "fundo", "mangueiras", "anel", "escotilha", "jatos", "placa_s2", "placa_carga", "carenagem", "solido")}}
     ground = bpy.data.objects["Ground"]
     for name, *view in shots:

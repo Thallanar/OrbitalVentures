@@ -278,7 +278,7 @@ def propellants(part):
                "Body", 64, offset=(x, y))
     part.lathe([(r + 0.03, zc - 0.5), (r + 0.03, zc + 0.5)], "Livery", 64, offset=(x, y))  # faixa no equador
     for k in range(8):
-        a = 2 * math.pi * k / 8
+        a = 2 * math.pi * (k + 0.5) / 8         # a meio passo: a linha de saída, para leste, passa entre duas pernas
         foot = (x + (r + 0.4) * math.cos(a), y + (r + 0.4) * math.sin(a), z0)
         top = (x + r * 0.97 * math.cos(a), y + r * 0.97 * math.sin(a), zc)
         part.tube(foot, top, 0.22, "Metal", 12)
