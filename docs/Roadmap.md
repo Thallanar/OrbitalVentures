@@ -2756,13 +2756,23 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 *As peças médias da primeira geração. Os reforços verticais do casco param em volta das portas, como numa construção de verdade.*
 
-**O que falta:** a mesma varredura passou em todos os foguetes, antes do repasse, e contou os grupos de partes soltas, a mais de 2 cm do corpo. São 5.249, quase sempre o mesmo detalhe repetido muitas vezes:
+**O último: o Carcará (23/12/2026).** O foguete pequeno de combustível sólido, e o mais fino de todos. Os três bocais não estavam presos nos motores, e o motorzinho de cima flutuava entre os tanques. Agora cada um tem a sua fixação.
+
+![O bocal do Carcará, com a flange aparafusada e o atuador que o inclina](img/foguetes/carcara/m3-carcara-bocal.jpg)
+
+*O bocal do 1º motor. O braço ao lado é o atuador, que inclina o bocal para guiar o foguete: antes, a ponta de cima dele acabava no ar.*
+
+![As saias do Carcará, com as portas e o conduíte dos cabos](img/foguetes/carcara/m3-carcara-saias.jpg)
+
+*As saias entre os motores, na versão de carbono e na de aço. A faixa vertical é o conduíte dos cabos, que agora vai de uma ponta à outra do foguete.*
+
+**O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos. Os outros 2.578 são das plataformas e das torres, e ficam para o repasse delas:
 
 | Foguete | Grupos soltos |
 |---|---|
 | Kestrel 9 | 0 |
 | Peças pequenas | 0 (eram 8) |
-| Carcará | 16 |
+| Carcará | 0 (eram 16) |
 | Peças médias | 0 (eram 16) |
 | Peças pesadas | 0 (eram 45) |
 | Quero-quero e Sonda | 117: os 8 do foguete estão corrigidos, e os 109 da plataforma ficam para o repasse delas |
