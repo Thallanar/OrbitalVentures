@@ -8,6 +8,7 @@ from mathutils import Matrix, Vector
 import antenna_props as A
 import artlib
 import build_depot as DP
+import container_props as CT
 import build_factory as FB
 import build_hangar as B
 import kestrel9_params as K
@@ -287,18 +288,11 @@ def water_point(part, rng):
 
 def instruments(part, rng):
     """Os contêineres de instrumentação, com a escada, o ar-condicionado, a antena, a mesa do lado de fora e o gerador."""
-    FB.container(part, 13.0, 11.5, D + 0.15, "Livery")
+    part.transformed(Matrix.Translation((13.0, 11.5, D + 0.15)), lambda: CT.office(part, "Livery"))
     FB.container(part, 13.0, 14.6, D + 0.15, "Livery2")
     for x in (10.10, 15.90):                    # embaixo dos cantos dos contêineres
         for y in (11.5, 14.6):
             part.box((x, y, D + 0.075), (0.4, 2.3, 0.15), "Concrete")
-    part.box((11.4, 10.24, D + 1.65), (1.5, 0.08, 0.8), "Glass")
-    part.box((11.4, 10.22, D + 1.22), (1.7, 0.16, 0.05), "Metal")
-    span(part, 14.6, 15.5, 10.22, 10.30, D + 0.20, D + 2.3, "Body")
-    part.box((14.72, 10.20, D + 1.2), (0.05, 0.05, 0.18), "Metal")
-    part.box((15.05, 9.9, D + 0.10), (1.2, 0.6, 0.2), "Metal")
-    part.box((16.22, 11.5, D + 1.9), (0.45, 1.0, 0.7), "Body")
-    part.transformed(Matrix.Translation((16.46, 11.5, D + 1.9)) @ Matrix.Rotation(math.radians(90), 4, "Y"), lambda: solid_lathe(part, [(0.28, 0.0), (0.28, 0.03), (0.05, 0.02), (0.0, 0.02)], "Dark", 24))
     part.tube((10.4, 11.0, D + 2.7), (10.4, 11.0, D + 6.2), 0.035, "Metal", 10, caps=True)
     for k in range(6):          # antena Yagi apontada para a subida
         part.tube((10.4 - 0.2 * k, 11.0 - 0.32 + 0.02 * k, D + 5.9 + 0.12 * k), (10.4 - 0.2 * k, 11.0 + 0.32 - 0.02 * k, D + 5.9 + 0.12 * k), 0.008, "Metal", 6, caps=True)
@@ -448,7 +442,8 @@ def mock_rocket(part):
 
 
 POSTED = [("Mast", "SM_LaunchPad_N1_Mast", 0.0)]
-SHOTS = [("N1_carreta", (-14.0, 4.6, 2.6), (-14.5, 11.6, 1.6), 24, 0.2), ("N1_carreta_tras", (-26.4, 8.4, 2.6), (-20.5, 11.6, 1.7), 26, 0.2), ("N1_escada", (-24.6, 9.3, 5.6), (-21.2, 11.6, 3.4), 34, 0.1), ("N1_cavalo", (-9.6, 7.6, 1.6), (-9.6, 11.6, 1.2), 26, 0.2), ("N1_luz", (17.6, -13.6, 2.2), (20.4, -17.4, 1.6), 26, 0.2),
+SHOTS = [("N1_carreta", (-14.0, 4.6, 2.6), (-14.5, 11.6, 1.6), 24, 0.2), ("N1_carreta_tras", (-26.4, 8.4, 2.6), (-20.5, 11.6, 1.7), 26, 0.2), ("N1_sala", (13.4, 5.8, 2.1), (13.2, 10.6, 1.45), 26, 0.2), ("N1_sala_porta", (15.6, 7.6, 2.0), (14.9, 10.3, 1.35), 30, 0.2), ("N1_sala_janela", (11.0, 8.0, 2.0), (11.4, 10.3, 1.75), 32, 0.2), ("N1_sala_lado", (18.9, 9.6, 2.3), (16.0, 11.6, 1.6), 30, 0.2),
+         ("N1_escada", (-24.6, 9.3, 5.6), (-21.2, 11.6, 3.4), 34, 0.1), ("N1_cavalo", (-9.6, 7.6, 1.6), (-9.6, 11.6, 1.2), 26, 0.2), ("N1_luz", (17.6, -13.6, 2.2), (20.4, -17.4, 1.6), 26, 0.2),
          ("N1_refletores", (15.5, -11.0, 7.2), (19.6, -16.8, 8.2), 40, 0.1), ("N1_gas", (-5.6, -8.4, 2.8), (-6.2, -12.5, 1.1), 26, 0.2), ("N1_armacao", (7.0, -6.6, 2.4), (9.4, -11.5, 1.4), 24, 0.2),
          ("N1", (30.0, 34.0, 20.0), (-2.0, -1.0, 3.5), 26), ("N1_mesa", (5.0, -3.4, 2.7), (-0.6, 0.1, 1.5), 24, 0.2), ("N1_mastro", (-10.5, -9.5, 9.5), (-0.8, 0.0, 10.5), 24),
          ("N1_vala", (15.5, 0.6, 2.4), (0.0, 0.0, 0.2), 26, 0.3), ("N1_tanques", (-29.0, 20.5, 7.5), (-8.0, 5.0, 1.0), 28), ("N1_agua", (-24.5, -3.0, 4.0), (-12.0, -10.5, 0.8), 28, 0.1),

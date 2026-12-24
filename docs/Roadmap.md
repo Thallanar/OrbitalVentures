@@ -2772,6 +2772,10 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 *A carreta de oxigênio. As portas abertas mostram as válvulas, e a mangueira leva o oxigênio até a mesa de lançamento.*
 
+![O contêiner que virou sala de instrumentos, com a porta, a janela e o quadro elétrico](img/base/plataforma/m2-plataforma-n1-sala.jpg)
+
+*A sala de instrumentos, montada num contêiner. Ela foi refeita, porque a primeira versão tinha a porta e a janela coladas por fora da parede.*
+
 **O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574 são das plataformas e das torres. O repasse delas começou pela de nível 1, com as cópias do Colibri e do Quero-quero e a área de pouso, que estão prontas:
 
 | Foguete | Grupos soltos |

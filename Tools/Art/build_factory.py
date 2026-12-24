@@ -18,6 +18,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import artlib  # noqa: E402
+import container_props as CT  # noqa: E402
 import build_hangar as B  # noqa: E402
 import factory_params as P  # noqa: E402
 import hangar_params as H  # noqa: E402
@@ -464,17 +465,8 @@ def tower_inside(part, t):
 # --- Pátios, gases, ligação e exaustão ---------------------------------------------------------------------
 
 def container(part, x, y, z, slot):
-    """Contêiner de 20 pés, com o comprimento em X: caixa, nervuras, cantoneiras e portas."""
-    lx, ly, lz = 6.06, 2.44, 2.59
-    part.box((x, y, z + lz / 2), (lx - 0.1, ly - 0.12, lz - 0.1), slot)
-    for k in range(20):
-        for s in (-1, 1):
-            part.box((x - lx / 2 + 0.3 + k * 0.287, y + s * (ly / 2 - 0.05), z + lz / 2), (0.14, 0.06, lz - 0.3), slot)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            part.box((x + sx * (lx / 2 - 0.08), y + sy * (ly / 2 - 0.08), z + lz / 2), (0.16, 0.16, lz), slot)
-    for sy in (-0.7, -0.25, 0.25, 0.7):
-        part.tube((x + lx / 2 - 0.02, y + sy, z + 0.2), (x + lx / 2 - 0.02, y + sy, z + lz - 0.2), 0.025, "Metal", 6, caps=True)
+    """Contêiner de 20 pés, com o comprimento em X e as portas em +X (container_props.py)."""
+    part.transformed(Matrix.Translation((x, y, z)), lambda: CT.plain(part, slot))
 
 
 def container_yard(part, y):
