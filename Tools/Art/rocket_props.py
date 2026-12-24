@@ -483,7 +483,7 @@ def engine_plate(part, spots, R, z, zt, rw, collar, seams, seg=160):
         studs(part, [(polar(r0 + 0.06 + 0.09 * j, a, z - 0.010), (0, 0, -1)) for j in range(int((r1 - r0 - 0.12) / 0.09) + 1)], "Dark", 0.007, 0.004)
 
 
-def electronics(part, exit_r, exit_z, u, zt, deg=200.0, second=(0.55, -0.80, 0.12)):
+def electronics(part, exit_r, exit_z, u, zt, deg=200.0, second=(0.55, -0.80, 0.12), first=(1.0, 0.0, 0.21)):
     """O computador do motor, parafusado na câmara do lado oposto ao da bomba, com os cabos até a cabeça, o coletor da garganta e o sensor do sino.
     `u`: a escala da cabeça do motor, e `zt`: a altura da garganta, como em build_rocket_parts.engine; `deg`: o lado do computador; `second`: (x, y, raio) da
     segunda máquina ao lado da câmara, em frações do afastamento da bomba e de `u`, para o suporte dela."""
@@ -499,7 +499,7 @@ def electronics(part, exit_r, exit_z, u, zt, deg=200.0, second=(0.55, -0.80, 0.1
     part.box(at(x0 + 0.072 * u, 0, zm + 0.10 * hz), (0.010 * u, 0.25 * u, 1.15 * hz), "Body", a)
     part.box(at(x0 + 0.072 * u, 0, zm - 0.72 * hz), (0.010 * u, 0.25 * u, 0.22 * hz), "Accent", a)
     xp, zp = rc + 0.30 * u, (zt + 0.55 * u - 0.22 * u) / 2      # os suportes da bomba e do gerador de gás, presos na câmara
-    for x, y, r in ((xp, 0.0, 0.21 * u), (second[0] * xp, second[1] * xp, second[2] * u)):
+    for x, y, r in ((first[0] * xp, first[1] * xp, first[2] * u), (second[0] * xp, second[1] * xp, second[2] * u)):
         far, q = math.hypot(x, y), math.atan2(y, x)
         for z in (zp - 0.06 * u, zp + 0.10 * u):
             part.beam(polar(rc - 0.02 * u, q, z), polar(far - r + 0.02 * u, q, z), 0.13 * u, "Metal", height=0.035 * u)
