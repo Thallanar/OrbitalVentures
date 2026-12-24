@@ -72,6 +72,20 @@ def engine(part, d, length, at, q=4, vac=True, tilt=None):
     merge(part, _ENGINES[key], Matrix.Translation(at) @ (tilt or Matrix()))
 
 
+PUMP_X, PUMP_Z = 0.168, -0.045                  # onde ficam as entradas das duas bombas do motor pequeno, no sistema dele
+
+
+def gimbal_mount(p, reach):
+    """O que segura um motor pequeno (classe SMALL) pelo topo, no sistema dele: o assento, o anel do gimbal, o cone de empuxo que sobe até `reach` e os
+    dois canos, com os foles, até as bombas. Sem isto o motor fica no ar: ele é uma peça separada, e z = 0 é o topo da cabeça."""
+    solid_lathe(p, [(0.0, -0.004), (0.066, -0.004), (0.066, 0.030), (0.046, 0.045), (0.046, 0.070), (0.125, reach - 0.065 if reach > 0.18 else reach - 0.025), (0.125, reach), (0.0, reach)], "Metal", 32)
+    solid_lathe(p, [(0.040, 0.044), (0.062, 0.044), (0.062, 0.070), (0.040, 0.070), (0.040, 0.044)], "Accent", 28)
+    for x, slot in ((-PUMP_X, "GlossSilver"), (PUMP_X, "Foil")):
+        p.tube((x, 0, PUMP_Z - 0.006), (x, 0, reach), 0.026, slot, 16, caps=True)
+        for h in (PUMP_Z + 0.012, 0.055, 0.080, 0.105):
+            p.tube((x, 0, h - 0.009), (x, 0, h + 0.009), 0.036, "Metal", 18, caps=True)
+
+
 def thruster(p, at, d, length):
     """Motor auxiliar, pequeno: a cabeça, a câmara e o bocal com o anel da saída."""
     prof = artlib.bell(d * 0.13, d / 2, -length * 0.36, -length, 16)
@@ -590,7 +604,7 @@ def leaf_panel(part, rng, w, l, gap, mid, outer=None):
         for x, z, slot, side in ((0.0, 0.0, "GlossSilver", 1), (l + gap, outer, "Accent", -1)):
             if z is None:
                 continue
-            y = s * w + side * 0.035                # metade do pino em cada folha, lado a lado
-            part.tube((x, y - 0.03, z), (x, y + 0.03, z), 0.012, slot, 14, caps=True)
+            y = s * w + side * 0.0345               # metade do pino em cada folha, lado a lado
+            part.tube((x, y - 0.034, z), (x, y + 0.034, z), 0.012, slot, 14, caps=True)
             edge = x + side * (gap / 2 + 0.02)
             part.beam((x, y, z), (edge, y, mid + math.copysign(0.017, z - mid) if abs(z - mid) > 1e-6 else mid), 0.045, slot, height=0.010)

@@ -92,6 +92,8 @@ def frame(p, rng):
         b = TAU * (k + 0.5) / 4
         p.tube(polar(0.80, b, z + 0.03), polar(0.80, b, 2.12), 0.018, "Metal", 12, caps=True)
     solid_lathe(p, [(0.0, 2.20), (0.36, 2.20), (0.40, 2.28), (0.40, 2.46), (0.16, 2.58), (0.0, 2.58)], "Metal", 32)
+    g = P.GIMBAL_Z                              # o assento do gimbal, que encosta na cabeça do motor
+    solid_lathe(p, [(0.0, g - 0.004), (0.13, g - 0.004), (0.13, g + 0.020), (0.22, 2.21), (0.0, 2.21)], "Metal", 32)
 
 
 def deck(p):
@@ -449,6 +451,7 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {n: make(n) for n in P.PIECES}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     for n, part in parts.items():
         check_part(n, part)
         PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))

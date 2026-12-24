@@ -280,6 +280,42 @@ def hatch_frame(p):
 
 def body(p):
     p.transformed(MODEL, lambda: body_study(p))
+    for k in (1, 2):                            # o que segura cada motor na parede de fogo do túnel
+        p.transformed(Tr(P.sockets("Body")[f"Engine_{k}"][0]), lambda: X.gimbal_mount(p, 0.155))
+    door_lips(p)
+
+
+def door_lips(p):
+    """As bordas dos vãos do trem: a barriga é curva e as portas são planas, então de cada lado uma saia desce da pele até a linha da dobradiça, com os
+    olhais que seguram o pino. Na ponta para onde a roda recolhe, outra fecha o vão."""
+    w, L_ = P.DOOR
+    for name in P.GEAR:
+        hinge = {c: Vector(P.door_hinge(name, c)) for c in "AB"}
+        z0, x1 = hinge["A"].z, hinge["A"].x + 0.012
+
+        def wall(a, b, out):                    # uma saia de `a` a `b` (y, z), com 3 cm de espessura para o lado `out`
+            n = 12
+            pts = [a.lerp(b, k / n) for k in range(n + 1)]
+            skin_x = lambda q: P.surface_at(q.y, q.z, False)[0] - 0.03  # noqa: E731
+            for side, slot in ((0.0, "Dark"), (0.030, "GlossBlack")):
+                e = [q + out * side for q in pts]
+                for q0, q1 in zip(e, e[1:]):
+                    p.quad([Vector((skin_x(q0), q0.y, q0.z)), Vector((skin_x(q1), q1.y, q1.z)), Vector((x1, q1.y, q1.z)), Vector((x1, q0.y, q0.z))], slot, normal=out if side else -out)
+            q0, q1 = pts[0], pts[-1]
+            p.quad([Vector((x1, q.y, q.z)) for q in (q0, q1, q1 + out * 0.03, q0 + out * 0.03)], "Metal", normal=(1, 0, 0))
+            for q, d in ((q0, (a - b).normalized()), (q1, (b - a).normalized())):
+                r = q + out * 0.03
+                p.quad([Vector((skin_x(q), q.y, q.z)), Vector((x1, q.y, q.z)), Vector((x1, r.y, r.z)), Vector((skin_x(r), r.y, r.z))], "GlossBlack", normal=d)
+        for c, s in (("A", 1), ("B", -1)):
+            h, out = hinge[c], Vector((0, s, 0))
+            wall(Vector((0, h.y + s * 0.030, z0 - 0.01)), Vector((0, h.y + s * 0.030, z0 + L_ + 0.01)), out)
+            for z in (0.25, L_ / 2, L_ - 0.25):  # os olhais, um de cada lado de cada gomo da dobradiça da porta
+                for e in (-1, 1):
+                    m = z0 + z + e * 0.1015
+                    p.tube((h.x, h.y, m - 0.020), (h.x, h.y, m + 0.020), 0.025, "Metal", 12, caps=True)
+                    p.box((h.x - 0.004, h.y + s * 0.022, m), (0.030, 0.040, 0.036), "Metal")
+        far, way = (z0 - 0.012, -1) if P.GEAR_WAY[name] > 0 else (z0 + L_ + 0.012, 1)
+        wall(Vector((0, hinge["B"].y - 0.06, far)), Vector((0, hinge["A"].y + 0.06, far)), Vector((0, 0, way)))
 
 
 # --- As peças que se movem -------------------------------------------------------------------------------------------------------------------------
@@ -628,6 +664,7 @@ def review(objs):
     shots = [("pista", (13.0, -14.0, 7.0), (0.0, 0.0, 1.6), 30, 0.0), ("costas", (-12.0, 13.0, 9.0), (0.0, 0.0, 1.6), 30, 0.1, "pista"),
              ("frente", (16.0, 3.0, 3.0), (2.0, 0.0, 1.8), 32, 0.1, "pista"), ("cabine", (9.5, -5.0, 4.6), (4.2, 0.0, 2.6), 32, 0.1, "pista"),
              ("barriga", (5.0, -9.0, 0.6), (0.0, 0.0, 1.3), 28, 0.3, "pista"), ("cauda", (-13.0, -7.0, 3.6), (-5.5, 0.0, 2.0), 30, 0.2, "pista"), ("traseira", (-12.4, 0.6, 3.9), (-6.0, 0.0, 2.4), 36, 0.2, "pista"), ("carenagem", (-10.0, -4.2, 5.2), (-5.4, 0.0, 2.6), 34, 0.1, "pista"), ("adaptador", (5.0, -5.0, 52.6), (0.0, 0.0, 51.0), 34, 0.2, "tucano"),
+             ("trem", (8.6, -3.4, 0.35), (4.3, 0.0, 1.15), 34, 0.5, "pista"), 
              ("pouso", (-26.0, -16.0, 7.0), (-10.0, 0.0, 2.0), 30, 0.0), ("porta", (-6.0, 8.0, 5.0), (-1.5, 0.0, 2.6), 32, 0.1), ("voo", (12.0, -14.0, 10.0), (0.0, 0.0, 4.4), 30, 0.0),
              ("tucano", (60.0, -48.0, 40.0), (-2.0, 0.0, 44.0), 30, 0.0), ("embarque", (6.0, -16.0, 60.0), (-4.0, 0.0, 56.0), 30, 0.1), ("explodida", (14.0, -16.0, 9.0), (0.0, 0.0, 1.8), 30, 0.0)]
     ground = bpy.data.objects["Ground"]
@@ -661,6 +698,7 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {n: make(n) for n in P.PIECES}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     for n, part in parts.items():
         check_part(n, part)
     v2 = TU.VERSIONS[1]

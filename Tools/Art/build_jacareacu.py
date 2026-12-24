@@ -684,6 +684,7 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {n: make(n) for n in P.PIECES}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     picked = next((a.split("=")[1].split(",") for a in args if a.startswith("--check=")), None)      # só estas conferências: "pecas" e as de `checks`
     if picked is None or "pecas" in picked:
         for n, part in parts.items():

@@ -276,6 +276,7 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {n: make(n) for n in P.PIECES}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     for n, part in parts.items():
         check_part(n, part)
         PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))

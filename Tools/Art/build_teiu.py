@@ -485,6 +485,7 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {n: make(n) for n in (*P.PIECES, *P.SHARED)}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     checks = {"pecas": lambda: [check_part(n, parts[n]) for n in P.PIECES], "patas": lambda: check_legs(parts), "moveis": lambda: check_moving(parts), "sela": lambda: check_saddle(parts),
               "carenagem": lambda: check_fairing(parts)}
     picked = next((a.split("=")[1].split(",") for a in args if a.startswith("--check=")), None)

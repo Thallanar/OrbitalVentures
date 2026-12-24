@@ -404,7 +404,7 @@ def bit(p):
     p.box((0.13, 0, 0), (0.05, 0.30, 0.40), "Metal")
     for s in (-1, 1):
         for z in (-0.16, 0.16):                  # os patins, em volta dos trilhos
-            p.box((0.115, s * 0.215, z), (0.07, 0.10, 0.09), "Metal")
+            p.box((0.1205, s * 0.215, z), (0.081, 0.10, 0.09), "Metal")
     drum(p, (0, 0, 0.25), (0, 0, 0.36), 0.105, "Metal", 28)
     drum(p, (0, 0, 0.34), (0, 0, L - 0.10), 0.050, "GlossSilver", 24)
     turns, z0, z1, m = 9, 0.44, L - 0.14, 9 * 20      # a rosca que traz o entulho: uma lâmina em espiral, presa na haste
@@ -945,6 +945,7 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {n: make(n) for n in (*P.PIECES, *P.SHARED)}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     checks = {"pecas": check_parts, "patas": check_legs, "braco": check_arm, "cauda": check_tail, "casulo": check_shell, "capivara": check_carry, "carenagem": check_fairing}
     picked = next((a.split("=")[1].split(",") for a in args if a.startswith("--check=")), None)
     for k in picked if picked is not None else checks:

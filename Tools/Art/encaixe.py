@@ -231,3 +231,34 @@ def crossings(part, small=0.30, frame=lambda c: c):
             c = frame((Vector([max(x, y) for x, y in zip(la, lb)]) + Vector([min(x, y) for x, y in zip(ha, hb)])) / 2)
             kinds.setdefault((sa, round(da, 1), sb, round(db, 1)), []).append(f"({c.x:.2f}, {c.y:.2f}, {c.z:.2f})")
     return [f"CRUZA;{part.name};{sa} de {da} m;{sb} de {db} m;{len(where)}x;{' '.join(where[:3])}" for (sa, da, sb, db), where in sorted(kinds.items(), key=lambda x: -x[0][3])]
+
+
+def apart(items, parts, tol=0.01):
+    """As peças da nave montada que não encostam em nenhuma outra: [(peça, grupo, vão em metros, onde)]. `report` olha cada peça sozinha, e um motor
+    pendurado 13 cm abaixo do suporte passava por ele. `items`: [(peça, matriz, grupo)], como os `transforms()` dos geradores."""
+    from mathutils.bvhtree import BVHTree
+    placed = []
+    for name, m, group in items:
+        bm = parts[name].bm
+        co = [m @ v.co for v in bm.verts]
+        bm.verts.index_update()
+        placed.append((name, group, co, BVHTree.FromPolygons(co, [[v.index for v in f.verts] for f in bm.faces])))
+    out = []
+    for i, (name, group, co, tree) in enumerate(placed):
+        others = [o for j, o in enumerate(placed) if j != i]
+        if not others or any(tree.overlap(o[3]) for o in others):
+            continue
+        best = (1e9, None)
+        for a, b in [(co, o[3]) for o in others] + [(o[2], tree) for o in others]:      # dos dois lados: a chapa grande tem poucos vértices
+            for v in a:
+                hit = b.find_nearest(v, best[0])
+                if hit[0] is not None and hit[3] < best[0]:
+                    best = (hit[3], v)
+        if best[0] > tol:
+            out.append((name, group, best[0], best[1]))
+    return out
+
+
+def apart_report(items, parts, tol=TOL):
+    """`apart` em linhas de problema, para o gerador parar."""
+    return [f"{name} ({group}) não encosta em nenhuma outra peça: vão de {100 * d:.1f} cm em ({q.x:.2f}, {q.y:.2f}, {q.z:.2f})" for name, group, d, q in apart([(*i, "")[:3] for i in items], parts, tol)]

@@ -113,19 +113,52 @@ def hips(p):
 
 
 def engine_mounts(p):
-    """Os braços que levam cada motor para fora da quina, com o escudo de calor embaixo."""
+    """A nacele de cada motor, na quina do corpo: a caixa que nasce da parede, a placa de empuxo embaixo dela, o cone do gimbal que segura a cabeça do
+    motor, as escoras até o fundo do corpo, os canos de metano e oxigênio até as bombas e o escudo de calor nas duas faces."""
     r, z = P.ENGINE_AT
+    b, w = z + 0.17, 0.27                        # o fundo e a meia largura da caixa
+
+    def mount():
+        side = [(2.60, b), (3.13, b), (3.13, b + 0.10), (3.05, b + 0.16), (2.70, b + 0.22), (2.60, b + 0.22)]       # o perfil da caixa: x para fora, z para cima
+        mid = Vector((2.86, 0, b + 0.10))
+        for y in (-w, w):
+            p.quad([Vector((x, y, h)) for x, h in side[:4]], "GlossWhite", normal=(0, y, 0))
+            p.quad([Vector((x, y, h)) for x, h in (side[0], side[3], side[4], side[5])], "GlossWhite", normal=(0, y, 0))
+        for (x0, h0), (x1, h1) in zip(side[1:], side[2:]):
+            q = [Vector((x0, -w, h0)), Vector((x0, w, h0)), Vector((x1, w, h1)), Vector((x1, -w, h1))]
+            n = (q[1] - q[0]).cross(q[3] - q[0]).normalized()
+            p.quad(q, "GlossWhite", normal=n if n.dot(sum(q, Vector()) / 4 - mid) > 0 else -n)
+        p.box((2.86, 0, b - 0.005), (0.62, 2 * w + 0.07, 0.05), "Metal")             # a placa de empuxo
+        p.box((3.132, 0, b + 0.055), (0.012, 0.34, 0.05), "Livery")
+        for y in (-w - 0.018, w + 0.018):
+            for x in (2.90, 3.00, 3.10):
+                p.tube((x, y, b + 0.015), (x, y, b + 0.033), 0.012, "Dark", 6, caps=True)
+        for y in (-0.17, 0.17):                 # os parafusos da tampa de cima
+            for x, h in ((2.86, b + 0.1925), (3.00, b + 0.1685)):
+                p.tube((x, y, h - 0.005), (x, y, h + 0.012), 0.013, "Metal", 6, caps=True)
+        for s in (-1, 1):                       # as escoras, da ponta da placa até a beira do fundo do corpo, por fora do motor
+            X.strut(p, Vector((3.04, s * 0.245, b - 0.03)), Vector((2.48, s * 0.31, P.ZB + 0.13)), 0.026)
+            p.box((2.45, s * 0.31, P.ZB + 0.10), (0.16, 0.12, 0.14), "Metal")
+            p.box((3.04, s * 0.245, b - 0.045), (0.10, 0.09, 0.05), "Metal")
+
+        p.transformed(Tr((r, 0, z)) @ R(-P.ENGINE_TILT, "Y"), lambda: X.gimbal_mount(p, 0.215))
+
+        def on_face(s, q, h, out):              # um ponto da chanfradura de baixo: `q` da quina para o lado `s`, na altura h, `out` para fora
+            c = body_r(P.ZB + h) + out
+            a, e = Vector((c, 0, P.ZB + h)), Vector((c * math.cos(TAU / 12), s * c * math.sin(TAU / 12), P.ZB + h))
+            return a.lerp(e, q)
+        for s in (-1, 1):                       # o escudo de calor, dobrado na quina
+            q = [on_face(s, 0, 0.03, 0.065), on_face(s, 0.30, 0.03, 0.065), on_face(s, 0.30, 0.31, 0.065), on_face(s, 0, 0.31, 0.065)]
+            i = [on_face(s, 0, 0.03, -0.01), on_face(s, 0.30, 0.03, -0.01), on_face(s, 0.30, 0.31, -0.01), on_face(s, 0, 0.31, -0.01)]
+            n = (q[1] - q[0]).cross(q[3] - q[0]).normalized() * s
+            p.quad(q, "GlossBlack", normal=n)
+            for k, o in ((0, Vector((0, 0, -1))), (1, Vector((0, s, 0))), (2, Vector((0, 0, 1)))):
+                p.quad([q[k], q[k + 1], i[k + 1], i[k]], "Metal", normal=o)
+            for f, h in ((0.26, 0.07), (0.26, 0.27), (0.13, 0.27)):
+                c = on_face(s, f, h, 0.065)
+                p.tube(c - n * 0.005, c + n * 0.012, 0.014, "Metal", 8, caps=True)
     for yaw in P.ENGINE_YAWS:
-        u, t = leg_frame(yaw)
-        g = u * r + Vector((0, 0, z))
-        for s in (-1, 1):
-            p.beam(u * 2.30 + t * s * 0.30 + Vector((0, 0, P.ZB + 0.06)), g + t * s * 0.16 + Vector((0, 0, 0.12)), 0.05, "Metal", height=0.08)
-            p.beam(u * 2.55 + t * s * 0.22 + Vector((0, 0, P.ZB + 0.40)), g + t * s * 0.12 + Vector((0, 0, 0.16)), 0.04, "Metal", height=0.06)
-        p.box(g + Vector((0, 0, 0.16)), (0.30, 0.36, 0.06), "Metal", rotation_z=math.radians(yaw))
-        p.box(u * 2.47 + Vector((0, 0, P.ZB + 0.20)), (0.12, 0.70, 0.42), "GlossBlack", rotation_z=math.radians(yaw))
-        for s in (-1, 1):                       # os canos de metano e oxigênio até a cabeça do motor
-            p.sweep([u * 2.35 + t * s * 0.10 + Vector((0, 0, P.ZB + 0.12)), u * 2.60 + t * s * 0.10 + Vector((0, 0, P.ZB + 0.30)), g + t * s * 0.08 + Vector((0, 0, 0.22))],
-                    [0.028] * 3, "GlossSilver" if s > 0 else "Foil", sides=12, cap=True)
+        p.transformed(R(yaw, "Z"), mount)
 
 
 def underside(p):
@@ -519,7 +552,7 @@ def check_all(parts):
     btree = BVHTree.FromBMesh(base)
     engines = GV.merged([x for x in transforms() if x[0] == "Engine"], parts)
     etree = BVHTree.FromBMesh(engines)
-    need("um motor toca no corpo", GV.hits(engines, btree, base, lambda q: math.hypot(q.x, q.y) > P.ENGINE_AT[0] - 0.25 and q.z > P.ENGINE_AT[1] - 0.05))
+    need("um motor toca no corpo", GV.hits(engines, btree, base, lambda q: math.hypot(q.x, q.y) > P.ENGINE_AT[0] - 0.25 and q.z > P.ENGINE_AT[1] + X.PUMP_Z - X.PUMP_X * math.sin(math.radians(P.ENGINE_TILT)) - 0.01))      # só o gimbal e a entrada das bombas encostam
     u, t = leg_frame(P.LEG_YAWS[0])
     hip = u * P.HIP[0] + Vector((0, 0, P.HIP[1]))
     for k in range(11):
@@ -618,7 +651,8 @@ def review(objs):
     only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
     shots = [("pousada", (21.0, -9.5, 8.6), (0.0, 0.0, 4.6), 36, 0.0), ("frente", (22.0, 1.2, 5.0), (0.0, 0.0, 4.6), 40, 0.0, "pousada"), ("carga", (19.0, 10.0, 6.0), (0.0, 0.0, 4.2), 36, 0.0),
              ("topo", (7.2, -5.2, 13.2), (-0.2, 0.0, 7.8), 34, 0.1, "pousada"), ("guinchos", (5.6, -3.4, 1.4), (0.6, 0.0, 4.9), 30, 0.3, "carga"),
-             ("pata", (8.6, 6.6, 6.0), (3.4, 2.0, 5.2), 34, 0.1, "pousada"), ("pe", (9.8, 5.8, 1.4), (6.0, 3.4, 0.8), 34, 0.1, "pousada"), ("motor", (6.4, -2.6, 4.2), (2.9, 0.0, 5.6), 32, 0.2, "pousada"),
+             ("motor_perto", (4.7, -1.5, 5.75), (2.80, 0.0, 5.75), 38, 0.3, "pousada"),
+             ("motor_lado", (3.9, 2.9, 5.3), (2.75, 0.0, 5.7), 40, 0.3, "pousada"), ("pata", (8.6, 6.6, 6.0), (3.4, 2.0, 5.2), 34, 0.1, "pousada"), ("pe", (9.8, 5.8, 1.4), (6.0, 3.4, 0.8), 34, 0.1, "pousada"), ("motor", (6.4, -2.6, 4.2), (2.9, 0.0, 5.6), 32, 0.2, "pousada"),
              ("abrindo", (20.0, -9.0, 9.0), (0.0, 0.0, 5.8), 36, 0.0), ("dobrada", (19.0, -10.4, 8.4), (0.0, 0.0, 6.4), 36, 0.0), ("sucuri", (16.0, 21.0, 12.0), (0.0, 0.0, 9.0), 34, 0.0),
              ("estagio", (7.6, -4.6, 3.2), (0.0, 0.0, 1.9), 34, 0.1), ("explodida", (24.0, -14.0, 11.0), (0.0, 0.0, 4.4), 34, 0.0)]
     for name, eye, aim, lens, light, *use in shots:
@@ -650,6 +684,7 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {k: make(k) for k in KEYS}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     for k, part in parts.items():
         check_part(k, part)
     nose = check_all(parts)
