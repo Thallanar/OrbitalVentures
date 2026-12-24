@@ -16,6 +16,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import artlib  # noqa: E402
+import encaixe  # noqa: E402
 import build_gaviao as GV  # noqa: E402
 import build_guara as GR  # noqa: E402
 import build_hangar as B  # noqa: E402
@@ -90,7 +91,7 @@ def service(p):
     X.ring(p, rs, 2.45, 0.08, 0.05, "Metal", SEG, 60)
     for k in (1, 3, 5, 7):
         t = TAU * k / 8
-        X.radiator(p, lambda z: r + 0.045, t - 0.25, t + 0.25, 0.26, 1.12, 8)
+        X.radiator(p, lambda z: r + 0.012, t - 0.25, t + 0.25, 0.26, 1.12, 8)
     for a in (0.0, math.pi):                    # os respiros dos tanques, um para cada propelente
         for d, slot in ((-math.radians(P.VENT_TURN), "Accent"), (math.radians(P.VENT_TURN), "Livery")):
             X.vent(p, rs, a + d, P.VENT_Z, slot)
@@ -118,7 +119,7 @@ def service(p):
             p.beam(Vector(polar(r + 0.02, t, zw)) + y * q * 0.135, Vector(polar(rw + 0.05, t, zw)) + y * q * 0.135, 0.05, "Metal", height=0.16)
             p.tube(Vector(polar(rw, t, zw)) + y * q * 0.10, Vector(polar(rw, t, zw)) + y * q * 0.18, 0.05, "Accent", 20, caps=True)
     for s in (-1, 1):                           # a antena, no alto, para trás
-        X.dish(p, Matrix.Translation((-1.62, s * 1.10, 2.16)) @ Matrix.Rotation(math.radians(-90), 4, "Y") @ Matrix.Rotation(math.radians(s * 34), 4, "X") @ Matrix.Translation((0, 0, 0.16)), 0.13, 0.14)
+        X.on(p, rs, math.pi + s * 0.36, 2.14, lambda: X.dish(p, Matrix.Translation((0.085, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Y"), 0.13, 0.080))
 
 
 def wing_arm(p):
@@ -242,7 +243,8 @@ def review(objs):
         for o in g:
             o.hide_render = True
     only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
-    shots = [("nave", (15.5, -8.0, 9.5), (0.0, 0.0, 6.9), 33, 0.0), ("painel", (5.4, 2.6, 7.6), (0.2, 4.6, 6.3), 32, 0.0, "nave"), ("rosto", (5.6, -3.4, 9.6), (0.6, 0.0, 8.3), 36, 0.0, "nave"), ("porta", (-5.6, -3.6, 9.8), (-0.6, 0.0, 8.0), 34, 0.3, "nave"),
+    shots = [("antena", (-4.6, 1.6, 7.3), (-1.95, 0.75, 6.78), 42, 0.2, "nave"), ("radiador", (3.4, -3.6, 5.7), (1.4, -1.4, 5.3), 36, 0.1, "nave"),
+             ("nave", (15.5, -8.0, 9.5), (0.0, 0.0, 6.9), 33, 0.0), ("painel", (5.4, 2.6, 7.6), (0.2, 4.6, 6.3), 32, 0.0, "nave"), ("rosto", (5.6, -3.4, 9.6), (0.6, 0.0, 8.3), 36, 0.0, "nave"), ("porta", (-5.6, -3.6, 9.8), (-0.6, 0.0, 8.0), 34, 0.3, "nave"),
              ("motor", (6.0, -4.4, 3.2), (0.0, 0.0, 4.6), 32, 0.2, "nave"), ("dobrada", (7.5, 9.5, 8.2), (0.0, 0.0, 6.2), 38, 0.0), ("abrindo", (15.0, -8.0, 9.0), (0.0, 0.0, 6.6), 34, 0.0), ("costas", (-12.0, 9.5, 8.6), (0.0, 1.2, 6.2), 33, 0.2, "nave"),
              ("guara", (14.5, -11.0, 8.6), (0.0, 0.0, 7.2), 30, 0.0), ("volta", (6.5, -5.2, 2.6), (0.3, 0.0, 3.6), 34, 0.2), ("servico", (7.5, -6.5, 11.5), (0.0, 0.0, 6.4), 34, 0.0), ("explodida", (19.5, -10.0, 10.5), (0.0, 0.0, 7.0), 30, 0.0)]
     for name, eye, aim, lens, light, *use in shots:
@@ -276,6 +278,7 @@ def main():
     parts = {n: make(n) for n in P.PIECES}
     for n, part in parts.items():
         check_part(n, part)
+        PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     nose = check_all(parts)
     for n, part in parts.items():
         done(P.asset(n), part, P.sockets(n))

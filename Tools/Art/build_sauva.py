@@ -17,6 +17,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import artlib  # noqa: E402
+import encaixe  # noqa: E402
 import build_gaviao as GV  # noqa: E402
 import build_hangar as B  # noqa: E402
 import build_jaburu as JB  # noqa: E402
@@ -116,8 +117,9 @@ def propulsion(p, rng):
         t = TAU * (k + 0.5) / 6
         p.box(polar(0.95, t, top + 0.05), (0.30, 0.46, 0.10), ("Body", "Livery2", "Accent")[k % 3], rotation_z=t)
         p.box(polar(0.95, t, top + 0.104), (0.24, 0.38, 0.008), "Metal", rotation_z=t)
-        for s in (-1, 1):
-            p.tube(Vector(polar(0.95, t, top + 0.05)) + around(t) * s * 0.25, Vector(polar(0.45, t, top + 0.05)) + around(t) * s * 0.12, 0.014, "Dark", 8)
+        for s in (-1, 1):                        # os cabos, de cada caixa até a calha em volta da espinha
+            p.tube(Vector(polar(0.81, t, top + 0.05)) + around(t) * s * 0.15, Vector(polar(0.62, t, top + 0.05)) + around(t) * s * 0.10, 0.014, "Dark", 8)
+    solid_lathe(p, [(0.545, top - 0.002), (0.640, top - 0.002), (0.640, top + 0.085), (0.545, top + 0.085)], "Metal", 64)
 
 
 def spine(p):
@@ -149,7 +151,10 @@ def spine(p):
             p.beam(c0, c1 + u * 0.02, 0.06, "Metal", height=0.05)
             p.tube(c1 - t * 0.40, c1 + t * 0.40, 0.025, "Metal", 10, caps=True)
         c = Vector((0, 0, zc))                    # o engate: força, dados e o fluido, que só o tanque usa
-        p.tube(c + u * face, c + u * (inner - 0.08), 0.045, "GlossSilver", 16, caps=True)
+        for s in (-1, 1):                         # sai de um quadro de vigas em volta da treliça
+            p.box((s * face, 0, zc), (0.05, w + 0.05, 0.06), "Metal")
+            p.box((0, s * face, zc), (w + 0.05, 0.05, 0.06), "Metal")
+        p.tube(c + u * (face / max(abs(u.x), abs(u.y)) - 0.02), c + u * (inner - 0.08), 0.045, "GlossSilver", 16, caps=True)
         p.box(c + u * (inner - 0.05), (0.06, 0.20, 0.16), "Accent", rotation_z=a)
         for dy in (-0.05, 0.05):
             p.tube(c + u * (inner - 0.02) + t * dy, c + u * (inner - 0.015) + t * dy, 0.022, "Dark", 10, caps=True)
@@ -173,7 +178,7 @@ def head(p, rng):
     for a in (math.pi - 0.75, math.pi + 0.75):
         X.handrail(p, [polar(rh(z) + 0.01, a, z) for z in (10.05, 10.30, 10.55)], X.radial, off=0.06)
     for s in (-1, 1):                            # as antenas, articuladas como as da formiga
-        b, e, t = Vector((0.62, s * 0.55, 10.40)), Vector((1.0, s * 1.25, 11.20)), Vector((1.50, s * 1.52, 11.52))
+        b, e, t = Vector((0.46, s * 0.70, 10.40)), Vector((1.0, s * 1.25, 11.20)), Vector((1.50, s * 1.52, 11.52))
         p.tube(b - (e - b).normalized() * 0.05, e, 0.030, "GlossBlack", 14, caps=True)
         p.tube(b, b + (e - b).normalized() * 0.16, 0.050, "Metal", 16, caps=True)
         p.tube(e, t, 0.018, "GlossSilver", 12, caps=True)
@@ -277,14 +282,16 @@ def container_tank(p):
         p.tube((w / 2 - 0.01, y, -0.15), (w / 2 + 0.05, y, -0.15), 0.045, "GlossSilver", 16, caps=True)
         p.tube((w / 2 + 0.05, y, -0.15), (w / 2 + 0.07, y, -0.15), 0.036, ("Accent", "Livery", "Dark")[k], 16, caps=True)
         p.tube((w / 2 - 0.01, y, -0.40), (w / 2 + 0.03, y, -0.40), 0.018, "Dark", 8, caps=True)
-    p.box((w / 2 - 0.004, 0, 0.30), (0.01, 0.56, 0.24), "GlossWhite")         # a placa do conteúdo
+    for y in (-0.22, 0.22):                      # a placa do conteúdo, em duas hastes que sobem do painel
+        p.box((w / 2 - 0.030, y, 0.22), (0.045, 0.04, 0.42), "Metal")
+    p.box((w / 2 - 0.004, 0, 0.30), (0.01, 0.56, 0.24), "GlossWhite")
     p.box((w / 2 + 0.002, 0, 0.30), (0.006, 0.46, 0.06), "Accent")
-    for y in (-0.62, 0.62):
-        X.handrail(p, [(w / 2 - 0.02, y, z) for z in (-0.85, 0.0, 0.85)], lambda q: Vector((1, 0, 0)))
+    for y in (-d / 2 + 0.05, d / 2 - 0.05):     # nos montantes, onde há em que prender
+        X.handrail(p, [(w / 2 - 0.005, y, z) for z in (-0.85, 0.0, 0.85)], lambda q: Vector((1, 0, 0)))
     for t in (0.0, math.pi):                     # a tubulação do tanque até o engate de dentro
         p.tube(polar(r * 0.98, t, z1 - r * 0.40), polar(r * 0.98 + 0.08, t, z1 - r * 0.40), 0.03, "GlossSilver", 12, caps=True)
     p.sweep([(r * 0.98 + 0.08, 0.0, z1 - r * 0.40), (w / 2 - 0.08, 0.10, z1 - r * 0.40), (w / 2 - 0.08, 0.10, -0.15)], [0.025] * 3, "GlossSilver", sides=10)
-    p.sweep([(-r * 0.98 - 0.08, 0.0, z1 - r * 0.40), (-w / 2 + 0.14, 0.0, z1 - r * 0.40), (-w / 2 + 0.14, 0.0, 0.0)], [0.025] * 3, "GlossSilver", sides=10)
+    p.sweep([(-r * 0.98 - 0.08, 0.0, z1 - r * 0.40), (-w / 2 + 0.14, 0.0, z1 - r * 0.40), (-w / 2 + 0.14, 0.0, 0.03), (-w / 2 + 0.11, 0.0, 0.0), (-w / 2 + 0.065, 0.0, 0.0)], [0.025] * 5, "GlossSilver", sides=10)
     fittings(p, w, d, h)
 
 
@@ -293,9 +300,9 @@ def container_open(p):
     w, d, h = P.CONTAINER
     rng = B.seeded("conteiner-aberto")
     frame(p, w, d, h, "GlossGreen", "GlossGreen")
-    p.box((-w / 2 + 0.05, 0, 0), (0.06, d - 0.2, h - 0.2), "Foil")             # a parede de dentro, de manta
+    p.box((-w / 2 + 0.05, 0, 0), (0.06, d - 0.18, h - 0.18), "Foil")             # a parede de dentro, de manta
     for z in (-h / 2 + 0.12, -0.05):             # as prateleiras, com a grade de furos para prender os experimentos
-        p.box((0.03, 0, z), (w - 0.26, d - 0.22, 0.04), "Metal")
+        p.box((0.03, 0, z), (w - 0.23, d - 0.18, 0.04), "Metal")
         for k in range(7):
             p.box((0.03, -d / 2 + 0.22 + (d - 0.44) * k / 6, z + 0.022), (w - 0.30, 0.012, 0.006), "Dark")
     boxes = [((0.10, -0.45, -h / 2 + 0.14), (0.70, 0.60, 0.50), "GlossWhite"), ((0.20, 0.35, -h / 2 + 0.14), (0.55, 0.70, 0.36), "Foil"),
@@ -308,9 +315,9 @@ def container_open(p):
                 p.tube((x + dx * (sx / 2 - 0.04), y + dy * (sy / 2 - 0.04), z), (x + dx * (sx / 2 - 0.04), y + dy * (sy / 2 - 0.04), z + 0.02), 0.014, "Dark", 6, caps=True)
     solid_lathe(p, [(0.0, 0.0), (0.22, 0.0), (0.22, 0.06)], "Metal", 40, offset=(0.25, -0.45))       # o sensor, em cúpula, em cima da caixa branca
     p.transformed(Tr((0.25, -0.45, 0.09)), lambda: p.lathe([(0.20 * math.cos(t), 0.20 * math.sin(t)) for t in (math.pi / 2 * k / 12 for k in range(13))][::-1], "Glass", 40))
-    X.dish(p, Tr((-0.15, 0.30, 0.82)) @ R(25, "Y"), 0.26, 0.22)
-    for y in (-0.62, 0.62):
-        X.handrail(p, [(w / 2 - 0.05, y, z) for z in (-0.85, 0.0, 0.85)], lambda q: Vector((1, 0, 0)))
+    X.dish(p, Tr((-0.15, 0.30, 0.82)) @ R(25, "Y"), 0.26, 0.475)
+    for y in (-d / 2 + 0.05, d / 2 - 0.05):
+        X.handrail(p, [(w / 2 - 0.005, y, z) for z in (-0.85, 0.0, 0.85)], lambda q: Vector((1, 0, 0)))
     fittings(p, w, d, h)
 
 
@@ -455,7 +462,8 @@ def review(objs):
         for o in g:
             o.hide_render = True
     only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
-    shots = [("nave", (21.0, -12.0, 12.0), (0.0, 0.0, 7.0), 34, 0.0), ("painel", (9.0, 6.0, 9.5), (4.5, 0.0, 5.2), 34, 0.0, "nave"),
+    shots = [("conves", (3.2, 2.4, 6.9), (0.0, 0.0, 5.3), 34, 0.3, "vazia"),
+             ("nave", (21.0, -12.0, 12.0), (0.0, 0.0, 7.0), 34, 0.0), ("painel", (9.0, 6.0, 9.5), (4.5, 0.0, 5.2), 34, 0.0, "nave"),
              ("cabeca", (4.8, -2.6, 14.0), (0.3, 0.0, 12.3), 36, 0.1, "nave"), ("propulsao", (5.4, -3.6, 2.4), (0.0, 0.0, 4.0), 32, 0.3, "nave"),
              ("espinha", (5.0, 4.2, 9.8), (0.0, 0.0, 8.4), 34, 0.2, "vazia"), ("costas", (-16.0, 11.0, 11.0), (0.0, 0.0, 7.0), 34, 0.1, "nave"),
              ("troca", (14.0, 12.0, 9.0), (0.5, 0.5, 9.0), 34, 0.0), ("conteineres", (9.5, -1.0, 3.2), (0.0, 0.0, 1.5), 30, 0.1),
@@ -492,6 +500,7 @@ def main():
     parts = {n: make(n) for n in P.PIECES}
     for n, part in parts.items():
         check_part(n, part)
+        PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     nose = check_all(parts)
     for n, part in parts.items():
         done(P.asset(n), part, P.sockets(n))

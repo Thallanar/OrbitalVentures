@@ -152,7 +152,7 @@ def radiator(part, rf, a0, a1, z0, z1, n=9):
     for z, way in ((z0, -1), (z1, 1)):
         part.grid([g(0.0, z), g(0.035, z)] if way < 0 else [g(0.035, z), g(0.0, z)], "Metal")
         for k in range(m):
-            part.tube(polar(rf(z) + 0.035, a0 + (a1 - a0) * k / m, z), polar(rf(z) + 0.035, a0 + (a1 - a0) * (k + 1) / m, z), 0.016, "Metal", 10)
+            part.tube(polar(rf(z) + 0.035, a0 + (a1 - a0) * k / m, z), polar(rf(z) + 0.035, a0 + (a1 - a0) * (k + 1) / m, z), 0.016, "Metal", 10, caps=True)
     for a in (a0, a1):
         part.beam(polar(rf(z0) + 0.018, a, z0), polar(rf(z1) + 0.018, a, z1), 0.016, "Metal", height=0.045, up=(math.cos(a), math.sin(a), 0))
     for k in range(n):
@@ -231,6 +231,7 @@ def dish(part, m, r=0.35, mast=0.3):
 
     def build():
         part.tube((0, 0, -mast), (0, 0, -0.04), r * 0.05, "Metal", 12)
+        part.tube((0, 0, -mast - 0.012), (0, 0, -mast + 0.020), max(0.022, r * 0.14), "Metal", 16, caps=True)      # a base, que assenta no casco
         part.tube((-r * 0.16, 0, -0.04), (r * 0.16, 0, -0.04), r * 0.09, "Accent", 18, caps=True)        # a junta, encostada no prato: antes, ele ficava 4 cm no ar
         part.tube((0, 0, -0.06), (0, 0, 0.01), r * 0.06, "Metal", 12, caps=True)
         prof = [(r * k / 14, (r * k / 14) ** 2 / (4 * f)) for k in range(15)]
@@ -392,7 +393,9 @@ def rigid_panel(part, rng, w, y0, y1, cw=0.11, ch=0.13):
     for s in (-1, 1):
         part.beam((-w / 2 + 0.03, y0 + 0.03 if s > 0 else y1 - 0.03, -t / 2 - 0.014), (w / 2 - 0.03, y1 - 0.03 if s > 0 else y0 + 0.03, -t / 2 - 0.014), 0.025, "Metal", height=0.022)
     part.box((0, ym, -t / 2 - 0.016), (w - 0.06, 0.03, 0.026), "Metal")
-    part.tube((w * 0.30, y0, -t / 2 - 0.02), (w * 0.30, y1, -t / 2 - 0.02), 0.010, "Dark", 8)
+    part.tube((w * 0.30, y0 + 0.02, -t / 2 - 0.02), (w * 0.30, y1 - 0.02, -t / 2 - 0.02), 0.010, "Dark", 8)
+    for y in (y0 + 0.022, y1 - 0.022):          # os terminais do cabo, presos na moldura
+        part.box((w * 0.30, y, -t / 2 - 0.014), (0.05, 0.030, 0.034), "Dark")
 
 
 def folding_wing(part, m, rng, w, l, n, arm=0.35):
@@ -464,6 +467,7 @@ def leaf_wing(part, m, rng, L, W, arm=1.0):
         drive(part, 0.0, 0.40, 0.10)
         y0 = arm
         part.sweep([(0, 0.35, 0), (0, y0, 0), (0, y0 + L * 0.6, 0), (0, y0 + L + 0.05, 0)], [0.055, 0.050, 0.030, 0.010], "GlossSilver", sides=14, cap=True)
+        part.tube((0, y0 + L + 0.035, 0), (0, y0 + L + 0.055, 0), 0.014, "Accent", 12, caps=True)
         n = 40
         fs = [k / n for k in range(n + 1)]
         for s in (-1, 1):

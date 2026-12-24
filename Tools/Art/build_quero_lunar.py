@@ -17,6 +17,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import artlib  # noqa: E402
+import encaixe  # noqa: E402
 import build_gaviao as GV  # noqa: E402
 import build_guara as GR  # noqa: E402
 import build_hangar as B  # noqa: E402
@@ -63,13 +64,16 @@ def frame(p, rng):
         for q in (-1, 1):                       # o berço de cada tanque, preso no convés
             p.tube(polar(P.TANK_AT, a + q * 0.30, P.TANK_Z + P.TANK_R * 0.90), polar(P.TANK_AT + 0.05, a + q * 0.42, 3.10), 0.030, "Metal", 14, caps=True)
         low = P.TANK_Z - P.TANK_R * 1.08
-        p.sweep([(P.TANK_AT * c, P.TANK_AT * s, low), (P.TANK_AT * 0.95 * c, P.TANK_AT * 0.95 * s, low - 0.09), (0.80 * c, 0.80 * s, low - 0.12)], [0.034] * 3, "Metal", sides=14, cap=True)
+        p.sweep([(P.TANK_AT * c, P.TANK_AT * s, low), (P.TANK_AT * 0.95 * c, P.TANK_AT * 0.95 * s, low - 0.09), (0.825 * c, 0.825 * s, low - 0.12)], [0.034] * 3, "Metal", sides=14, cap=True)
         b = a + TAU / 8                         # entre os tanques: as vigas do motor, a garrafa de gás e os olhais
         u = Vector((math.cos(b), math.sin(b), 0))
         t = Vector((-u.y, u.x, 0))
         for z, zc in ((ZL + 0.05, 2.30), (ZH - 0.04, 2.40)):
             p.beam(u * (EDGE - 0.03) + Vector((0, 0, z)), u * 0.34 + Vector((0, 0, zc)), 0.05, "Metal", height=0.07)
         X.tank(p, polar(1.46, b, 2.42), 0.17, "GlossBlack", rng)
+        f = (1.46 - 0.34) / (EDGE - 0.37)       # a garrafa fica entre as duas vigas do motor, presa por uma haste em cada polo
+        for q, (z, zc) in ((-1, (ZL + 0.05, 2.30)), (1, (ZH - 0.04, 2.40))):
+            p.tube(polar(1.46, b, 2.42 + q * 0.17), polar(1.46, b, zc + (z - zc) * f), 0.024, "Metal", 14, caps=True)
         hr, hz = P.HIP
         for q in (-1, 1):                       # os dois olhais do quadril e os do braço
             o = t * q * 0.53
@@ -80,6 +84,10 @@ def frame(p, rng):
             p.tube(u * br + t * q * 0.070 + Vector((0, 0, bz)), u * br + t * q * 0.115 + Vector((0, 0, bz)), 0.040, "Accent", 20, caps=True)
     z = P.TANK_Z - P.TANK_R * 1.08 - 0.12       # o anel que junta os canos dos tanques, em volta do motor
     p.sweep([polar(0.80, TAU * k / 48, z) for k in range(49)], [0.040] * 49, "GlossSilver", sides=14)
+    for k in range(4):                          # a luva em que o cano de cada tanque entra no anel
+        t = TAU * k / 4
+        c, d = Vector(polar(0.80, t, z)), Vector((-math.sin(t), math.cos(t), 0)) * 0.075
+        p.tube(c - d, c + d, 0.054, "Metal", 18, caps=True)
     for k in range(4):
         b = TAU * (k + 0.5) / 4
         p.tube(polar(0.80, b, z + 0.03), polar(0.80, b, 2.12), 0.018, "Metal", 12, caps=True)
@@ -393,7 +401,8 @@ def review(objs):
         for o in g:
             o.hide_render = True
     only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
-    shots = [("pousado", (10.5, -5.4, 5.0), (0.0, 0.0, 2.8), 38, 0.0), ("frente", (12.0, 0.8, 3.2), (0.0, 0.0, 2.8), 42, 0.0, "pousado"), ("cabine", (4.6, -2.6, 5.6), (0.2, 0.0, 4.35), 36, 0.0, "pousado"), ("perna", (5.6, 0.4, 2.1), (1.9, 1.9, 1.55), 34, 0.1, "pousado"),
+    shots = [("garrafas", (3.1, 1.3, 2.1), (0.9, 0.95, 2.4), 34, 0.4, "pousado"), ("painel_costas", (-3.2, 3.0, 5.3), (0.0, 2.0, 4.6), 34, 0.2, "pousado"),
+             ("pousado", (10.5, -5.4, 5.0), (0.0, 0.0, 2.8), 38, 0.0), ("frente", (12.0, 0.8, 3.2), (0.0, 0.0, 2.8), 42, 0.0, "pousado"), ("cabine", (4.6, -2.6, 5.6), (0.2, 0.0, 4.35), 36, 0.0, "pousado"), ("perna", (5.6, 0.4, 2.1), (1.9, 1.9, 1.55), 34, 0.1, "pousado"),
              ("motor", (4.8, -3.6, 0.9), (0.0, 0.0, 1.9), 30, 0.3, "pousado"), ("costas", (-8.6, 5.6, 5.4), (0.0, 0.0, 2.9), 36, 0.2, "pousado"), ("abrindo", (10.0, -5.6, 5.0), (0.0, 0.0, 3.6), 36, 0.0), ("dobrado", (9.5, -5.2, 5.2), (0.0, 0.0, 3.9), 37, 0.0),
              ("guara", (9.5, 13.0, 8.5), (0.0, 0.0, 4.8), 34, 0.0), ("explodido", (15.5, -9.5, 8.0), (0.0, -1.3, 3.2), 33, 0.0)]
     for name, eye, aim, lens, light, *use in shots:
@@ -427,6 +436,7 @@ def main():
     parts = {n: make(n) for n in P.PIECES}
     for n, part in parts.items():
         check_part(n, part)
+        PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     nose = check_all(parts)
     for n, part in parts.items():
         done(P.asset(n), part, P.sockets(n))
