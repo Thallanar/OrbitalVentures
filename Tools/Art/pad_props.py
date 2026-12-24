@@ -133,7 +133,7 @@ def projector(part, m, w=0.62, h=0.46):
             part.box((-0.15, -w / 2 + 0.06 + k * (w - 0.12) / 6, 0), (0.10, 0.02, h * 0.9), "Dark")
         part.box((0.004, 0, 0), (0.012, w - 0.08, h - 0.08), "LightPanel")
         for s in (-1, 1):
-            part.box((-0.05, s * (w / 2 + 0.025), -0.10), (0.06, 0.03, h * 0.7), "Metal")
+            part.box((-0.05, s * (w / 2 + 0.018), -0.05 - h * 0.125), (0.06, 0.044, h * 0.75 + 0.11), "Metal")        # os braços, do corpo à base do suporte
         part.box((-0.05, 0, -h / 2 - 0.10), (0.06, w + 0.08, 0.03), "Metal")
     part.transformed(m, make)
 
@@ -160,7 +160,10 @@ def flood_mast(part, x, y, h, target=(0.0, 0.0, 20.0), rows=2, cols=4, slot="Bod
         for r in range(rows):
             part.box((0.12, 0, r * 0.75), (0.10, W, 0.10), "Metal")
             for c in range(cols):
-                projector(part, Matrix.Translation((0.34, (c - (cols - 1) / 2) * 0.78, r * 0.75 + 0.36)) @ Matrix.Rotation(-pitch, 4, "Y"))
+                m = Matrix.Translation((0.34, (c - (cols - 1) / 2) * 0.78, r * 0.75 + 0.36)) @ Matrix.Rotation(-pitch, 4, "Y")
+                projector(part, m)
+                foot = m @ Vector((-0.05, 0, -0.33))            # o braço, da travessa à base do projetor
+                part.beam((0.10, foot.y, r * 0.75), foot, 0.10, "Metal", height=0.05)
         for s in (-1, 1):
             part.box((0.12, s * W * 0.3, rows * 0.36), (0.08, 0.08, rows * 0.75), "Metal")
         span(part, -0.95, 0.12, -W / 2, W / 2, -0.10, -0.05, "Metal")
@@ -175,6 +178,7 @@ def lamp(part, x, y, z, r=0.28):
     for k in range(4):
         a = TAU * k / 4
         part.tube((x + r * 0.8 * math.cos(a), y + r * 0.8 * math.sin(a), z), (x + r * 0.5 * math.cos(a), y + r * 0.5 * math.sin(a), z + r * 1.5), 0.012, "Metal", 6)
+    part.tube((x, y, z + r * 1.5 - 0.010), (x, y, z + r * 1.5 + 0.012), r * 0.5 + 0.016, "Metal", 18, caps=True)          # a tampa da grade
 
 
 def camera_post(part, name, p, target=(0.0, 0.0), base=None):
@@ -187,7 +191,7 @@ def camera_post(part, name, p, target=(0.0, 0.0), base=None):
         span(part, 0.10, 0.34, -0.19, 0.19, 0.17, 0.19, "Dark")
         part.transformed(Matrix.Translation((0.235, 0, 0)) @ Matrix.Rotation(math.radians(90), 4, "Y"), lambda: solid_lathe(part, [(0.13, 0.0), (0.13, 0.05), (0.10, 0.05), (0.10, 0.02), (0.0, 0.02)], "Dark", 28))
         part.transformed(Matrix.Translation((0.262, 0, 0)) @ Matrix.Rotation(math.radians(90), 4, "Y"), lambda: part.lathe([(0.098, 0.0), (0.0, 0.008)], "Glass", 28))
-        part.tube((-0.36, 0.06, -0.06), (-0.55, 0.06, -0.20), 0.018, "Dark", 8)
+        part.sweep([(-0.34, 0.06, -0.06), (-0.42, 0.06, -0.07), (-0.46, 0.055, -0.14), (-0.41, 0.045, -0.23), (-0.28, 0.03, -0.27), (-0.12, 0.01, -0.255), (-0.02, 0.0, -0.25)], [0.016] * 7, "Dark", sides=8)      # o cabo, até o pedestal
     put(part, x, y, z, yaw, body)
     if base is not None:
         solid_lathe(part, [(0.34, base), (0.34, base + 0.10), (0.16, base + 0.12), (0.07, base + 0.16), (0.07, z - 0.24), (0.13, z - 0.22), (0.13, z - 0.17), (0.0, z - 0.17)], "Metal", 24, (x, y))

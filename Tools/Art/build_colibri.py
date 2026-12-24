@@ -501,7 +501,7 @@ def landing_pad():
             part.tube((-1.85, 0, 2.68), (-2.1, 0, 2.785), 0.17, "Metal", 20, caps=True)
             part.tube((-0.15, 0, 1.6), (-0.15, 0, 2.0), 0.16, "Metal", 20, caps=True)
             for s in (-1, 1):
-                part.tube((0.0, s * 0.3, 1.2), (0.0, s * 0.62, 1.2), 0.03, "Metal", 10, caps=True)
+                part.tube((0.0, s * 0.2, 1.2), (0.0, s * 0.62, 1.2), 0.03, "Metal", 10, caps=True)
             part.tube((0.0, 0.62, 1.2), (0.0, 0.66, 1.2), 0.16, "Accent", 20, caps=True)
         PR.put(part, x, y, z, 45 + 90 * k, monitor)
         PP.flood_mast(part, 21.8 * math.copysign(1, math.cos(t)), 21.8 * math.copysign(1, math.sin(t)), 15.0, (0.0, 0.0, 1.0), 2, 3)
@@ -520,12 +520,12 @@ def landing_pad():
             part.tube((0.6, y, 2.45), (0.6, y, 3.1), 0.05, "Metal", 12)
             part.box((0.75, y, 3.2), (0.55, 0.26, 0.26), "Body")
             part.tube((1.02, y, 3.2), (1.05, y, 3.2), 0.10, "Glass", 20, caps=True)
-        part.lathe([(0.05, 2.7), (0.03, 5.4)], "Metal", 12, offset=(-0.8, 0.0))
+        part.lathe([(0.05, 2.7), (0.03, 5.4), (0.0, 5.4)], "Metal", 12, offset=(-0.8, 0.0))
         span(part, -1.56, -1.5, -0.5, 0.5, 0.0, 2.05, "Livery")
     PR.put(part, -21.6, 0.0, z, 0, bunker)
 
     def windsock():
-        part.lathe([(0.16, 0.0), (0.08, 0.10), (0.06, P.LAND_TOP - z - 12.0)], "GlossWhite", 14)
+        part.lathe([(0.16, 0.0), (0.08, 0.10), (0.06, P.LAND_TOP - z - 12.0), (0.0, P.LAND_TOP - z - 11.99)], "GlossWhite", 14)
         top = P.LAND_TOP - z - 12.2
         n = 5
         for k in range(n):
@@ -745,6 +745,7 @@ def main():
     for n, part in parts.items():
         check_part(n, part)
     pad, mast, land = build_pad(), build_mast(), landing_pad()
+    PROBLEMS.extend(N1.loose(pad) + N1.loose(land))
     low = check_all(parts, pad, mast, land)
     for n, part in parts.items():
         done(P.asset(n), part, P.sockets(n.split("_")[0] if n.startswith("Fairing") else n))

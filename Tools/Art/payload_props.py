@@ -133,7 +133,7 @@ def scissor_lift(part, h=3.0):
             part.box((0, y, h + z), (2.4, 0.04, 0.04), "Accent")
         for x in (-1.18, 1.18):
             part.box((x, 0, h + z), (0.04, 0.86, 0.04), "Accent")
-    R.rounded(part, 1.05, 0.3, 0.06, 0.10, 0.02, h + 0.85, h + 1.12, "Dark", bevel=0.01)
+    R.rounded(part, 1.11, 0.3, 0.06, 0.10, 0.02, h + 0.85, h + 1.12, "Dark", bevel=0.01)
 
 
 # --- Gente --------------------------------------------------------------------------------------------------------------------
@@ -395,13 +395,13 @@ def forklift(part):
     R.rounded(part, -0.50, 0, 0.24, 0.25, 0.06, 0.86, 0.98, "Dark", bevel=0.03)
     R.rounded(part, -0.74, 0, 0.06, 0.24, 0.04, 0.95, 1.48, "Dark", bevel=0.03)
     part.tube((0.12, 0, 0.5), (-0.05, 0, 1.12), 0.03, "Dark", 12)
-    at(part, Matrix.Translation((-0.06, 0, 1.13)) @ Matrix.Rotation(math.radians(-25), 4, "Y"), lambda: solid_lathe(part, [(0.15, -0.012), (0.18, -0.012), (0.18, 0.012), (0.15, 0.012), (0.15, -0.012)], "Dark", 28))
+    at(part, Matrix.Translation((-0.06, 0, 1.13)) @ Matrix.Rotation(math.radians(-25), 4, "Y"), lambda: solid_lathe(part, [(0.15, -0.012), (0.18, -0.012), (0.18, 0.012), (0.15, 0.012), (0.15, -0.012)], "Dark", 28) or part.box((0, 0, 0), (0.32, 0.030, 0.014), "Dark") or part.box((0, 0, 0), (0.030, 0.32, 0.014), "Dark"))
     for s in (-1, 1):
         part.box((0.62, s * 0.28, 1.20), (0.10, 0.08, 2.1), "Dark")
-        part.tube((0.60, s * 0.17, 0.2), (0.60, s * 0.17, 1.9), 0.035, "Metal", 14)
+        part.tube((0.60, s * 0.17, 0.2), (0.60, s * 0.17, 1.9), 0.035, "Metal", 14, caps=True)
         part.box((1.28, s * 0.24, 0.10), (1.15, 0.12, 0.045), "Metal")
         part.box((0.72, s * 0.24, 0.36), (0.05, 0.12, 0.56), "Metal")
-        car.put_ball(part, (0.30, s * 0.40, 1.95), (0.05, 0.06, 0.06), "GlossWhite", seg=14)
+        car.put_ball(part, (0.24, s * 0.41, 1.95), (0.05, 0.06, 0.06), "GlossWhite", seg=14)
     for z in (0.22, 0.60, 2.20):
         part.box((0.66, 0, z), (0.07, 0.86 if z < 1 else 0.6, 0.09), "Dark")
     solid_lathe(part, [(0.06, 2.16), (0.06, 2.26), (0.0, 2.28)], "Accent", 16, (-0.7, 0.0))
