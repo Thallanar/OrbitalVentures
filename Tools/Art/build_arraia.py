@@ -694,7 +694,7 @@ def check_all(parts, tucano, pad_arm, crew):
         bm = GV.merged([x for x in transforms(hatch=f) if x[2] == "Hatch"], parts)
         need(f"porta {100 * f:.0f}% aberta", GV.hits(bm, btree, body, lambda q: abs(q.z - hp.z) < 0.20 and abs(q.x - hp.x) < 0.20))
         bm.free()
-    for n, gap in (("Chute", 0.004), ("ChutePilot", 0.0015)):         # no extrator, cinco vezes menor, as pregas são mais juntas
+    for n, gap in (("Chute", 0.004), ("ChutePilot", 0.0008)):         # no extrator, cinco vezes menor, os dois lados de uma prega ficam a 1 mm
         need(f"{n}: o velame tem camadas coladas, que piscam", doubled(parts[n], gap))
     for k, names in ((0, ("ChuteCap",)), (1, ("ChuteCap",)), (2, ("ChuteCap", "ChuteBag", "ChutePilot")), (3, ("ChuteBag", "ChutePilot", "Chute"))):       # o paraquedas saindo do tubo
         bm = GV.merged([x for x in transforms(elevon=-15.0, chute=k) if x[0] in names], parts)
