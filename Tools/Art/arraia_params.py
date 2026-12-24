@@ -98,6 +98,7 @@ ENGINE_DROP = 0.92                              # do gimbal à saída do bocal, 
 CHUTE = (-6.55, 1.10)                           # o paraquedas de frenagem: x no estudo e altura nas costas
 CHUTE_TUBE = (0.225, 0.62)                      # o tubo onde ele viaja dobrado: raio de dentro e fundura, da boca (z = 0 do socket) para o nariz
 CHUTE_BAG = (0.205, 0.10, 0.40)                 # a bolsa dele no tubo: raio, onde ela acaba (para dentro da boca) e comprimento
+CHUTE_RISE = 2.2                                # graus: aberto, ele puxa um pouco para cima, em volta do gancho, e a boca não raspa na pista
 CHUTE_R, CHUTE_LINE = 3.0, 14.0                 # o raio do velame aberto e o comprimento dos tirantes
 
 MASS = {"dry": 11000, "propellant": 3000, "crew": 1200}         # kg: 6 turistas e 2 pilotos, com a bagagem e o que consomem

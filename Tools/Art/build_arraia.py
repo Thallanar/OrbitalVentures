@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arraia_params as P  # noqa: E402
 import artlib  # noqa: E402
 import build_gaviao as GV  # noqa: E402
+import chute_motion as CM  # noqa: E402
 import encaixe  # noqa: E402
 import build_hangar as B  # noqa: E402
 import build_rocket_parts as G  # noqa: E402
@@ -407,40 +408,47 @@ def chute_bag(p):
     p.tube((0, 0, -0.030), (0, 0, 0.002), 0.030, "Metal", 20, caps=True)
 
 
-def canopy(p, r, z, depth, gores, sides):
-    """Um velame aberto, com a boca em `z` e o topo para −Z, em gomos nas cores da empresa."""
-    for k in range(gores):
-        a0, a1 = TAU * k / gores, TAU * (k + 1) / gores
-        prof = [(r * math.sin(math.pi / 2 * t / 8), z - depth * math.cos(math.pi / 2 * t / 8)) for t in range(9)]
-        p.lathe(prof[::-1], ("GlossWhite", "Livery")[k % 2], sides, a0, a1)
-        p.lathe([(q * 0.995, h) for q, h in prof], "Body", sides, a0, a1)
+MAIN = CM.Canopy(P.CHUTE_R, -P.CHUTE_LINE, 1.82, 16, -0.90)
+PILOT = CM.Canopy(0.55, -2.30, 0.36, 8, -0.57, 10)
+
+
+def canopy(p, c, thick, line_r, rim_h, vent):
+    """Um velame com os tirantes, em gomos nas cores da empresa, pronto para abrir (chute_motion.py): o pano por fora e por dentro, a barra da boca, a
+    coroa do topo e as costuras que seguem os tirantes."""
+    sh, per = CM.Shaper(p), 4
+    n = c.gores * per
+    for off in (0.0, thick):                     # os parâmetros: (linha, ângulo, afastamento)
+        for g in range(c.gores):
+            rows = [[Vector((k, TAU * (g * per + j) / n, off)) for j in range(per + 1)] for k in range(c.rows + 1)]
+            sh.add(lambda: p.grid(rows if off == 0.0 else [r[::-1] for r in rows], ("ChuteWhite", "ChuteLivery")[g % 2] if off == 0.0 else "ChuteWhite"), lambda f, q: c.point(f, q.x, q.y, q.z))
+    for off, w in ((-0.004, rim_h), (thick + 0.004, rim_h)):                         # a barra
+        rows = [[Vector((k, TAU * j / n, off)) for j in range(n + 1)] for k in (0.0, w)]
+        sh.add(lambda: p.grid(rows if off < 0 else [r[::-1] for r in rows], "ChuteAccent"), lambda f, q: c.point(f, q.x, q.y, q.z))
+    rows = [[Vector((k, TAU * j / n, -0.004)) for j in range(n + 1)] for k in (c.rows - vent, c.rows)]
+    sh.add(lambda: p.grid(rows, "ChuteAccent"), lambda f, q: c.point(f, q.x, q.y, q.z))
+    for g in range(c.gores):
+        a = TAU * g / c.gores
+        sh.add(lambda: p.tube((0, 0, 0), (0, 0, 1), line_r, "ChuteLine", 6), lambda f, q: c.on_line(f, q.z, a, q.x, q.y))
+        rows = [[Vector((k, a + e, -0.005)) for e in (-0.012, 0.012)] for k in range(c.rows + 1)]
+        sh.add(lambda: p.grid(rows, "ChuteLine"), lambda f, q: c.point(f, q.x, q.y, q.z))
+    sh.finish()
 
 
 def chute_pilot(p):
     """O extrator: o paraquedas pequeno que salta depois da tampa e puxa a bolsa. z = 0 é a alça da bolsa; ele se estende para −Z."""
-    r, z = 0.55, -2.30
-    canopy(p, r, z, 0.36, 8, 48)
-    solid_lathe(p, [(r + 0.008, z - 0.015), (r + 0.008, z + 0.015), (r - 0.010, z + 0.015), (r - 0.010, z - 0.015), (r + 0.008, z - 0.015)], "Accent", 48)
-    p.tube((0, 0, -0.55), (0, 0, -0.02), 0.012, "Body", 10, caps=True)               # a cinta até a bolsa, e a argola onde os tirantes se juntam
-    p.tube((0, 0, -0.60), (0, 0, -0.53), 0.024, "Metal", 16, caps=True)
-    for k in range(8):
-        line(p, [Vector((0, 0, -0.57)), Vector(polar(r, TAU * k / 8, z))], 0.005, "Body")
+    p.tube((0, 0, -0.55), (0, 0, -0.02), 0.012, "ChuteLine", 10, caps=True)          # a cinta até a bolsa, e a argola onde os tirantes se juntam
+    p.tube((0, 0, -0.60), (0, 0, -0.53), 0.045, "Metal", 20, caps=True)
+    canopy(p, PILOT, 0.006, 0.005, 0.7, 0.8)
 
 
 def chute(p):
-    """O paraquedas de frenagem aberto: a cinta que vem do gancho no fundo do tubo, a argola, os tirantes e o velame. Na peça, ele se estende para −Z."""
-    rc, z, hook = P.CHUTE_R, -P.CHUTE_LINE, P.CHUTE_TUBE[1] - 0.065
-    gores, knot = 16, -0.90
-    canopy(p, rc, z, 1.8, gores, 64)
-    p.lathe([(0.35, z - 1.81), (0.0, z - 1.82)], "Accent", 24)
-    solid_lathe(p, [(rc + 0.02, z - 0.05), (rc + 0.02, z + 0.05), (rc - 0.03, z + 0.05), (rc - 0.03, z - 0.05)], "Accent", 96)
+    """O paraquedas de frenagem: a cinta que vem do gancho no fundo do tubo, a argola, os tirantes e o velame. Na peça, ele se estende para −Z."""
+    hook, knot = P.CHUTE_TUBE[1] - 0.065, MAIN.knot
     for s in (-1, 1):                           # a cinta dupla, que passa em volta do pino do gancho
-        p.sweep([Vector((s * 0.018, 0, hook)), Vector((s * 0.022, 0, 0.30)), Vector((s * 0.026, 0, -0.30)), Vector((s * 0.022, 0, knot))], [0.020] * 4, "Body", sides=10, cap=True)
-    p.tube((0, 0, hook - 0.02), (0, 0, hook + 0.024), 0.030, "Body", 16, caps=True)
+        p.sweep([Vector((s * 0.018, 0, hook)), Vector((s * 0.022, 0, 0.30)), Vector((s * 0.026, 0, -0.30)), Vector((s * 0.022, 0, knot))], [0.020] * 4, "ChuteLine", sides=10, cap=True)
+    p.tube((0, 0, hook - 0.02), (0, 0, hook + 0.024), 0.030, "ChuteLine", 16, caps=True)
     p.tube((0, 0, knot - 0.05), (0, 0, knot + 0.05), 0.062, "Metal", 24, caps=True)
-    for k in range(gores):
-        a = TAU * k / gores
-        line(p, [Vector(polar(0.040, a, knot - 0.04)), Vector(polar(rc, a, z))], 0.010, "Body")
+    canopy(p, MAIN, 0.015, 0.010, 0.35, 1.2)
 
 
 def adapter(p):
@@ -582,8 +590,9 @@ def transforms(gear=1.0, elevon=0.0, hatch=0.0, chute=0):
     out += [("ChuteCap", Tr(c) @ cap, "ChuteCap"), ("ChuteBag", Tr(c) @ Tr((0, 0, bag)), "ChuteBag")]
     if chute >= 2:
         out.append(("ChutePilot", Tr(c) @ Tr((0, 0, bag)), "ChutePilot"))
-    if chute == 3:
-        out.append(("Chute", Tr(c), "Chute"))
+    if chute == 3:                               # aberto, tudo o que ele leva sobe um pouco, em volta do gancho
+        rise = Tr(c) @ R(P.CHUTE_RISE, "Y") @ Tr(-c)
+        out = [(n, rise @ m if n in ("ChuteBag", "ChutePilot") else m, g) for n, m, g in out] + [("Chute", rise @ Tr(c), "Chute")]
     return out
 
 
@@ -653,6 +662,9 @@ def check_all(parts, tucano, pad_arm, crew):
     for k, names in ((0, ("ChuteCap",)), (1, ("ChuteCap",)), (2, ("ChuteCap", "ChuteBag", "ChutePilot")), (3, ("ChuteBag", "ChutePilot", "Chute"))):       # o paraquedas saindo do tubo
         bm = GV.merged([x for x in transforms(elevon=-15.0, chute=k) if x[0] in names], parts)
         hook = Vector(socks["Chute"][0]) + Vector((0, 0, P.CHUTE_TUBE[1]))
+        low = P.GROUND_X - max(v.co.x for v in bm.verts)
+        if k and low < 0.0:
+            PROBLEMS.append(f"o paraquedas, no momento {k}, entra {-100 * low:.0f} cm na pista")
         need(f"o paraquedas, no momento {k}", GV.hits(bm, btree, body, lambda q: (q - hook).length < 0.12))
         bm.free()
     body.free()

@@ -22,7 +22,8 @@ from mathutils import Matrix, Vector
 SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark", "Foil", "Solar", "Concrete", "SootLight", "Soot", "SootHeavy", "Lamp", "Bark", "Leaf", "Fruit", "Stone", "Wood", "Wire",
          "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow", "Cloth", "Livery2", "Accent", "Glass",
          "Screen", "ScreenLine", "ScreenWarm", "LightPanel",
-         "GlossWhite", "GlossBlack", "GlossSilver", "GlossRed", "GlossBlue", "GlossGreen", "GlossYellow", "Oak", "Regolith", "Foam")
+         "GlossWhite", "GlossBlack", "GlossSilver", "GlossRed", "GlossBlue", "GlossGreen", "GlossYellow", "Oak", "Regolith", "Foam",
+         "ChuteWhite", "ChuteLivery", "ChuteAccent", "ChuteLine")
 # Foil e Solar: satélites. Concrete e Lamp: plataforma. Bark, Leaf e Fruit: vegetação, num material
 # próprio (M_Vegetation), em que o canal R mistura a cor viva com a cor seca, em vez de mudar a rugosidade.
 # Stone, Wood e Wire: pedras e objetos do cenário, com a mesma regra de cor num material de um lado só
@@ -71,6 +72,11 @@ _PREVIEW = {
     "ScreenLine": dict(color=(0.02, 0.03, 0.04), metallic=0.0, roughness=0.20, emission=(0.35, 0.85, 1.0, 1.6)),
     "ScreenWarm": dict(color=(0.04, 0.02, 0.01), metallic=0.0, roughness=0.20, emission=(1.0, 0.42, 0.08, 1.8)),
     "LightPanel": dict(color=(0.80, 0.80, 0.78), metallic=0.0, roughness=0.50, emission=(1.0, 0.94, 0.84, 5.0)),
+    # o tecido e os tirantes dos paraquedas da Arraia, que mudam de forma (chute_motion.py)
+    "ChuteWhite": dict(color=(0.78, 0.78, 0.76), metallic=0.0, roughness=0.75),
+    "ChuteLivery": dict(color=(0.02, 0.22, 0.30), metallic=0.0, roughness=0.75),
+    "ChuteAccent": dict(color=(0.85, 0.42, 0.04), metallic=0.0, roughness=0.75),
+    "ChuteLine": dict(color=(0.70, 0.70, 0.67), metallic=0.0, roughness=0.80),
     "GlossWhite": dict(color=(0.80, 0.80, 0.79), metallic=0.0, roughness=0.10),
     "GlossBlack": dict(color=(0.012, 0.012, 0.014), metallic=0.0, roughness=0.08),
     "GlossSilver": dict(color=(0.42, 0.43, 0.45), metallic=0.75, roughness=0.22),
