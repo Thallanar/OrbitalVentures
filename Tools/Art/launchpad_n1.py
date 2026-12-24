@@ -148,20 +148,34 @@ def mast(part, hoses=HOSES):
         for x, y in corner:     # chapas dos nós
             part.box((x, y + (0.058 if y > 0 else -0.058), z), (0.24, 0.012, 0.22), "Accent")
     A.ladder(part, x0 - 0.02, 0.28, 0.6, H - 1.0, (-1, 0), cage=False)
+    for y in (0.06, 0.50):                      # os pés da escada
+        part.tube((x0 - 0.02, y, 0.575), (x0 - 0.02, y, 0.625), 0.030, "Dark", 14, caps=True)
     for zj in P.jaws:
         rr = P.clear + 0.05
         arc = [math.radians(a) for a in range(92, 269, 8)]
         for z in (-0.16, 0.16):
-            part.sweep([(rx + (rr + 0.10) * math.cos(a), (rr + 0.10) * math.sin(a), zj + z) for a in arc], [0.06] * len(arc), "Accent", sides=8, cap=True)
+            part.sweep([(rx + (rr + 0.10) * math.cos(a), (rr + 0.10) * math.sin(a), zj + z) for a in arc], [0.06] * len(arc), "Accent", sides=16)
+            for a, way in ((arc[0], -1), (arc[-1], 1)):         # a ponteira de borracha em cada ponta: antes, o tubo aparecia oco
+                e, u = Vector((rx + (rr + 0.10) * math.cos(a), (rr + 0.10) * math.sin(a), zj + z)), Vector((-math.sin(a), math.cos(a), 0)) * way
+                part.tube(e - u * 0.030, e + u * 0.012, 0.066, "Dark", 20, caps=True, smooth=False)
         for a in (95, 135, 180, 225, 265):      # sapatas de borracha
             t = math.radians(a)
             part.box((rx + (rr + 0.015) * math.cos(t), (rr + 0.015) * math.sin(t), zj), (0.05, 0.22, 0.40), "Dark", rotation_z=t)
-        for s in (-1, 1):
-            part.beam((x1, s * 0.45, zj + 0.4), (rx - (rr + 0.1) * 0.8, s * (rr + 0.1) * 0.6, zj + 0.12), 0.07, "Accent")
-            part.beam((x1, s * 0.45, zj - 0.4), (rx - (rr + 0.1) * 0.8, s * (rr + 0.1) * 0.6, zj - 0.12), 0.07, "Accent")
-            part.tube((x1 - 0.5, s * 0.30, zj), (x1 + 0.35, s * 0.36, zj), 0.05, "Metal", 14, caps=True)
+        for s in (-1, 1):                       # os braços, da coluna do canto ao anel, por fora das mangueiras: antes, saíam do ar, ao lado dela
+            for up in (-1, 1):
+                part.beam((x1, s * w / 2, zj + up * 0.4), (rx - (rr + 0.1) * 0.8, s * (rr + 0.1) * 0.6, zj + up * 0.15), 0.07, "Accent")
+                part.box((x1, s * w / 2, zj + up * 0.4), (0.16, 0.16, 0.18), "Accent")
         part.box((xc, 0, zj - 0.5), (wx, w, 0.04), "Metal")
+        for y in (-0.11, 0.15):                 # os pistões que abrem a garra, entre as mangueiras e longe das barras da frente do mastro
+            bars = list(zs) + [zs[k] + (zs[k + 1] - zs[k]) * (0.5 + y / w * (1 if k % 2 == 0 else -1)) for k in range(n)]
+            z = max((zj + d for d in (0.0, -0.05, 0.05, -0.10, 0.10)), key=lambda q: min(min(abs(q - b) for b in bars), 0.09))
+            back = rx - math.sqrt((rr + 0.10) ** 2 - y * y)
+            part.tube((x1 - 0.52, y, z), (x1 - 0.09, y, z), 0.050, "Metal", 20, caps=True)
+            part.tube((x1 - 0.10, y, z), (back, y, z), 0.026, "GlossSilver", 16, caps=True)
+            part.box((x1 - 0.48, y, (zj - 0.48 + z + 0.06) / 2), (0.10, 0.12, z + 0.06 - zj + 0.48), "Metal")       # o suporte, no piso
+            part.box((back, y, zj), (0.045, 0.080, 0.36), "Metal")                                               # o olhal, nos dois anéis
     # umbilicais: sobem pelo mastro e fazem a barriga até o casco
+    part.box((x1 + 0.05, 0, 0.24), (0.24, 1.16, 0.17), "Metal")      # a caixa de onde as mangueiras saem, no pé do mastro
     for k, (y, r, zu, slot) in enumerate(hoses):
         part.tube((x1 + 0.09, y, 0.3), (x1 + 0.09, y, zu), r, slot, 14)
         for j in range(int(zu / 1.3)):
@@ -173,12 +187,14 @@ def mast(part, hoses=HOSES):
         pts = [(a * (1 - t) ** 2 + mid * 2 * t * (1 - t) + end * t * t) for t in (j / 12 for j in range(13))]
         part.sweep(pts, [r * 1.05] * 13, "Dark", sides=10)
         part.tube(a - Vector((0, 0, 0.05)), a + Vector((0, 0, 0.06)), r * 1.5, "Metal", 14, caps=True)
-        part.box(end + Vector((-0.02, 0, 0)), (0.10, 0.10 + r, 0.18), "Metal")
+        part.box(end + Vector((-0.033, 0, 0)), (0.10, max(0.10 + r, 2.5 * r), max(0.18, 2.6 * r)), "Metal")       # cobre a ponta da mangueira
     for s in (-1, 1):           # faixas da empresa
         for k in range(3):
             part.box((xc, s * (w / 2 + 0.07), 5.2 + k * 0.95), (wx - 0.1, 0.02, 0.75), ("Livery", "Accent", "Livery")[k])
     part.box((xc, 0, H + 0.03), (wx + 0.1, w + 0.1, 0.06), "Metal")
+    part.tube((xc, 0.0, H + 0.05), (xc, 0.0, H + 0.17), 0.05, "Metal", 16, caps=True)
     G.lamp(part, xc, 0.0, H + 0.15, 0.14)
+    part.tube((xc, 0.0, H + 0.350), (xc, 0.0, H + 0.372), 0.088, "Metal", 20, caps=True)     # a tampa da grade
     for s in (-1, 1):
         G.projector(part, Matrix.Translation((x1 + 0.1, s * 0.5, H - 0.5)) @ Matrix.Rotation(math.radians(40), 4, "Y"), 0.34, 0.26)
 
@@ -379,9 +395,18 @@ def build(name=L.N1_ASSET, mesa=table):
     return part
 
 
+def loose(part):
+    """O que ficou solto no mastro, para o gerador de cada plataforma parar."""
+    import encaixe
+    return encaixe.report(part) + encaixe.loose_ends(part)
+
+
 def build_mast():
     part = G.new("SM_LaunchPad_N1_Mast")
     mast(part)
+    bad = loose(part)
+    if bad:
+        raise SystemExit("Mastro do nível 1:\n  " + "\n  ".join(bad))
     return part
 
 

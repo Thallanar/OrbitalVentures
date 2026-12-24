@@ -432,6 +432,7 @@ def check_pad(v, parts):
     table, mast, neck = artlib.Part("mesa"), artlib.Part("mastro"), collar()
     N1.table(table)
     N1.mast(mast)
+    PROBLEMS.extend(N1.loose(mast))
     copy(mast, neck, Matrix.Translation((-LL.N1.hinge[0], 0, P.COLLAR_Z - LL.N1.hinge[2])))
 
     def hits(bm, skip):
@@ -520,9 +521,9 @@ def review(objs):
              ("aletas", (3.4, 4.6, 3.3), (0.2, 2.3, 2.5), 28, 0.1), ("motor1", (3.0, 4.4, 6.0), (0.0, 2.2, 5.3), 26, 0.1), ("bocal", (1.7, 1.0, 0.75), (0.0, 2.15, 1.0), 28, 0.2), ("topo", (2.6, 3.8, 16.9), (0.0, 2.2, 16.6), 24, 0.1),
              ("topo2", (2.6, -0.6, 16.9), (0.0, -2.2, 16.6), 24, 0.1), ("costas", (-3.2, 4.0, 11.0), (0.0, 2.2, 10.4), 24, 0.1), ("carenagem", (0.6, 5.4, 18.5), (0.0, 2.3, 18.2), 28, 0.1), ("fundo4", (1.5, -0.9, 0.75), (0.0, 0.0, 1.65), 34, 0.2),
              ("computadores", (1.9, -0.9, 3.4), (0.0, 0.0, 2.0), 30, 0.1), ("dentro", (3.4, 0.0, 1.6), (0.0, 0.0, 0.75), 30, 0.1), ("saias", (5.0, 0.0, 1.9), (0.0, 0.0, 0.6), 32, 0.1),
-             ("mesa", (4.2, -5.0, 3.4), (0.0, 0.0, 1.9), 28, 0.2), ("bocais", (7.0, -1.0, 0.5), (0.0, 0.0, 1.9), 30, 0.2)]
+             ("garra", (0.3, -2.9, 17.0), (-1.2, 0.0, 16.2), 30, 0.2), ("garra2", (-1.0, 2.6, 17.2), (-1.0, 0.0, 16.2), 28, 0.2), ("mesa", (4.2, -5.0, 3.4), (0.0, 0.0, 1.9), 28, 0.2), ("bocais", (7.0, -1.0, 0.5), (0.0, 0.0, 1.9), 30, 0.2)]
     shots += [(f"V{v.v}_explodido", (24.0, 9.0, 6.0), (0.0, 11.6, 1.8), 27) for v in P.VERSIONS]
-    use = {**{k: "versoes" for k in ("aletas", "motor1", "bocal", "topo", "topo2", "costas", "carenagem")}, "fundo4": "computadores", "base": "versoes", "colar": "plataforma", "mesa": "plataforma"}
+    use = {**{k: "versoes" for k in ("aletas", "motor1", "bocal", "topo", "topo2", "costas", "carenagem")}, "fundo4": "computadores", "base": "versoes", "colar": "plataforma", "mesa": "plataforma", "garra": "plataforma", "garra2": "plataforma"}
     for name, *view in shots:
         if only and name not in only:
             continue

@@ -457,6 +457,7 @@ def build_mast():
             c, s = math.cos(t), math.sin(t)
             part.quad([(r * c, r * s, z) for r, z in ((ri, -h * 0.8), (ro, -h), (ro, h), (ri, h * 0.8))], "Accent", normal=(s * w, -c * w, 0))
     part.transformed(Matrix.Translation((-P.N1.hinge[0], 0, zj)), collar)
+    PROBLEMS.extend(N1.loose(part))
     return part
 
 
