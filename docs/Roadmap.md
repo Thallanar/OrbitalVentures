@@ -2790,6 +2790,10 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 *A casa elétrica foi refeita. Os cabos entram por uma abertura na parede, e um transformador ao lado a alimenta.*
 
+![A plataforma de nível 2 dentro do jogo, na contagem, com os tanques, a casa elétrica e a esfera de oxigênio](img/base/plataforma/m2-plataforma-n2-no-jogo.jpg)
+
+*A plataforma dentro do jogo, a 9 segundos da partida.*
+
 **Como sabemos que funciona:** os geradores param se alguma parte ficar solta ou se um cabo terminar no ar, os braços giram o curso inteiro sem bater, e nada entra no foguete montado. A importação na Unreal confere que as medidas e os encaixes são os de antes.
 
 **O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574 são das plataformas e das torres. As de nível 1 e de nível 2 estão prontas, com as cópias delas e a área de pouso. Falta a de nível 3, com as cópias do Guará, do Sucuri e do Albatroz:

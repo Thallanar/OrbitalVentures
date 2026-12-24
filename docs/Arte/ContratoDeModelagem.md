@@ -2831,5 +2831,5 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Os abrigos das câmeras,** que este contrato pede, faltavam na `SM_LaunchPad` e na do Jaburu, e voltaram.
   - **Os geradores conferem** o encaixe e as pontas das quatro plataformas e dos braços, e param se algo ficar solto.
   - **Em objetos usados por outros prédios:** a escada em zigue-zague ganhou pés no corrimão, a de marinheiro, as pontas fechadas, e o furgão, os eixos e as travessas do assoalho. Os assets desses prédios recebem o conserto no repasse de cada um.
-  - **Para o repasse do nível 3:** a escada das esferas ficou mais larga e precisa ser conferida no pátio dele, e os canos ainda têm bolas nas quinas.
+  - **Para o repasse do nível 3:** a escada das esferas ficou mais larga e precisa ser conferida no pátio dele, e os canos ainda têm bolas nas quinas. A fuligem da vala (`scorch`), comum aos três níveis, é uma mancha recortada em pontas, que no jogo parece uma sombra quebrada: precisa de uma borda esfumada.
   - **Triângulos:** a `SM_LaunchPad` tem cerca de 208 mil. O desempenho no jogo ainda não foi medido, e fica para a medição do fim do repasse.
