@@ -254,6 +254,9 @@ def pipes(p, zs, t, off=0.030):
     """O cano que corre pela pele entre as placas de uma fileira, com uma braçadeira em cada vão."""
     n = max(2, round((zs[-1] - zs[0]) / 0.5))
     p.sweep([at(zs[0] + (zs[-1] - zs[0]) * k / n, t, off) for k in range(n + 1)], [0.030] * (n + 1), "GlossSilver", sides=10, cap=True)
+    for z, way in ((zs[0], 1), (zs[-1], -1)):    # a luva em cada ponta
+        way = way if zs[-1] > zs[0] else -way
+        p.tube(at(z - way * 0.015, t, off), at(z + way * 0.075, t, off), 0.044, "Metal", 16, caps=True)
 
 
 CREST_T, ROWS = 0.17, ((0.52, 0.19, 0.27, 0.72), (1.02, 0.155, 0.17, 0.70))       # a crista: meia largura; as fileiras: ângulo, meia largura, altura, meio comprimento
