@@ -2802,7 +2802,7 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **O casco rebitado da Q1 ganhou recortes:** as longarinas param em volta de cada porta. No carbono da Q3, cada peça assenta numa base por cima das fitas.
   - **O que entrou:** ferragens para as garras da plataforma (menos na classe pequena, onde só cabem 2 cm de saliência), escotilha e câmeras no interestágio, respiros, válvulas de alívio e tampas de inspeção nos tanques, jatos de manobra, antenas, o computador e os cabos de cada motor, e a cinta, os fechos, a escotilha e a forração da carenagem.
   - **`G.engine`, `G.joint` e `G.skin` são de quase todos os foguetes:** nenhum deles muda. As opções novas só valem quando pedidas.
-- 2026-12-23: o repasse de detalhes chega ao Carcará, nas duas versões, e termina nos foguetes. As formas, as medidas e as cores não mudaram. **Esperando a aprovação do dono do projeto.**
+- 2026-12-23: o repasse de detalhes chega ao Carcará, nas duas versões, e termina nos foguetes. As formas, as medidas e as cores não mudaram. **Aprovado pelo dono do projeto no mesmo dia.**
   - **16 grupos soltos, 8 em cada versão:** os três bocais não se prendiam no motor e ganharam uma flange aparafusada. No 4º estágio, o motor e os quatro tanques flutuavam: agora há uma coluna até o piso, berços e canos.
   - **Os atuadores dos bocais** acabavam no ar em cima e encostavam de raspão embaixo. Ganharam um suporte em cada ponta.
   - **O conduíte** parava no fim de cada motor. Agora passa também pelas saias, e as longarinas dão lugar a ele. As chapas onde a mesa segura atravessavam a parede de dentro e ficaram só por fora.
