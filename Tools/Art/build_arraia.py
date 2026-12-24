@@ -188,7 +188,7 @@ def tail_fairing(p):
     parede com as aberturas dos bocais, os aros e a tampa por onde o paraquedas sai."""
     (xe, ez), ye = P.ENGINE_AT, P.ENGINES[2]
     (xc, cz), W, top = P.CHUTE, 1.16, 0.47
-    ze, zc, xa = P.Z0 + ez, P.Z0 + cz - 0.05, xe - 0.37
+    ze, zc, xa = P.Z0 + ez, P.Z0 + cz, xe - 0.37
     xf = min(-4.0, P.LENGTH * (0.5 - P.u_at(P.HATCH_Z - P.HATCH[1] / 2)) - 0.30)       # começa depois da porta dos passageiros
 
     def back(x, y):                             # a altura das costas em (x, y) do estudo
@@ -650,7 +650,7 @@ def check_all(parts, tucano, pad_arm, crew):
         bm = GV.merged([x for x in transforms(hatch=f) if x[2] == "Hatch"], parts)
         need(f"porta {100 * f:.0f}% aberta", GV.hits(bm, btree, body, lambda q: abs(q.z - hp.z) < 0.20 and abs(q.x - hp.x) < 0.20))
         bm.free()
-    for k, names in ((1, ("ChuteCap",)), (2, ("ChuteCap", "ChuteBag", "ChutePilot")), (3, ("ChuteBag", "ChutePilot", "Chute"))):       # o paraquedas saindo do tubo
+    for k, names in ((0, ("ChuteCap",)), (1, ("ChuteCap",)), (2, ("ChuteCap", "ChuteBag", "ChutePilot")), (3, ("ChuteBag", "ChutePilot", "Chute"))):       # o paraquedas saindo do tubo
         bm = GV.merged([x for x in transforms(elevon=-15.0, chute=k) if x[0] in names], parts)
         hook = Vector(socks["Chute"][0]) + Vector((0, 0, P.CHUTE_TUBE[1]))
         need(f"o paraquedas, no momento {k}", GV.hits(bm, btree, body, lambda q: (q - hook).length < 0.12))

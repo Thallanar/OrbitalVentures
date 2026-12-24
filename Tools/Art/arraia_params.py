@@ -95,7 +95,7 @@ SWING = {"Elevon": 25.0, "Hatch": 100.0, "Door": 90.0}
 ENGINES = (0.66, 0.92, 0.62)                    # diâmetro da saída, comprimento pedido e |y|
 ENGINE_AT = (-5.85, 0.62)                       # x do gimbal no estudo e altura acima do meio do corpo
 ENGINE_DROP = 0.92                              # do gimbal à saída do bocal, como o gerador de motores o faz
-CHUTE = (-6.55, 1.15)                           # o paraquedas de frenagem: x no estudo e altura nas costas
+CHUTE = (-6.55, 1.10)                           # o paraquedas de frenagem: x no estudo e altura nas costas
 CHUTE_TUBE = (0.225, 0.62)                      # o tubo onde ele viaja dobrado: raio de dentro e fundura, da boca (z = 0 do socket) para o nariz
 CHUTE_BAG = (0.205, 0.10, 0.40)                 # a bolsa dele no tubo: raio, onde ela acaba (para dentro da boca) e comprimento
 CHUTE_R, CHUTE_LINE = 3.0, 14.0                 # o raio do velame aberto e o comprimento dos tirantes
