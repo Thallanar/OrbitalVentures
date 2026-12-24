@@ -241,8 +241,9 @@ def tail_fairing(p):
         solid_lathe(p, [(0.262, xa - xc - 0.05), (0.320, xa - xc - 0.05), (0.320, xa - xc + 0.02), (0.262, xa - xc + 0.02)], "Metal", 48),
         [p.box(polar(0.262, TAU * (q + 0.5) / 4, 0.055), (0.05, 0.07, 0.10), "Metal", rotation_z=TAU * (q + 0.5) / 4) for q in range(4)],
         [p.tube(polar(0.185, TAU * q / 8, -0.008), polar(0.185, TAU * q / 8, 0.004), 0.011, "Dark", 6, caps=True) for q in range(8)]))
-    for y in (-0.24, 0.24):                     # na parede: a tomada do umbilical do foguete, embaixo, e as luzes de cauda
-        p.box((xa - 0.012, y, ze - 0.02 if y < 0 else ze - 0.02), (0.03, 0.05, 0.16), "Lamp" if y > 0 else "LightPanel")
+    p.box((xa - 0.010, 0.0, ze - 0.10), (0.03, 0.21, 0.22), "Metal")                                     # as luzes de cauda, na parede entre os dois aros
+    for y in (-0.05, 0.05):
+        p.box((xa - 0.026, y, ze - 0.10), (0.02, 0.06, 0.16), "Lamp" if y > 0 else "LightPanel")
     p.box((-P.LENGTH / 2 - 0.004, 0.0, P.Z0 + 0.12), (0.02, 0.26, 0.16), "Metal")
 
 

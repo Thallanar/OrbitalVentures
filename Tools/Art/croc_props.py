@@ -41,6 +41,14 @@ def at(z, t, off=0.0, scale=1.0):
     return Vector(P.point(z, t, off, scale))
 
 
+def bay_span(axis, value, z=0.0, scale=0.90):
+    """De onde a onde vai, na placa funda dos motores, a reta em que a coordenada `axis` (0 = X, 1 = Y) vale `value`: de parede a parede."""
+    ring = [at(z, t, 0, scale) for t in FULL]
+    o = 1 - axis
+    cuts = [a[o] + (b[o] - a[o]) * (value - a[axis]) / (b[axis] - a[axis]) for a, b in zip(ring, ring[1:]) if (a[axis] - value) * (b[axis] - value) < 0]
+    return min(cuts), max(cuts)
+
+
 def surf(z, t):
     """A matriz de um ponto da pele: +X para fora, +Y em volta, +Z para o focinho."""
     up = (at(z + 0.02, t) - at(z - 0.02, t)).normalized()

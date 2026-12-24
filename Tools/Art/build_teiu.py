@@ -60,7 +60,8 @@ def stern(p):
             q = Vector((x, y, zp + 0.01))
             disc(p, q, down, 0.12, 0.04, "Metal", 24)
             disc(p, q, down, 0.075, 0.10, slot, 24)
-        p.beam((-1.12, y * 0.80, zp - 0.03), (0.66, y * 0.80, zp - 0.03), 0.08, "Metal", height=0.08, up=down)
+        x0, x1 = H.bay_span(1, y * 0.80)
+        p.beam((x0, y * 0.80, zp - 0.03), (x1, y * 0.80, zp - 0.03), 0.08, "Metal", height=0.08, up=down)
     for t in H.FULL[::6]:
         q = at(0.05, t)
         n = surf(0.05, t).col[0].xyz

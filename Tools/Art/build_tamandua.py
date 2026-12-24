@@ -67,8 +67,9 @@ def smooth(pts, n=8):
 
 
 def pipe(p, pts, r, slot, clamps=(), flange=True):
-    """Um cano ou cabo que sai de uma flange e entra em outra: a curva suave, as duas flanges e as braçadeiras nos pontos `clamps` (frações)."""
-    c = smooth(pts)
+    """Um cano ou cabo que sai de uma flange e entra em outra: a curva suave, as duas flanges e as braçadeiras nos pontos `clamps` (frações). Devolve o
+    centro de cada braçadeira, para o suporte ficar embaixo dela."""
+    c, at = smooth(pts), []
     p.sweep(c, [r] * len(c), slot, sides=12, cap=True)
     for a, b in ((c[0], c[1]), (c[-1], c[-2])) if flange else ():
         d = (b - a).normalized()
@@ -77,6 +78,8 @@ def pipe(p, pts, r, slot, clamps=(), flange=True):
         k = min(len(c) - 2, max(1, round(f * (len(c) - 1))))
         d = (c[k + 1] - c[k - 1]).normalized()
         p.tube(c[k] - d * 0.025, c[k] + d * 0.025, r * 1.35, "Metal", 16, caps=True)
+        at.append(c[k])
+    return at
 
 
 # --- O corpo, no sistema do chão -------------------------------------------------------------------------------------------------------------------------
@@ -231,6 +234,13 @@ def chest(p, rng):
         sx = P.SHOULDER[0]                       # os lados do ombro, onde o pescoço gira
         p.box((sx - 0.12, s * 0.64, P.SHOULDER[1]), (0.44, 0.10, 0.66), "Metal")
         drum(p, (sx, s * 0.55, P.SHOULDER[1]), (sx, s * 0.74, P.SHOULDER[1]), 0.36, "Accent", 48)
+        seam = [(y, 0.36) for y in (0.56, 0.62, 0.68, 0.73)] + [(0.745, 0.33 - 0.66 * k / 12) for k in range(13)] + [(y, -0.36) for y in (0.73, 0.68, 0.62, 0.56)]
+        rim = []                                 # o rebordo parafusado, por onde o ombro entra na pele do peito
+        for y, dz in seam:
+            want = math.hypot(y, P.SHOULDER[1] + dz - z)
+            h = next(k / 200 for k in range(640, 440, -1) if chest_r(k / 200) >= want)
+            rim.append(Vector((x0 + h, s * y, P.SHOULDER[1] + dz)))
+        p.sweep(rim, [0.035] * len(rim), "Metal", sides=12, cap=True)
     p.box((P.SHOULDER[0] - 0.22, 0, P.SHOULDER[1]), (0.24, 1.30, 0.70), "Metal")
 
 
@@ -332,10 +342,9 @@ def neck(p):
     drum(p, (0, 0.50, 0), (0, 0.86, 0), 0.10, "Metal", 28)                          # o eixo do ombro, por onde a água entra no peito
     union(p, 0, 0.86, 0, 1)
     union(p, 0, 0.52, L, -1)
-    pipe(p, [(0, 0.91, 0.12), (0, 0.88, 0.45), (0, 0.64, 1.00), (0, 0.565, 1.60), (0, 0.57, L - 0.12)], 0.038, "Dark", (0.42, 0.66))
-    for z in (0.95, 1.45):
+    held = pipe(p, [(0, 0.91, 0.12), (0, 0.88, 0.45), (0, 0.64, 1.00), (0, 0.565, 1.60), (0, 0.57, L - 0.12)], 0.038, "Dark", (0.42, 0.66))
+    for _, y, z in held:                         # os suportes, embaixo das braçadeiras
         r = 0.50 - 0.08 * (z - 0.12) / (L - 0.56)
-        y = 0.655 if z < 1.2 else 0.58
         p.box((0, (r + y) / 2 - 0.02, z), (0.06, y - r + 0.02, 0.05), "Metal")
 
 
@@ -358,8 +367,8 @@ def snout(p):
     drum(p, (0, 0.39, 0), (0, 0.66, 0), 0.075, "Metal", 28)                          # o eixo do cotovelo, que atravessa o garfo do pescoço
     union(p, 0, 0.68, 0, 1)
     union(p, 0, 0.27, L, -1)
-    pipe(p, [(0, 0.73, 0.12), (0, 0.70, 0.45), (0, 0.44, 1.05), (0, 0.345, 1.90), (0, 0.30, 2.60), (0, 0.32, L - 0.12)], 0.034, "Dark", (0.36, 0.58, 0.79))
-    for z, y in ((1.00, 0.465), (1.90, 0.345), (2.55, 0.300)):
+    held = pipe(p, [(0, 0.73, 0.12), (0, 0.70, 0.45), (0, 0.44, 1.05), (0, 0.345, 1.90), (0, 0.30, 2.60), (0, 0.32, L - 0.12)], 0.034, "Dark", (0.36, 0.58, 0.79))
+    for _, y, z in held:                         # os suportes, embaixo das braçadeiras
         r = 0.375 - 0.19 * (z - 0.20) / (L - 0.50)
         p.box((0, (r + y) / 2 - 0.02, z), (0.055, y - r + 0.02, 0.05), "Metal")
 
