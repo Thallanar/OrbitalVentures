@@ -2796,7 +2796,27 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 **Como sabemos que funciona:** os geradores param se alguma parte ficar solta ou se um cabo terminar no ar, os braços giram o curso inteiro sem bater, e nada entra no foguete montado. A importação na Unreal confere que as medidas e os encaixes são os de antes.
 
-**O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574 são das plataformas e das torres. As de nível 1 e de nível 2 estão prontas, com as cópias delas e a área de pouso. Falta a de nível 3, com as cópias do Guará, do Sucuri e do Albatroz:
+**A plataforma de nível 3 (24/12/2026).** É a de ponta, com a torre de 128 metros, e as do Guará, do Sucuri e do Albatroz são cópias dela. Era a mais bonita das três e a que tinha mais defeitos: 534 grupos de partes soltas. A pergunta foi a mesma da de nível 2: uma pessoa conseguiria trabalhar aqui? O elevador parava a 85 centímetros de cada piso, e a passarela da tripulação terminava no vazio.
+
+![A plataforma de nível 3 inteira, com a torre branca, o reservatório de água e as esferas](img/base/plataforma/m2-plataforma-n3-inteira.jpg)
+
+*A plataforma inteira, com o foguete pesado de projeto.*
+
+![A passarela da tripulação, de vidro, chegando a um piso da torre com guarda-corpo](img/base/plataforma/m2-plataforma-n3-tripulacao.jpg)
+
+*A passarela da tripulação agora chega a um piso, ligado aos elevadores e às cestas de fuga.*
+
+![A casa de válvulas, com a fachada de vidro, os canos entrando na parede e os painéis solares](img/base/plataforma/m2-plataforma-n3-valvulas.jpg)
+
+*A casa de válvulas, refeita com janelas de verdade, porta automática e passagens para os canos.*
+
+![A vala de chamas vista de cima, com o concreto queimado que clareia aos poucos](img/base/plataforma/m2-plataforma-n3-fuligem.jpg)
+
+*A vala de chamas. A marca do fogo escurece o concreto aos poucos, em três tons. Antes, era uma mancha recortada, que no jogo parecia uma sombra quebrada. A marca nova vale para os três níveis.*
+
+**Como sabemos que funciona:** a conferência de encaixe passa nas quatro plataformas e nas peças móveis, os braços e a passarela giram o curso inteiro sem bater, e o guindaste dá a volta completa. Alguns erros só apareceram no zoom, como canos que se atravessavam: por isso cada imagem é olhada de perto antes da aprovação.
+
+**O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574, das plataformas e das torres, também: os três níveis estão prontos, com as cópias e a área de pouso. Faltam outra passada nas naves, a medição de desempenho e os outros prédios da base.
 
 | Foguete | Grupos soltos |
 |---|---|
@@ -2810,9 +2830,9 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 | Gavião | 239: os 90 do foguete estão corrigidos, e os 149 da plataforma também |
 | Jaburu | 327: os 174 do foguete estão corrigidos, e os 153 da plataforma também |
 | Tucano | 424: os 274 do foguete estão corrigidos, e os 150 da plataforma também |
-| Guará | 887: os 240 do foguete estão corrigidos, e os 647 da torre ficam para o repasse das plataformas |
-| Sucuri | 982: os 351 do foguete estão corrigidos, e os 631 da torre ficam para o repasse das plataformas |
-| Albatroz | 2.063: os 1.445 do foguete estão corrigidos, e os 618 da torre ficam para o repasse das plataformas |
+| Guará | 887: os 240 do foguete estão corrigidos, e os 647 da torre também |
+| Sucuri | 982: os 351 do foguete estão corrigidos, e os 631 da torre também |
+| Albatroz | 2.063: os 1.445 do foguete estão corrigidos, e os 618 da torre também |
 
 ### Arte · A fila dos próximos prédios
 
