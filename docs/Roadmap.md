@@ -2392,7 +2392,7 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#albatroz).
 
 ![O pouso, com o paraquedas de frenagem](img/naves/arraia/m6-arraia-pouso.jpg)
 
-*Depois do toque, o paraquedas de frenagem ajuda a parar. Os elevons, na borda de trás das asas, estão baixados.*
+*Depois do toque, o paraquedas de frenagem ajuda a parar. O pequeno, atrás dele, é o que o puxou para fora. Os elevons, na borda de trás das asas, estão baixados. Veja [a abertura em vídeo](video/m6-arraia-paraquedas.mp4).*
 
 ![A Arraia no Tucano 2, na plataforma](img/naves/arraia/m6-arraia-tucano.jpg)
 
@@ -2816,7 +2816,43 @@ Quase todas as partes soltas eram as telhas pretas da nave, finas como papel e p
 
 **Como sabemos que funciona:** a conferência de encaixe passa nas quatro plataformas e nas peças móveis, os braços e a passarela giram o curso inteiro sem bater, e o guindaste dá a volta completa. Alguns erros só apareceram no zoom, como canos que se atravessavam: por isso cada imagem é olhada de perto antes da aprovação.
 
-**O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574, das plataformas e das torres, também: os três níveis estão prontos, com as cópias e a área de pouso. Faltam outra passada nas naves, a medição de desempenho e os outros prédios da base.
+**As dez naves (24/12/2026).** Foi a segunda passada nelas. Uma regra guiou o trabalho: nada pode parecer pendurado, colado ou improvisado, nem de perto. A conferência automática olhava cada peça sozinha, e por isso deixava passar o pior defeito de todos: na Caranguejeira, os motores de pouso flutuavam 13 centímetros abaixo do suporte.
+
+![Um motor de pouso da Caranguejeira, com a nacele, as escoras e os canos](img/naves/caranguejeira/m6-caranguejeira-motor.jpg)
+
+*Um dos seis motores de pouso da Caranguejeira. A caixa branca nasce do corpo, a placa embaixo dela recebe a força, e a junta amarela deixa o motor inclinar.*
+
+![A pata da Caranguejeira, com a garrafa de nitrogênio e os canos presos](img/naves/caranguejeira/m6-caranguejeira-pata.jpg)
+
+*A pata. O tubo azul começava e acabava no meio do nada. Agora é uma garrafa de nitrogênio, com o cano que alimenta o amortecedor.*
+
+![O piso do Quero-quero Lunar, em painéis de grade](img/naves/quero-quero-lunar/m6-quero-lunar-conves.jpg)
+
+*O piso do Quero-quero Lunar era de ripas soltas. Agora são oito painéis de grade, da borda até a cabine.*
+
+![Um motor de pouso do Tamanduá, preso numa placa entre as vigas](img/naves/tamandua/m6-tamandua-motor.jpg)
+
+*O quadro do Tamanduá. As vigas se encontram em blocos parafusados, e o motor sai de uma placa entre elas.*
+
+![A placa solar da Saúva, em forma de folha](img/naves/sauva/m6-sauva-folha.jpg)
+
+*A placa solar da Saúva. Cada célula é cortada na medida, para acompanhar a curva da folha.*
+
+![A cauda da Arraia, com os dois motores e a tampa do paraquedas numa carenagem só](img/naves/arraia/m6-arraia-cauda.jpg)
+
+*A cauda da Arraia foi refeita: uma carenagem só envolve os motores e o tubo do paraquedas.*
+
+**O paraquedas da Arraia agora abre.** Antes, ele só existia aberto, com os cabos saindo de uma tampa fechada. A ideia do dono do projeto foi fazer como num avião de verdade: a tampa salta, um paraquedas pequeno puxa a bolsa, e só então o grande abre. Ele para meio aberto por um instante, para não dar um tranco, e depois enche. **Em vídeo:** [a abertura inteira](video/m6-arraia-paraquedas.mp4).
+
+![O paraquedas pequeno da Arraia puxando a bolsa para fora do tubo](img/naves/arraia/m6-arraia-paraquedas.jpg)
+
+*O paraquedas pequeno puxa a bolsa. Dentro dela estão os cabos e o paraquedas grande, dobrados.*
+
+As formas do pano ficam gravadas na própria peça, e dois números dizem quanto ele já saiu da bolsa e quanto já encheu. O jogo vai usar esses dois números quando a Arraia pousar.
+
+**Como sabemos que funciona:** há três conferências novas. Uma monta a nave e procura peças que não encostam em nenhuma outra. Outra lista os tubos que terminam no ar. A terceira segue a abertura do paraquedas à procura de panos sobrepostos, que faziam as cores piscarem. As dez naves passam, e continuam cabendo nos seus foguetes. Mesmo assim, boa parte dos defeitos foi achada pelo dono do projeto, olhando as imagens de perto.
+
+**O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574, das plataformas e das torres, também: os três níveis estão prontos, com as cópias e a área de pouso. As naves também. Faltam todos os outros prédios da base e, por último, a medição de desempenho.
 
 | Foguete | Grupos soltos |
 |---|---|

@@ -1373,7 +1373,7 @@ def verify_tamandua(check, m):
 def verify_arraia(check, m):
     """Arraia, o avião espacial: sockets (motores, elevons com os dois pontos do eixo, trem, porta, paraquedas, encaixe e jatos com yaw), o trem
     chegando ao chão, o adaptador e o braço da tripulação. As folgas são conferidas no gerador."""
-    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass", "LightPanel")
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass", "LightPanel", "Lamp")
     for part in AR.PIECES:
         name, want = AR.asset(part), AR.sockets(part)
         mesh, opens = m[name], part in ("Chute", "ChutePilot")
