@@ -1117,8 +1117,8 @@ O nível 2 mantém o nome antigo porque o código o acha por ele. As medidas del
 | Torre umbilical | 8 × 8 m, centrada em x = −14 m, com 72 m de altura e para-raios até 82 m. Treliça de 12 níveis, poço do elevador e painéis da empresa (`Livery`) de 63 a 69 m |
 | Braços umbilicais | Dois, na face leste da torre (x = −10 m): estágio 2 em z = 46 m, carenagem em z = 60 m. A placa da ponta fica a 1,98 m do eixo, 5 cm além do conduíte |
 | Para-raios | Quatro mastros de 95 m, em (−34, ±29) e (44, ±29), com cabos em catenária entre os topos |
-| Detalhes (`launchpad_n2.py`) | Elevador com cabine, escada em zigue-zague no lado sul, pisos com guarda-corpo, leitos de cabos e guincho na torre; canhões e coletor do dilúvio na mesa; duas adutoras vindas do norte; trilhos embutidos no pátio, do sul até a mesa, com 5 m de bitola, como os do galpão; casa elétrica; seis postes de projetores de 24 m. Nada disso muda as medidas acima |
-| Propelentes | Esfera de oxigênio líquido (4,5 m de raio) em (−29, 17) e dois tanques de querosene em (−28, −15) e (−28, −21), com linhas pelo pátio que sobem pela face leste da torre |
+| Detalhes (`launchpad_n2.py`) | Elevador com cabine, escada em zigue-zague no lado sul, pisos com guarda-corpo, leitos de cabos e guincho na torre; canhões e coletor do dilúvio na mesa; duas adutoras vindas do norte; trilhos embutidos no pátio, do sul até a mesa, com 5 m de bitola, como os do galpão; casa elétrica (`ehouse_props.py`), com o transformador ao norte dela; seis postes de projetores de 24 m. Nada disso muda as medidas acima |
+| Propelentes | Esfera de oxigênio líquido (4,5 m de raio) em (−29, 17) e dois tanques de querosene em (−28, −15) e (−28, −21), com linhas pelo pátio que sobem por dentro da torre, junto da face leste |
 
 | Asset | Caminho na Unreal | Sockets |
 |---|---|---|
@@ -2819,3 +2819,17 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **A conferência de encaixe** (`encaixe.py`) às vezes acusava uma parte presa: olhava uma amostra dos vértices numa ordem que mudava a cada execução. Agora a ordem é fixa, e todo grupo é conferido por inteiro antes de ser acusado. O limite continua em 2 cm.
   - **Os geradores conferem** o encaixe e as pontas da plataforma, do mastro e da área de pouso, e param se algo ficar solto.
   - **Os outros prédios que usam esses objetos** ainda não foram importados de novo: recebem o conserto no repasse de cada um.
+- 2026-12-24: repasse da plataforma de **nível 2**, com as cópias do Tucano, do Gavião e do Jaburu. As medidas, os limites e os sockets não mudaram. **Aprovado pelo dono do projeto.**
+  - **Os 149 a 153 grupos soltos de cada plataforma** estão corrigidos, e também as pontas abertas de cabos e canos. Parte saiu com os objetos consertados no nível 1. O resto eram luminárias, corrimãos, leitos de cabos, o coletor de água da vala, a plataforma da esfera e o vaporizador.
+  - **A torre:** a cabine do elevador atravessava os pisos cheios, que ganharam a abertura do poço, a tela e uma porta por andar. Os guarda-corpos estavam enterrados nas diagonais, e as diagonais fechavam a saída da escada. A escada ficou 70 cm mais longe da torre, sobre uma laje própria, com uma passarela até o meio da face sul em cada nível, menos no que o painel da empresa tapa.
+  - **As linhas de propelente** passavam por dentro das vigas, dos guarda-corpos e dos leitos de cabos. Sobem agora em x = −11,1 m, com uma braçadeira por piso, e chegam à caixa da dobradiça de cada braço.
+  - **A tubulação,** achada pelo dono do projeto na revisão: os canos se encontravam em quina ou numa bola. `pad_props.py` tem agora `bend_pipe` (um tubo só, com curvas e flanges), `joint` (o par de flanges) e `line_valve` (a válvula na linha).
+  - **A esfera de oxigênio:** a escada começava a 3,4 m do chão, os tirantes acabavam ao lado das pernas, a saída atravessava uma delas, e o vaporizador não se ligava a nada. As pernas giraram meio passo (22,5°). A escada e a plataforma do topo valem também para a esfera de hidrogênio do Tucano.
+  - **A casa elétrica foi refeita,** a pedido do dono do projeto: era uma caixa com uma tampa. `ehouse_props.py` tem a casa de 12 × 7,5 m sobre vigas de aço, com telhado de duas águas, calhas, porta dupla, porta de serviço e a passagem dos cabos, e o transformador, com a bacia do óleo e o muro corta-fogo.
+  - **A mesa:** o guarda-corpo passava na frente da escada, que atravessava a mureta da vala. A escada foi para y = 6,8 m, e o guarda-corpo agora também fecha o lado da torre.
+  - **No teto,** o para-raios atravessava a casa de máquinas do elevador e foi para o canto noroeste. As luzes de obstáculo têm base e grade, e os projetores, braços.
+  - **Os abrigos das câmeras,** que este contrato pede, faltavam na `SM_LaunchPad` e na do Jaburu, e voltaram.
+  - **Os geradores conferem** o encaixe e as pontas das quatro plataformas e dos braços, e param se algo ficar solto.
+  - **Em objetos usados por outros prédios:** a escada em zigue-zague ganhou pés no corrimão, a de marinheiro, as pontas fechadas, e o furgão, os eixos e as travessas do assoalho. Os assets desses prédios recebem o conserto no repasse de cada um.
+  - **Para o repasse do nível 3:** a escada das esferas ficou mais larga e precisa ser conferida no pátio dele, e os canos ainda têm bolas nas quinas. A fuligem da vala (`scorch`), comum aos três níveis, é uma mancha recortada em pontas, que no jogo parece uma sombra quebrada: precisa de uma borda esfumada.
+  - **Triângulos:** a `SM_LaunchPad` tem cerca de 208 mil. O desempenho no jogo ainda não foi medido, e fica para a medição do fim do repasse.

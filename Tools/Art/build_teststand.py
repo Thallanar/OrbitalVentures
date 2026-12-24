@@ -98,6 +98,10 @@ def stairs(part, x, y, z0, z1, step, w=2.4, run=5.0):
             o = Vector((0, dy, 0))
             part.beam(a + o, b + o, 0.07, "Body", height=0.28)
             part.beam(a + o + Vector((0, 0, 1.0)), b + o + Vector((0, 0, 1.0)), 0.05, "Accent")
+            m = max(2, round((b - a).length / 1.4))
+            for i in range(m + 1):      # os pés do corrimão, na longarina
+                p = a.lerp(b, min(0.99, max(0.01, i / m))) + o
+                part.box((p.x, p.y, p.z + 0.5), (0.05, 0.05, 1.0), "Accent")
         treads = round(step / 0.24)
         for i in range(treads):
             p = a.lerp(b, (i + 0.5) / treads)
