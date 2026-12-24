@@ -63,7 +63,7 @@ def engine(part, d, length, at, q=4, vac=True, tilt=None):
     from types import SimpleNamespace
     key = (d, length, q, vac)
     if key not in _ENGINES:
-        cls = G.P.SMALL if d < 0.8 else G.P.MEDIUM if d < 1.5 else G.P.HEAVY
+        cls = G.P.SMALL if d <= 0.8 else G.P.MEDIUM if d < 1.5 else G.P.HEAVY
         G.use(cls)
         e = SimpleNamespace(exit_d=d, length=length)
         _ENGINES[key] = G.engine(SimpleNamespace(q=q, engine=e, vac=e, asset=lambda n: "motor"), vac)[0]

@@ -88,11 +88,12 @@ def propulsion(p, rng):
         p.tube(polar(tq - tr * 0.99, a, tz + 0.08), polar(0.20, a, P.GIMBAL_Z + 0.62), 0.032, "GlossSilver", 14, caps=True)     # a linha até o coletor
         p.tube(polar(tq - tr * 0.98, a, tz + 0.08), polar(tq - tr * 1.04, a, tz + 0.08), 0.045, "Accent", 14, caps=True)
     gz = P.GIMBAL_Z
-    solid_lathe(p, [(0.0, gz + 0.70), (0.22, gz + 0.70), (0.22, gz + 0.55), (0.16, gz + 0.50), (0.16, gz + 0.06), (0.0, gz + 0.06)], "Metal", 32)   # o coletor e a válvula do motor
+    solid_lathe(p, [(0.0, gz + 0.70), (0.22, gz + 0.70), (0.22, gz + 0.55), (0.16, gz + 0.50), (0.16, gz + 0.14), (0.225, gz + 0.12), (0.225, gz + 0.09), (0.0, gz + 0.09)], "Metal", 32)   # o coletor e a válvula do motor
+    p.transformed(Tr((0, 0, gz)) @ Matrix.Rotation(TAU / 8, 4, "Z"), lambda: X.gimbal_mount(p, 0.100))       # o gimbal e os canos, entre as pernas da estrutura de empuxo
     p.lathe([(0.225, gz + 0.60), (0.225, gz + 0.66)], "Accent", 32)
     for k in range(4):                           # a estrutura de empuxo, do gimbal ao convés
         t = TAU * k / 4
-        X.strut(p, polar(0.14, t, gz + 0.04), polar(0.62, t, dz), 0.036)
+        X.strut(p, polar(0.20, t, gz + 0.13), polar(0.62, t, dz), 0.036)
     rd = lambda z: dr  # noqa: E731
     p.lathe([(dr - 0.02, dz), (0.0, dz)], "Foil", 96)
     solid_lathe(p, [(dr - 0.02, dz), (dr, dz), (dr, dz + dh), (dr - 0.02, dz + dh)], "Accent", 96)
@@ -195,7 +196,7 @@ def body(p):
 
 
 def engine(p):
-    X.engine(p, P.ENGINE[0], P.ENGINE[1], (0.0, 0.0, 0.0))
+    X.engine(p, P.ENGINE[0], P.ENGINE[1], (0.0, 0.0, 0.0), 4, True, Matrix.Rotation(TAU / 8, 4, "Z"))
 
 
 def wing_arm(p):
@@ -376,7 +377,7 @@ def check_all(parts):
     base = GV.merged([("Body", Matrix(), "")], parts)
     btree = BVHTree.FromBMesh(base)
     eng = GV.merged([("Engine", Tr((0, 0, P.GIMBAL_Z)), "")], parts)
-    need("o motor toca no corpo", GV.hits(eng, btree, base, lambda q: (q - Vector((0, 0, P.GIMBAL_Z))).length < 0.12))
+    need("o motor toca no corpo", GV.hits(eng, btree, base, lambda q: (q - Vector((0, 0, P.GIMBAL_Z))).length < 0.21))
     eng.free()
     socks = P.sockets("Body")
     for kind in P.CONTAINERS:
