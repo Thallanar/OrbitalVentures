@@ -99,14 +99,28 @@ def deck(p):
     R, zd = P.FRAME_R + 0.07, P.DECK_Z
     turn = Matrix.Rotation(TAU / 16, 4, "Z")
     p.transformed(turn, lambda: (solid_lathe(p, [(0.0, 3.10), (R, 3.10), (R, zd), (0.0, zd)], "Foil", 8), p.lathe([(R + 0.008, 3.135), (R + 0.008, 3.185)], "Accent", 8)))
-    inner = R * math.cos(TAU / 16) - 0.06
-    for k in range(-9, 10):                     # as ripas da grade, em volta da cabine
-        x = k * 0.20
-        y1 = min(inner, inner * math.sqrt(2) - abs(x))
-        y0 = math.sqrt(max(0.0, 1.06 ** 2 - x * x))
-        if y1 > y0 + 0.05:
-            for s in (-1, 1):
-                p.box((x, s * (y0 + y1) / 2, zd + 0.012), (0.025, y1 - y0, 0.024), "Metal")
+    edge, tan = R * math.cos(TAU / 16), math.tan(TAU / 16)
+    c8 = math.cos(TAU / 16)
+    p.transformed(turn, lambda: (p.lathe([(R - 0.004, zd + 0.004), ((edge - 0.10) / c8, zd + 0.004)], "Metal", 8),           # a moldura, onde pisam os postes
+                                 p.lathe([((edge - 0.10) / c8, zd + 0.004), (0.88, zd + 0.004)], "Dark", 8)))                # o fundo, sob a grade
+    solid_lathe(p, [(0.88, zd - 0.01), (1.00, zd - 0.01), (1.00, zd + 0.030), (0.88, zd + 0.045), (0.88, zd - 0.01)], "Metal", 64)              # o colar em volta da cabine
+    d0, d1, n = 1.01, edge - 0.12, 15
+    for k in range(8):                          # a grade do piso: um painel inteiro em cada lado, com a moldura e as barras de uma ponta à outra
+        def panel_():
+            w = lambda d: d * tan - 0.012  # noqa: E731
+            z = zd + 0.014
+            for d in (d0, d1):
+                p.beam((d, -w(d), z), (d, w(d), z), 0.030, "Metal", height=0.028, up=(0, 0, 1))
+            for q in (-1, 1):
+                p.beam((d0, q * (w(d0) - 0.012), z), (d1, q * (w(d1) - 0.012), z), 0.024, "Metal", height=0.028, up=(0, 0, 1))
+            for m in range(1, n):
+                d = d0 + (d1 - d0) * m / n
+                p.beam((d, 0.01 - w(d), zd + 0.013), (d, w(d) - 0.01, zd + 0.013), 0.012, "Metal", height=0.024, up=(0, 0, 1))
+            for y in (-0.22, 0.0, 0.22):
+                p.beam((d0, y, zd + 0.011), (d1, y, zd + 0.011), 0.010, "Metal", height=0.018, up=(0, 0, 1))
+            for q in (-1, 1):                   # os parafusos que prendem o painel na moldura
+                p.tube((d1, q * (w(d1) - 0.10), zd + 0.026), (d1, q * (w(d1) - 0.10), zd + 0.034), 0.011, "Dark", 8, caps=True)
+        p.transformed(Matrix.Rotation(TAU * k / 8, 4, "Z"), panel_)
     for k in range(8):
         a, b = node(k, zd, R - 0.06), node(k + 1, zd, R - 0.06)
         p.tube(a, a + Vector((0, 0, 0.80)), 0.018, "Accent", 12, caps=True)
@@ -123,7 +137,7 @@ def deck(p):
             for e in (-1, 1):
                 q = Vector((a.x, e * gap, zd))
                 p.tube(q, q + Vector((0, 0, 0.80)), 0.018, "Accent", 12, caps=True)
-    edge = R * math.cos(TAU / 16)
+                p.tube(q, q + Vector((0, 0, 0.03)), 0.045, "Metal", 16, caps=True)
     head, foot = Vector((edge + 0.05, 0, zd)), Vector((2.42, 0, 0.36))
     for s in (-1, 1):
         o = Vector((0, s * 0.23, 0))
@@ -401,7 +415,8 @@ def review(objs):
         for o in g:
             o.hide_render = True
     only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
-    shots = [("garrafas", (3.1, 1.3, 2.1), (0.9, 0.95, 2.4), 34, 0.4, "pousado"), ("painel_costas", (-3.2, 3.0, 5.3), (0.0, 2.0, 4.6), 34, 0.2, "pousado"),
+    shots = [("conves", (4.3, -1.7, 5.3), (1.15, 0.0, 3.35), 40, 0.1, "pousado"), ("conves_costas", (-2.6, -3.6, 5.4), (-0.7, -0.8, 3.3), 38, 0.2, "pousado"),
+             ("garrafas", (3.1, 1.3, 2.1), (0.9, 0.95, 2.4), 34, 0.4, "pousado"), ("painel_costas", (-3.2, 3.0, 5.3), (0.0, 2.0, 4.6), 34, 0.2, "pousado"),
              ("pousado", (10.5, -5.4, 5.0), (0.0, 0.0, 2.8), 38, 0.0), ("frente", (12.0, 0.8, 3.2), (0.0, 0.0, 2.8), 42, 0.0, "pousado"), ("cabine", (4.6, -2.6, 5.6), (0.2, 0.0, 4.35), 36, 0.0, "pousado"), ("perna", (5.6, 0.4, 2.1), (1.9, 1.9, 1.55), 34, 0.1, "pousado"),
              ("motor", (4.8, -3.6, 0.9), (0.0, 0.0, 1.9), 30, 0.3, "pousado"), ("costas", (-8.6, 5.6, 5.4), (0.0, 0.0, 2.9), 36, 0.2, "pousado"), ("abrindo", (10.0, -5.6, 5.0), (0.0, 0.0, 3.6), 36, 0.0), ("dobrado", (9.5, -5.2, 5.2), (0.0, 0.0, 3.9), 37, 0.0),
              ("guara", (9.5, 13.0, 8.5), (0.0, 0.0, 4.8), 34, 0.0), ("explodido", (15.5, -9.5, 8.0), (0.0, -1.3, 3.2), 33, 0.0)]
