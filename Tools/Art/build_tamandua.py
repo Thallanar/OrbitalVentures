@@ -676,7 +676,7 @@ def need(what, bad):
 
 def check_parts(parts):
     for n in P.PIECES:
-        PROBLEMS.extend(encaixe.report(parts[n]))
+        PROBLEMS.extend(encaixe.report(parts[n]) + encaixe.loose_ends(parts[n]))
     if "--cruzamentos" in sys.argv:              # a lista das partes que se cruzam, para olhar uma a uma
         for n in P.PIECES:
             print("\n".join(encaixe.crossings(parts[n])))

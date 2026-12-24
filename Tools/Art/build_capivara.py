@@ -323,7 +323,7 @@ def guest_items(name, k):
 # --- Conferências ---------------------------------------------------------------------------------------------------------------------------------------
 
 def check_part(name, part):
-    PROBLEMS.extend(encaixe.report(part))
+    PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     vs = [v.co for v in part.bm.verts]
     lo, hi = min(v.z for v in vs), max(v.z for v in vs)
     wide = max(math.hypot(v.x, v.y) for v in vs)

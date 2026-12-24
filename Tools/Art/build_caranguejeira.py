@@ -94,6 +94,7 @@ def hips(p):
         u, t = leg_frame(yaw)
         axis = u * hr + Vector((0, 0, hz))
         face = body_r(hz) * math.cos(0.0)
+        wall = body_r(hz + 0.45) * math.cos(TAU / 24) + 0.03
         for s in (-1, 1):
             o = t * s * 0.46
             for dz in (-0.30, 0.30):            # cada chapa: uma viga de cima e uma de baixo, até o eixo
@@ -105,7 +106,9 @@ def hips(p):
             for k in range(8):
                 c = axis + t * s * 0.762 + Vector(polar(0.12, TAU * k / 8, 0)).x * u + Vector((0, 0, 0.12 * math.sin(TAU * k / 8)))
                 p.tube(c, c + t * s * 0.015, 0.014, "Dark", 6, caps=True)
-            p.sweep([axis + t * s * 0.62 + Vector((0, 0, 0.21)), axis + t * s * 0.55 + Vector((0, 0, 0.42)) - u * 0.10, u * (face + 0.05) + t * s * 0.40 + Vector((0, 0, hz + 0.45))], [0.022] * 3, "Dark", sides=10, cap=True)
+            p.sweep([axis + t * s * 0.62 + Vector((0, 0, 0.21)), axis + t * s * 0.55 + Vector((0, 0, 0.42)) - u * 0.10, u * wall + t * s * 0.40 + Vector((0, 0, hz + 0.45))], [0.022] * 3, "Dark", sides=10, cap=True)
+            c = u * wall + t * s * 0.40 + Vector((0, 0, hz + 0.45))                  # o passa-cabo na parede, que ali já afina
+            p.tube(c - u * 0.06, c + u * 0.035, 0.040, "Metal", 14, caps=True)
         p.box(u * (body_r(hz + 0.48) + 0.04) + Vector((0, 0, hz + 0.48)), (0.10, 0.50, 0.12), "Accent", rotation_z=math.radians(yaw))      # rente ao casco, que afina ali
 
 
@@ -204,9 +207,9 @@ def top(p, rng):
         p.box(c + Vector((0, 0, 0.18)), (0.38, 0.54, 0.03), "Metal", rotation_z=a)
         for q in (-0.16, 0.16):
             p.box(c + Vector((-math.sin(a), math.cos(a), 0)) * q + Vector(polar(0.19, a, 0.04)), (0.02, 0.06, 0.08), "Metal", rotation_z=a)
-    X.dish(p, Tr((1.85, 0.0, zt + 0.08)) @ R(35, "Y"), 0.36, 0.70)          # a antena, na frente, entre os dois tanques de metano, por dentro do guarda-corpo
+    X.dish(p, Tr((1.95, 0.0, zt + 0.30)) @ R(35, "Y"), 0.36, 0.365)          # a antena, na frente, entre os dois tanques de metano, por dentro do guarda-corpo
     for a in (math.radians(75), math.radians(285)):     # os sensores de estrelas, com os para-sóis
-        c = Vector(polar(2.25, a, zt + 0.12))
+        c = Vector(polar(2.25, a, zt + 0.088))
         p.box(c, (0.16, 0.16, 0.18), "Metal", rotation_z=a)
         p.tube(c + Vector((0, 0, 0.09)), c + Vector((0, 0, 0.09)) + Vector(polar(0.10, a, 0.16)), 0.06, "GlossBlack", 16, caps=True)
     for k in range(P.SIDES):                    # o guarda-corpo de manutenção, rente à borda do convés
@@ -411,10 +414,12 @@ def brake_stage(p):
         capsule_tank(p, polar(at, a, zc), r, L, "Foil" if k % 2 else "GlossSilver", rng)
         for dz in (-0.45, 0.45):                 # as escoras do tanque, do montante do quadro até ele
             p.beam(Vector(polar(R0 - 0.10, a, zc + dz)), Vector(polar(at + r - 0.02, a, zc + dz)), 0.06, "Metal", height=0.06)
-        p.sweep([polar(at, a, zl - 0.02), polar(0.85, a, zl - 0.18), polar(0.40, a, P.STAGE_GIMBAL + 0.15)], [0.045] * 3, "GlossSilver" if k % 2 else "Foil", sides=12, cap=True)
+        p.sweep([polar(at, a, zl - 0.02), polar(0.85, a, zl - 0.18), polar(0.33, a, P.STAGE_GIMBAL + 0.275)], [0.045] * 3, "GlossSilver" if k % 2 else "Foil", sides=12, cap=True)
         b = TAU * k / 4                         # entre os tanques: a viga do motor, a garrafa de hélio e os computadores
         p.beam(Vector(polar(R0 - 0.12, b, zl + 0.05)), Vector(polar(0.36, b, P.STAGE_GIMBAL + 0.30)), 0.07, "Metal", height=0.09)
         X.tank(p, polar(1.75, b, zc + 0.55), 0.26, "GlossBlack", rng)
+        for z, end in ((zc + 0.55, 1.75 + 0.25), (zc - 0.33, 1.95), (zc - 0.57, 1.95)):        # os braços que os prendem no montante do quadro
+            p.beam(Vector(polar(R0 - 0.08, b, z)), Vector(polar(end, b, z)), 0.05, "Metal", height=0.06)
         p.box(polar(1.95, b, zc - 0.45), (0.30, 0.46, 0.40), ("Body", "Accent", "Livery2", "Body")[k], rotation_z=b)
         p.box(polar(1.95, b, zc - 0.24), (0.32, 0.48, 0.03), "Metal", rotation_z=b)
     solid_lathe(p, [(0.0, P.STAGE_GIMBAL + 0.26), (0.38, P.STAGE_GIMBAL + 0.26), (0.40, P.STAGE_GIMBAL + 0.36), (0.0, P.STAGE_GIMBAL + 0.36)], "Metal", 32)
@@ -491,7 +496,7 @@ def stack(legs=0.0):
 
 
 def check_part(name, part):
-    PROBLEMS.extend(encaixe.report(part))
+    PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     vs = [v.co for v in part.bm.verts]
     lo, hi, far = min(v.z for v in vs), max(v.z for v in vs), max(v.x for v in vs)
     ex, ez = P.engine_exit()

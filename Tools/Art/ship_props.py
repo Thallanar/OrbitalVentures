@@ -217,7 +217,7 @@ def handrail(part, pts, out, slot="Accent", off=0.07, r=0.014):
     tops = [Vector(p) + Vector(out(Vector(p))).normalized() * off for p in pts]
     part.sweep(tops, [r] * len(tops), slot, sides=10, cap=True)
     for p, t in zip(pts, tops):
-        part.tube(p, t, r * 0.9, "Metal", 8)
+        part.tube(p, t, r * 0.9, "Metal", 8, caps=True)
         part.tube(Vector(p), Vector(p).lerp(t, 0.12), r * 2.2, "Metal", 10, caps=True)
 
 

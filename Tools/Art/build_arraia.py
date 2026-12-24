@@ -177,19 +177,73 @@ def body_study(p):
             t = nrm(u, v, True)
             p.transformed(Tr(at(u, v, True, 0.002)) @ t.to_track_quat("Z", "Y").to_matrix().to_4x4(), lambda: (p.lathe([(0.065, 0.0), (0.065, 0.012), (0.045, 0.012)], "Metal", 24), p.lathe([(0.045, 0.012), (0.0, -0.01)], "Dark", 24)))
         fin(p, s, rng)
-        x, dz = P.ENGINE_AT                     # a nacele de cada motor, que segue até a cauda
-        e = R(90, "Y")
-        y = s * P.ENGINES[2]
-        p.transformed(Tr((x - 0.10, y, P.Z0 + dz)) @ e, lambda: (p.lathe([(0.40, -0.25), (0.43, 0.10), (0.43, 0.75), (0.38, 1.15)][::-1], "GlossWhite", 40),
-                                                                 p.lathe([(0.40, -0.25), (0.37, -0.25), (0.37, 0.60)], "Dark", 40),
-                                                                 p.lathe([(0.38, 1.15), (0.30, 1.32), (0.16, 1.42), (0.0, 1.45)], "GlossWhite", 40)))
-        p.transformed(Tr((x - 0.10, y, P.Z0 + dz)) @ e, lambda: solid_lathe(p, [(0.402, -0.10), (0.415, -0.10), (0.418, 0.0), (0.405, 0.0)], "Accent", 40))
     c = at(P.DOCK_U, 0.0, True)                 # o encaixe no dorso, atrás da cabine, para as estações
     p.transformed(Tr(c + Vector((0, 0, -0.10))) @ R(-6, "Y"), lambda: (solid_lathe(p, [(0.72, -0.1), (0.72, 0.10), (0.0, 0.10)], "GlossWhite", 64), X.dock(p, 0.10, 0.55)))
     hatch_frame(p)
-    x, dz = P.CHUTE                             # a caixa do paraquedas, entre as derivas
-    p.transformed(Tr((x + 0.55, 0, P.Z0 + dz - 0.05)) @ R(90, "Y"), lambda: (solid_lathe(p, [(0.0, -0.6), (0.26, -0.6), (0.30, -0.5), (0.30, 0.45), (0.0, 0.5)], "GlossWhite", 36),
-                                                                          solid_lathe(p, [(0.302, -0.42), (0.31, -0.40), (0.31, -0.30), (0.302, -0.28)], "Accent", 36)))
+    tail_fairing(p)
+
+
+def tail_fairing(p):
+    """A carenagem da cauda: um corpo só, que nasce das costas depois da porta e envolve os dois motores e, no alto, a caixa do paraquedas. Atrás, a
+    parede com as aberturas dos bocais, os aros e a tampa por onde o paraquedas sai."""
+    (xe, ez), ye = P.ENGINE_AT, P.ENGINES[2]
+    (xc, cz), W, top = P.CHUTE, 1.16, 0.47
+    ze, zc, xa = P.Z0 + ez, P.Z0 + cz - 0.05, xe - 0.37
+    xf = min(-4.0, P.LENGTH * (0.5 - P.u_at(P.HATCH_Z - P.HATCH[1] / 2)) - 0.30)       # começa depois da porta dos passageiros
+
+    def back(x, y):                             # a altura das costas em (x, y) do estudo
+        return P.to_model((0, 0, 0))[0] - P.surface_at(y, x + P.LENGTH / 2, True)[0]
+
+    def crest(y, z0):                           # o contorno cheio: os ombros sobre os motores e o lombo do paraquedas entre eles
+        a = abs(y)
+        if a <= ye:
+            return ze + top + (zc + 0.36 - ze - top) * math.cos(math.pi / 2 * a / ye) ** 2
+        return z0 + (ze + top - z0) * max(0.0, 1 - ((a - ye) / (W - ye)) ** 2.4) ** (1 / 1.7)
+
+    def hull(x, y, off=0.0):
+        t = min(1.0, max(0.0, (xf - x) / (xf + 5.35)))
+        f = t * t * (3 - 2 * t)
+        w = 0.55 + 0.45 * f                     # na frente ela é mais estreita, e abre para trás
+        z0 = back(x, y * w) - 0.015
+        return Vector((x, y * w, z0 + (crest(y, z0) - z0) * f + off))
+    ys = [W * math.sin(math.pi / 2 * (2 * k / 64 - 1)) for k in range(65)]
+    xs = [xa + (xf - xa) * k / 36 for k in range(37)]
+    surf(p, [[hull(x, y) for y in ys] for x in xs], "GlossWhite", lambda c: Vector((0, 0, 1)))
+    for x in (xa + 0.45, xa + 0.95, xa + 1.45):         # as emendas das chapas, com os parafusos
+        line(p, [hull(x, y, 0.002) for y in ys[4:-4]], 0.006, "Metal")
+        for y in ys[8:-8:6]:
+            q = hull(x + 0.05, y)
+            p.tube(q - Vector((0, 0, 0.004)), q + Vector((0, 0, 0.006)), 0.010, "Metal", 6, caps=True)
+    surf(p, [[hull(xa + 0.16 + 0.07 * q, y, 0.004) for y in ys[3:-3]] for q in range(3)], "Accent", lambda c: Vector((0, 0, 1)))
+    # a parede de trás, com os três furos
+    holes = [(ye, ze, 0.415), (-ye, ze, 0.415), (0.0, zc, 0.275)]
+    n = 150
+    for k in range(n):
+        y0, y1 = -W + 2 * W * k / n, -W + 2 * W * (k + 1) / n
+        m = (y0 + y1) / 2
+        spans = [(back(xa, m) - 0.02, hull(xa, m).z)]
+        for hy, hz, hr in holes:
+            if abs(m - hy) < hr:
+                d = math.sqrt(hr * hr - (m - hy) ** 2)
+                spans = [(a, b) for lo, hi in spans for a, b in ((lo, min(hi, hz - d)), (max(lo, hz + d), hi)) if b - a > 1e-3]
+        for lo, hi in spans:
+            p.quad([(xa, y0, lo), (xa, y1, lo), (xa, y1, hi), (xa, y0, hi)], "Dark", normal=(-1, 0, 0))
+    p.sweep([hull(xa, y) for y in ys], [0.026] * len(ys), "Metal", sides=10, cap=True)                  # o rebordo
+    turn = R(90, "Y")
+    for s in (-1, 1):                           # cada motor: o aro com os parafusos, o túnel e a parede de fogo no fundo
+        p.transformed(Tr((xa, s * ye, ze)) @ turn, lambda: (
+            solid_lathe(p, [(0.385, -0.05), (0.455, -0.05), (0.455, 0.02), (0.385, 0.02), (0.385, -0.05)], "Metal", 56),
+            p.lathe([(0.40, 0.0), (0.40, 0.52), (0.0, 0.52)], "Dark", 48),
+            [p.tube(polar(0.420, TAU * q / 18, -0.062), polar(0.420, TAU * q / 18, -0.045), 0.012, "Dark", 6, caps=True) for q in range(18)]))
+    p.transformed(Tr((xc, 0.0, zc)) @ turn, lambda: (       # a caixa do paraquedas, até a tampa
+        solid_lathe(p, [(0.0, 0.0), (0.225, 0.0), (0.250, 0.025), (0.262, 0.10), (0.268, 0.70), (0.0, 0.70)], "GlossWhite", 48),
+        solid_lathe(p, [(0.264, 0.10), (0.276, 0.105), (0.276, 0.19), (0.264, 0.195)], "Accent", 48),
+        solid_lathe(p, [(0.262, xa - xc - 0.05), (0.320, xa - xc - 0.05), (0.320, xa - xc + 0.02), (0.262, xa - xc + 0.02)], "Metal", 48),
+        [p.box(polar(0.262, TAU * (q + 0.5) / 4, 0.055), (0.05, 0.07, 0.10), "Metal", rotation_z=TAU * (q + 0.5) / 4) for q in range(4)],
+        [p.tube(polar(0.185, TAU * q / 8, -0.008), polar(0.185, TAU * q / 8, 0.004), 0.011, "Dark", 6, caps=True) for q in range(8)]))
+    for y in (-0.24, 0.24):                     # na parede: a tomada do umbilical do foguete, embaixo, e as luzes de cauda
+        p.box((xa - 0.012, y, ze - 0.02 if y < 0 else ze - 0.02), (0.03, 0.05, 0.16), "Lamp" if y > 0 else "LightPanel")
+    p.box((-P.LENGTH / 2 - 0.004, 0.0, P.Z0 + 0.12), (0.02, 0.26, 0.16), "Metal")
 
 
 def fin(p, s, rng):
@@ -317,8 +371,12 @@ def adapter(p):
         p.box((x, y, H - 0.30), (0.20, 0.20, 0.14), "Metal")
     for s in (1, -1):                           # a viga entre as ferragens de cada lado, por fora dos motores
         p.beam((0.0, s * P.ADAPTER_POINTS[1], H - 0.18), (0.0, s * P.ADAPTER_POINTS[0], H - 0.18), 0.12, "Metal", height=0.14)
-    p.box((-0.62, 0.0, 0.55), (0.18, 0.30, 0.50), "Livery2")   # o umbilical, do lado da torre
-    p.tube((-0.62, 0.0, 0.80), (-0.40, 0.0, H - 0.25), 0.04, "Dark", 10)
+    for y in (-0.11, 0.11):                     # o umbilical, do lado da torre: a caixa, em dois pés no anel, e o cabo até a tomada na cauda
+        p.box((-0.62, y, (h + 0.32) / 2), (0.06, 0.05, 0.32 - h + 0.04), "Metal")
+    p.box((-0.62, 0.0, 0.55), (0.18, 0.30, 0.50), "Livery2")
+    p.box((-0.715, 0.0, 0.62), (0.012, 0.20, 0.12), "Accent")
+    p.sweep([(-0.62, 0.0, 0.78), (-0.62, 0.0, 0.92), (-0.50, 0.0, 1.08), (-0.24, 0.0, 1.20), (-0.12, 0.0, 1.32), (-0.12, 0.0, H - 0.06)], [0.040] * 6, "Dark", sides=14, cap=True)
+    p.tube((-0.12, 0.0, H - 0.12), (-0.12, 0.0, H - 0.025), 0.062, "Metal", 20, caps=True)
 
 
 def engine(p):
@@ -436,7 +494,7 @@ def stack(gear=0.0):
 
 
 def check_part(name, part):
-    PROBLEMS.extend(encaixe.report(part))
+    PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     vs = [v.co for v in part.bm.verts]
     lo, hi = min(v.z for v in vs), max(v.z for v in vs)
     ok = {"Body": hi < P.LENGTH + 0.1 and lo > -1.2, "Engine": abs(lo + P.ENGINE_DROP) < 0.05 and hi < 0.02, "Adapter": abs(lo) < 0.005 and abs(hi - P.ADAPTER_H) < 0.01}.get(name, True)
