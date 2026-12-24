@@ -386,6 +386,12 @@ def crew_deck(part):
         rail(part, (CX - 5.82, 2.36, z), (FACE - 0.35, 2.36, z))
         rail(part, (CX - 4.35, -2.36, z), (FACE - 0.35, -2.36, z))
     span(part, FACE - 0.36, FACE + 0.13, -1.35, 1.35, z - 0.16, z, "Metal")        # a soleira diante da passarela
+    # a chapa de travessia, rente ao piso da passarela, até os dois lados da coluna dela: estreita, para a passarela girar por fora
+    lip = max(z, P.crew_z - 1.15)
+    span(part, FACE + 0.02, P.hinge_x - 0.38, -0.60, 0.60, lip + 0.003, lip + 0.018, "Metal")
+    span(part, FACE + 0.02, FACE + 0.13, -0.60, 0.60, z - 0.02, lip + 0.018, "Metal")
+    for s in (-1, 1):
+        span(part, P.hinge_x - 0.40, P.hinge_x + 0.06, *sorted((s * 0.38, s * 0.60)), lip + 0.003, lip + 0.018, "Metal")
     for s in (-1, 1):
         if own:
             rail(part, (FACE - 0.33, s * 1.32, z), (FACE - 0.33, s * 2.36, z))
@@ -570,7 +576,6 @@ def crew_arm(part):
     xr = L_ - 4.6                       # onde começa a sala
     sect = [(-hw, zf), (-hw - 0.12, zf + 1.1), (-hw + 0.05, zt - 0.5), (-hw + 0.45, zt - 0.08), (0.0, zt + 0.06), (hw - 0.45, zt - 0.08), (hw - 0.05, zt - 0.5), (hw + 0.12, zf + 1.1), (hw, zf)]
     span(part, 0.0, xr, -hw, hw, zf - 0.35, zf, "Body")
-    solid_lathe(part, [(0.0, zf - 0.13), (1.28, zf - 0.13), (1.28, zf), (0.0, zf)], "Metal", 40)      # o disco que emenda o piso ao da torre em qualquer ângulo
     for s in (-1, 1):
         span(part, 0.4, xr, s * (hw - 0.22) - 0.04, s * (hw - 0.22) + 0.04, zf, zf + 0.015, "LightPanel")
         part.beam((0.2, s * (hw + 0.14), zf - 0.18), (xr, s * (hw + 0.14), zf - 0.18), 0.02, "Livery", height=0.26)
