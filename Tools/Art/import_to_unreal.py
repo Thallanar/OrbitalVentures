@@ -77,6 +77,8 @@ SLOTS = SATELLITE_SLOTS + ("Concrete", "SootLight", "Soot", "SootHeavy", "Lamp",
 FLORA_SLOTS = ("Bark", "Leaf", "Fruit", "Cloth")  # dois lados, M_Vegetation (Cloth: o tecido da biruta)
 PROP_SLOTS = ("Stone", "Wood", "Wire", "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow")  # bioma Comum: um lado só, M_EnvSurface
 ENV_SLOTS = FLORA_SLOTS + PROP_SLOTS
+CHUTE_SLOTS = ("ChuteWhite", "ChuteLivery", "ChuteAccent", "ChuteLine")   # o tecido dos paraquedas da Arraia, no material que os abre (M_ParachuteCloth)
+CHUTE_BELOW = {"SM_Arraia_Chute": 3.0, "SM_Arraia_ChutePilot": 0.6}        # quanto o velame esticado passa do cheio, em metros para −Z
 TOL = 1.0  # cm
 CM = 100.0
 
@@ -208,6 +210,10 @@ PAINT = {
     "Oak": ((0.33, 0.17, 0.07), 0.0, 0.42),
     "Regolith": ((0.34, 0.11, 0.045), 0.0, 0.95),
     "Foam": ((0.62, 0.20, 0.035), 0.0, 0.85),
+    "ChuteWhite": ((0.78, 0.78, 0.76), 0.0, 0.75),
+    "ChuteLivery": ((0.02, 0.22, 0.30), 0.0, 0.75),
+    "ChuteAccent": ((0.85, 0.42, 0.04), 0.0, 0.75),
+    "ChuteLine": ((0.70, 0.70, 0.67), 0.0, 0.80),
 }
 
 # Vegetação e Comum: (cor viva, cor seca, rugosidade[, metálico]); o canal R da cor de vértice mistura as duas.
@@ -324,6 +330,103 @@ def surface_material():
 
 
 CREATED = []
+
+# A mesma conta de chute_motion.deform, em centímetros. A Unreal inverte o V dos mapas ao importar o FBX: por isso o 1 − V.
+CHUTE_HLSL = """
+float3 a = float3(A.x, 1 - A.y, C.x) * 100;
+float3 b = float3(B.x, 1 - B.y, 1 - C.y) * 100;
+float3 q;
+if (Inflate < 0.5)
+{
+    q = P + lerp(a, b, smoothstep(0, 1, 2 * Inflate));
+}
+else
+{
+    float k = Inflate < 1 ? smoothstep(0, 1, 2 * Inflate - 1) : 1 + (Inflate - 1) * 2;
+    q = P + b * (1 - k);
+}
+if (q.z < -Reach * 100)
+{
+    q = float3(0, 0, -Reach * 100);
+}
+return q - P;
+"""
+
+# Fora da forma cheia, a normal gravada não vale mais: ela sai da própria superfície. Nos dois casos ela olha para a câmera, porque o pano tem dois lados.
+CHUTE_NORMAL_HLSL = """
+float3 n = normalize(cross(ddx(W), ddy(W)));
+n *= dot(n, V) < 0 ? -1 : 1;
+float3 m = normalize(N);
+m *= dot(m, V) < 0 ? -1 : 1;
+return normalize(lerp(n, m, smoothstep(0.9, 1.0, Inflate)));
+"""
+
+
+def chute_material():
+    """O tecido dos paraquedas da Arraia, que abre: `Inflate` (0 esticado, 0,5 meio aberto, 1 cheio) e `Reach` (até onde ele já saiu da bolsa, em metros;
+    o que passa disso fica recolhido naquele ponto). As formas estão nos mapas UV1 a UV3 da malha. O código anima os dois números numa instância dinâmica."""
+    path = f"{MATERIALS}/M_ParachuteCloth"
+    new = not eal.does_asset_exist(path)
+    if new:
+        m = tools.create_asset("M_ParachuteCloth", MATERIALS, unreal.Material, unreal.MaterialFactoryNew())
+    else:
+        m = unreal.load_asset(path)
+        mel.delete_all_material_expressions(m)
+    if new or "SM_Arraia_" in os.environ.get("ART_ONLY", ""):
+        CREATED.append(path)
+    MP = unreal.MaterialProperty
+
+    def expr(cls, x, y, **props):
+        e = mel.create_material_expression(m, cls, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+
+    def custom(code, inputs, x, y):
+        node = expr(unreal.MaterialExpressionCustom, x, y, code=code, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+        items = []
+        for name in inputs:
+            item = unreal.CustomInput()
+            item.set_editor_property("input_name", name)
+            items.append(item)
+        node.set_editor_property("inputs", items)
+        for name, src in inputs.items():
+            if not mel.connect_material_expressions(src, "", node, name):
+                raise RuntimeError(f"M_ParachuteCloth: a entrada {name} não ligou")
+        return node
+    color = expr(unreal.MaterialExpressionVectorParameter, -500, 0, parameter_name="BaseColor", default_value=unreal.LinearColor(0.8, 0.8, 0.8, 1))
+    mel.connect_material_property(color, "", MP.MP_BASE_COLOR)
+    rough = expr(unreal.MaterialExpressionScalarParameter, -500, 200, parameter_name="Roughness", default_value=0.75)
+    mel.connect_material_property(rough, "", MP.MP_ROUGHNESS)
+    inflate = expr(unreal.MaterialExpressionScalarParameter, -1200, 700, parameter_name="Inflate", default_value=1.0)
+    reach = expr(unreal.MaterialExpressionScalarParameter, -1200, 800, parameter_name="Reach", default_value=1000.0)
+    uv = {n: expr(unreal.MaterialExpressionTextureCoordinate, -1200, 300 + 100 * k, coordinate_index=k + 1) for k, n in enumerate("ABC")}
+    local = expr(unreal.MaterialExpressionPreSkinnedPosition, -1200, 600)
+    shift = custom(CHUTE_HLSL, {"P": local, **uv, "Inflate": inflate, "Reach": reach}, -800, 500)
+    world = expr(unreal.MaterialExpressionTransform, -500, 500, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
+                 transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+    mel.connect_material_expressions(shift, "", world, "")
+    mel.connect_material_property(world, "", MP.MP_WORLD_POSITION_OFFSET)
+    normal = custom(CHUTE_NORMAL_HLSL, {"W": expr(unreal.MaterialExpressionWorldPosition, -1200, 1000), "N": expr(unreal.MaterialExpressionVertexNormalWS, -1200, 1100),
+                                        "V": expr(unreal.MaterialExpressionCameraVectorWS, -1200, 1200), "Inflate": inflate}, -800, 1000)
+    m.set_editor_property("tangent_space_normal", False)
+    mel.connect_material_property(normal, "", MP.MP_NORMAL)
+    m.set_editor_property("two_sided", True)
+    mel.recompile_material(m)
+    return m
+
+
+def chute_mesh(mesh, below):
+    """Os paraquedas mudam de forma no material: sem Nanite, com os mapas em precisão cheia (levam metros) e com o limite estendido até o velame esticado."""
+    ns = mesh.get_editor_property("nanite_settings")
+    ns.enabled = False
+    mesh.set_editor_property("nanite_settings", ns)
+    sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    bs = sme.get_lod_build_settings(mesh, 0)
+    bs.set_editor_property("use_full_precision_u_vs", True)
+    bs.set_editor_property("distance_field_resolution_scale", 0.0)      # o campo de distância é da forma cheia: com ele, o velame fazia duas sombras
+    sme.set_lod_build_settings(mesh, 0, bs)
+    mesh.set_editor_property("negative_bounds_extension", unreal.Vector(10.0, 10.0, below * CM))
 
 
 def slot_material(slot, parent):
@@ -531,18 +634,18 @@ def assembled_bounds(stage, engine, count):
     return lo, hi
 
 
-def check_common(check, name, mesh, sockets, allowed=ROCKET_SLOTS, yaws=None):
+def check_common(check, name, mesh, sockets, allowed=ROCKET_SLOTS, yaws=None, nanite=True, uvs=1):
     sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     print(name)
     slots = [str(s.material_slot_name) for s in mesh.get_editor_property("static_materials")]
     check(set(slots) <= set(allowed), f"slots {slots} só da lista do contrato")
-    check(mesh.get_editor_property("nanite_settings").enabled, "Nanite ligado")
+    check(mesh.get_editor_property("nanite_settings").enabled == nanite, "Nanite ligado" if nanite else "Nanite desligado (o material muda a forma)")
     opt = mesh.get_editor_property("asset_import_data").get_editor_property("vertex_color_import_option")
     check(opt == unreal.VertexColorImportOption.REPLACE, f"cores de vértice importadas ({opt})")
     n = sme.get_simple_collision_count(mesh)
     check(n == 0, f"sem colisão simples ({n})")
     n = sme.get_num_uv_channels(mesh, 0)
-    check(n == 1, f"só UV0 ({n} canais)")
+    check(n == uvs, f"só UV0 ({n} canais)" if uvs == 1 else f"UV0 e as formas do velame ({n} canais, esperados {uvs})")
     missing = [s for s in sockets if mesh.find_socket(s) is None]
     check(not missing, f"sockets {sockets}" + (f", faltando {missing}" if missing else ""))
     # transformação de cada socket: escala 1 e +Z alinhado ao +Z da peça (só o yaw pode variar)
@@ -1271,11 +1374,11 @@ def verify_tamandua(check, m):
 def verify_arraia(check, m):
     """Arraia, o avião espacial: sockets (motores, elevons com os dois pontos do eixo, trem, porta, paraquedas, encaixe e jatos com yaw), o trem
     chegando ao chão, o adaptador e o braço da tripulação. As folgas são conferidas no gerador."""
-    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass", "LightPanel")
+    slots = ROCKET_SLOTS + GLOSS + ("Foil", "Livery2", "Accent", "Glass", "LightPanel", "Lamp")
     for part in AR.PIECES:
         name, want = AR.asset(part), AR.sockets(part)
-        mesh = m[name]
-        check_common(check, name, mesh, list(want), slots, {k: yaw for k, (_, yaw) in want.items()})
+        mesh, opens = m[name], part in ("Chute", "ChutePilot")
+        check_common(check, name, mesh, list(want), slots + (CHUTE_SLOTS if opens else ()), {k: yaw for k, (_, yaw) in want.items()}, nanite=not opens, uvs=4 if opens else 1)
         verify_sockets(check, mesh, {k: p for k, (p, _) in want.items()})
         lo, hi = bounds(mesh)
         if part == "Body":
@@ -1644,6 +1747,8 @@ def main():
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX false")
     parent = surface_material()
     materials = {slot: slot_material(slot, parent) for slot in SLOTS}
+    cloth = chute_material()
+    materials.update({slot: slot_material(slot, cloth) for slot in CHUTE_SLOTS})
     vegetation = vegetation_material()
     env_surface = vegetation_material("M_EnvSurface", two_sided=False)
     parents = {**{s: vegetation for s in FLORA_SLOTS}, **{s: env_surface for s in PROP_SLOTS}}
@@ -1662,6 +1767,8 @@ def main():
         meshes[name] = import_mesh(name, dest)
         sp = SPECIES_OF.get(name)
         apply_contract(meshes[name], {**materials, **per_species[sp.folder], **per_variant[name]} if sp else materials)
+        if name in CHUTE_BELOW:
+            chute_mesh(meshes[name], CHUTE_BELOW[name])
 
     errors = verify(meshes)
     if errors:
@@ -1676,7 +1783,7 @@ def main():
             eal.save_asset(path, only_if_is_dirty=False)
         print("VERIFICACAO: OK")
         return
-    for path in [f"{MATERIALS}/M_VehicleSurface"] + [f"{MATERIALS}/MI_Vehicle{s}" for s in SLOTS] + \
+    for path in [f"{MATERIALS}/M_VehicleSurface"] + [f"{MATERIALS}/M_ParachuteCloth"] + [f"{MATERIALS}/MI_Vehicle{s}" for s in SLOTS + CHUTE_SLOTS] + \
             [f"{ENV_MATERIALS}/M_Vegetation", f"{ENV_MATERIALS}/M_EnvSurface"] + \
             [f"{ENV_MATERIALS}/MI_Env{s}" for s in ENV_SLOTS] + \
             [f"{ENVIRONMENT}/{sp.biome}/{sp.folder}/MI_{sp.folder}_{slot}" for sp in F.SPECIES for slot in sp.colors] + \

@@ -17,6 +17,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import artlib  # noqa: E402
+import encaixe  # noqa: E402
 import build_gaviao as GV  # noqa: E402
 import build_guara as GR  # noqa: E402
 import build_hangar as B  # noqa: E402
@@ -63,13 +64,16 @@ def frame(p, rng):
         for q in (-1, 1):                       # o berço de cada tanque, preso no convés
             p.tube(polar(P.TANK_AT, a + q * 0.30, P.TANK_Z + P.TANK_R * 0.90), polar(P.TANK_AT + 0.05, a + q * 0.42, 3.10), 0.030, "Metal", 14, caps=True)
         low = P.TANK_Z - P.TANK_R * 1.08
-        p.sweep([(P.TANK_AT * c, P.TANK_AT * s, low), (P.TANK_AT * 0.95 * c, P.TANK_AT * 0.95 * s, low - 0.09), (0.80 * c, 0.80 * s, low - 0.12)], [0.034] * 3, "Metal", sides=14, cap=True)
+        p.sweep([(P.TANK_AT * c, P.TANK_AT * s, low), (P.TANK_AT * 0.95 * c, P.TANK_AT * 0.95 * s, low - 0.09), (0.825 * c, 0.825 * s, low - 0.12)], [0.034] * 3, "Metal", sides=14, cap=True)
         b = a + TAU / 8                         # entre os tanques: as vigas do motor, a garrafa de gás e os olhais
         u = Vector((math.cos(b), math.sin(b), 0))
         t = Vector((-u.y, u.x, 0))
         for z, zc in ((ZL + 0.05, 2.30), (ZH - 0.04, 2.40)):
             p.beam(u * (EDGE - 0.03) + Vector((0, 0, z)), u * 0.34 + Vector((0, 0, zc)), 0.05, "Metal", height=0.07)
         X.tank(p, polar(1.46, b, 2.42), 0.17, "GlossBlack", rng)
+        f = (1.46 - 0.34) / (EDGE - 0.37)       # a garrafa fica entre as duas vigas do motor, presa por uma haste em cada polo
+        for q, (z, zc) in ((-1, (ZL + 0.05, 2.30)), (1, (ZH - 0.04, 2.40))):
+            p.tube(polar(1.46, b, 2.42 + q * 0.17), polar(1.46, b, zc + (z - zc) * f), 0.024, "Metal", 14, caps=True)
         hr, hz = P.HIP
         for q in (-1, 1):                       # os dois olhais do quadril e os do braço
             o = t * q * 0.53
@@ -80,10 +84,16 @@ def frame(p, rng):
             p.tube(u * br + t * q * 0.070 + Vector((0, 0, bz)), u * br + t * q * 0.115 + Vector((0, 0, bz)), 0.040, "Accent", 20, caps=True)
     z = P.TANK_Z - P.TANK_R * 1.08 - 0.12       # o anel que junta os canos dos tanques, em volta do motor
     p.sweep([polar(0.80, TAU * k / 48, z) for k in range(49)], [0.040] * 49, "GlossSilver", sides=14)
+    for k in range(4):                          # a luva em que o cano de cada tanque entra no anel
+        t = TAU * k / 4
+        c, d = Vector(polar(0.80, t, z)), Vector((-math.sin(t), math.cos(t), 0)) * 0.075
+        p.tube(c - d, c + d, 0.054, "Metal", 18, caps=True)
     for k in range(4):
         b = TAU * (k + 0.5) / 4
         p.tube(polar(0.80, b, z + 0.03), polar(0.80, b, 2.12), 0.018, "Metal", 12, caps=True)
     solid_lathe(p, [(0.0, 2.20), (0.36, 2.20), (0.40, 2.28), (0.40, 2.46), (0.16, 2.58), (0.0, 2.58)], "Metal", 32)
+    g = P.GIMBAL_Z                              # o assento do gimbal, que encosta na cabeça do motor
+    solid_lathe(p, [(0.0, g - 0.004), (0.13, g - 0.004), (0.13, g + 0.020), (0.22, 2.21), (0.0, 2.21)], "Metal", 32)
 
 
 def deck(p):
@@ -91,14 +101,28 @@ def deck(p):
     R, zd = P.FRAME_R + 0.07, P.DECK_Z
     turn = Matrix.Rotation(TAU / 16, 4, "Z")
     p.transformed(turn, lambda: (solid_lathe(p, [(0.0, 3.10), (R, 3.10), (R, zd), (0.0, zd)], "Foil", 8), p.lathe([(R + 0.008, 3.135), (R + 0.008, 3.185)], "Accent", 8)))
-    inner = R * math.cos(TAU / 16) - 0.06
-    for k in range(-9, 10):                     # as ripas da grade, em volta da cabine
-        x = k * 0.20
-        y1 = min(inner, inner * math.sqrt(2) - abs(x))
-        y0 = math.sqrt(max(0.0, 1.06 ** 2 - x * x))
-        if y1 > y0 + 0.05:
-            for s in (-1, 1):
-                p.box((x, s * (y0 + y1) / 2, zd + 0.012), (0.025, y1 - y0, 0.024), "Metal")
+    edge, tan = R * math.cos(TAU / 16), math.tan(TAU / 16)
+    c8 = math.cos(TAU / 16)
+    p.transformed(turn, lambda: (p.lathe([(R - 0.004, zd + 0.004), ((edge - 0.10) / c8, zd + 0.004)], "Metal", 8),           # a moldura, onde pisam os postes
+                                 p.lathe([((edge - 0.10) / c8, zd + 0.004), (0.88, zd + 0.004)], "Dark", 8)))                # o fundo, sob a grade
+    solid_lathe(p, [(0.88, zd - 0.01), (1.00, zd - 0.01), (1.00, zd + 0.030), (0.88, zd + 0.045), (0.88, zd - 0.01)], "Metal", 64)              # o colar em volta da cabine
+    d0, d1, n = 1.01, edge - 0.12, 15
+    for k in range(8):                          # a grade do piso: um painel inteiro em cada lado, com a moldura e as barras de uma ponta à outra
+        def panel_():
+            w = lambda d: d * tan - 0.012  # noqa: E731
+            z = zd + 0.014
+            for d in (d0, d1):
+                p.beam((d, -w(d), z), (d, w(d), z), 0.030, "Metal", height=0.028, up=(0, 0, 1))
+            for q in (-1, 1):
+                p.beam((d0, q * (w(d0) - 0.012), z), (d1, q * (w(d1) - 0.012), z), 0.024, "Metal", height=0.028, up=(0, 0, 1))
+            for m in range(1, n):
+                d = d0 + (d1 - d0) * m / n
+                p.beam((d, 0.01 - w(d), zd + 0.013), (d, w(d) - 0.01, zd + 0.013), 0.012, "Metal", height=0.024, up=(0, 0, 1))
+            for y in (-0.22, 0.0, 0.22):
+                p.beam((d0, y, zd + 0.011), (d1, y, zd + 0.011), 0.010, "Metal", height=0.018, up=(0, 0, 1))
+            for q in (-1, 1):                   # os parafusos que prendem o painel na moldura
+                p.tube((d1, q * (w(d1) - 0.10), zd + 0.026), (d1, q * (w(d1) - 0.10), zd + 0.034), 0.011, "Dark", 8, caps=True)
+        p.transformed(Matrix.Rotation(TAU * k / 8, 4, "Z"), panel_)
     for k in range(8):
         a, b = node(k, zd, R - 0.06), node(k + 1, zd, R - 0.06)
         p.tube(a, a + Vector((0, 0, 0.80)), 0.018, "Accent", 12, caps=True)
@@ -115,7 +139,7 @@ def deck(p):
             for e in (-1, 1):
                 q = Vector((a.x, e * gap, zd))
                 p.tube(q, q + Vector((0, 0, 0.80)), 0.018, "Accent", 12, caps=True)
-    edge = R * math.cos(TAU / 16)
+                p.tube(q, q + Vector((0, 0, 0.03)), 0.045, "Metal", 16, caps=True)
     head, foot = Vector((edge + 0.05, 0, zd)), Vector((2.42, 0, 0.36))
     for s in (-1, 1):
         o = Vector((0, s * 0.23, 0))
@@ -393,7 +417,9 @@ def review(objs):
         for o in g:
             o.hide_render = True
     only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
-    shots = [("pousado", (10.5, -5.4, 5.0), (0.0, 0.0, 2.8), 38, 0.0), ("frente", (12.0, 0.8, 3.2), (0.0, 0.0, 2.8), 42, 0.0, "pousado"), ("cabine", (4.6, -2.6, 5.6), (0.2, 0.0, 4.35), 36, 0.0, "pousado"), ("perna", (5.6, 0.4, 2.1), (1.9, 1.9, 1.55), 34, 0.1, "pousado"),
+    shots = [("conves", (4.3, -1.7, 5.3), (1.15, 0.0, 3.35), 40, 0.1, "pousado"), ("conves_costas", (-2.6, -3.6, 5.4), (-0.7, -0.8, 3.3), 38, 0.2, "pousado"),
+             ("garrafas", (3.1, 1.3, 2.1), (0.9, 0.95, 2.4), 34, 0.4, "pousado"), ("painel_costas", (-3.2, 3.0, 5.3), (0.0, 2.0, 4.6), 34, 0.2, "pousado"),
+             ("pousado", (10.5, -5.4, 5.0), (0.0, 0.0, 2.8), 38, 0.0), ("frente", (12.0, 0.8, 3.2), (0.0, 0.0, 2.8), 42, 0.0, "pousado"), ("cabine", (4.6, -2.6, 5.6), (0.2, 0.0, 4.35), 36, 0.0, "pousado"), ("perna", (5.6, 0.4, 2.1), (1.9, 1.9, 1.55), 34, 0.1, "pousado"),
              ("motor", (4.8, -3.6, 0.9), (0.0, 0.0, 1.9), 30, 0.3, "pousado"), ("costas", (-8.6, 5.6, 5.4), (0.0, 0.0, 2.9), 36, 0.2, "pousado"), ("abrindo", (10.0, -5.6, 5.0), (0.0, 0.0, 3.6), 36, 0.0), ("dobrado", (9.5, -5.2, 5.2), (0.0, 0.0, 3.9), 37, 0.0),
              ("guara", (9.5, 13.0, 8.5), (0.0, 0.0, 4.8), 34, 0.0), ("explodido", (15.5, -9.5, 8.0), (0.0, -1.3, 3.2), 33, 0.0)]
     for name, eye, aim, lens, light, *use in shots:
@@ -425,8 +451,10 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {n: make(n) for n in P.PIECES}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     for n, part in parts.items():
         check_part(n, part)
+        PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     nose = check_all(parts)
     for n, part in parts.items():
         done(P.asset(n), part, P.sockets(n))

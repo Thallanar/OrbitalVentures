@@ -30,8 +30,8 @@ def fairing_r(z):
 RING = (0.84, 1.02, 0.12)               # raio de dentro, de fora e altura
 FRAME_R, FRAME_Z = 1.22, 1.70           # o quadro de baixo dos tanques
 DECK_R, DECK_Z, DECK_H = 1.43, 3.05, 0.22       # o anel dos jatos, em cima da propulsão
-ENGINE, GIMBAL_Z = (0.80, 1.15), 2.15   # diâmetro da saída e comprimento pedido ao gerador de motores; altura do gimbal
-ENGINE_DROP = 1.316                     # do gimbal à saída do bocal, como o gerador de motores o faz (o comprimento pedido não conta a cabeça)
+ENGINE, GIMBAL_Z = (0.80, 1.316), 2.15   # diâmetro da saída e comprimento pedido ao gerador de motores; altura do gimbal
+ENGINE_DROP = 1.316                     # do gimbal à saída do bocal, medido na malha (o gerador confere)
 TANKS = (4, 0.82, 2.48, 0.50)           # quantos, raio do círculo, altura do centro e raio de cada um
 
 # A espinha e os contêineres

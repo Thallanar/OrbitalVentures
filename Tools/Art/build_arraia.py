@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 import bpy
+import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import arraia_params as P  # noqa: E402
 import artlib  # noqa: E402
 import build_gaviao as GV  # noqa: E402
+import chute_motion as CM  # noqa: E402
 import encaixe  # noqa: E402
 import build_hangar as B  # noqa: E402
 import build_rocket_parts as G  # noqa: E402
@@ -177,19 +179,80 @@ def body_study(p):
             t = nrm(u, v, True)
             p.transformed(Tr(at(u, v, True, 0.002)) @ t.to_track_quat("Z", "Y").to_matrix().to_4x4(), lambda: (p.lathe([(0.065, 0.0), (0.065, 0.012), (0.045, 0.012)], "Metal", 24), p.lathe([(0.045, 0.012), (0.0, -0.01)], "Dark", 24)))
         fin(p, s, rng)
-        x, dz = P.ENGINE_AT                     # a nacele de cada motor, que segue até a cauda
-        e = R(90, "Y")
-        y = s * P.ENGINES[2]
-        p.transformed(Tr((x - 0.10, y, P.Z0 + dz)) @ e, lambda: (p.lathe([(0.40, -0.25), (0.43, 0.10), (0.43, 0.75), (0.38, 1.15)][::-1], "GlossWhite", 40),
-                                                                 p.lathe([(0.40, -0.25), (0.37, -0.25), (0.37, 0.60)], "Dark", 40),
-                                                                 p.lathe([(0.38, 1.15), (0.30, 1.32), (0.16, 1.42), (0.0, 1.45)], "GlossWhite", 40)))
-        p.transformed(Tr((x - 0.10, y, P.Z0 + dz)) @ e, lambda: solid_lathe(p, [(0.402, -0.10), (0.415, -0.10), (0.418, 0.0), (0.405, 0.0)], "Accent", 40))
     c = at(P.DOCK_U, 0.0, True)                 # o encaixe no dorso, atrás da cabine, para as estações
     p.transformed(Tr(c + Vector((0, 0, -0.10))) @ R(-6, "Y"), lambda: (solid_lathe(p, [(0.72, -0.1), (0.72, 0.10), (0.0, 0.10)], "GlossWhite", 64), X.dock(p, 0.10, 0.55)))
     hatch_frame(p)
-    x, dz = P.CHUTE                             # a caixa do paraquedas, entre as derivas
-    p.transformed(Tr((x + 0.55, 0, P.Z0 + dz - 0.05)) @ R(90, "Y"), lambda: (solid_lathe(p, [(0.0, -0.6), (0.26, -0.6), (0.30, -0.5), (0.30, 0.45), (0.0, 0.5)], "GlossWhite", 36),
-                                                                          solid_lathe(p, [(0.302, -0.42), (0.31, -0.40), (0.31, -0.30), (0.302, -0.28)], "Accent", 36)))
+    tail_fairing(p)
+
+
+def tail_fairing(p):
+    """A carenagem da cauda: um corpo só, que nasce das costas depois da porta e envolve os dois motores e, no alto, a caixa do paraquedas. Atrás, a
+    parede com as aberturas dos bocais, os aros e a tampa por onde o paraquedas sai."""
+    (xe, ez), ye = P.ENGINE_AT, P.ENGINES[2]
+    (xc, cz), W, top = P.CHUTE, 1.16, 0.47
+    ze, zc, xa = P.Z0 + ez, P.Z0 + cz, xe - 0.37
+    xf = min(-4.0, P.LENGTH * (0.5 - P.u_at(P.HATCH_Z - P.HATCH[1] / 2)) - 0.30)       # começa depois da porta dos passageiros
+
+    def back(x, y):                             # a altura das costas em (x, y) do estudo
+        return P.to_model((0, 0, 0))[0] - P.surface_at(y, x + P.LENGTH / 2, True)[0]
+
+    def crest(y, z0):                           # o contorno cheio: os ombros sobre os motores e o lombo do paraquedas entre eles
+        a = abs(y)
+        if a <= ye:
+            return ze + top + (zc + 0.36 - ze - top) * math.cos(math.pi / 2 * a / ye) ** 2
+        return z0 + (ze + top - z0) * max(0.0, 1 - ((a - ye) / (W - ye)) ** 2.4) ** (1 / 1.7)
+
+    def hull(x, y, off=0.0):
+        t = min(1.0, max(0.0, (xf - x) / (xf + 5.35)))
+        f = t * t * (3 - 2 * t)
+        w = 0.55 + 0.45 * f                     # na frente ela é mais estreita, e abre para trás
+        z0 = back(x, y * w) - 0.015
+        return Vector((x, y * w, z0 + (crest(y, z0) - z0) * f + off))
+    ys = [W * math.sin(math.pi / 2 * (2 * k / 64 - 1)) for k in range(65)]
+    xs = [xa + (xf - xa) * k / 36 for k in range(37)]
+    surf(p, [[hull(x, y) for y in ys] for x in xs], "GlossWhite", lambda c: Vector((0, 0, 1)))
+    for x in (xa + 0.45, xa + 0.95, xa + 1.45):         # as emendas das chapas, com os parafusos
+        line(p, [hull(x, y, 0.002) for y in ys[4:-4]], 0.006, "Metal")
+        for y in ys[8:-8:6]:
+            q = hull(x + 0.05, y)
+            p.tube(q - Vector((0, 0, 0.004)), q + Vector((0, 0, 0.006)), 0.010, "Metal", 6, caps=True)
+    surf(p, [[hull(xa + 0.16 + 0.07 * q, y, 0.004) for y in ys[3:-3]] for q in range(3)], "Accent", lambda c: Vector((0, 0, 1)))
+    # a parede de trás, com os três furos
+    holes = [(ye, ze, 0.415), (-ye, ze, 0.415), (0.0, zc, 0.275)]
+    n = 150
+    for k in range(n):
+        y0, y1 = -W + 2 * W * k / n, -W + 2 * W * (k + 1) / n
+        m = (y0 + y1) / 2
+        spans = [(back(xa, m) - 0.02, hull(xa, m).z)]
+        for hy, hz, hr in holes:
+            if abs(m - hy) < hr:
+                d = math.sqrt(hr * hr - (m - hy) ** 2)
+                spans = [(a, b) for lo, hi in spans for a, b in ((lo, min(hi, hz - d)), (max(lo, hz + d), hi)) if b - a > 1e-3]
+        for lo, hi in spans:
+            p.quad([(xa, y0, lo), (xa, y1, lo), (xa, y1, hi), (xa, y0, hi)], "Dark", normal=(-1, 0, 0))
+    p.sweep([hull(xa, y) for y in ys], [0.026] * len(ys), "Metal", sides=10, cap=True)                  # o rebordo
+    turn = R(90, "Y")
+    for s in (-1, 1):                           # cada motor: o aro com os parafusos, o túnel e a parede de fogo no fundo
+        p.transformed(Tr((xa, s * ye, ze)) @ turn, lambda: (
+            solid_lathe(p, [(0.385, -0.05), (0.455, -0.05), (0.455, 0.02), (0.385, 0.02), (0.385, -0.05)], "Metal", 56),
+            p.lathe([(0.40, 0.0), (0.40, 0.52), (0.0, 0.52)], "Dark", 48),
+            [p.tube(polar(0.420, TAU * q / 18, -0.062), polar(0.420, TAU * q / 18, -0.045), 0.012, "Dark", 6, caps=True) for q in range(18)]))
+    ri, deep = P.CHUTE_TUBE
+    p.transformed(Tr((xc, 0.0, zc)) @ turn, lambda: (       # o tubo do paraquedas, oco: a tampa é outra peça, que salta
+        solid_lathe(p, [(ri, 0.045), (0.258, 0.045), (0.262, 0.10), (0.268, 0.70), (0.0, 0.70), (0.0, deep), (ri, deep), (ri, 0.045)], "GlossWhite", 48),
+        p.lathe([(ri - 0.002, 0.06), (ri - 0.002, deep - 0.002), (0.0, deep - 0.002)], "Dark", 48),
+        solid_lathe(p, [(ri - 0.002, 0.043), (0.256, 0.043), (0.256, 0.060), (ri - 0.002, 0.060), (ri - 0.002, 0.043)], "Metal", 48),          # a borda onde a tampa assenta
+        [p.box(polar(ri - 0.010, TAU * (q + 0.5) / 4, 0.33), (0.022, 0.030, 0.50), "Metal", rotation_z=TAU * (q + 0.5) / 4) for q in range(4)],      # os trilhos da bolsa
+        solid_lathe(p, [(0.0, deep - 0.03), (0.085, deep - 0.03), (0.085, deep + 0.005), (0.0, deep + 0.005)], "Metal", 28),                  # o gancho que segura os tirantes, no fundo
+        [p.box((0.0, q * 0.045, deep - 0.055), (0.05, 0.016, 0.07), "Metal") for q in (-1, 1)],
+        p.tube((0.0, -0.060, deep - 0.065), (0.0, 0.060, deep - 0.065), 0.013, "GlossSilver", 14, caps=True),
+        solid_lathe(p, [(0.264, 0.10), (0.276, 0.105), (0.276, 0.19), (0.264, 0.195), (0.264, 0.10)], "Accent", 48),
+        solid_lathe(p, [(0.262, xa - xc - 0.05), (0.320, xa - xc - 0.05), (0.320, xa - xc + 0.02), (0.262, xa - xc + 0.02)], "Metal", 48),
+        [p.box(polar(0.268, TAU * (q + 0.5) / 4, 0.075), (0.035, 0.07, 0.055), "Metal", rotation_z=TAU * (q + 0.5) / 4) for q in range(4)]))           # as travas da tampa
+    p.box((xa - 0.010, 0.0, ze - 0.10), (0.03, 0.21, 0.22), "Metal")                                     # as luzes de cauda, na parede entre os dois aros
+    for y in (-0.05, 0.05):
+        p.box((xa - 0.026, y, ze - 0.10), (0.02, 0.06, 0.16), "Lamp" if y > 0 else "LightPanel")
+    p.box((-P.LENGTH / 2 - 0.004, 0.0, P.Z0 + 0.12), (0.02, 0.26, 0.16), "Metal")
 
 
 def fin(p, s, rng):
@@ -225,6 +288,42 @@ def hatch_frame(p):
 
 def body(p):
     p.transformed(MODEL, lambda: body_study(p))
+    for k in (1, 2):                            # o que segura cada motor na parede de fogo do túnel
+        p.transformed(Tr(P.sockets("Body")[f"Engine_{k}"][0]), lambda: X.gimbal_mount(p, 0.155))
+    door_lips(p)
+
+
+def door_lips(p):
+    """As bordas dos vãos do trem: a barriga é curva e as portas são planas, então de cada lado uma saia desce da pele até a linha da dobradiça, com os
+    olhais que seguram o pino. Na ponta para onde a roda recolhe, outra fecha o vão."""
+    w, L_ = P.DOOR
+    for name in P.GEAR:
+        hinge = {c: Vector(P.door_hinge(name, c)) for c in "AB"}
+        z0, x1 = hinge["A"].z, hinge["A"].x + 0.012
+
+        def wall(a, b, out):                    # uma saia de `a` a `b` (y, z), com 3 cm de espessura para o lado `out`
+            n = 12
+            pts = [a.lerp(b, k / n) for k in range(n + 1)]
+            skin_x = lambda q: P.surface_at(q.y, q.z, False)[0] - 0.03  # noqa: E731
+            for side, slot in ((0.0, "Dark"), (0.030, "GlossBlack")):
+                e = [q + out * side for q in pts]
+                for q0, q1 in zip(e, e[1:]):
+                    p.quad([Vector((skin_x(q0), q0.y, q0.z)), Vector((skin_x(q1), q1.y, q1.z)), Vector((x1, q1.y, q1.z)), Vector((x1, q0.y, q0.z))], slot, normal=out if side else -out)
+            q0, q1 = pts[0], pts[-1]
+            p.quad([Vector((x1, q.y, q.z)) for q in (q0, q1, q1 + out * 0.03, q0 + out * 0.03)], "Metal", normal=(1, 0, 0))
+            for q, d in ((q0, (a - b).normalized()), (q1, (b - a).normalized())):
+                r = q + out * 0.03
+                p.quad([Vector((skin_x(q), q.y, q.z)), Vector((x1, q.y, q.z)), Vector((x1, r.y, r.z)), Vector((skin_x(r), r.y, r.z))], "GlossBlack", normal=d)
+        for c, s in (("A", 1), ("B", -1)):
+            h, out = hinge[c], Vector((0, s, 0))
+            wall(Vector((0, h.y + s * 0.030, z0 - 0.01)), Vector((0, h.y + s * 0.030, z0 + L_ + 0.01)), out)
+            for z in (0.25, L_ / 2, L_ - 0.25):  # os olhais, um de cada lado de cada gomo da dobradiça da porta
+                for e in (-1, 1):
+                    m = z0 + z + e * 0.1015
+                    p.tube((h.x, h.y, m - 0.020), (h.x, h.y, m + 0.020), 0.025, "Metal", 12, caps=True)
+                    p.box((h.x - 0.004, h.y + s * 0.022, m), (0.030, 0.040, 0.036), "Metal")
+        far, way = (z0 - 0.012, -1) if P.GEAR_WAY[name] > 0 else (z0 + L_ + 0.012, 1)
+        wall(Vector((0, hinge["B"].y - 0.06, far)), Vector((0, hinge["A"].y + 0.06, far)), Vector((0, 0, way)))
 
 
 # --- As peças que se movem -------------------------------------------------------------------------------------------------------------------------
@@ -280,23 +379,111 @@ def hatch(p):
     p.transformed(Tr(-Vector(P.hatch_hinge())) @ MODEL, build)
 
 
+def chute_cap(p):
+    """A tampa do tubo do paraquedas: o disco com os parafusos e as orelhas das travas, a gola que entra na boca e, por dentro, as molas que a empurram."""
+    ri = P.CHUTE_TUBE[0]
+    solid_lathe(p, [(0.0, 0.0), (0.225, 0.0), (0.250, 0.018), (0.254, 0.042), (0.0, 0.042)], "GlossWhite", 48)
+    solid_lathe(p, [(0.228, -0.003), (0.246, 0.012), (0.246, 0.018), (0.226, 0.006), (0.228, -0.003)], "Accent", 48)
+    solid_lathe(p, [(ri - 0.022, 0.040), (ri - 0.010, 0.040), (ri - 0.010, 0.075), (ri - 0.022, 0.075), (ri - 0.022, 0.040)], "Metal", 48)
+    p.lathe([(ri - 0.022, 0.044), (0.0, 0.044)], "Metal", 40)
+    for q in range(8):
+        p.tube(polar(0.185, TAU * q / 8, -0.010), polar(0.185, TAU * q / 8, 0.004), 0.011, "Dark", 6, caps=True)
+    p.tube((0, 0, -0.012), (0, 0, 0.004), 0.040, "Metal", 24, caps=True)
+    for q in range(4):
+        a = TAU * (q + 0.5) / 4
+        p.box(polar(0.252, a, 0.032), (0.030, 0.055, 0.022), "Metal", rotation_z=a)
+        c = Vector(polar(0.10, a, 0.044))        # as molas
+        p.sweep([c + Vector((0.020 * math.cos(TAU * k / 10), 0.020 * math.sin(TAU * k / 10), 0.050 * k / 40)) for k in range(41)], [0.0035] * 41, "GlossSilver", sides=6, cap=True)
+        p.tube(c + Vector((0, 0, 0.048)), c + Vector((0, 0, 0.054)), 0.028, "Metal", 16, caps=True)       # o prato que empurra a bolsa
+
+
+def chute_bag(p):
+    """A bolsa do paraquedas, dobrada: z = 0 é o fundo dela, virado para a boca do tubo, e ela vai até +Z. As cintas, a costura e a alça que o extrator puxa."""
+    r, _, L_ = P.CHUTE_BAG
+    solid_lathe(p, [(0.0, 0.0), (r - 0.035, 0.0), (r - 0.008, 0.018), (r, 0.05), (r, L_ - 0.05), (r - 0.008, L_ - 0.018), (r - 0.035, L_), (0.0, L_)], "Body", 40)
+    for z in (0.11, L_ - 0.11):
+        solid_lathe(p, [(r - 0.004, z - 0.02), (r + 0.003, z - 0.02), (r + 0.003, z + 0.02), (r - 0.004, z + 0.02), (r - 0.004, z - 0.02)], "Accent", 40)
+    for q in range(2):                          # as cintas em cruz na boca da bolsa
+        a = TAU * q / 4
+        p.box((0.0, 0.0, -0.002), (2 * r - 0.08, 0.035, 0.008), "Livery", rotation_z=a)
+    p.tube((0, 0, -0.030), (0, 0, 0.002), 0.030, "Metal", 20, caps=True)
+
+
+MAIN = CM.Canopy(P.CHUTE_R, -P.CHUTE_LINE, 1.82, 16, -0.90, 30)
+PILOT = CM.Canopy(0.55, -2.30, 0.36, 8, -0.57, 18)
+
+
+def canopy(p, c, line_r, rim_h, vent):
+    """Um velame com os tirantes, pronto para abrir (chute_motion.py). O pano é uma camada só, vista dos dois lados: a barra da boca, a coroa do topo, os
+    gomos nas cores da empresa e as costuras são pedaços dele, lado a lado. Com uma camada por cima da outra, elas caíam no mesmo plano quando o velame
+    mudava de forma, e as cores piscavam."""
+    sh, seam, gore = CM.Shaper(p), 0.012, TAU / c.gores
+    crown = c.rows - vent
+    body = [rim_h, *(k for k in range(1, c.rows) if rim_h + 0.2 < k < crown - 0.2), crown]
+    bands = (([0.0, rim_h], "ChuteAccent"), (body, None), ([crown, *(k for k in range(1, c.rows) if k > crown + 0.2), c.rows], "ChuteAccent"))
+    for g in range(c.gores):
+        a = gore * g
+        for cols, own in (([a + seam, *(a + gore * q / 8 for q in range(1, 8)), a + gore - seam], ("ChuteWhite", "ChuteLivery")[g % 2]), ([a - seam, a, a + seam], "ChuteLine")):
+            for rows, slot in bands:
+                sh.add(lambda: p.grid([[Vector((k, q, 0)) for q in cols] for k in rows], slot or own), lambda f, q: c.point(f, q.x, q.y))
+        sh.add(lambda: p.tube((0, 0, 0), (0, 0, 1), line_r, "ChuteLine", 6), lambda f, q: c.on_line(f, q.z, a, q.x, q.y))
+    sh.finish()
+
+
+def doubled(part, gap=0.004):
+    """Onde o velame de `part` tem duas camadas de cores diferentes a menos de `gap` uma da outra, ao longo de toda a abertura: [(inflate, quantas faces, onde)]."""
+    bm = part.bm
+    bm.verts.index_update()
+    lay = [bm.loops.layers.uv[n] for n in CM.LAYERS]
+    p = np.array([v.co for v in bm.verts])
+    a, b = np.zeros_like(p), np.zeros_like(p)
+    for f in bm.faces:
+        for lo in f.loops:
+            u, v, w = (lo[q].uv for q in lay)
+            a[lo.vert.index], b[lo.vert.index] = (u.x, u.y, w.x), (v.x, v.y, w.y)
+    cloth = [f for f in bm.faces if any(np.abs(a[v.index]).sum() > 0 for v in f.verts) and len(f.verts) == 4 and f.calc_area() > 1e-4 and max(e.calc_length() for e in f.edges) < 1.0]       # sem os tirantes
+    faces, out = [[v.index for v in f.verts] for f in cloth], []
+    for k in range(0, 21):
+        q = [Vector(x) for x in CM.deform(p, a, b, 99.0, k / 20)]
+        tree, bad = BVHTree.FromPolygons(q, faces), []
+        for i, f in enumerate(faces):
+            m = sum((q[v] for v in f), Vector()) / 4
+            n = (q[f[2]] - q[f[0]]).cross(q[f[3]] - q[f[1]])
+            if n.length < 1e-6:
+                continue
+            n.normalize()
+            for way in (-1, 1):                  # a própria face não conta: ela não é bem plana, e o raio a encontra ao sair
+                at_, left = m, gap
+                while left > 0:
+                    hit, _, j, d = tree.ray_cast(at_, n * way, left)
+                    if hit is None or j != i:
+                        break
+                    at_, left = hit + n * way * 1e-5, left - d - 1e-5
+                else:
+                    hit = None
+                if hit is not None and cloth[i].material_index != cloth[j].material_index:       # os dois lados de uma prega têm a mesma cor, e não piscam
+                    bad.append(m)
+                    break
+        if bad:
+            out.append((k / 20, len(bad), tuple(round(x, 2) for x in bad[0])))
+    return out
+
+
+def chute_pilot(p):
+    """O extrator: o paraquedas pequeno que salta depois da tampa e puxa a bolsa. z = 0 é a alça da bolsa; ele se estende para −Z."""
+    p.tube((0, 0, -0.55), (0, 0, -0.02), 0.012, "ChuteLine", 10, caps=True)          # a cinta até a bolsa, e a argola onde os tirantes se juntam
+    p.tube((0, 0, -0.60), (0, 0, -0.53), 0.045, "Metal", 20, caps=True)
+    canopy(p, PILOT, 0.005, 1.25, 1.8)
+
+
 def chute(p):
-    """O paraquedas de frenagem aberto: o velame em gomos, nas cores da empresa, e os tirantes até a caixa. Na peça, ele se estende para −Z."""
-    rc, Lc = P.CHUTE_R, P.CHUTE_LINE
-    z = -Lc
-    gores = 16
-    for k in range(gores):
-        a0, a1 = TAU * k / gores, TAU * (k + 1) / gores
-        slot = ("GlossWhite", "Livery")[k % 2]
-        prof = [(rc * math.sin(math.pi / 2 * t / 8), z - 1.8 * math.cos(math.pi / 2 * t / 8)) for t in range(9)]
-        p.lathe([(r, q) for r, q in prof][::-1], slot, 64, a0, a1)
-        p.lathe([(r * 0.995, q) for r, q in prof], "Body", 64, a0, a1)
-    p.lathe([(0.35, z - 1.81), (0.0, z - 1.82)], "Accent", 24)
-    solid_lathe(p, [(rc + 0.02, z - 0.05), (rc + 0.02, z + 0.05), (rc - 0.03, z + 0.05), (rc - 0.03, z - 0.05)], "Accent", 96)
-    for k in range(gores):
-        a = TAU * k / gores
-        line(p, [Vector((0, 0, -0.2)), Vector(polar(rc, a, z))], 0.010, "Body")
-    p.tube((0, 0, 0.0), (0, 0, -0.25), 0.05, "Metal", 12, caps=True)
+    """O paraquedas de frenagem: a cinta que vem do gancho no fundo do tubo, a argola, os tirantes e o velame. Na peça, ele se estende para −Z."""
+    hook, knot = P.CHUTE_TUBE[1] - 0.065, MAIN.knot
+    for s in (-1, 1):                           # a cinta dupla, que passa em volta do pino do gancho
+        p.sweep([Vector((s * 0.018, 0, hook)), Vector((s * 0.022, 0, 0.30)), Vector((s * 0.026, 0, -0.30)), Vector((s * 0.022, 0, knot))], [0.020] * 4, "ChuteLine", sides=10, cap=True)
+    p.tube((0, 0, hook - 0.02), (0, 0, hook + 0.024), 0.030, "ChuteLine", 16, caps=True)
+    p.tube((0, 0, knot - 0.05), (0, 0, knot + 0.05), 0.062, "Metal", 24, caps=True)
+    canopy(p, MAIN, 0.010, 0.65, 2.8)
 
 
 def adapter(p):
@@ -317,12 +504,19 @@ def adapter(p):
         p.box((x, y, H - 0.30), (0.20, 0.20, 0.14), "Metal")
     for s in (1, -1):                           # a viga entre as ferragens de cada lado, por fora dos motores
         p.beam((0.0, s * P.ADAPTER_POINTS[1], H - 0.18), (0.0, s * P.ADAPTER_POINTS[0], H - 0.18), 0.12, "Metal", height=0.14)
-    p.box((-0.62, 0.0, 0.55), (0.18, 0.30, 0.50), "Livery2")   # o umbilical, do lado da torre
-    p.tube((-0.62, 0.0, 0.80), (-0.40, 0.0, H - 0.25), 0.04, "Dark", 10)
+    for y in (-0.11, 0.11):                     # o umbilical, do lado da torre: a caixa, em dois pés no anel, e o cabo até a tomada na cauda
+        p.box((-0.62, y, (h + 0.32) / 2), (0.06, 0.05, 0.32 - h + 0.04), "Metal")
+    p.box((-0.62, 0.0, 0.55), (0.18, 0.30, 0.50), "Livery2")
+    p.box((-0.715, 0.0, 0.62), (0.012, 0.20, 0.12), "Accent")
+    p.sweep([(-0.62, 0.0, 0.78), (-0.62, 0.0, 0.92), (-0.50, 0.0, 1.08), (-0.24, 0.0, 1.20), (-0.12, 0.0, 1.32), (-0.12, 0.0, H - 0.06)], [0.040] * 6, "Dark", sides=14, cap=True)
+    p.tube((-0.12, 0.0, H - 0.12), (-0.12, 0.0, H - 0.025), 0.062, "Metal", 20, caps=True)
 
 
 def engine(p):
     X.engine(p, P.ENGINES[0], P.ENGINES[1], (0.0, 0.0, 0.0), 4, True)
+
+
+CHUTE_PIECES = {"ChuteCap": chute_cap, "ChuteBag": chute_bag, "ChutePilot": chute_pilot, "Chute": chute}
 
 
 def make(name):
@@ -338,8 +532,8 @@ def make(name):
         gear_piece(part, P.GEAR_WAY["GearNose" if name == "GearNose" else "GearMain_A"])
     elif name == "Hatch":
         hatch(part)
-    elif name == "Chute":
-        chute(part)
+    elif name in CHUTE_PIECES:
+        CHUTE_PIECES[name](part)
     elif name == "Adapter":
         adapter(part)
     elif name == "Engine":
@@ -410,8 +604,9 @@ def crew_arm():
 
 # --- Montagem e conferências ----------------------------------------------------------------------------------------------------------------------
 
-def transforms(gear=1.0, elevon=0.0, hatch=0.0, chute=False):
-    """[(peça, matriz, grupo)] da Arraia, com z = 0 no plano da cauda. `gear`: 0 recolhido, 1 baixado; `hatch`: 0 fechada, 1 aberta."""
+def transforms(gear=1.0, elevon=0.0, hatch=0.0, chute=0):
+    """[(peça, matriz, grupo)] da Arraia, com z = 0 no plano da cauda. `gear`: 0 recolhido, 1 baixado; `hatch`: 0 fechada, 1 aberta;
+    `chute`: 0 fechado, 1 a tampa salta, 2 o extrator puxa a bolsa, 3 o paraquedas aberto."""
     socks = P.sockets("Body")
     out = [("Body", Matrix(), "Body")]
     out += [("Engine", Tr(socks[f"Engine_{k}"][0]), f"Engine_{k}") for k in (1, 2)]
@@ -424,8 +619,15 @@ def transforms(gear=1.0, elevon=0.0, hatch=0.0, chute=False):
         for c, sg in (("A", 1), ("B", -1)):
             out.append((f"GearDoor_{c}", Tr(socks[f"Door_{name}_{c}"][0]) @ R(sg * P.SWING["Door"] * min(1.0, 2 * gear), "Z"), f"Door_{name}"))
     out.append(("Hatch", Tr(socks["Hatch"][0]) @ R(P.SWING["Hatch"] * hatch, "Y"), "Hatch"))
-    if chute:
-        out.append(("Chute", Tr(socks["Chute"][0]), "Chute"))
+    c, (_, end, long) = Vector(socks["Chute"][0]), P.CHUTE_BAG
+    cap = [Matrix(), Tr((0.10, 0.12, -0.85)) @ R(-24, "Y") @ R(12, "X"), Tr((1.0, 0.75, -3.0)) @ R(-70, "Y") @ R(35, "X"), Tr((P.GROUND_X - c.x - 0.004, 1.1, -8.5)) @ R(90, "Y")][chute]
+    bag = [end, end, -0.62, -P.CHUTE_LINE - 1.82 - long - CM.BAG_GAP][chute]
+    out += [("ChuteCap", Tr(c) @ cap, "ChuteCap"), ("ChuteBag", Tr(c) @ Tr((0, 0, bag)), "ChuteBag")]
+    if chute >= 2:
+        out.append(("ChutePilot", Tr(c) @ Tr((0, 0, bag)), "ChutePilot"))
+    if chute == 3:                               # aberto, tudo o que ele leva sobe um pouco, em volta do gancho
+        rise = Tr(c) @ R(P.CHUTE_RISE, "Y") @ Tr(-c)
+        out = [(n, rise @ m if n in ("ChuteBag", "ChutePilot") else m, g) for n, m, g in out] + [("Chute", rise @ Tr(c), "Chute")]
     return out
 
 
@@ -436,7 +638,7 @@ def stack(gear=0.0):
 
 
 def check_part(name, part):
-    PROBLEMS.extend(encaixe.report(part))
+    PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     vs = [v.co for v in part.bm.verts]
     lo, hi = min(v.z for v in vs), max(v.z for v in vs)
     ok = {"Body": hi < P.LENGTH + 0.1 and lo > -1.2, "Engine": abs(lo + P.ENGINE_DROP) < 0.05 and hi < 0.02, "Adapter": abs(lo) < 0.005 and abs(hi - P.ADAPTER_H) < 0.01}.get(name, True)
@@ -491,6 +693,16 @@ def check_all(parts, tucano, pad_arm, crew):
     for f in (0.25, 0.5, 1.0):
         bm = GV.merged([x for x in transforms(hatch=f) if x[2] == "Hatch"], parts)
         need(f"porta {100 * f:.0f}% aberta", GV.hits(bm, btree, body, lambda q: abs(q.z - hp.z) < 0.20 and abs(q.x - hp.x) < 0.20))
+        bm.free()
+    for n, gap in (("Chute", 0.004), ("ChutePilot", 0.0008)):         # no extrator, cinco vezes menor, os dois lados de uma prega ficam a 1 mm
+        need(f"{n}: o velame tem camadas coladas, que piscam", doubled(parts[n], gap))
+    for k, names in ((0, ("ChuteCap",)), (1, ("ChuteCap",)), (2, ("ChuteCap", "ChuteBag", "ChutePilot")), (3, ("ChuteBag", "ChutePilot", "Chute"))):       # o paraquedas saindo do tubo
+        bm = GV.merged([x for x in transforms(elevon=-15.0, chute=k) if x[0] in names], parts)
+        hook = Vector(socks["Chute"][0]) + Vector((0, 0, P.CHUTE_TUBE[1]))
+        low = P.GROUND_X - max(v.co.x for v in bm.verts)
+        if k and low < 0.0:
+            PROBLEMS.append(f"o paraquedas, no momento {k}, entra {-100 * low:.0f} cm na pista")
+        need(f"o paraquedas, no momento {k}", GV.hits(bm, btree, body, lambda q: (q - hook).length < 0.12))
         bm.free()
     body.free()
     # no Tucano 2
@@ -555,12 +767,13 @@ def review(objs):
 
     def arms(fold):
         return put(objs, [(TU.ARM_ASSET, Tr((L.TOWER_FACE_X, 0, L.ARM_S2_Z)) @ R(fold, "Z"), ""), (P.CREW_ARM, Tr((L.TOWER_FACE_X, 0, TU.ARM_FAIRING_Z)) @ R(fold, "Z"), "")])
-    sets = {"pista": put(objs, transforms(gear=1.0), lie), "pouso": put(objs, transforms(gear=1.0, elevon=-15.0, chute=True), lie),
+    sets = {"pista": put(objs, transforms(gear=1.0), lie), "pouso": put(objs, transforms(gear=1.0, elevon=-15.0, chute=3), lie),
+            **{f"paraquedas_{k + 1}": put(objs, transforms(gear=1.0, elevon=-15.0, chute=k), lie) for k in range(4)},
             "voo": put(objs, transforms(gear=0.0, elevon=10.0), Tr((0, 0, 4.0)) @ R(90, "Y")),
             "porta": put(objs, transforms(gear=1.0, hatch=1.0), lie),
             "tucano": put(objs, stack()) + tucano() + [objs[TU.PAD_ASSET]] + arms(0.0),
             "embarque": put(objs, stack()) + tucano() + [objs[TU.PAD_ASSET]] + arms(0.0),
-            "explodida": put(objs, [(n, Tr(Vector({"Engine": (0, 0, -1.4), "GearNose": (1.4, 0, 0), "GearMain": (1.4, 0, 0), "Hatch": (-1.2, 0, 0), "Elevon_A": (0, 0.8, -0.8),
+            "explodida": put(objs, [(n, Tr(Vector({"Engine": (0, 0, -1.4), "GearNose": (1.4, 0, 0), "GearMain": (1.4, 0, 0), "Hatch": (-1.2, 0, 0), "ChuteCap": (0, 0, -1.6), "ChuteBag": (0, 0, -1.1), "Elevon_A": (0, 0.8, -0.8),
                                                     "Elevon_B": (0, -0.8, -0.8), "GearDoor_A": (0.8, 0.3, 0), "GearDoor_B": (0.8, -0.3, 0)}.get(n, (0, 0, 0)))) @ m, g) for n, m, g in transforms(gear=1.0)], lie)}
     for g in sets.values():
         for o in g:
@@ -568,7 +781,9 @@ def review(objs):
     only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
     shots = [("pista", (13.0, -14.0, 7.0), (0.0, 0.0, 1.6), 30, 0.0), ("costas", (-12.0, 13.0, 9.0), (0.0, 0.0, 1.6), 30, 0.1, "pista"),
              ("frente", (16.0, 3.0, 3.0), (2.0, 0.0, 1.8), 32, 0.1, "pista"), ("cabine", (9.5, -5.0, 4.6), (4.2, 0.0, 2.6), 32, 0.1, "pista"),
-             ("barriga", (5.0, -9.0, 0.6), (0.0, 0.0, 1.3), 28, 0.3, "pista"), ("cauda", (-13.0, -7.0, 3.6), (-5.5, 0.0, 2.0), 30, 0.2, "pista"),
+             ("barriga", (5.0, -9.0, 0.6), (0.0, 0.0, 1.3), 28, 0.3, "pista"), ("cauda", (-13.0, -7.0, 3.6), (-5.5, 0.0, 2.0), 30, 0.2, "pista"), ("traseira", (-12.4, 0.6, 3.9), (-6.0, 0.0, 2.4), 36, 0.2, "pista"), ("carenagem", (-10.0, -4.2, 5.2), (-5.4, 0.0, 2.6), 34, 0.1, "pista"), ("adaptador", (5.0, -5.0, 52.6), (0.0, 0.0, 51.0), 34, 0.2, "tucano"),
+             ("trem", (8.6, -3.4, 0.35), (4.3, 0.0, 1.15), 34, 0.5, "pista"), 
+             *[(f"paraquedas_{k}", (-5.6, -2.7, 4.3), (-1.0, 0.0, 2.95), 38, 0.2) for k in (1, 2, 3, 4)], ("tubo", (-2.3, -0.75, 3.55), (0.0, 0.0, 3.05), 45, 0.4, "paraquedas_4"),
              ("pouso", (-26.0, -16.0, 7.0), (-10.0, 0.0, 2.0), 30, 0.0), ("porta", (-6.0, 8.0, 5.0), (-1.5, 0.0, 2.6), 32, 0.1), ("voo", (12.0, -14.0, 10.0), (0.0, 0.0, 4.4), 30, 0.0),
              ("tucano", (60.0, -48.0, 40.0), (-2.0, 0.0, 44.0), 30, 0.0), ("embarque", (6.0, -16.0, 60.0), (-4.0, 0.0, 56.0), 30, 0.1), ("explodida", (14.0, -16.0, 9.0), (0.0, 0.0, 1.8), 30, 0.0)]
     ground = bpy.data.objects["Ground"]
@@ -602,6 +817,7 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {n: make(n) for n in P.PIECES}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     for n, part in parts.items():
         check_part(n, part)
     v2 = TU.VERSIONS[1]

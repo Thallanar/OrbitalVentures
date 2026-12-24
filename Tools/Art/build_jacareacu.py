@@ -108,9 +108,12 @@ def stern(p):
             disc(p, q, down, 0.12, 0.04, "Metal", 24)
             disc(p, q, down, 0.075, 0.09, "GlossSilver" if s > 0 else "Accent", 24)
     for y in (-0.71, 0.71):                      # as vigas da estrutura de empuxo, entre os motores
-        p.beam((-1.62, y, zp - 0.03), (1.10, y, zp - 0.03), 0.09, "Metal", height=0.08, up=down)
+        x0, x1 = H.bay_span(1, y)
+        p.beam((x0, y, zp - 0.03), (x1, y, zp - 0.03), 0.09, "Metal", height=0.08, up=down)
     for s in (-1, 1):
-        p.beam((P.ENGINE_X + s * 1.02, -1.85, zp - 0.025), (P.ENGINE_X + s * 1.02, 1.85, zp - 0.025), 0.07, "Metal", height=0.06, up=down)
+        x = P.ENGINE_X + s * 1.02
+        y0, y1 = H.bay_span(0, x)
+        p.beam((x, y0, zp - 0.025), (x, y1, zp - 0.025), 0.07, "Metal", height=0.06, up=down)
     for t in H.FULL[::6]:
         q = at(0.05, t)
         n = surf(0.05, t).col[0].xyz
@@ -398,7 +401,7 @@ def need(what, bad):
 
 
 def check_part(name, part):
-    PROBLEMS.extend(encaixe.report(part))
+    PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     vs = [v.co for v in part.bm.verts]
     lo, hi = min(v.z for v in vs), max(v.z for v in vs)
     far = max(v.x for v in vs)
@@ -681,6 +684,7 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {n: make(n) for n in P.PIECES}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     picked = next((a.split("=")[1].split(",") for a in args if a.startswith("--check=")), None)      # só estas conferências: "pecas" e as de `checks`
     if picked is None or "pecas" in picked:
         for n, part in parts.items():

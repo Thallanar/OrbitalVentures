@@ -63,13 +63,27 @@ def engine(part, d, length, at, q=4, vac=True, tilt=None):
     from types import SimpleNamespace
     key = (d, length, q, vac)
     if key not in _ENGINES:
-        cls = G.P.SMALL if d < 0.8 else G.P.MEDIUM if d < 1.5 else G.P.HEAVY
+        cls = G.P.SMALL if d <= 0.8 else G.P.MEDIUM if d < 1.5 else G.P.HEAVY
         G.use(cls)
         e = SimpleNamespace(exit_d=d, length=length)
         _ENGINES[key] = G.engine(SimpleNamespace(q=q, engine=e, vac=e, asset=lambda n: "motor"), vac)[0]
         G.to_metres(_ENGINES[key])
         G.use(G.P.SMALL)
     merge(part, _ENGINES[key], Matrix.Translation(at) @ (tilt or Matrix()))
+
+
+PUMP_X, PUMP_Z = 0.168, -0.045                  # onde ficam as entradas das duas bombas do motor pequeno, no sistema dele
+
+
+def gimbal_mount(p, reach):
+    """O que segura um motor pequeno (classe SMALL) pelo topo, no sistema dele: o assento, o anel do gimbal, o cone de empuxo que sobe até `reach` e os
+    dois canos, com os foles, até as bombas. Sem isto o motor fica no ar: ele é uma peça separada, e z = 0 é o topo da cabeça."""
+    solid_lathe(p, [(0.0, -0.004), (0.066, -0.004), (0.066, 0.030), (0.046, 0.045), (0.046, 0.070), (0.125, reach - 0.065 if reach > 0.18 else reach - 0.025), (0.125, reach), (0.0, reach)], "Metal", 32)
+    solid_lathe(p, [(0.040, 0.044), (0.062, 0.044), (0.062, 0.070), (0.040, 0.070), (0.040, 0.044)], "Accent", 28)
+    for x, slot in ((-PUMP_X, "GlossSilver"), (PUMP_X, "Foil")):
+        p.tube((x, 0, PUMP_Z - 0.006), (x, 0, reach), 0.026, slot, 16, caps=True)
+        for h in (PUMP_Z + 0.012, 0.055, 0.080, 0.105):
+            p.tube((x, 0, h - 0.009), (x, 0, h + 0.009), 0.036, "Metal", 18, caps=True)
 
 
 def thruster(p, at, d, length):
@@ -152,7 +166,7 @@ def radiator(part, rf, a0, a1, z0, z1, n=9):
     for z, way in ((z0, -1), (z1, 1)):
         part.grid([g(0.0, z), g(0.035, z)] if way < 0 else [g(0.035, z), g(0.0, z)], "Metal")
         for k in range(m):
-            part.tube(polar(rf(z) + 0.035, a0 + (a1 - a0) * k / m, z), polar(rf(z) + 0.035, a0 + (a1 - a0) * (k + 1) / m, z), 0.016, "Metal", 10)
+            part.tube(polar(rf(z) + 0.035, a0 + (a1 - a0) * k / m, z), polar(rf(z) + 0.035, a0 + (a1 - a0) * (k + 1) / m, z), 0.016, "Metal", 10, caps=True)
     for a in (a0, a1):
         part.beam(polar(rf(z0) + 0.018, a, z0), polar(rf(z1) + 0.018, a, z1), 0.016, "Metal", height=0.045, up=(math.cos(a), math.sin(a), 0))
     for k in range(n):
@@ -217,7 +231,7 @@ def handrail(part, pts, out, slot="Accent", off=0.07, r=0.014):
     tops = [Vector(p) + Vector(out(Vector(p))).normalized() * off for p in pts]
     part.sweep(tops, [r] * len(tops), slot, sides=10, cap=True)
     for p, t in zip(pts, tops):
-        part.tube(p, t, r * 0.9, "Metal", 8)
+        part.tube(p, t, r * 0.9, "Metal", 8, caps=True)
         part.tube(Vector(p), Vector(p).lerp(t, 0.12), r * 2.2, "Metal", 10, caps=True)
 
 
@@ -231,6 +245,7 @@ def dish(part, m, r=0.35, mast=0.3):
 
     def build():
         part.tube((0, 0, -mast), (0, 0, -0.04), r * 0.05, "Metal", 12)
+        part.tube((0, 0, -mast - 0.012), (0, 0, -mast + 0.020), max(0.022, r * 0.14), "Metal", 16, caps=True)      # a base, que assenta no casco
         part.tube((-r * 0.16, 0, -0.04), (r * 0.16, 0, -0.04), r * 0.09, "Accent", 18, caps=True)        # a junta, encostada no prato: antes, ele ficava 4 cm no ar
         part.tube((0, 0, -0.06), (0, 0, 0.01), r * 0.06, "Metal", 12, caps=True)
         prof = [(r * k / 14, (r * k / 14) ** 2 / (4 * f)) for k in range(15)]
@@ -392,7 +407,9 @@ def rigid_panel(part, rng, w, y0, y1, cw=0.11, ch=0.13):
     for s in (-1, 1):
         part.beam((-w / 2 + 0.03, y0 + 0.03 if s > 0 else y1 - 0.03, -t / 2 - 0.014), (w / 2 - 0.03, y1 - 0.03 if s > 0 else y0 + 0.03, -t / 2 - 0.014), 0.025, "Metal", height=0.022)
     part.box((0, ym, -t / 2 - 0.016), (w - 0.06, 0.03, 0.026), "Metal")
-    part.tube((w * 0.30, y0, -t / 2 - 0.02), (w * 0.30, y1, -t / 2 - 0.02), 0.010, "Dark", 8)
+    part.tube((w * 0.30, y0 + 0.02, -t / 2 - 0.02), (w * 0.30, y1 - 0.02, -t / 2 - 0.02), 0.010, "Dark", 8)
+    for y in (y0 + 0.022, y1 - 0.022):          # os terminais do cabo, presos na moldura
+        part.box((w * 0.30, y, -t / 2 - 0.014), (0.05, 0.030, 0.034), "Dark")
 
 
 def folding_wing(part, m, rng, w, l, n, arm=0.35):
@@ -464,17 +481,18 @@ def leaf_wing(part, m, rng, L, W, arm=1.0):
         drive(part, 0.0, 0.40, 0.10)
         y0 = arm
         part.sweep([(0, 0.35, 0), (0, y0, 0), (0, y0 + L * 0.6, 0), (0, y0 + L + 0.05, 0)], [0.055, 0.050, 0.030, 0.010], "GlossSilver", sides=14, cap=True)
+        part.tube((0, y0 + L + 0.035, 0), (0, y0 + L + 0.055, 0), 0.014, "Accent", 12, caps=True)
         n = 40
         fs = [k / n for k in range(n + 1)]
         for s in (-1, 1):
-            edge = [(s * max(0.03, half(f)), y0 + L * f) for f in fs]
+            edge = [(s * (max(0.03, half(f)) if f < 0.5 else max(0.008, half(f))), y0 + L * f) for f in fs]      # na ponta, as duas bordas se fecham na haste
             for z, slot, way in ((0.0, "GlossBlack", 1), (-0.008, "Foil", -1)):
                 for (xa, ya), (xb, yb) in zip(edge, edge[1:]):
-                    part.quad([(s * 0.03, ya, z), (xa, ya, z), (xb, yb, z), (s * 0.03, yb, z)], slot, normal=(0, 0, way))
+                    part.quad([(s * min(0.03, abs(xa)), ya, z), (xa, ya, z), (xb, yb, z), (s * min(0.03, abs(xb)), yb, z)], slot, normal=(0, 0, way))
             part.sweep([(x, y, -0.002) for x, y in edge], [0.018] * len(edge), "GlossGreen", sides=10)
             lean = math.radians(32)             # as nervuras saem inclinadas para a ponta
             veins = 11
-            for k in range(veins):
+            for k in range(veins + 1):
                 yv = y0 + L * (0.02 + 0.84 * k / veins)
                 t = 0.0
                 while t < W and abs(t * math.cos(lean)) < half((yv + t * math.sin(lean) - y0) / L):
@@ -483,15 +501,39 @@ def leaf_wing(part, m, rng, L, W, arm=1.0):
                     tip = (s * t * math.cos(lean), yv + t * math.sin(lean), 0.004)
                     part.sweep([(0, yv, 0.004), tip], [0.016, 0.007], "GlossSilver", sides=8)
                     part.sweep([(0, yv, -0.02), (tip[0] * 0.9, yv + (tip[1] - yv) * 0.9, -0.012)], [0.020, 0.008], "Metal", sides=8)
-            pitch = L * 0.84 / veins * math.cos(lean)
+            step, ct, st = L * 0.84 / veins, math.cos(lean), math.sin(lean)
 
-            def inside(x, y):
-                return x * s > 0.045 and x * s < half((y - y0) / L) - 0.030
-            for k in range(veins + 3):          # duas fileiras de células em cada vão, paralelas às nervuras
-                yv = y0 + L * (0.02 + 0.84 * (k - 1) / veins)
+            def span(yv):                       # de onde a onde a reta que sai da nervura central em `yv`, paralela às laterais, corre dentro da folha
+                ts = [0.004 * q for q in range(int(W / 0.004))]
+                ok = [t for t in ts if t * ct > 0.066 and t * ct < half((yv + t * st - y0) / L) - 0.034]
+                return (ok[0], ok[-1]) if ok else None
+
+            def cell(la, lb, a, b):             # uma célula entre as retas `la` e `lb`, da fração `a` à `b` de cada uma, com os cantos cortados e os fios
+                (ya, (a0, a1)), (yb, (b0, b1)) = la, lb
+                at_ = lambda q, v: Vector((s * ct * (t := (a0 + (a1 - a0) * q) * (1 - v) + (b0 + (b1 - b0) * q) * v), ya + (yb - ya) * v + t * st, 0))  # noqa: E731
+                c = [at_(a, 0), at_(b, 0), at_(b, 1), at_(a, 1)]
+                mid = sum(c, Vector()) / 4
+                c = [q + (mid - q).normalized() * 0.006 for q in c]
+                out = []
+                for q in range(4):
+                    p0, p1, p2 = c[q - 1], c[q], c[(q + 1) % 4]
+                    k_ = min(0.018, (p0 - p1).length * 0.3, (p2 - p1).length * 0.3)
+                    out += [p1 + (p0 - p1).normalized() * k_, p1 + (p2 - p1).normalized() * k_]
+                part.quad([(q.x, q.y, 0.004) for q in out], "Solar", normal=(0, 0, 1), panel=rng.random())
+                for v in (0.33, 0.67):          # os dois fios que recolhem a energia
+                    p0, p1 = c[0].lerp(c[3], v), c[1].lerp(c[2], v)
+                    o = (c[3] - c[0]).normalized() * 0.0022
+                    part.quad([(q.x, q.y, 0.0052) for q in (p0 - o, p1 - o, p1 + o, p0 + o)], "GlossSilver", normal=(0, 0, 1))
+            for k in range(-4, veins + 3):      # duas fileiras de células em cada vão, paralelas às nervuras e cortadas na medida da folha
+                yv, edge_ = y0 + L * 0.02 + step * k, 0.024 / ct
                 for j in range(2):
-                    v0 = 0.018 + (pitch - 0.036) * j / 2
-                    cells(part, rng, inside, (0.0, W * 0.8, v0, v0 + (pitch - 0.036) / 2) if s > 0 else (-W * 0.8, 0.0, v0, v0 + (pitch - 0.036) / 2), 0.15, 1.0, 0.004, 0.008, lean * s, (0.0, yv))
+                    la, lb = (yv + edge_ + (step - 2 * edge_) * q / 2 for q in (j, j + 1))
+                    ta, tb = span(la), span(lb)
+                    if not ta or not tb or min(ta[1] - ta[0], tb[1] - tb[0]) < 0.05:
+                        continue
+                    n_ = max(1, round(((ta[1] - ta[0]) + (tb[1] - tb[0])) / 2 / 0.17))
+                    for q in range(n_):
+                        cell((la, ta), (lb, tb), q / n_, (q + 1) / n_)
     part.transformed(m, build)
 
 
@@ -586,7 +628,7 @@ def leaf_panel(part, rng, w, l, gap, mid, outer=None):
         for x, z, slot, side in ((0.0, 0.0, "GlossSilver", 1), (l + gap, outer, "Accent", -1)):
             if z is None:
                 continue
-            y = s * w + side * 0.035                # metade do pino em cada folha, lado a lado
-            part.tube((x, y - 0.03, z), (x, y + 0.03, z), 0.012, slot, 14, caps=True)
+            y = s * w + side * 0.0345               # metade do pino em cada folha, lado a lado
+            part.tube((x, y - 0.034, z), (x, y + 0.034, z), 0.012, slot, 14, caps=True)
             edge = x + side * (gap / 2 + 0.02)
             part.beam((x, y, z), (edge, y, mid + math.copysign(0.017, z - mid) if abs(z - mid) > 1e-6 else mid), 0.045, slot, height=0.010)

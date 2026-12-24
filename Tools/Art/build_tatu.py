@@ -17,6 +17,7 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import artlib  # noqa: E402
+import encaixe  # noqa: E402
 import build_gaviao as GV  # noqa: E402
 import build_hangar as B  # noqa: E402
 import build_kestrel9 as K9  # noqa: E402
@@ -115,7 +116,7 @@ def service(p):
             for z in (-0.085, 0.085):
                 c = Vector(polar(R + 0.028, t, P.WING_AT[1] + z)) + Vector((-math.sin(t), math.cos(t), 0)) * y
                 p.tube(c, c + Vector((math.cos(t), math.sin(t), 0)) * 0.010, 0.012, "Dark", 6, caps=True)
-    X.dish(p, Matrix.Translation((-R - 0.20, 0.0, 1.50)) @ Matrix.Rotation(math.radians(-80), 4, "Y"), 0.15, 0.17)
+    X.dish(p, Matrix.Translation((-R - 0.20, 0.0, 1.50)) @ Matrix.Rotation(math.radians(-80), 4, "Y"), 0.15, 0.205)
 
 
 def wing_arm(p):
@@ -240,7 +241,8 @@ def review(objs):
     for g in sets.values():
         for o in g:
             o.hide_render = True
-    shots = [("nave", (9.6, -5.2, 7.2), (0.0, 0.0, 5.4), 33, 0.0), ("painel", (3.9, 4.6, 6.4), (0.1, 2.75, 4.8), 34, 0.0, "nave"), ("rosto", (3.9, -2.3, 8.3), (0.4, 0.0, 6.9), 36, 0.0, "nave"), ("porta", (-4.2, -2.4, 8.4), (-0.4, 0.0, 6.7), 35, 0.3, "nave"),
+    shots = [("antena", (-3.2, 1.4, 5.1), (-1.4, 0.0, 4.55), 42, 0.2, "nave"), ("painel_costas", (-3.0, 4.4, 5.3), (0.0, 2.9, 4.8), 34, 0.2, "nave"),
+             ("nave", (9.6, -5.2, 7.2), (0.0, 0.0, 5.4), 33, 0.0), ("painel", (3.9, 4.6, 6.4), (0.1, 2.75, 4.8), 34, 0.0, "nave"), ("rosto", (3.9, -2.3, 8.3), (0.4, 0.0, 6.9), 36, 0.0, "nave"), ("porta", (-4.2, -2.4, 8.4), (-0.4, 0.0, 6.7), 35, 0.3, "nave"),
              ("motores", (4.4, -3.2, 2.4), (0.0, 0.0, 4.0), 34, 0.2, "nave"), ("dobrada", (5.4, 6.8, 6.0), (0.0, 0.0, 5.4), 36, 0.0), ("abrindo", (7.2, 6.4, 6.6), (0.0, 0.6, 5.2), 34, 0.0), ("costas", (-8.4, 5.6, 6.6), (0.0, 0.0, 5.3), 33, 0.2, "nave"),
              ("volta", (4.6, -3.6, 2.2), (0.2, 0.0, 3.0), 34, 0.2), ("servico", (5.4, -4.6, 8.2), (0.0, 0.0, 4.5), 33, 0.0), ("kestrel", (9.5, 12.5, 8.5), (0.0, 0.0, 6.6), 32, 0.0), ("explodida", (13.0, -6.5, 8.0), (0.0, 0.0, 5.7), 30, 0.0)]
     for name, eye, aim, lens, light, *use in shots:
@@ -261,8 +263,10 @@ def main():
     G.use(G.P.SMALL)
     objs = {}
     parts = {n: make(n) for n in P.PIECES}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     for n, part in parts.items():
         check_part(n, part)
+        PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     check_all(parts)
     for n, part in parts.items():
         obj = part.build(mirror_y=K.FBX_MIRROR_Y)

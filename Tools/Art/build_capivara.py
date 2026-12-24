@@ -92,9 +92,10 @@ def aft(p):
             q = Vector(polar(P.ENGINE_AT + 0.42, rad(a + d * 14), 0.0))
             q.z = plate(q.xy.length) - 0.01
             p.tube(q, q + Vector((0, 0, 0.07)), 0.07, "GlossSilver", 16, caps=True)
-    for k in range(4):                           # as nervuras da placa, entre os motores
+    p.transformed(Tr((0, 0, plate(0.0))), lambda: solid_lathe(p, [(0.0, -0.03), (0.17, -0.03), (0.20, 0.0), (0.20, 0.05), (0.0, 0.05)], "Metal", 40))
+    for k in range(4):                           # as nervuras da placa, entre os motores: do cubo do meio até a parede
         t = TAU * k / 4
-        p.beam(polar(0.30, t, plate(0.30) + 0.01), polar(r0 - 0.06, t, plate(r0 - 0.06) + 0.01), 0.06, "Metal", height=0.05, up=(0, 0, 1))
+        p.beam(polar(0.12, t, plate(0.12) + 0.01), polar(r0, t, plate(r0) + 0.01), 0.06, "Metal", height=0.05, up=(0, 0, 1))
 
 
 def cradles(p):
@@ -323,7 +324,7 @@ def guest_items(name, k):
 # --- Conferências ---------------------------------------------------------------------------------------------------------------------------------------
 
 def check_part(name, part):
-    PROBLEMS.extend(encaixe.report(part))
+    PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     vs = [v.co for v in part.bm.verts]
     lo, hi = min(v.z for v in vs), max(v.z for v in vs)
     wide = max(math.hypot(v.x, v.y) for v in vs)
@@ -518,6 +519,7 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {n: make(n) for n in P.PIECES}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     for n, part in parts.items():
         check_part(n, part)
     guests = {}

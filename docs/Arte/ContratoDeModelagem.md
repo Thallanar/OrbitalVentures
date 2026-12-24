@@ -939,13 +939,16 @@ O **avião espacial do turismo**: um corpo achatado que vira asa, como o peixe, 
 
 | Peça | O que é | Sockets |
 |---|---|---|
-| `SM_Arraia_Body` | O corpo e as asas: a cabine com o para-brisa, as seis janelas grandes de cada lado, o encaixe de acoplamento nas costas, a moldura da porta, as derivas, as naceles dos motores, a caixa do paraquedas e os vãos do trem | `Engine_1`, `Engine_2`, `Elevon_A`/`ElevonAxis_A`, `Elevon_B`/`ElevonAxis_B`, `GearNose`, `GearMain_A`, `GearMain_B`, `Door_<perna>_A` e `_B` de cada perna, `Hatch`, `Chute`, `Dock`, `Rcs_1` a `_6` |
+| `SM_Arraia_Body` | O corpo e as asas: a cabine com o para-brisa, as seis janelas grandes de cada lado, o encaixe de acoplamento nas costas, a moldura da porta, as derivas, a carenagem da cauda com os dois motores e o tubo do paraquedas, e os vãos do trem | `Engine_1`, `Engine_2`, `Elevon_A`/`ElevonAxis_A`, `Elevon_B`/`ElevonAxis_B`, `GearNose`, `GearMain_A`, `GearMain_B`, `Door_<perna>_A` e `_B` de cada perna, `Hatch`, `Chute`, `Dock`, `Rcs_1` a `_6` |
 | `SM_Arraia_Engine` | Um dos dois motores, de escape e de manobra | `Exhaust` |
 | `SM_Arraia_Elevon_A` e `_B` | A lâmina que sai da borda de trás de cada asa, entre 2,2 e 3,8 m do meio | — |
 | `SM_Arraia_GearNose` e `SM_Arraia_GearMain` | As pernas do trem, baixadas, com as rodas e o tirante. A de trás serve aos dois lados | — |
 | `SM_Arraia_GearDoor_A` e `_B` | As portas dos vãos do trem, duas por vão, com as telhas por fora | — |
 | `SM_Arraia_Hatch` | A porta dos passageiros, nas costas | — |
-| `SM_Arraia_Chute` | O paraquedas de frenagem, aberto, com os tirantes | — |
+| `SM_Arraia_ChuteCap` | A tampa do tubo do paraquedas, com as molas que a empurram | — |
+| `SM_Arraia_ChuteBag` | A bolsa em que ele viaja dobrado. z = 0 é o fundo dela, virado para a boca do tubo | `Pilot` |
+| `SM_Arraia_ChutePilot` | O extrator: o paraquedas pequeno que puxa a bolsa. Abre no material | — |
+| `SM_Arraia_Chute` | O paraquedas de frenagem, com os tirantes e a cinta presa no fundo do tubo. Abre no material | `Bag` |
 | `SM_Arraia_Adapter` | O adaptador de treliça, no topo do Tucano 2 | `Ship` |
 
 - **Eixos:** como os outros veículos, **+Z é o eixo do foguete**: a Arraia fica em pé, com o nariz em +Z, a barriga em +X e as costas em −X, o lado da torre. **z = 0 é o plano da cauda.** Na pista, o código a deita de barriga (90° em torno do Y): o chão fica no plano **x = 1,75 m** da peça, onde as rodas tocam com o trem baixado.
@@ -958,7 +961,21 @@ O **avião espacial do turismo**: um corpo achatado que vira asa, como o peixe, 
 | `SM_Arraia_GearNose` e `SM_Arraia_GearMain` | `GearNose`, `GearMain_A` e `GearMain_B` | A dobradiça, em cima. Baixada, a perna desce em +X. Gira em torno do **Y** para recolher, deitando dentro do corpo: a do nariz até **+90°** (para a cauda), e as de trás até **−90°** (para o nariz), onde o corpo é mais grosso |
 | `SM_Arraia_GearDoor_A` e `_B` | `Door_<perna>_A` (a borda +Y do vão) e `Door_<perna>_B` (a borda −Y) | Fechada, rente à barriga. Gira em torno do **Z** até 90° para abrir: a A com o yaw positivo, a B com o negativo. Abre antes de a perna baixar |
 | `SM_Arraia_Hatch` | `Hatch` | A dobradiça, na borda de cima (para o nariz). Gira em torno do **Y** até 100° para abrir |
-| `SM_Arraia_Chute` | `Chute` | Aparece depois do toque, estendido para −Z (para trás); o código o solta no fim da pista |
+| `SM_Arraia_ChuteCap` | `Chute` | Fechada, com rotação zero. Depois do toque, o código a solta: ela salta para −Z e cai na pista |
+| `SM_Arraia_ChuteBag` | `Chute`, a **+10 cm** em Z quando guardada | O código a leva para −Z até o topo do velame (o socket `Bag` do `SM_Arraia_Chute`, com ele cheio) |
+| `SM_Arraia_ChutePilot` | `Pilot`, na bolsa | Escondido até a tampa sair. Vai com a bolsa |
+| `SM_Arraia_Chute` | `Chute` | Escondido até a bolsa começar a sair. Aberto, o conjunto gira **+2,2°** em Y em volta do socket, ou a boca raspa na pista. O código o solta no fim |
+
+**A abertura do paraquedas.** O `SM_Arraia_Chute` e o `SM_Arraia_ChutePilot` são modelados cheios e mudam de forma no material `M_ParachuteCloth`. O código cria uma instância dinâmica de cada slot e anima dois parâmetros:
+
+| Parâmetro | O que faz |
+|---|---|
+| `Inflate` | 0 = esticado, 0,5 = meio aberto, 1 = cheio. No tranco da abertura, pode passar um pouco de 1 |
+| `Reach` | Até onde ele já saiu, em metros para −Z. O que passa disso fica recolhido naquele ponto, dentro da bolsa. Um número grande (99) mostra tudo |
+
+- **A linha do tempo** está em `Tools/Art/chute_motion.py` (`pose`), em segundos desde que a tampa se solta: o extrator salta em 0,10 e está cheio em 0,62; a bolsa sai de 0,62 a 1,50; o velame fica meio aberto de 1,85 a 2,35, e cheio em 2,95. O [vídeo](../video/m6-arraia-paraquedas.mp4) é feito com essas contas, por `Tools/Art/arraia_pouso.py`.
+- **As formas** estão nos mapas UV1 a UV3 da malha, em metros. Por isso estas duas peças têm quatro mapas, precisão cheia nos UVs e **ficam sem o Nanite** e sem o campo de distância, que faria uma segunda sombra, com a forma cheia. Os slots são `ChuteWhite`, `ChuteLivery` (a cor da empresa), `ChuteAccent` e `ChuteLine`.
+- **O velame é uma camada só,** com o material de dois lados. Duas camadas caíam no mesmo plano quando ele mudava de forma, e as cores piscavam.
 
 | Massa e motores (proposta) | Arraia |
 |---|---|
@@ -2846,3 +2863,13 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Em objetos usados por outros prédios:** as placas solares ficaram finas, sem vão entre a placa e o fundo, e aceitam uma estrutura (`deck`); a bomba ganhou pés, e a gaiola da escada de marinheiro nasce nos montantes. Os assets desses prédios recebem o conserto no repasse de cada um.
   - **Os geradores conferem** o encaixe e as pontas das quatro plataformas e das peças móveis, e param se algo ficar solto.
   - **Triângulos:** a `SM_LaunchPad_N3` tem cerca de 400 mil. O desempenho no jogo ainda não foi medido.
+- 2026-12-24: segunda passada nas **dez naves**: zero partes soltas, zero pontas no ar e closes revistos com zoom. As medidas, os limites e os sockets que já existiam não mudaram, com uma exceção: o socket `Chute` da Arraia desceu 5 cm, para o eixo do tubo. **Aprovado pelo dono do projeto,** que achou nas imagens boa parte dos defeitos.
+  - **Caranguejeira:** os motores de pouso ficavam 13 cm abaixo do suporte, no ar, e ganharam naceles, com placa de empuxo, gimbal, escoras e canos. Nas canelas, o tubo azul virou uma garrafa de nitrogênio com o cano até o amortecedor, e o cabo vai do joelho ao tornozelo.
+  - **Quero-quero Lunar:** o piso de ripas soltas virou oito painéis de grade. O motor estava 4 cm abaixo do suporte.
+  - **Arraia:** a cauda tem uma carenagem só, no lugar das naceles soltas. As portas do trem principal estavam a 17 cm do corpo, e ganharam bordas e dobradiças. O paraquedas agora abre em etapas, com três peças novas (veja a seção dela).
+  - **Tamanduá:** o quadro tem nós parafusados nos cantos, e os motores de pouso saem de placas de empuxo entre as travessas. Os suportes da mangueira estavam fora das braçadeiras.
+  - **Saúva:** o motor usava a cabeça da classe maior, com o bocal esmagado. A altura da saída não mudou. As células das placas acompanham a folha, as trancas dos contêineres têm guias, e as antenas não atravessam mais as janelas.
+  - **Capivara, Jacaré-açu e Teiú:** as vigas da placa dos motores vão de parede a parede. **Jabuti:** as antenas estavam enterradas no casco. **Tatu:** o mastro da antena chega ao casco.
+  - **Conferências novas:** `encaixe.apart` monta a nave e acusa a peça que não encosta em nenhuma outra: as outras olham cada peça sozinha, e um motor pendurado passava. Os dez geradores param com ela. `Tools/Art/pontas.py` lista os tubos tampados que terminam no ar. Ele não para o gerador, porque pinos e eixos também aparecem.
+  - **Em `ship_props.py`,** `gimbal_mount` prende um motor pequeno pelo topo, com os canos até as bombas: use-o em toda nave nova. O motor é uma peça separada, e sem ele fica no ar.
+  - **O material novo,** `M_ParachuteCloth`, com quatro instâncias `MI_VehicleChute*`, é o único das naves que muda a forma da malha. Foi testado dentro da Unreal, com seis poses lado a lado e o meio aberto em movimento. A sequência no pouso fica para o passo do código.

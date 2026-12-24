@@ -415,8 +415,11 @@ def container(p, m, w, d, h, slot, rng):
         for y in (-0.22, 0.22):                 # as barras das trancas, na face de fora
             p.tube((w / 2 + 0.035, y, -h / 2 + 0.08), (w / 2 + 0.035, y, h / 2 - 0.08), 0.020, "GlossSilver", 12, caps=True)
             p.beam((w / 2 + 0.055, y, -0.10), (w / 2 + 0.055, y + 0.22 * (1 if y > 0 else -1), -0.10), 0.03, "Accent", height=0.03)
-        p.box((w / 2 + 0.012, 0.0, h * 0.30), (0.02, 0.62, 0.30), "GlossWhite")
-        p.box((w / 2 + 0.024, -0.12, h * 0.30), (0.008, 0.26, 0.16), "Livery")
+            for z in (-h / 2 + 0.075, -0.62, 0.62, h / 2 - 0.075):                   # as guias da barra: nas pontas, presas nas vigas, e no meio
+                p.box((w / 2 + 0.018, y, z), (0.080, 0.075, 0.050), "Metal")
+            p.box((w / 2 + 0.022, y + 0.20 * (1 if y > 0 else -1), -0.10), (0.090, 0.035, 0.070), "Metal")          # a trava da maçaneta
+        p.box((w / 2 + 0.012, 0.0, h * 0.30), (0.02, 0.35, 0.30), "GlossWhite")
+        p.box((w / 2 + 0.024, 0.0, h * 0.30), (0.008, 0.25, 0.16), "Livery")
         for s in (-1, 1):
             X.handrail(p, [(w / 2, s * (d / 2 - 0.18), z) for z in (-h * 0.30, 0.0, h * 0.30)], lambda q: Vector((1, 0, 0)))
     p.transformed(m, build)

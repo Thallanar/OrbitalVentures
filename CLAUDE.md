@@ -103,6 +103,12 @@ Tools/Art/import.sh --review --only teststand
 # Encaixe e cruzamentos de todas as peças de um gerador, sem exportar (o nome é o do build_*.py; a lista sai em Intermediate/Art/varredura/)
 source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/varredura.py -- kestrel9
 
+# Tubos e cabos tampados que terminam no ar, que a conferência não acusa: uma lista para olhar (Intermediate/Art/varredura/pontas_<nome>.txt)
+source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/pontas.py -- sauva caranguejeira
+
+# O vídeo da abertura do paraquedas da Arraia (--previa --quadros=0,40,80 para conferir antes)
+source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/arraia_pouso.py
+
 # Identidade visual (Art/Identidade/ e Content/Movies/): prepara em /Game/Identity o fundo, a fonte de mídia do vídeo e os materiais do holograma
 Tools/Art/identity.sh
 # O vídeo de abertura: atualiza a cena do Blender, renderiza o ciclo de 60 s e monta Content/Movies/OrbitalVentures_Intro.mp4 (depois, identity.sh)

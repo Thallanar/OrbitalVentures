@@ -67,8 +67,9 @@ def smooth(pts, n=8):
 
 
 def pipe(p, pts, r, slot, clamps=(), flange=True):
-    """Um cano ou cabo que sai de uma flange e entra em outra: a curva suave, as duas flanges e as braçadeiras nos pontos `clamps` (frações)."""
-    c = smooth(pts)
+    """Um cano ou cabo que sai de uma flange e entra em outra: a curva suave, as duas flanges e as braçadeiras nos pontos `clamps` (frações). Devolve o
+    centro de cada braçadeira, para o suporte ficar embaixo dela."""
+    c, at = smooth(pts), []
     p.sweep(c, [r] * len(c), slot, sides=12, cap=True)
     for a, b in ((c[0], c[1]), (c[-1], c[-2])) if flange else ():
         d = (b - a).normalized()
@@ -77,6 +78,8 @@ def pipe(p, pts, r, slot, clamps=(), flange=True):
         k = min(len(c) - 2, max(1, round(f * (len(c) - 1))))
         d = (c[k + 1] - c[k - 1]).normalized()
         p.tube(c[k] - d * 0.025, c[k] + d * 0.025, r * 1.35, "Metal", 16, caps=True)
+        at.append(c[k])
+    return at
 
 
 # --- O corpo, no sistema do chão -------------------------------------------------------------------------------------------------------------------------
@@ -98,6 +101,23 @@ def frame(p):
     for k, x in enumerate(xs):
         p.beam((x, -w, top + 0.02), (x, w, top + 0.02), 0.12, "Metal", height=0.16, up=UP)
         p.beam((x, -w, low - 0.01), (x, w, low - 0.01), 0.10, "Metal", height=0.08, up=UP)
+    for s in (-1, 1):
+        for x in (x0, x1):                       # os nós dos cantos: um bloco fundido onde as três vigas chegam, com os parafusos
+            for z, d, h in ((top, 0.21, 0.29), (low, 0.17, 0.20)):
+                p.box((x, s * w, z), (d, d, h), "GlossSilver")
+                for dz in (-h * 0.30, h * 0.30):
+                    for q in (-d * 0.28, d * 0.28):
+                        c = Vector((x + q, s * (w + d / 2), z + dz))
+                        p.tube(c - Vector((0, s * 0.004, 0)), c + Vector((0, s * 0.014, 0)), 0.014, "Dark", 6, caps=True, smooth=False)
+                        c = Vector((x + (d / 2 if x > 0 else -d / 2), s * w + q, z + dz))
+                        o = Vector((1 if x > 0 else -1, 0, 0))
+                        p.tube(c - o * 0.004, c + o * 0.014, 0.014, "Dark", 6, caps=True, smooth=False)
+        for x in (q for q in xs[1:-1] if min(abs(q - g) for g in P.LEG_X) > 0.55):       # as chapas dos outros nós (nos das patas, a chapa do quadril já os cobre)
+            for z, up in ((top - 0.19, -1), (low + 0.14, 1)):
+                p.box((x, s * (w + 0.052), z), (0.34, 0.016, 0.18), "GlossSilver")
+                for q in (-0.12, 0.12):
+                    c = Vector((x + q, s * (w + 0.060), z + up * 0.045))
+                    p.tube(c - Vector((0, s * 0.004, 0)), c + Vector((0, s * 0.012, 0)), 0.013, "Dark", 6, caps=True, smooth=False)
     for y in (-1.70, 1.70):                      # o piso dos lados, por onde se anda para a manutenção
         for k in range(n):
             p.box(((xs[k] + xs[k + 1]) / 2, y, P.DECK + 0.005), (xs[k + 1] - xs[k] - 0.03, 0.46, 0.03), "Body")
@@ -231,18 +251,44 @@ def chest(p, rng):
         sx = P.SHOULDER[0]                       # os lados do ombro, onde o pescoço gira
         p.box((sx - 0.12, s * 0.64, P.SHOULDER[1]), (0.44, 0.10, 0.66), "Metal")
         drum(p, (sx, s * 0.55, P.SHOULDER[1]), (sx, s * 0.74, P.SHOULDER[1]), 0.36, "Accent", 48)
+        seam = [(y, 0.36) for y in (0.56, 0.62, 0.68, 0.73)] + [(0.745, 0.33 - 0.66 * k / 12) for k in range(13)] + [(y, -0.36) for y in (0.73, 0.68, 0.62, 0.56)]
+        rim = []                                 # o rebordo parafusado, por onde o ombro entra na pele do peito
+        for y, dz in seam:
+            want = math.hypot(y, P.SHOULDER[1] + dz - z)
+            h = next(k / 200 for k in range(640, 440, -1) if chest_r(k / 200) >= want)
+            rim.append(Vector((x0 + h, s * y, P.SHOULDER[1] + dz)))
+        p.sweep(rim, [0.035] * len(rim), "Metal", sides=12, cap=True)
     p.box((P.SHOULDER[0] - 0.22, 0, P.SHOULDER[1]), (0.24, 1.30, 0.70), "Metal")
 
 
 def landers(p):
-    """Os quatro motores de pouso, dentro do quadro, com as vigas que os seguram e a saia contra a poeira."""
+    """Os quatro motores de pouso, dentro do quadro: duas vigas entre as travessas, a placa de empuxo embaixo delas, o gimbal, e os canos que saem da
+    caixa de válvulas e descem pela placa até as bombas."""
+    n = 9
+    xs = [P.FRAME_X[0] + (P.FRAME_X[1] - P.FRAME_X[0]) * k / n for k in range(n + 1)]
     for x in P.ENGINE_X:
+        xa, xb = max(q for q in xs if q < x), min(q for q in xs if q > x)
         for s in (-1, 1):
             y, z = s * P.ENGINE_Y, P.ENGINE_TOP
-            p.box((x, s * 1.42, z + 0.06), (0.46, 1.06, 0.12), "Metal")
-            p.box((x, s * 1.00, z + 0.12), (0.40, 0.14, 0.18), "Metal")
-            solid = [(0.0, 0.0), (0.24, 0.0), (0.24, 0.08), (0.0, 0.08)]
-            p.transformed(Tr((x, y, z - 0.005)), lambda: solid_lathe(p, solid, "Metal", 32))
+            for e in (-1, 1):                    # as vigas, de travessa a travessa, com a sapata parafusada em cada ponta
+                p.beam((xa, y + e * 0.27, z + 0.20), (xb, y + e * 0.27, z + 0.20), 0.09, "Metal", height=0.14, up=UP)
+                for q, o in ((xa, 1), (xb, -1)):
+                    p.box((q + o * 0.075, y + e * 0.27, z + 0.20), (0.03, 0.17, 0.19), "GlossSilver")
+                    for d in (-0.062, 0.062):
+                        for h in (-0.07, 0.07):
+                            c = Vector((q + o * 0.090, y + e * 0.27 + d, z + 0.20 + h))
+                            p.tube(c - Vector((o * 0.004, 0, 0)), c + Vector((o * 0.012, 0, 0)), 0.011, "Dark", 6, caps=True, smooth=False)
+            p.box((x, y, z + 0.115), (0.56, 0.70, 0.04), "Metal")                    # a placa de empuxo
+            for e in (-1, 1):
+                for q in (-0.22, -0.075, 0.075, 0.22):
+                    p.tube((x + q, y + e * 0.315, z + 0.084), (x + q, y + e * 0.315, z + 0.099), 0.014, "Dark", 6, caps=True, smooth=False)
+                p.box((x + e * 0.235, y, z + 0.165), (0.03, 0.46, 0.07), "Metal")    # os reforços em cima dela, entre as vigas
+            p.transformed(Tr((x, y, z)), lambda: X.gimbal_mount(p, 0.100))
+            c = Vector((x, y - s * 0.02, z + 0.225))                                 # a caixa de válvulas, na placa, de onde saem os dois canos
+            p.box(c, (0.20, 0.30, 0.18), "GlossWhite")
+            for e, slot in ((-1, "GlossSilver"), (1, "Foil")):
+                q = Vector((x + e * X.PUMP_X, y, z + 0.13))
+                p.sweep([q, q + Vector((0, 0, 0.06)), q + Vector((-e * 0.025, 0, 0.088)), Vector((x + e * 0.095, y, z + 0.225))], [0.024] * 4, slot, sides=14, cap=True)
             X.engine(p, P.LANDER[0], P.LANDER[1], (x, y, z), 4, True)
 
 
@@ -332,10 +378,9 @@ def neck(p):
     drum(p, (0, 0.50, 0), (0, 0.86, 0), 0.10, "Metal", 28)                          # o eixo do ombro, por onde a água entra no peito
     union(p, 0, 0.86, 0, 1)
     union(p, 0, 0.52, L, -1)
-    pipe(p, [(0, 0.91, 0.12), (0, 0.88, 0.45), (0, 0.64, 1.00), (0, 0.565, 1.60), (0, 0.57, L - 0.12)], 0.038, "Dark", (0.42, 0.66))
-    for z in (0.95, 1.45):
+    held = pipe(p, [(0, 0.91, 0.12), (0, 0.88, 0.45), (0, 0.64, 1.00), (0, 0.565, 1.60), (0, 0.57, L - 0.12)], 0.038, "Dark", (0.42, 0.66))
+    for _, y, z in held:                         # os suportes, embaixo das braçadeiras
         r = 0.50 - 0.08 * (z - 0.12) / (L - 0.56)
-        y = 0.655 if z < 1.2 else 0.58
         p.box((0, (r + y) / 2 - 0.02, z), (0.06, y - r + 0.02, 0.05), "Metal")
 
 
@@ -358,8 +403,8 @@ def snout(p):
     drum(p, (0, 0.39, 0), (0, 0.66, 0), 0.075, "Metal", 28)                          # o eixo do cotovelo, que atravessa o garfo do pescoço
     union(p, 0, 0.68, 0, 1)
     union(p, 0, 0.27, L, -1)
-    pipe(p, [(0, 0.73, 0.12), (0, 0.70, 0.45), (0, 0.44, 1.05), (0, 0.345, 1.90), (0, 0.30, 2.60), (0, 0.32, L - 0.12)], 0.034, "Dark", (0.36, 0.58, 0.79))
-    for z, y in ((1.00, 0.465), (1.90, 0.345), (2.55, 0.300)):
+    held = pipe(p, [(0, 0.73, 0.12), (0, 0.70, 0.45), (0, 0.44, 1.05), (0, 0.345, 1.90), (0, 0.30, 2.60), (0, 0.32, L - 0.12)], 0.034, "Dark", (0.36, 0.58, 0.79))
+    for _, y, z in held:                         # os suportes, embaixo das braçadeiras
         r = 0.375 - 0.19 * (z - 0.20) / (L - 0.50)
         p.box((0, (r + y) / 2 - 0.02, z), (0.055, y - r + 0.02, 0.05), "Metal")
 
@@ -395,7 +440,7 @@ def bit(p):
     p.box((0.13, 0, 0), (0.05, 0.30, 0.40), "Metal")
     for s in (-1, 1):
         for z in (-0.16, 0.16):                  # os patins, em volta dos trilhos
-            p.box((0.115, s * 0.215, z), (0.07, 0.10, 0.09), "Metal")
+            p.box((0.1205, s * 0.215, z), (0.081, 0.10, 0.09), "Metal")
     drum(p, (0, 0, 0.25), (0, 0, 0.36), 0.105, "Metal", 28)
     drum(p, (0, 0, 0.34), (0, 0, L - 0.10), 0.050, "GlossSilver", 24)
     turns, z0, z1, m = 9, 0.44, L - 0.14, 9 * 20      # a rosca que traz o entulho: uma lâmina em espiral, presa na haste
@@ -676,7 +721,7 @@ def need(what, bad):
 
 def check_parts(parts):
     for n in P.PIECES:
-        PROBLEMS.extend(encaixe.report(parts[n]))
+        PROBLEMS.extend(encaixe.report(parts[n]) + encaixe.loose_ends(parts[n]))
     if "--cruzamentos" in sys.argv:              # a lista das partes que se cruzam, para olhar uma a uma
         for n in P.PIECES:
             print("\n".join(encaixe.crossings(parts[n])))
@@ -899,7 +944,7 @@ def review(objs, teiu):
     only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
     shots = [("marte", (17.0, 21.0, 8.0), (-1.8, 0.0, 2.2), 33, 0.0), ("teiu", (24.0, 9.0, 16.0), (0.5, -7.2, 1.6), 30, 0.0), ("focinho", (15.0, 7.0, 4.2), (8.6, 0.0, 2.4), 36, 0.0, "marte"),
              ("broca", (13.6, 3.4, 1.9), (11.1, 0.0, 1.0), 38, 0.1, "marte"), ("cotovelo", (11.2, 3.4, 4.9), (9.1, 0.2, 3.6), 40, 0.0, "marte"), ("peito", (9.4, 7.4, 6.4), (5.0, 0.6, 3.6), 36, 0.0, "marte"),
-             ("topo", (8.6, 4.6, 8.0), (4.9, 0.5, 4.7), 38, 0.0, "marte"), ("tanques", (-4.5, 9.0, 8.4), (-0.6, 0.0, 3.4), 32, 0.0, "marte"), ("quadro", (-7.4, 5.4, 1.5), (-3.6, 0.6, 1.8), 34, 0.3, "marte"), ("cauda", (-17.5, 12.0, 5.6), (-9.6, 0.0, 2.4), 36, 0.0, "marte"),
+             ("topo", (8.6, 4.6, 8.0), (4.9, 0.5, 4.7), 38, 0.0, "marte"), ("tanques", (-4.5, 9.0, 8.4), (-0.6, 0.0, 3.4), 32, 0.0, "marte"), ("quadro", (-7.4, 5.4, 1.5), (-3.6, 0.6, 1.8), 34, 0.3, "marte"), ("pouso", (-6.3, 4.6, 1.75), (-4.1, 1.5, 2.0), 40, 0.4, "marte"), ("canto", (-6.6, 3.9, 2.9), (-4.6, 1.8, 2.1), 40, 0.2, "marte"), ("cauda", (-17.5, 12.0, 5.6), (-9.6, 0.0, 2.4), 36, 0.0, "marte"),
              ("reator", (-18.6, 3.8, 2.7), (-15.6, 0.0, 1.5), 36, 0.1, "marte"), ("trilho", (-7.6, 2.6, 3.6), (-6.0, 0.0, 2.2), 40, 0.1, "marte"), ("engates", (6.6, -5.4, 3.6), (4.6, -2.0, 2.7), 40, 0.2, "teiu"),
              ("encolhido", (16.0, 20.0, 12.0), (1.6, 0.0, 7.0), 33, 0.0), ("abrindo", (17.0, 21.0, 8.0), (0.0, 0.0, 2.2), 33, 0.0), ("casulo", (20.0, 20.0, 11.0), (2.6, 0.0, 5.6), 32, 0.0),
              ("casulo_dentro", (16.0, 16.0, 18.0), (3.0, 0.0, 9.5), 30, 0.2, "solta"), ("solta", (24.0, 26.0, 17.0), (2.6, 0.0, 11.4), 30, 0.0), ("capivara", (24.0, 26.0, 15.0), (3.0, 0.0, 8.6), 30, 0.0),
@@ -936,6 +981,7 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {n: make(n) for n in (*P.PIECES, *P.SHARED)}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     checks = {"pecas": check_parts, "patas": check_legs, "braco": check_arm, "cauda": check_tail, "casulo": check_shell, "capivara": check_carry, "carenagem": check_fairing}
     picked = next((a.split("=")[1].split(",") for a in args if a.startswith("--check=")), None)
     for k in picked if picked is not None else checks:

@@ -95,7 +95,10 @@ SWING = {"Elevon": 25.0, "Hatch": 100.0, "Door": 90.0}
 ENGINES = (0.66, 0.92, 0.62)                    # diâmetro da saída, comprimento pedido e |y|
 ENGINE_AT = (-5.85, 0.62)                       # x do gimbal no estudo e altura acima do meio do corpo
 ENGINE_DROP = 0.92                              # do gimbal à saída do bocal, como o gerador de motores o faz
-CHUTE = (-6.55, 1.15)                           # o paraquedas de frenagem: x no estudo e altura nas costas
+CHUTE = (-6.55, 1.10)                           # o paraquedas de frenagem: x no estudo e altura nas costas
+CHUTE_TUBE = (0.225, 0.62)                      # o tubo onde ele viaja dobrado: raio de dentro e fundura, da boca (z = 0 do socket) para o nariz
+CHUTE_BAG = (0.205, 0.10, 0.40)                 # a bolsa dele no tubo: raio, onde ela acaba (para dentro da boca) e comprimento
+CHUTE_RISE = 2.2                                # graus: aberto, ele puxa um pouco para cima, em volta do gancho, e a boca não raspa na pista
 CHUTE_R, CHUTE_LINE = 3.0, 14.0                 # o raio do velame aberto e o comprimento dos tirantes
 
 MASS = {"dry": 11000, "propellant": 3000, "crew": 1200}         # kg: 6 turistas e 2 pilotos, com a bagagem e o que consomem
@@ -170,7 +173,7 @@ def chute_spot():
 
 
 DOOR = (0.42, 2.05)                             # cada porta do vão: largura e comprimento
-PIECES = ("Body", "Engine", "Elevon_A", "Elevon_B", "GearNose", "GearMain", "GearDoor_A", "GearDoor_B", "Hatch", "Chute", "Adapter")
+PIECES = ("Body", "Engine", "Elevon_A", "Elevon_B", "GearNose", "GearMain", "GearDoor_A", "GearDoor_B", "Hatch", "ChuteCap", "ChuteBag", "ChutePilot", "Chute", "Adapter")
 
 
 def asset(part):
@@ -194,6 +197,10 @@ def sockets(part):
         return out
     if part == "Engine":
         return {"Exhaust": ((0.0, 0.0, -ENGINE_DROP), 0.0)}
+    if part == "ChuteBag":                      # onde o extrator puxa a bolsa
+        return {"Pilot": ((0.0, 0.0, 0.0), 0.0)}
+    if part == "Chute":                         # no topo do velame, a bolsa vazia, ainda puxada pelo extrator
+        return {"Bag": ((0.0, 0.0, -CHUTE_LINE - 1.82 - CHUTE_BAG[2] - 0.012), 0.0)}
     if part == "Adapter":
         return {"Ship": ((0.0, 0.0, ADAPTER_H), 0.0)}
     return {}

@@ -60,7 +60,8 @@ def stern(p):
             q = Vector((x, y, zp + 0.01))
             disc(p, q, down, 0.12, 0.04, "Metal", 24)
             disc(p, q, down, 0.075, 0.10, slot, 24)
-        p.beam((-1.12, y * 0.80, zp - 0.03), (0.66, y * 0.80, zp - 0.03), 0.08, "Metal", height=0.08, up=down)
+        x0, x1 = H.bay_span(1, y * 0.80)
+        p.beam((x0, y * 0.80, zp - 0.03), (x1, y * 0.80, zp - 0.03), 0.08, "Metal", height=0.08, up=down)
     for t in H.FULL[::6]:
         q = at(0.05, t)
         n = surf(0.05, t).col[0].xyz
@@ -150,6 +151,7 @@ def body(p):
     x = -P.section(3.55)[1]                      # a antena de haste, atrás da crista dupla
     p.tube((x + 0.05, 0, 3.42), (x - 0.06, 0, 3.42), 0.07, "Accent", 24, caps=True)
     p.sweep([(x - 0.05, 0, 3.42), (x - 0.45, 0, 3.32), (x - 0.95, 0, 3.10)], [0.022, 0.016, 0.008], "Metal", sides=10, cap=True)
+    p.tube((x - 0.93, 0, 3.11), (x - 0.98, 0, 3.08), 0.014, "Accent", 10, caps=True)         # a ponteira
 
 
 # --- As patas, a porta e a escada ---------------------------------------------------------------------------------------------------------------------------
@@ -269,7 +271,7 @@ def need(what, bad):
 
 
 def check_part(name, part):
-    PROBLEMS.extend(encaixe.report(part))
+    PROBLEMS.extend(encaixe.report(part) + encaixe.loose_ends(part))
     vs = [v.co for v in part.bm.verts]
     lo, hi, far = min(v.z for v in vs), max(v.z for v in vs), max(v.x for v in vs)
     ok = {"Body": abs(lo) < 0.02 and abs(hi - P.LENGTH - P.TIP) < 0.01, "LegThigh": abs(far - P.THIGH - 0.125) < 0.01, "LegShin": far < P.SHIN + 0.07, "LegFoot": abs(far - P.SOLE) < 0.005,
@@ -483,6 +485,7 @@ def main():
         for c in obj.children:
             c.name = f"{name}:{c.name}"
     parts = {n: make(n) for n in (*P.PIECES, *P.SHARED)}
+    PROBLEMS.extend(encaixe.apart_report(transforms(), parts))
     checks = {"pecas": lambda: [check_part(n, parts[n]) for n in P.PIECES], "patas": lambda: check_legs(parts), "moveis": lambda: check_moving(parts), "sela": lambda: check_saddle(parts),
               "carenagem": lambda: check_fairing(parts)}
     picked = next((a.split("=")[1].split(",") for a in args if a.startswith("--check=")), None)
