@@ -66,9 +66,9 @@ def bolts(part, r, z, n, size, up=1):
         part.tube(p - Vector((0, 0, 0.004 * up)), p + Vector((0, 0, size * 0.8 * up)), size, "Metal", 6, caps=True, smooth=False)
 
 
-def joint(part, z, up, dome=None):
+def joint(part, z, up, dome=None, depth=0.16):
     """O encaixe padrão: a cinta, a flange com os parafusos e o fundo. `up`: +1 no topo da peça, −1 embaixo. `dome`: quanto o domo do tanque
-    fica para dentro no meio. Nada passa do plano do encaixe."""
+    fica para dentro no meio; `depth`: a altura do fundo na parede. Nada passa do plano do encaixe."""
     part.lathe([(RR, z - EDGE), (RR, z)] if up > 0 else [(RR, z), (RR, z + EDGE)], "Metal", SEG)
     ri = RR - 0.055
     flat = [(RR, z), (ri, z)]
@@ -81,7 +81,6 @@ def joint(part, z, up, dome=None):
         part.lathe(ring if up > 0 else ring[::-1], "Dark", 10, offset=c)
     if dome is None:
         return ri
-    depth = 0.16
     part.lathe([(ri, z), (ri, z - up * depth)] if up > 0 else [(ri, z + depth), (ri, z)], "Dark", SEG)
     prof = [(ri * math.cos(t), z - up * (depth - (depth - 0.012) * math.sin(t))) for t in (math.pi / 2 * k / 14 for k in range(15))]
     part.lathe(prof if up > 0 else prof[::-1], "Metal", SEG)
@@ -421,7 +420,7 @@ def side_nose(q):
     L = U.len["SideNose"]
     part = artlib.Part(q.asset("SideNose"))
     z0 = 0.37
-    skin(part, EDGE, z0, q.q)
+    skin(part, EDGE, z0, q.q, cut=cutouts(q, "SideNose"))
     joint(part, 0.0, -1, 0.1)
     curve = artlib.ogive(RR, z0, L - z0, {1: 0.10, 2: 0.14, 3: 0.20, 4: 0.12}[q.q])
     cuts = [0] + [next(k for k, (_, z) in enumerate(curve) if z > z0 + (L - z0) * t) for t in (0.12, 0.42)] + [len(curve) - 1]
@@ -579,6 +578,8 @@ def fairing(q, half):
     for z in [0.12 + 0.38 * k for k in range(int((z0 - 0.05 - 0.12) / 0.38) + 1)]:       # cavernas por dentro
         ro = RR - w
         part.lathe([(ro, z + 0.012), (ro - 0.018, z + 0.012), (ro - 0.018, z - 0.012), (ro, z - 0.012)], "Metal", SEG, t0 + 0.03, t1 - 0.03, smooth=False)
+        for t, way in ((t0 + 0.03, -1), (t1 - 0.03, 1)):    # as pontas, fechadas: antes, eram um buraco escuro
+            part.quad([(a * math.cos(t), a * math.sin(t), b) for a, b in ((ro, z + 0.012), (ro - 0.018, z + 0.012), (ro - 0.018, z - 0.012), (ro, z - 0.012))], "Metal", normal=(-math.sin(t) * way, math.cos(t) * way, 0))
     ribs = [0.12 + 0.38 * k for k in range(int((z0 - 0.05 - 0.12) / 0.38) + 1)]
     for j, (a, b) in enumerate(zip(ribs, ribs[1:])):        # a forração, entre as cavernas
         D.quilt(part, lambda h: RR - w, t0 + 0.14, t1 - 0.14, a + 0.03, b - 0.03, 5, 1, B.seeded(f"forro{q.q}{half}{j}"), 0.008, "Body" if q.q != 3 else "Livery2")
@@ -607,7 +608,7 @@ def kit(q, name):
     door, tiny = (0.45 if small else 1.0 if n == 2 else 1.25), 0.40 if small else s
     if name == "Mount":
         zh = min(0.55, (0.30 + L / k) / 2 + 0.06) * k
-        out = [("door", 360.0 * (j + 0.5) / (3 * n), zh, door, (0.40, 0.44)) for j in range(3 * n)]
+        out = [("door", 360.0 * (j + 0.5 * (n == 2)) / (3 * n), zh, door, (0.40, 0.44)) for j in range(3 * n)]        # nenhuma embaixo do conduíte, em 180°
         out += [("umbilical", 180.0, 0.19 * k, 0.21 if small else s, None)]
         return out + ([] if small else [("holddown", 45.0 + 90.0 * j, 0.215 * k, s, None) for j in range(4)])
     if name.startswith("Tank"):
@@ -620,6 +621,8 @@ def kit(q, name):
     if name == "Avionics":
         z = L * 0.5
         return [("rcs", a, z, s, None) for a in (45.0, 135.0, 225.0, 315.0)] + [("door", a, z, door * 0.8, (0.34, 0.36)) for a in (0.0, 90.0, 270.0)] + [("patch", a, z, tiny, None) for a in (22.0, 112.0, 248.0, 338.0)]
+    if name == "SideNose":
+        return [("door", a, 0.17 * k, door * 0.8, (0.36, 0.40)) for a in (0.0, 180.0)] + [("camera", a, 0.17 * k, s, None) for a in (35.0, 215.0)]
     return []
 
 
@@ -663,12 +666,12 @@ def details(part, q, name):
             D.mini(part, hull, s, D.umbilical, a, z, 0.50, 0.42, [(-0.115, 0.06, 0.082, pair[0]), (0.115, 0.06, 0.082, pair[1])], [(y, -0.115, 0.030) for y in (-0.10, 0.0, 0.10)], face=0.040)
         else:
             D.mini(part, hull, s, {"relief": D.relief, "camera": D.camera, "patch": D.patch}[kind], a, z)
-    if name in ("Mount", "Interstage", "Avionics") or name.startswith("Tank"):
+    if name in ("Mount", "Interstage", "Avionics", "SideNose") or name.startswith("Tank"):
         L = C.lengths[name]
         if q.q in (2, 4):                       # os rebites dos anéis de encaixe; a chapa Q1 já tem os dela, e o carbono é colado
             busy = [(math.radians(a), (FOOT[t][0] if t != "door" else m[0] + 0.07) * s / 2 / R + 0.01, z - (FOOT[t][1] if t != "door" else m[1] + 0.07) * s / 2, z + (FOOT[t][1] if t != "door" else m[1] + 0.07) * s / 2) for t, a, z, s, m in items]
             top = U_open(q) if name == "Interstage" else L
-            for z in ([] if name == "Mount" else [0.050 * k]) + [top - 0.050 * k]:
+            for z in ([] if name == "Mount" else [0.050 * k]) + ([] if name == "SideNose" else [top - 0.050 * k]):
                 D.stud_ring(part, hull, z, round(66 * k ** 0.6), 0.0045 * k ** 0.6, 0.0025 * k ** 0.6, "Metal",
                             skip=lambda a: abs(math.remainder(a - math.pi, TAU)) < 0.12 or any(abs(math.remainder(a - w, TAU)) < h and lo - 0.02 < z < hi + 0.02 for w, h, lo, hi in busy))
     if name == "Mount":
@@ -773,9 +776,12 @@ def adapter(name, top, length):
     low = C
     part = artlib.Part(name)
 
+    wide, slope = low.radius, (low.radius - P.CLASSES[top].radius) / length      # num cone deitado, o fundo mais alto furava a parede e aparecia como um anel preto
+    deep = min(0.16, (0.055 * wide / RR / slope * 0.72) / (wide / RR))
+
     def ring(cls, z, up):
         use(cls)
-        part.transformed(Matrix.Translation((0, 0, z)) @ Matrix.Diagonal((U.k, U.k, U.k, 1.0)), lambda: joint(part, 0.0, up, 0.1))
+        part.transformed(Matrix.Translation((0, 0, z)) @ Matrix.Diagonal((U.k, U.k, U.k, 1.0)), lambda: joint(part, 0.0, up, 0.1, deep))
         return cls.radius, EDGE * U.k
     r0, e0 = ring(low, 0.0, -1)
     r1, e1 = ring(P.CLASSES[top], length, 1)
@@ -791,6 +797,9 @@ def adapter(name, top, length):
         part.beam((at(z0 + 0.03) * c, at(z0 + 0.03) * s, z0 + 0.03), (at(z1 - 0.03) * c, at(z1 - 0.03) * s, z1 - 0.03), 0.045, "Metal", height=0.035, up=(c, s, 0))
     for z in (0.70 * t, 1.30 * t):
         part.lathe([(at(z), z - 0.02), (at(z) + 0.03, z - 0.02), (at(z) + 0.03, z + 0.02), (at(z), z + 0.02)], "Metal", SEG, smooth=False)
+    size = 0.42 if low.letter == "M" else 0.75
+    for k in range(4):                          # as portas, entre duas nervuras
+        D.mini(part, at, size, D.door, TAU * k / 4, 0.40 * t, 0.30, 0.42, "Metal", "Dark", 0.05)
     vs = [v.co for v in part.bm.verts]
     if min(v.z for v in vs) < -2e-3 or max(v.z for v in vs) > length + 2e-3 or max(math.hypot(v.x, v.y) for v in vs) > r0 + low.protrusion:
         PROBLEMS.append(f"{name}: fora das medidas")
