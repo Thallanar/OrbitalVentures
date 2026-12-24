@@ -57,6 +57,8 @@ def frame_tank(part, x, y, z, slot):
 def pump_skid(part, x, y, slot="Livery"):
     """Bomba e motor sobre uma base de aço, com eixo em X."""
     part.box((x, y, D + 0.15), (3.4, 1.4, 0.3), "Dark")
+    for dx, w, h in ((-1.15, 0.12, 0.20), (-0.35, 0.12, 0.20), (0.85, 0.36, 0.12)):         # os pés do motor e da bomba
+        part.box((x + dx, y, D + 0.30 + h / 2), (w, 0.62, h), "Dark")
     part.tube((x - 1.4, y, D + 0.85), (x + 0.1, y, D + 0.85), 0.42, slot, 24, caps=True)
     for k in range(6):
         part.tube((x - 1.3 + k * 0.22, y, D + 0.85), (x - 1.24 + k * 0.22, y, D + 0.85), 0.47, slot, 24, caps=True)
@@ -81,16 +83,25 @@ def panels(part, x0, x1, y0, y1, z0, z1, rows, cols_x, cols_y, slot="Body", gap=
     span(part, x0, x1, y0, y1, z1, z1 + 0.15, slot)
 
 
-def solar(part, x0, x1, y0, y1, z, nx, ny, tilt=0.0):
-    """Placas solares em fileiras; `tilt` ergue a borda +X de cada uma."""
+def solar(part, x0, x1, y0, y1, z, nx, ny, tilt=0.0, deck=None):
+    """Placas solares em fileiras; `tilt` ergue a borda +X de cada uma. `deck`: a altura da cobertura, para pôr os trilhos e os pés que as prendem."""
     for i in range(nx):
+        if deck is not None:
+            xa, xb = x0 + (x1 - x0) * i / nx + 0.16, x0 + (x1 - x0) * (i + 1) / nx - 0.16
+            rise = tilt * 0.08 / ((x1 - x0) / nx - 0.16)
+            for x, top in ((xa, z + 0.036 + rise), (xb, z + 0.036 + tilt - rise)):
+                part.box((x, (y0 + y1) / 2, top - 0.025), (0.05, y1 - y0 - 0.08, 0.06), "Metal")
+                for k in range(ny // 2 + 1):
+                    y = y0 + 0.12 + (y1 - y0 - 0.24) * k / (ny // 2)
+                    part.box((x, y, (deck + top) / 2 - 0.02), (0.05, 0.05, top - deck), "Metal")
+                    part.box((x, y, deck + 0.01), (0.18, 0.14, 0.02), "Metal")
         for j in range(ny):
             xa, xb = x0 + (x1 - x0) * i / nx + 0.08, x0 + (x1 - x0) * (i + 1) / nx - 0.08
             ya, yb = y0 + (y1 - y0) * j / ny + 0.04, y0 + (y1 - y0) * (j + 1) / ny - 0.04
             n = Vector((-tilt, 0.0, xb - xa)).normalized()
             q = [Vector((xa, ya, z + 0.06)), Vector((xb, ya, z + 0.06 + tilt)), Vector((xb, yb, z + 0.06 + tilt)), Vector((xa, yb, z + 0.06))]
             part.quad(q, "Solar", normal=n)
-            part.quad([p - n * 0.05 for p in q], "Metal", normal=-n)
+            part.quad([p - n * 0.018 for p in q], "Metal", normal=-n)
 
 
 # --- Nível 1 ---------------------------------------------------------------------------------------------------

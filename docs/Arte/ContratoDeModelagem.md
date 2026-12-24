@@ -1135,6 +1135,7 @@ O nível 2 mantém o nome antigo porque o código o acha por ele. As medidas del
 | Slot | Uso |
 |---|---|
 | `Concrete` | Pátio, talude, fosso, pernas da mesa, sapatas |
+| `SootLight`, `Soot` e `SootHeavy` | O concreto queimado no fundo da vala, do tom mais claro ao mais escuro |
 | `Lamp` | Luzes de sinalização aérea, vermelhas, com emissão (`Emissive` no `MI_VehicleLamp`) |
 
 - **Verificação da plataforma:**
@@ -1154,7 +1155,7 @@ Os dois têm o mesmo pivô e os mesmos eixos do nível 2: a origem é o plano de
 | Mesa | 4,4 × 4,4 m, topo em 1,05 m, apoio do foguete em 1,20 m | 26 × 28 m, topo em 2,6 m, apoio em 3,0 m; um furo só para os três núcleos, que ficam em y = −5,8, 0 e 5,8 m |
 | Serviço | Mastro de treliça de 18,5 m, que ergue o foguete e deita para −X antes do voo | Torre de 128 m fechada por duas cascas brancas, com dois elevadores nas costas; a casca sul chega a 135 m |
 | Água | Dez tanques de mil litros e uma motobomba | Reservatório de 72 m em (34, 42), quatro adutoras de 1,4 m e uma bacia que recolhe a água |
-| Propelentes | Carreta de oxigênio, dois tanques em contêiner e cestos de gás | Duas esferas de 7 m de raio e a ponte de tubos que chega do depósito por −X, a 7,15 m do pátio |
+| Propelentes | Carreta de oxigênio, dois tanques em contêiner e cestos de gás | Duas esferas de 7 m de raio e a ponte de tubos do depósito: eles chegam por −X, por baixo do chão, sobem num poço na borda do pátio e entram na casa de válvulas a 3,45 m |
 | Fuga da tripulação | — | Quatro cestas em cabos, do nível de 100 m até um abrigo em (−43, −76) |
 | Ponto mais alto | 32 m (para-raios) | 165 m (para-raios) |
 
@@ -1328,7 +1329,7 @@ Onde o querosene, o oxigênio e os gases chegam, ficam guardados e seguem para a
 | Nível 3 | `/Game/Buildings/PropellantDepot/SM_PropellantDepot_N3` | os do nível 2, mais `Logo_Tanque` e `Logo_Torre` |
 
 - **`Dock_*`:** a vaga de um caminhão: o ponto do piso sob a válvula, na traseira da carreta, com a cabine para +X. O caminhão (`Tools/Art/truck.py`) tem 17,5 m. O do `Dock_1` e o do `Dock_2A` fazem parte do modelo; o `Dock_2B` e as duas vagas do nível 3 ficam livres.
-- **`Pipe_Out`:** o meio da boca da tubulação, a 7,15 m do chão, de onde o código pode continuá-la até a plataforma: em x = 62 m no nível 2 e 122 m no 3, sempre em y = 28 m.
+- **`Pipe_Out`:** o meio da boca da tubulação, a 7,15 m do chão, de onde o código pode continuá-la até a plataforma: em x = 62 m no nível 2 e 122 m no 3, sempre em y = 28 m. A plataforma de nível 3 recebe os tubos por baixo do chão: o trecho entre os dois precisa descer.
 - `Logo_Escritorio` olha para −Y; os outros, para +X. A rotação dos sockets é zero.
 - **Slots:** os das construções, mais `Lamp` (níveis 2 e 3) e `Solar` (nível 3).
 - **Verificação do depósito:**
@@ -2833,3 +2834,15 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Em objetos usados por outros prédios:** a escada em zigue-zague ganhou pés no corrimão, a de marinheiro, as pontas fechadas, e o furgão, os eixos e as travessas do assoalho. Os assets desses prédios recebem o conserto no repasse de cada um.
   - **Para o repasse do nível 3:** a escada das esferas ficou mais larga e precisa ser conferida no pátio dele, e os canos ainda têm bolas nas quinas. A fuligem da vala (`scorch`), comum aos três níveis, é uma mancha recortada em pontas, que no jogo parece uma sombra quebrada: precisa de uma borda esfumada.
   - **Triângulos:** a `SM_LaunchPad` tem cerca de 208 mil. O desempenho no jogo ainda não foi medido, e fica para a medição do fim do repasse.
+- 2026-12-24: repasse da plataforma de **nível 3**, com as cópias do Guará, do Sucuri e do Albatroz. As medidas, os limites e os sockets não mudaram. **Aprovado pelo dono do projeto,** com um conserto pedido nas mangueiras dos braços. Com ela, o repasse das plataformas termina.
+  - **534 grupos soltos na de nível 3, e de 618 a 647 nas cópias,** corrigidos, e também as pontas abertas. A maioria eram as placas das cascas, a 10 cm do fundo, e as placas solares, sem estrutura.
+  - **Os acessos da torre:** os elevadores paravam a 85 cm dos pisos, e ganharam uma ponte e uma porta por andar. Entre dois pisos da torre há agora o piso da tripulação, na altura da passarela, com o caminho até as cestas de fuga; no Guará, ele coincide com um piso comum. A plataforma das cestas entrava na casca e saiu dela.
+  - **As linhas dos braços** acabavam no ar. Sobem em três planos, para nenhuma atravessar a outra, e chegam a uma chapa fixa, de onde saem as mangueiras. As mangueiras saíam tortas dos encaixes, achado do dono do projeto na revisão.
+  - **As casas de válvulas e de energia foram refeitas:** eram caixas com vidro e porta colados. `pavilion_props.py` tem a fachada de placas com vãos de verdade, o vidro recuado, a porta de correr, a passagem de cano, a cobertura solar com estrutura, a unidade de ar e o gabinete de baterias.
+  - **A ponte de tubos** começava cortada no ar e furava o telhado da casa de válvulas. **Para a colocação de prédios:** ela não espera mais tubos vindos do depósito pelo alto. O `Pipe_Out` do depósito continua a 7,15 m, e o trecho que um dia ligar os dois precisa descer ao chão no caminho.
+  - **As quatro adutoras** se atravessavam nas duas curvas, porque a ordem delas estava trocada. Entram agora na mesa, e não por baixo dela.
+  - **A mesa** não tinha a chapa dos quatro cantos, e ganhou guarda-corpo a leste, aberto na escada e no caminho do eretor.
+  - **A fuligem da vala** usa três slots novos, `SootLight`, `Soot` e `SootHeavy`, com as instâncias `MI_VehicleSootLight`, `MI_VehicleSoot` e `MI_VehicleSootHeavy`. Vale para os três níveis: por isso todas as plataformas com vala foram importadas de novo.
+  - **Em objetos usados por outros prédios:** as placas solares ficaram finas, sem vão entre a placa e o fundo, e aceitam uma estrutura (`deck`); a bomba ganhou pés, e a gaiola da escada de marinheiro nasce nos montantes. Os assets desses prédios recebem o conserto no repasse de cada um.
+  - **Os geradores conferem** o encaixe e as pontas das quatro plataformas e das peças móveis, e param se algo ficar solto.
+  - **Triângulos:** a `SM_LaunchPad_N3` tem cerca de 400 mil. O desempenho no jogo ainda não foi medido.

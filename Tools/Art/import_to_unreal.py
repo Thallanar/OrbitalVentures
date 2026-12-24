@@ -72,8 +72,8 @@ BUILDING_SLOTS = ("Body", "Livery", "Livery2", "Accent", "Metal", "Dark", "Concr
 GLOSS = ("GlossWhite", "GlossBlack", "GlossSilver", "GlossRed", "GlossBlue", "GlossGreen", "GlossYellow")   # pintura dos carros e dos foguetes
 GROUND = ("Oak", "Regolith")   # madeira envernizada e o solo do pátio de Marte
 FOAM = ("Foam",)               # a espuma laranja dos tanques de hidrogênio
-PAD_SLOTS = BUILDING_SLOTS + GLOSS + ("Lamp", "LightPanel", "Nozzle", "Solar", "Screen", "ScreenLine", "ScreenWarm", "Oak", "Wood")
-SLOTS = SATELLITE_SLOTS + ("Concrete", "Lamp", "Livery2", "Accent", "Glass", "Screen", "ScreenLine", "ScreenWarm", "LightPanel", *GLOSS, *GROUND, *FOAM)
+PAD_SLOTS = BUILDING_SLOTS + GLOSS + ("SootLight", "Soot", "SootHeavy", "Lamp", "LightPanel", "Nozzle", "Solar", "Screen", "ScreenLine", "ScreenWarm", "Oak", "Wood")
+SLOTS = SATELLITE_SLOTS + ("Concrete", "SootLight", "Soot", "SootHeavy", "Lamp", "Livery2", "Accent", "Glass", "Screen", "ScreenLine", "ScreenWarm", "LightPanel", *GLOSS, *GROUND, *FOAM)
 FLORA_SLOTS = ("Bark", "Leaf", "Fruit", "Cloth")  # dois lados, M_Vegetation (Cloth: o tecido da biruta)
 PROP_SLOTS = ("Stone", "Wood", "Wire", "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow")  # bioma Comum: um lado só, M_EnvSurface
 ENV_SLOTS = FLORA_SLOTS + PROP_SLOTS
@@ -185,6 +185,9 @@ PAINT = {
     "Foil": ((0.85, 0.58, 0.22), 1.0, 0.28),
     "Solar": ((0.02, 0.035, 0.10), 0.6, 0.15),
     "Concrete": ((0.30, 0.29, 0.27), 0.0, 0.88),
+    "SootLight": ((0.205, 0.197, 0.184), 0.0, 0.92),
+    "Soot": ((0.125, 0.119, 0.111), 0.0, 0.94),
+    "SootHeavy": ((0.058, 0.055, 0.052), 0.0, 0.95),
     "Lamp": ((0.60, 0.03, 0.02), 0.0, 0.30, (25.0, 1.2, 0.5)),  # o 4º valor é a emissão
     # construções: a segunda cor e o destaque da empresa (o Livery é a primária) e o vidro das janelas
     "Livery2": ((0.55, 0.57, 0.58), 0.0, 0.50),

@@ -81,18 +81,27 @@ def chute(part, profile, half, steel, soot=0.0):
 
 
 def scorch(part, bottom, knots, half, x0, x1):
-    """A fuligem do fundo da vala: uma mancha cheia, com a borda irregular em línguas. `bottom(x)` é o fundo; `knots`, onde ele
-    muda de inclinação."""
-    rng, m = B.seeded("fuligem"), 72
+    """A fuligem do fundo da vala, em três tons de concreto queimado, do mais escuro, junto do defletor, ao mais claro. A borda de cada tom acaba em
+    pontas finas no sentido do jato, que entram no tom seguinte: de longe, vira um degradê. Uma mancha só, de borda recortada, parecia uma sombra
+    quebrada. `bottom(x)` é o fundo; `knots`, onde ele muda de inclinação."""
+    rng, m, w = B.seeded("fuligem"), 170, half * 0.99
     f1, f2, f3 = (rng.uniform(0, TAU) for _ in range(3))
-    edge = [x0 + (x1 - x0) * (0.50 + 0.28 * (1 - (2 * k / m - 1) ** 2) + 0.07 * math.sin(0.42 * k + f1) + 0.05 * math.sin(0.95 * k + f2) + 0.03 * math.sin(2.1 * k + f3) + 0.03 * rng.random()) for k in range(m + 1)]
-    y = lambda k: half * 0.97 * (2 * k / m - 1)  # noqa: E731
-    flat = lambda q: part.quad([(a, b, bottom(a) + 0.012) for a, b in q], "Dark", normal=(0, 0, 1), panel=rng.random())  # noqa: E731
-    for k in range(m):
-        cuts = [x0] + [x for x in knots if x0 < x < min(edge[k], edge[k + 1])]
-        for u, v in zip(cuts, cuts[1:]):
-            flat([(u, y(k)), (v, y(k)), (v, y(k + 1)), (u, y(k + 1))])
-        flat([(cuts[-1], y(k)), (edge[k], y(k)), (edge[k + 1], y(k + 1)), (cuts[-1], y(k + 1))])
+    L = x1 - x0
+    for i, (slot, front, fray) in enumerate((("SootLight", 0.80, 0.26), ("Soot", 0.56, 0.24), ("SootHeavy", 0.32, 0.20))):
+        up = 0.008 + 0.004 * i
+        at = lambda x, y: (x, y, bottom(x) + up)  # noqa: E731, B023
+        full = x0 + L * (front - 0.27)       # antes de onde a ponta mais curta acaba, para não marcar uma linha reta
+        cuts = [x0] + [x for x in knots if x0 < x < full] + [full]
+        for a, b in zip(cuts, cuts[1:]):
+            part.quad([at(a, -w), at(b, -w), at(b, w), at(a, w)], slot, normal=(0, 0, 1))
+        for k in range(m):
+            ya, yb = w * (2 * k / m - 1), w * (2 * (k + 1) / m - 1)
+            c = (ya + yb) / (2 * half)          # de um lado ao outro da vala: o meio queima mais longe
+            wave = 0.10 * (1 - c * c) - 0.06 + 0.030 * math.sin(3.1 * c + f1 + i) + 0.022 * math.sin(7.3 * c + f2 + 2 * i) + 0.014 * math.sin(17.0 * c + f3)
+            e = max(full + 0.1, min(x1 - 0.05, x0 + L * (front + wave + fray * (rng.random() ** 1.6 - 0.45))))
+            root = full + (e - full) * rng.uniform(0.15, 0.55)
+            # as pontas se encostam sem se sobrepor: duas faces no mesmo plano sujavam a sombra e marcavam uma linha reta
+            part.quad([at(full, ya), at(root, ya), at(e, ya + (yb - ya) * rng.random()), at(root, yb), at(full, yb)], slot, normal=(0, 0, 1))
 
 
 def kerb(part, x0, x1, half, h=0.5):
@@ -141,13 +150,14 @@ def joint(part, p, d, r):
 
     def make():
         t = 0.03 + r * 0.10
+        e = min(0.42 * r, 0.14)                 # a aba: a de um cano grosso não cresce com ele, ou bateria na do vizinho
         for z in (-t - 0.004, 0.004):
-            part.tube((0, 0, z), (0, 0, z + t), r * 1.42, "Metal", 28, caps=True, smooth=False)
+            part.tube((0, 0, z), (0, 0, z + t), r + e, "Metal", 28, caps=True, smooth=False)
         n = 12 if r > 0.12 else 8
         for k in range(n):
             a = TAU * k / n
-            c, s = r * 1.23 * math.cos(a), r * 1.23 * math.sin(a)
-            part.tube((c, s, -t - 0.02), (c, s, t + 0.02), max(0.006, r * 0.055), "Dark", 6, caps=True, smooth=False)
+            c, s = (r + e * 0.55) * math.cos(a), (r + e * 0.55) * math.sin(a)
+            part.tube((c, s, -t - 0.02), (c, s, t + 0.02), max(0.006, min(0.022, r * 0.055)), "Dark", 6, caps=True, smooth=False)
     part.transformed(Matrix.Translation(p) @ q, make)
 
 

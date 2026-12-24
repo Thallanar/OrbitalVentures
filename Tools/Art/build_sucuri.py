@@ -622,6 +622,8 @@ def main():
         check_part(n, part)
         check_fit(part)
     platform = build_platform()
+    for part in platform.values():
+        check_fit(part)
     check_all(parts, platform)
     for n, part in parts.items():
         done(P.asset(n), part, P.sockets("Fairing" if n.startswith("Fairing") else n))
