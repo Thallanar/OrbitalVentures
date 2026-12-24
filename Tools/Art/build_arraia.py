@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 import bpy
+import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
@@ -412,33 +413,67 @@ MAIN = CM.Canopy(P.CHUTE_R, -P.CHUTE_LINE, 1.82, 16, -0.90)
 PILOT = CM.Canopy(0.55, -2.30, 0.36, 8, -0.57, 10)
 
 
-def canopy(p, c, thick, line_r, rim_h, vent):
-    """Um velame com os tirantes, em gomos nas cores da empresa, pronto para abrir (chute_motion.py): o pano por fora e por dentro, a barra da boca, a
-    coroa do topo e as costuras que seguem os tirantes."""
-    sh, per = CM.Shaper(p), 4
-    n = c.gores * per
-    for off in (0.0, thick):                     # os parâmetros: (linha, ângulo, afastamento)
-        for g in range(c.gores):
-            rows = [[Vector((k, TAU * (g * per + j) / n, off)) for j in range(per + 1)] for k in range(c.rows + 1)]
-            sh.add(lambda: p.grid(rows if off == 0.0 else [r[::-1] for r in rows], ("ChuteWhite", "ChuteLivery")[g % 2] if off == 0.0 else "ChuteWhite"), lambda f, q: c.point(f, q.x, q.y, q.z))
-    for off, w in ((-0.004, rim_h), (thick + 0.004, rim_h)):                         # a barra
-        rows = [[Vector((k, TAU * j / n, off)) for j in range(n + 1)] for k in (0.0, w)]
-        sh.add(lambda: p.grid(rows if off < 0 else [r[::-1] for r in rows], "ChuteAccent"), lambda f, q: c.point(f, q.x, q.y, q.z))
-    rows = [[Vector((k, TAU * j / n, -0.004)) for j in range(n + 1)] for k in (c.rows - vent, c.rows)]
-    sh.add(lambda: p.grid(rows, "ChuteAccent"), lambda f, q: c.point(f, q.x, q.y, q.z))
+def canopy(p, c, line_r, rim_h, vent):
+    """Um velame com os tirantes, pronto para abrir (chute_motion.py). O pano é uma camada só, vista dos dois lados: a barra da boca, a coroa do topo, os
+    gomos nas cores da empresa e as costuras são pedaços dele, lado a lado. Com uma camada por cima da outra, elas caíam no mesmo plano quando o velame
+    mudava de forma, e as cores piscavam."""
+    sh, seam, gore = CM.Shaper(p), 0.012, TAU / c.gores
+    crown = c.rows - vent
+    body = [rim_h, *(k for k in range(1, c.rows) if rim_h + 0.2 < k < crown - 0.2), crown]
+    bands = (([0.0, rim_h], "ChuteAccent"), (body, None), ([crown, *(k for k in range(1, c.rows) if k > crown + 0.2), c.rows], "ChuteAccent"))
     for g in range(c.gores):
-        a = TAU * g / c.gores
+        a = gore * g
+        for cols, own in (([a + seam, *(a + gore * q / 4 for q in (1, 2, 3)), a + gore - seam], ("ChuteWhite", "ChuteLivery")[g % 2]), ([a - seam, a, a + seam], "ChuteLine")):
+            for rows, slot in bands:
+                sh.add(lambda: p.grid([[Vector((k, q, 0)) for q in cols] for k in rows], slot or own), lambda f, q: c.point(f, q.x, q.y))
         sh.add(lambda: p.tube((0, 0, 0), (0, 0, 1), line_r, "ChuteLine", 6), lambda f, q: c.on_line(f, q.z, a, q.x, q.y))
-        rows = [[Vector((k, a + e, -0.005)) for e in (-0.012, 0.012)] for k in range(c.rows + 1)]
-        sh.add(lambda: p.grid(rows, "ChuteLine"), lambda f, q: c.point(f, q.x, q.y, q.z))
     sh.finish()
+
+
+def doubled(part, gap=0.004):
+    """Onde o velame de `part` tem duas camadas de cores diferentes a menos de `gap` uma da outra, ao longo de toda a abertura: [(inflate, quantas faces, onde)]."""
+    bm = part.bm
+    bm.verts.index_update()
+    lay = [bm.loops.layers.uv[n] for n in CM.LAYERS]
+    p = np.array([v.co for v in bm.verts])
+    a, b = np.zeros_like(p), np.zeros_like(p)
+    for f in bm.faces:
+        for lo in f.loops:
+            u, v, w = (lo[q].uv for q in lay)
+            a[lo.vert.index], b[lo.vert.index] = (u.x, u.y, w.x), (v.x, v.y, w.y)
+    cloth = [f for f in bm.faces if any(np.abs(a[v.index]).sum() > 0 for v in f.verts) and len(f.verts) == 4 and f.calc_area() > 1e-4 and max(e.calc_length() for e in f.edges) < 1.0]       # sem os tirantes
+    faces, out = [[v.index for v in f.verts] for f in cloth], []
+    for k in range(0, 21):
+        q = [Vector(x) for x in CM.deform(p, a, b, 99.0, k / 20)]
+        tree, bad = BVHTree.FromPolygons(q, faces), []
+        for i, f in enumerate(faces):
+            m = sum((q[v] for v in f), Vector()) / 4
+            n = (q[f[2]] - q[f[0]]).cross(q[f[3]] - q[f[1]])
+            if n.length < 1e-6:
+                continue
+            n.normalize()
+            for way in (-1, 1):                  # a própria face não conta: ela não é bem plana, e o raio a encontra ao sair
+                at_, left = m, gap
+                while left > 0:
+                    hit, _, j, d = tree.ray_cast(at_, n * way, left)
+                    if hit is None or j != i:
+                        break
+                    at_, left = hit + n * way * 1e-5, left - d - 1e-5
+                else:
+                    hit = None
+                if hit is not None and cloth[i].material_index != cloth[j].material_index:       # os dois lados de uma prega têm a mesma cor, e não piscam
+                    bad.append(m)
+                    break
+        if bad:
+            out.append((k / 20, len(bad), tuple(round(x, 2) for x in bad[0])))
+    return out
 
 
 def chute_pilot(p):
     """O extrator: o paraquedas pequeno que salta depois da tampa e puxa a bolsa. z = 0 é a alça da bolsa; ele se estende para −Z."""
     p.tube((0, 0, -0.55), (0, 0, -0.02), 0.012, "ChuteLine", 10, caps=True)          # a cinta até a bolsa, e a argola onde os tirantes se juntam
     p.tube((0, 0, -0.60), (0, 0, -0.53), 0.045, "Metal", 20, caps=True)
-    canopy(p, PILOT, 0.006, 0.005, 0.7, 0.8)
+    canopy(p, PILOT, 0.005, 0.7, 1.0)
 
 
 def chute(p):
@@ -448,7 +483,7 @@ def chute(p):
         p.sweep([Vector((s * 0.018, 0, hook)), Vector((s * 0.022, 0, 0.30)), Vector((s * 0.026, 0, -0.30)), Vector((s * 0.022, 0, knot))], [0.020] * 4, "ChuteLine", sides=10, cap=True)
     p.tube((0, 0, hook - 0.02), (0, 0, hook + 0.024), 0.030, "ChuteLine", 16, caps=True)
     p.tube((0, 0, knot - 0.05), (0, 0, knot + 0.05), 0.062, "Metal", 24, caps=True)
-    canopy(p, MAIN, 0.015, 0.010, 0.35, 1.2)
+    canopy(p, MAIN, 0.010, 0.35, 1.5)
 
 
 def adapter(p):
@@ -586,7 +621,7 @@ def transforms(gear=1.0, elevon=0.0, hatch=0.0, chute=0):
     out.append(("Hatch", Tr(socks["Hatch"][0]) @ R(P.SWING["Hatch"] * hatch, "Y"), "Hatch"))
     c, (_, end, long) = Vector(socks["Chute"][0]), P.CHUTE_BAG
     cap = [Matrix(), Tr((0.10, 0.12, -0.85)) @ R(-24, "Y") @ R(12, "X"), Tr((1.0, 0.75, -3.0)) @ R(-70, "Y") @ R(35, "X"), Tr((P.GROUND_X - c.x - 0.004, 1.1, -8.5)) @ R(90, "Y")][chute]
-    bag = [end, end, -0.62, -P.CHUTE_LINE - 1.82 - long][chute]
+    bag = [end, end, -0.62, -P.CHUTE_LINE - 1.82 - long - CM.BAG_GAP][chute]
     out += [("ChuteCap", Tr(c) @ cap, "ChuteCap"), ("ChuteBag", Tr(c) @ Tr((0, 0, bag)), "ChuteBag")]
     if chute >= 2:
         out.append(("ChutePilot", Tr(c) @ Tr((0, 0, bag)), "ChutePilot"))
@@ -659,6 +694,8 @@ def check_all(parts, tucano, pad_arm, crew):
         bm = GV.merged([x for x in transforms(hatch=f) if x[2] == "Hatch"], parts)
         need(f"porta {100 * f:.0f}% aberta", GV.hits(bm, btree, body, lambda q: abs(q.z - hp.z) < 0.20 and abs(q.x - hp.x) < 0.20))
         bm.free()
+    for n, gap in (("Chute", 0.004), ("ChutePilot", 0.0015)):         # no extrator, cinco vezes menor, as pregas são mais juntas
+        need(f"{n}: o velame tem camadas coladas, que piscam", doubled(parts[n], gap))
     for k, names in ((0, ("ChuteCap",)), (1, ("ChuteCap",)), (2, ("ChuteCap", "ChuteBag", "ChutePilot")), (3, ("ChuteBag", "ChutePilot", "Chute"))):       # o paraquedas saindo do tubo
         bm = GV.merged([x for x in transforms(elevon=-15.0, chute=k) if x[0] in names], parts)
         hook = Vector(socks["Chute"][0]) + Vector((0, 0, P.CHUTE_TUBE[1]))

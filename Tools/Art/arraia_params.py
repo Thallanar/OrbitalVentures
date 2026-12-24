@@ -200,7 +200,7 @@ def sockets(part):
     if part == "ChuteBag":                      # onde o extrator puxa a bolsa
         return {"Pilot": ((0.0, 0.0, 0.0), 0.0)}
     if part == "Chute":                         # no topo do velame, a bolsa vazia, ainda puxada pelo extrator
-        return {"Bag": ((0.0, 0.0, -CHUTE_LINE - 1.82 - CHUTE_BAG[2]), 0.0)}
+        return {"Bag": ((0.0, 0.0, -CHUTE_LINE - 1.82 - CHUTE_BAG[2] - 0.012), 0.0)}
     if part == "Adapter":
         return {"Ship": ((0.0, 0.0, ADAPTER_H), 0.0)}
     return {}

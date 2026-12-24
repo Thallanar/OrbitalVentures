@@ -20,6 +20,7 @@ from mathutils import Vector
 
 TAU = 2 * math.pi
 FULL, STRETCHED, REEFED = 0, 1, 2
+BAG_GAP = 0.012                 # a bolsa vazia fica logo atrás do topo do velame: encostada nele, as duas superfícies se misturavam
 LAYERS = ("ChuteA", "ChuteB", "ChuteC")
 
 
@@ -59,15 +60,14 @@ class Canopy:
         s, r, f = (self.profiles[k][-1][1] for k in (STRETCHED, REEFED, FULL))
         return s + (r - s) * ease(2 * inflate) if inflate < 0.5 else r + (f - r) * ease(2 * inflate - 1)
 
-    def point(self, shape, row, phi, off=0.0):
-        """Um ponto do pano: `row` da boca (0) ao topo (rows), o ângulo e o afastamento para dentro. Entre dois tirantes o pano estufa, ou se dobra."""
+    def point(self, shape, row, phi):
+        """Um ponto do pano: `row` da boca (0) ao topo (rows) e o ângulo. Entre dois tirantes o pano estufa, ou se dobra."""
         k = min(int(row), self.rows - 1)
         (ra, za), (rb, zb) = self.profiles[shape][k:k + 2]
         r, z = ra + (rb - ra) * (row - k), za + (zb - za) * (row - k)
         w = abs(math.sin(self.gores * phi / 2))     # 0 na costura, onde o tirante segura, e 1 no meio do gomo
         q = row / self.rows
         r *= {FULL: 1 + 0.030 * w * (1 - q), STRETCHED: 1 - 0.55 * w, REEFED: 1 + 0.20 * w * (1 - q) ** 0.5}[shape]
-        r = max(0.0, r - off * (0.3 if shape == STRETCHED else 1.0))
         return Vector((r * math.cos(phi), r * math.sin(phi), z))
 
     def on_line(self, shape, s, phi, across=0.0, along=0.0, start=0.040):
@@ -149,7 +149,7 @@ def pose(t, main, pilot, stowed, bag):
     inflate = 0.5 * part_of(t, REEF_IN) ** 0.8 + 0.5 * part_of(t, FULL_IN) + swell(t - FULL_IN[1])
     if REEF_IN[1] < t < FULL_IN[0]:              # meio aberto, ele respira
         inflate += 0.018 * math.sin(TAU * 4 * (t - REEF_IN[1])) * (1 - part_of(t, (REEF_IN[1], FULL_IN[0])))
-    end = main.top(inflate) - bag
+    end = main.top(inflate) - bag - BAG_GAP
     out = part_of(t, BAG_OUT)
     z = stowed + (end - stowed) * out ** 1.7
     p = part_of(t, PILOT_OPEN)
