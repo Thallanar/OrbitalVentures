@@ -317,10 +317,28 @@ def shin(p):
     for s in (-1, 1):                           # o garfo do tornozelo
         p.beam(A * 0.955 + y * s * 0.13, A + y * s * 0.13, 0.05, "Metal", height=0.20, up=side)
         p.tube(A + y * s * 0.105, A + y * s * 0.16, 0.085, "Metal", 20, caps=True)
-        p.tube(A * 0.10 + y * s * 0.20, A * 0.46 + y * s * 0.20, 0.028, "Livery", 12, caps=True)            # os cilindros de nitrogênio do amortecedor
-        for f in (0.12, 0.44):
-            p.beam(A * f + y * s * 0.17, A * f + y * s * 0.205, 0.05, "Metal", height=0.05, up=side)
-    p.sweep([d * 0.25 + side * 0.17, A * 0.30 + side * 0.18, A * 0.50 + side * 0.20, A * 0.70 + side * 0.11, A * 0.93 + side * 0.12], [0.018] * 5, "Dark", sides=10, cap=True)
+        q = lambda f, h=0.203: A * f + y * s * h  # noqa: E731
+        L_ = A.length                            # a garrafa de nitrogênio do amortecedor, entre os dois anéis de cima, em duas selas com cinta
+        prof = [(0.0, 0.0), (0.022, 0.004), (0.036, 0.030), (0.038, 0.060)]
+        a, b = 0.077 * L_, 0.172 * L_
+        p.transformed(Matrix.Translation(q(0.0)) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4(), lambda: solid_lathe(
+            p, [(r, a + z) for r, z in prof] + [(r, b - z) for r, z in prof[::-1]], "Livery", 24))
+        for f in (0.095, 0.154):
+            p.beam(A * f + y * s * 0.150, q(f, 0.185), 0.05, "Metal", height=0.06, up=side)
+            p.tube(q(f) - d * 0.018, q(f) + d * 0.018, 0.0405, "Metal", 24, caps=True)
+        p.tube(q(0.170), q(0.176), 0.022, "Metal", 16, caps=True)                    # o registro, e o cano que desce até o colar do amortecedor
+        p.sweep([q(0.174), q(0.178, 0.200), q(0.300, 0.200), q(0.506, 0.200)], [0.014] * 4, "GlossSilver", sides=12, cap=True)
+        for f in (0.1845, 0.250, 0.3245, 0.390, 0.4645):                             # as braçadeiras, nos anéis e entre eles
+            p.tube(q(f, 0.200) - d * 0.014, q(f, 0.200) + d * 0.014, 0.021, "Metal", 14, caps=True)
+            p.beam(A * f + y * s * 0.150, q(f, 0.190), 0.030, "Metal", height=0.026, up=side)
+        p.beam(A * 0.515 + y * s * 0.170, A * 0.515 + y * s * 0.224, 0.055, "Metal", height=A.length * 0.018, up=d)        # a entrada, no colar
+    # o cabo dos sensores do pé: sai do tambor do joelho, desce preso nos anéis e entra no colar do tornozelo
+    p.sweep([d * 0.10 + side * 0.17, d * 0.26 + side * 0.185, A * 0.063 + side * 0.194, A * 0.30 + side * 0.194, A * 0.498 + side * 0.202, A * 0.534 + side * 0.202, A * 0.552 + side * 0.140, A * 0.575 + side * 0.117,
+             A * 0.80 + side * 0.117, A * 0.925 + side * 0.117, A * 0.945 + side * 0.100], [0.018] * 11, "Dark", sides=10, cap=True)
+    for f, r in ((0.120, 0.172), (0.250, 0.172), (0.390, 0.172), (0.620, 0.106), (0.710, 0.106), (0.800, 0.106), (0.880, 0.106)):        # as abraçadeiras dele, em volta do tubo
+        p.tube(A * f - d * 0.010, A * f + d * 0.010, r, "Metal", 28, caps=True)
+        c = A * f + side * (0.194 if f < 0.5 else 0.117)
+        p.tube(c - d * 0.016, c + d * 0.016, 0.025, "Metal", 14, caps=True)
 
 
 def foot(p):
@@ -652,7 +670,7 @@ def review(objs):
     shots = [("pousada", (21.0, -9.5, 8.6), (0.0, 0.0, 4.6), 36, 0.0), ("frente", (22.0, 1.2, 5.0), (0.0, 0.0, 4.6), 40, 0.0, "pousada"), ("carga", (19.0, 10.0, 6.0), (0.0, 0.0, 4.2), 36, 0.0),
              ("topo", (7.2, -5.2, 13.2), (-0.2, 0.0, 7.8), 34, 0.1, "pousada"), ("guinchos", (5.6, -3.4, 1.4), (0.6, 0.0, 4.9), 30, 0.3, "carga"),
              ("motor_perto", (4.7, -1.5, 5.75), (2.80, 0.0, 5.75), 38, 0.3, "pousada"),
-             ("motor_lado", (3.9, 2.9, 5.3), (2.75, 0.0, 5.7), 40, 0.3, "pousada"), ("pata", (8.6, 6.6, 6.0), (3.4, 2.0, 5.2), 34, 0.1, "pousada"), ("pe", (9.8, 5.8, 1.4), (6.0, 3.4, 0.8), 34, 0.1, "pousada"), ("motor", (6.4, -2.6, 4.2), (2.9, 0.0, 5.6), 32, 0.2, "pousada"),
+             ("motor_lado", (3.9, 2.9, 5.3), (2.75, 0.0, 5.7), 40, 0.3, "pousada"), ("pata", (8.6, 6.6, 6.0), (3.4, 2.0, 5.2), 34, 0.1, "pousada"), ("canela", (7.7, 4.9, 7.4), (5.2, 2.9, 6.5), 40, 0.1, "pousada"), ("canela_baixo", (8.6, 4.4, 4.6), (5.9, 3.3, 3.4), 40, 0.1, "pousada"), ("pe", (9.8, 5.8, 1.4), (6.0, 3.4, 0.8), 34, 0.1, "pousada"), ("motor", (6.4, -2.6, 4.2), (2.9, 0.0, 5.6), 32, 0.2, "pousada"),
              ("abrindo", (20.0, -9.0, 9.0), (0.0, 0.0, 5.8), 36, 0.0), ("dobrada", (19.0, -10.4, 8.4), (0.0, 0.0, 6.4), 36, 0.0), ("sucuri", (16.0, 21.0, 12.0), (0.0, 0.0, 9.0), 34, 0.0),
              ("estagio", (7.6, -4.6, 3.2), (0.0, 0.0, 1.9), 34, 0.1), ("explodida", (24.0, -14.0, 11.0), (0.0, 0.0, 4.4), 34, 0.0)]
     for name, eye, aim, lens, light, *use in shots:
