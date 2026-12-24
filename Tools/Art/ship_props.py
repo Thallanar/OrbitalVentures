@@ -485,14 +485,14 @@ def leaf_wing(part, m, rng, L, W, arm=1.0):
         n = 40
         fs = [k / n for k in range(n + 1)]
         for s in (-1, 1):
-            edge = [(s * max(0.03, half(f)), y0 + L * f) for f in fs]
+            edge = [(s * (max(0.03, half(f)) if f < 0.5 else max(0.008, half(f))), y0 + L * f) for f in fs]      # na ponta, as duas bordas se fecham na haste
             for z, slot, way in ((0.0, "GlossBlack", 1), (-0.008, "Foil", -1)):
                 for (xa, ya), (xb, yb) in zip(edge, edge[1:]):
-                    part.quad([(s * 0.03, ya, z), (xa, ya, z), (xb, yb, z), (s * 0.03, yb, z)], slot, normal=(0, 0, way))
+                    part.quad([(s * min(0.03, abs(xa)), ya, z), (xa, ya, z), (xb, yb, z), (s * min(0.03, abs(xb)), yb, z)], slot, normal=(0, 0, way))
             part.sweep([(x, y, -0.002) for x, y in edge], [0.018] * len(edge), "GlossGreen", sides=10)
             lean = math.radians(32)             # as nervuras saem inclinadas para a ponta
             veins = 11
-            for k in range(veins):
+            for k in range(veins + 1):
                 yv = y0 + L * (0.02 + 0.84 * k / veins)
                 t = 0.0
                 while t < W and abs(t * math.cos(lean)) < half((yv + t * math.sin(lean) - y0) / L):
@@ -501,15 +501,39 @@ def leaf_wing(part, m, rng, L, W, arm=1.0):
                     tip = (s * t * math.cos(lean), yv + t * math.sin(lean), 0.004)
                     part.sweep([(0, yv, 0.004), tip], [0.016, 0.007], "GlossSilver", sides=8)
                     part.sweep([(0, yv, -0.02), (tip[0] * 0.9, yv + (tip[1] - yv) * 0.9, -0.012)], [0.020, 0.008], "Metal", sides=8)
-            pitch = L * 0.84 / veins * math.cos(lean)
+            step, ct, st = L * 0.84 / veins, math.cos(lean), math.sin(lean)
 
-            def inside(x, y):
-                return x * s > 0.045 and x * s < half((y - y0) / L) - 0.030
-            for k in range(veins + 3):          # duas fileiras de células em cada vão, paralelas às nervuras
-                yv = y0 + L * (0.02 + 0.84 * (k - 1) / veins)
+            def span(yv):                       # de onde a onde a reta que sai da nervura central em `yv`, paralela às laterais, corre dentro da folha
+                ts = [0.004 * q for q in range(int(W / 0.004))]
+                ok = [t for t in ts if t * ct > 0.066 and t * ct < half((yv + t * st - y0) / L) - 0.034]
+                return (ok[0], ok[-1]) if ok else None
+
+            def cell(la, lb, a, b):             # uma célula entre as retas `la` e `lb`, da fração `a` à `b` de cada uma, com os cantos cortados e os fios
+                (ya, (a0, a1)), (yb, (b0, b1)) = la, lb
+                at_ = lambda q, v: Vector((s * ct * (t := (a0 + (a1 - a0) * q) * (1 - v) + (b0 + (b1 - b0) * q) * v), ya + (yb - ya) * v + t * st, 0))  # noqa: E731
+                c = [at_(a, 0), at_(b, 0), at_(b, 1), at_(a, 1)]
+                mid = sum(c, Vector()) / 4
+                c = [q + (mid - q).normalized() * 0.006 for q in c]
+                out = []
+                for q in range(4):
+                    p0, p1, p2 = c[q - 1], c[q], c[(q + 1) % 4]
+                    k_ = min(0.018, (p0 - p1).length * 0.3, (p2 - p1).length * 0.3)
+                    out += [p1 + (p0 - p1).normalized() * k_, p1 + (p2 - p1).normalized() * k_]
+                part.quad([(q.x, q.y, 0.004) for q in out], "Solar", normal=(0, 0, 1), panel=rng.random())
+                for v in (0.33, 0.67):          # os dois fios que recolhem a energia
+                    p0, p1 = c[0].lerp(c[3], v), c[1].lerp(c[2], v)
+                    o = (c[3] - c[0]).normalized() * 0.0022
+                    part.quad([(q.x, q.y, 0.0052) for q in (p0 - o, p1 - o, p1 + o, p0 + o)], "GlossSilver", normal=(0, 0, 1))
+            for k in range(-4, veins + 3):      # duas fileiras de células em cada vão, paralelas às nervuras e cortadas na medida da folha
+                yv, edge_ = y0 + L * 0.02 + step * k, 0.024 / ct
                 for j in range(2):
-                    v0 = 0.018 + (pitch - 0.036) * j / 2
-                    cells(part, rng, inside, (0.0, W * 0.8, v0, v0 + (pitch - 0.036) / 2) if s > 0 else (-W * 0.8, 0.0, v0, v0 + (pitch - 0.036) / 2), 0.15, 1.0, 0.004, 0.008, lean * s, (0.0, yv))
+                    la, lb = (yv + edge_ + (step - 2 * edge_) * q / 2 for q in (j, j + 1))
+                    ta, tb = span(la), span(lb)
+                    if not ta or not tb or min(ta[1] - ta[0], tb[1] - tb[0]) < 0.05:
+                        continue
+                    n_ = max(1, round(((ta[1] - ta[0]) + (tb[1] - tb[0])) / 2 / 0.17))
+                    for q in range(n_):
+                        cell((la, ta), (lb, tb), q / n_, (q + 1) / n_)
     part.transformed(m, build)
 
 
