@@ -81,25 +81,27 @@ def chute(part, profile, half, steel, soot=0.0):
 
 
 def scorch(part, bottom, knots, half, x0, x1):
-    """A fuligem do fundo da vala: cheia perto do defletor e cada vez mais rala para fora, em pinceladas finas no sentido do jato. De longe, elas se
-    juntam num esfumado; uma mancha só, de borda recortada, parecia uma sombra quebrada. `bottom(x)` é o fundo; `knots`, onde ele muda de inclinação."""
-    rng = B.seeded("fuligem")
+    """A fuligem do fundo da vala, em três tons de concreto queimado, do mais escuro, junto do defletor, ao mais claro. A borda de cada tom acaba em
+    pontas finas no sentido do jato, que entram no tom seguinte: de longe, vira um degradê. Uma mancha só, de borda recortada, parecia uma sombra
+    quebrada. `bottom(x)` é o fundo; `knots`, onde ele muda de inclinação."""
+    rng, m, w = B.seeded("fuligem"), 170, half * 0.99
     f1, f2, f3 = (rng.uniform(0, TAU) for _ in range(3))
-    full, w = x0 + (x1 - x0) * 0.24, half * 0.985
-    cuts = [x0] + [x for x in knots if x0 < x < full] + [full]
-    for a, b in zip(cuts, cuts[1:]):
-        part.quad([(a, -w, bottom(a) + 0.012), (b, -w, bottom(b) + 0.012), (b, w, bottom(b) + 0.012), (a, w, bottom(a) + 0.012)], "Dark", normal=(0, 0, 1))
-    for _ in range(int(3.6 * (x1 - full) * 2 * half)):
-        c = rng.uniform(-1, 1)                  # de um lado ao outro da vala: o meio queima mais longe
-        reach = 0.62 + 0.20 * (1 - c * c) + 0.06 * math.sin(3.1 * c + f1) + 0.05 * math.sin(7.3 * c + f2) + 0.03 * math.sin(17.0 * c + f3)
-        t = rng.random() ** 1.75
-        L, r = rng.uniform(1.0, 3.4) * (1.15 - 0.55 * t), rng.uniform(0.05, 0.17) * (1.25 - 0.85 * t)
-        a = full - 0.6 + (x1 - full) * reach * t
-        b, m = min(a + L, x1 - 0.05), a + L * rng.uniform(0.2, 0.5)
-        if m >= b:
-            continue
-        y = max(-w + r, min(w - r, c * w))
-        part.quad([(a, y, bottom(a) + 0.014), (m, y - r, bottom(m) + 0.014), (b, y + r * rng.uniform(-0.6, 0.6), bottom(b) + 0.014), (m, y + r, bottom(m) + 0.014)], "Dark", normal=(0, 0, 1), panel=rng.random())
+    L = x1 - x0
+    for i, (slot, front, fray) in enumerate((("SootLight", 0.80, 0.26), ("Soot", 0.56, 0.24), ("SootHeavy", 0.32, 0.20))):
+        up = 0.008 + 0.004 * i
+        at = lambda x, y: (x, y, bottom(x) + up)  # noqa: E731, B023
+        full = x0 + L * (front - 0.27)       # antes de onde a ponta mais curta acaba, para não marcar uma linha reta
+        cuts = [x0] + [x for x in knots if x0 < x < full] + [full]
+        for a, b in zip(cuts, cuts[1:]):
+            part.quad([at(a, -w), at(b, -w), at(b, w), at(a, w)], slot, normal=(0, 0, 1))
+        for k in range(m):
+            ya, yb = w * (2 * k / m - 1), w * (2 * (k + 1) / m - 1)
+            c = (ya + yb) / (2 * half)          # de um lado ao outro da vala: o meio queima mais longe
+            wave = 0.10 * (1 - c * c) - 0.06 + 0.030 * math.sin(3.1 * c + f1 + i) + 0.022 * math.sin(7.3 * c + f2 + 2 * i) + 0.014 * math.sin(17.0 * c + f3)
+            e = max(full + 0.1, min(x1 - 0.05, x0 + L * (front + wave + fray * (rng.random() ** 1.6 - 0.45))))
+            root = full + (e - full) * rng.uniform(0.15, 0.55)
+            over = (yb - ya) * 0.35             # as pontas se sobrepõem um pouco, para não sobrar fresta entre elas
+            part.quad([at(full - 0.02, max(-w, ya - over)), at(root, max(-w, ya - over)), at(e, ya + (yb - ya) * rng.random()), at(root, min(w, yb + over)), at(full - 0.02, min(w, yb + over))], slot, normal=(0, 0, 1))
 
 
 def kerb(part, x0, x1, half, h=0.5):

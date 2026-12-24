@@ -699,8 +699,8 @@ def water_tower(part):
     for k in range(4):
         r, zz = 0.70, D + 1.0
         xx = x - 10.2 - k * 1.9
-        ya = y + 2.6 - k * 1.75
-        yb = 12.6 - k * 1.75
+        ya = y - 2.65 + k * 1.75      # nesta ordem, uma não cruza a outra em nenhuma das duas curvas
+        yb = 7.35 + k * 1.75
         hx, zh = P.table[0], (P.table_top + D + 0.95) / 2        # a mesa fica mais alta que o tubo: ele sobe antes de entrar
         pipe(part, [(x - 4.0, ya, zz), (xx, ya, zz), (xx, yb, zz), (hx + 3.4, yb, zz), (hx + 1.5, yb, zh), (hx - 0.06, yb, zh)], r, "Livery")
         part.tube((hx + 0.04, yb, zh), (hx + 0.16, yb, zh), r * 1.02 + 0.03, "Metal", 32, caps=True, smooth=False)
@@ -708,7 +708,7 @@ def water_tower(part):
         for s_ in (0.30, 0.62):
             yy = ya + (yb - ya) * s_
             span(part, xx - 0.45, xx + 0.45, yy - 0.5, yy + 0.5, D, D + 0.5, "Concrete")
-        yy = ya + (yb - ya) * (0.42 + 0.05 * k)
+        yy = ya + (yb - ya) * (0.38 + 0.09 * k)
         part.tube((xx, yy - 0.35, zz), (xx, yy + 0.35, zz), r * 1.45, "Metal", 32, caps=True, smooth=False)
         part.tube((xx, yy, zz + r), (xx, yy, zz + r + 0.9), 0.20, "Metal", 18)
         R.rounded(part, xx, yy, 0.42, 0.42, 0.08, zz + r + 0.9, zz + r + 1.7, "Accent", bevel=0.05)

@@ -19,7 +19,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark", "Foil", "Solar", "Concrete", "Lamp", "Bark", "Leaf", "Fruit", "Stone", "Wood", "Wire",
+SLOTS = ("Body", "Livery", "Metal", "Nozzle", "Dark", "Foil", "Solar", "Concrete", "SootLight", "Soot", "SootHeavy", "Lamp", "Bark", "Leaf", "Fruit", "Stone", "Wood", "Wire",
          "Precast", "Ceramic", "Paint", "Lens", "Sign", "SignYellow", "Cloth", "Livery2", "Accent", "Glass",
          "Screen", "ScreenLine", "ScreenWarm", "LightPanel",
          "GlossWhite", "GlossBlack", "GlossSilver", "GlossRed", "GlossBlue", "GlossGreen", "GlossYellow", "Oak", "Regolith", "Foam")
@@ -47,6 +47,9 @@ _PREVIEW = {
     "Foil": dict(color=(0.85, 0.58, 0.22), metallic=1.0, roughness=0.28),
     "Solar": dict(color=(0.02, 0.035, 0.10), metallic=0.6, roughness=0.15),
     "Concrete": dict(color=(0.30, 0.29, 0.27), metallic=0.0, roughness=0.88),
+    "SootLight": dict(color=(0.205, 0.197, 0.184), metallic=0.0, roughness=0.92),       # o concreto queimado da vala de chamas, em três tons
+    "Soot": dict(color=(0.125, 0.119, 0.111), metallic=0.0, roughness=0.94),
+    "SootHeavy": dict(color=(0.058, 0.055, 0.052), metallic=0.0, roughness=0.95),
     "Lamp": dict(color=(0.60, 0.03, 0.02), metallic=0.0, roughness=0.30, emission=(1.0, 0.05, 0.02, 25.0)),
     "Bark": dict(color=(0.20, 0.17, 0.13), dry=(0.10, 0.08, 0.06), metallic=0.0, roughness=0.90),
     "Leaf": dict(color=(0.10, 0.20, 0.035), dry=(0.36, 0.27, 0.13), metallic=0.0, roughness=0.60),
