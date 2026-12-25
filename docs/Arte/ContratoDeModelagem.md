@@ -2282,6 +2282,18 @@ A vegetação já está no mapa da base (passo 4d da etapa M2.5 do [roadmap](../
 - [ISO 668](https://en.wikipedia.org/wiki/ISO_668), na Wikipédia, e a [especificação técnica de um contêiner seco de 20 pés](https://www.container-box.com/images/bh/tech.pdf) (container-box.com): as medidas, a abertura da porta, os bolsos de empilhadeira, as chapas, os trilhos, os cantos, as barras de travamento e as dobradiças.
 - [Perfil laterítico da Ilha de Itacupim](https://bdm.ufpa.br/bitstreams/a5cb9485-2a92-4426-b01d-e1233beb00bf/download) (UFPA): a crosta laterítica ferruginosa da região do Gurupi, no Pará, e não de Alcântara. Por isso a laterita saiu do bioma.
 
+## Objetos comuns
+
+As peças que aparecem em mais de um prédio ficam em arquivos próprios, e um defeito se conserta ali. **Nenhuma pode ter cara de maquete:** quem olha precisa saber o que é, mesmo de perto (regra no `CLAUDE.md`; a lista do que falta está no [Roadmap](../Roadmap.md)).
+
+| Peça | Arquivo |
+|---|---|
+| Mangueiras, motobomba e canhão de incêndio, sempre ligados a uma boca com posição e direção | `skid_props.py` |
+| Contêineres, portas, janelas e ar-condicionado | `container_props.py` |
+| Canos com curvas e flanges, registros, postes de luz e câmeras | `pad_props.py` |
+| Casa elétrica e transformador | `ehouse_props.py` |
+| Grama, árvores e cercas-vivas dos jardins (**a refazer**) | `props.py` |
+
 ## Pedidos
 
 Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa lê esta seção e responde aqui.

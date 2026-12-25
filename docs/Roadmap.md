@@ -2858,6 +2858,24 @@ As formas do pano ficam gravadas na própria peça, e dois números dizem quanto
 
 **O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574, das plataformas e das torres, também: os três níveis estão prontos, com as cópias e a área de pouso. As naves também. Faltam todos os outros prédios da base e, por último, a medição de desempenho.
 
+**Revisão dos objetos improvisados (obrigatória, pedida pelo dono do projeto em 25/12/2026).** Olhando os prédios com zoom, ele achou objetos com cara de "maquete de ensino fundamental": grama feita de pontinhas afiadas, árvores que parecem peças de montar, um canhão de espuma que ninguém reconhecia. A regra agora é que nada disso fica: todo objeto precisa ser reconhecido sem explicação e aguentar a câmera de perto, mesmo o que é só enfeite. Ela está no `CLAUDE.md` e vale para todo modelo novo.
+
+*A ideia em palavras simples:* um prédio caprichado com uma árvore de brinquedo na porta parece inteiro de brinquedo. Como muitos objetos saem da mesma peça comum, consertar a peça uma vez conserta todos os prédios que a usam. A lista abaixo é a primeira passada; cada prédio a completa quando chegar a vez dele.
+
+| Objeto | O defeito | Onde aparece | Quando |
+|---|---|---|---|
+| Canhão de incêndio | Um tubo vermelho com outro em cima | Bancada, plataformas, área de pouso | ✅ Refeito em 25/12/2026; falta o depósito |
+| Motobomba e mangueiras | A mangueira entrava no motor elétrico, ou acabava na beira de um cano | Bancada, plataforma de nível 1 | ✅ Refeitas em 25/12/2026; falta o depósito |
+| Grama dos jardins | Um tapete verde liso com pontas espetadas e espaçadas | Administração, controle, P&D, cargas, rastreio, portaria, bombeiros, solar, eólica, galpão de nível 3 | Antes do primeiro prédio com jardim |
+| Árvores dos jardins | Copa em bola, de losangos grandes, todas iguais | Os mesmos | Junto com a grama |
+| Arbustos e cercas-vivas | Um bloco verde com folhas espetadas | Os mesmos | Junto com a grama |
+| Cobertura do posto, batentes e bomba do depósito | Uma laje sobre postes quadrados, caixas amarelas soltas no chão | Depósito | No depósito |
+| Estantes de peças | Caixas lisas sem nada escrito, no lugar de peças | Fábrica, galpão | Na fábrica |
+| Janelas | Um retângulo preto colado na parede | Fábrica de nível 1, contêineres do depósito e do galpão | Em cada um |
+| Pátio de treino dos bombeiros | Caçambas, tapume e contêineres de formas simples | Bombeiros | No apoio |
+
+A vegetação do cenário (`build_flora.py`) já tem espécies de verdade, com folhas e troncos próprios, e serve de ponto de partida para os jardins.
+
 **A ordem dos prédios (aprovada em 24/12/2026).** Antes de mexer no primeiro, todos foram olhados e conferidos. Os quatro mais antigos são os mais fracos, e muitos defeitos se repetem: uma cobertura solar consertada na origem resolve em vários prédios. Vai um pacote por prédio, nesta ordem:
 
 | # | Prédio | Partes soltas | Pontas no ar | O que mais pesa |
