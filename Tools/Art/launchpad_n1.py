@@ -2,6 +2,7 @@
 ergue o foguete e deita antes do voo, e tudo o mais sobre rodas: a carreta de oxigênio, os tanques em contêiner, o gerador, as torres de luz."""
 
 import math
+from types import SimpleNamespace
 
 from mathutils import Matrix, Vector
 
@@ -16,12 +17,16 @@ import launchpad_levels_params as L
 import pad_props as G
 import payload_props as Y
 import props as R
+import skid_props as H
 import truck
 from build_support import lattice, wire
 from lab_props import solid_lathe
 
 P, D, TAU = L.N1, L.D, 2 * math.pi
 span, put = G.span, G.put
+
+
+SPLIT = (-11.4, -5.7, D + 0.26)     # o divisor da água, no chão
 
 
 def pit(part):
@@ -82,7 +87,7 @@ def table(part, grip=0.0):
     for k in range(12):
         a = TAU * k / 12 + 0.13
         part.tube((1.12 * math.cos(a), 1.12 * math.sin(a), zt - 0.40), (0.90 * math.cos(a), 0.90 * math.sin(a), zt - 0.52), 0.022, "Metal", 8, caps=True)
-    truck.hose(part, [(1.12, -0.2, zt - 0.40), (1.9, -0.9, zt - 0.45), (2.9, -2.6, D + 0.1), (2.0, -5.6, D + 0.1), (-5.0, -6.6, D + 0.1), (-10.2, -7.2, D + 0.1), (-11.6, -8.0, D + 0.5)], 0.06)
+    truck.hose(part, [(1.12, -0.2, zt - 0.40), (1.9, -0.9, zt - 0.45), (2.9, -2.6, D + 0.1), (2.0, -5.6, D + 0.1), (-5.0, -6.6, D + 0.1), (-9.4, -5.9, D + 0.1), (-10.7, -5.7, D + 0.24), (-11.12, -5.7, D + 0.26)], 0.06)
     for k in range(4):          # escadinha do lado leste
         part.box((h + 0.12 + k * 0.26, 1.0, zt - 0.06 - k * 0.22), (0.26, 0.8, 0.035), "Metal")
     for s in (-1, 1):
@@ -271,19 +276,26 @@ def ibc(part, x, y, rng):
 
 def water_point(part, rng):
     """Fileira de tanques de água, a motobomba e as mangueiras de coleta."""
+    front = SimpleNamespace(uniform=lambda a, b: 90.0)          # as torneiras olham para o pátio, e a mangueira começa nelas
     for i in range(2):
         for k in range(5):
-            ibc(part, -20.2 + k * 1.4, -12.0 + i * 1.3, rng)
-    for k in range(5):
-        truck.hose(part, [(-19.5 + k * 1.4, -10.7, D + 0.26), (-19.1 + k * 1.4, -10.2, D + 0.06), (-18.6 + k * 1.2, -9.2, D + 0.06), (-13.9, -8.3, D + 0.5)], 0.03)
-    DP.pump_skid(part, -12.6, -8.1, "GlossRed")
-    for y in (-6.2,):           # canhões de água portáteis
-        for x in (-19.0, -15.5):
-            for k in range(3):
-                a = TAU * k / 3 + 0.4
-                part.tube((x, y, D + 0.5), (x + 0.6 * math.cos(a), y + 0.6 * math.sin(a), D + 0.02), 0.03, "GlossRed", 8, caps=True)
-            part.tube((x, y, D + 0.45), (x, y, D + 0.85), 0.06, "GlossRed", 14, caps=True)
-            part.tube((x - 0.1, y, D + 0.80), (x + 0.85, y + 0.25, D + 1.25), 0.05, "Metal", 14, caps=True)
+            ibc(part, -20.2 + k * 1.4, -12.0 + i * 1.3, front if i else rng)
+    ins, out = H.pump(part, -11.2, -8.1, "GlossRed", (0.0, 1.0), 5, 0.03, 0.06)
+    for k in range(5):          # cada tanque da frente tem a sua entrada no coletor da bomba
+        x, lane = -20.2 + k * 1.4, ins[4 - k][0].y
+        H.hose(part, ((x, -10.02, D + 0.26), (0, 1, 0)), ins[4 - k], 0.03, [(x + 0.05, lane - 0.85), (x + 0.75, lane)] + ([(-13.9, lane)] if k < 3 else []))
+    # a descarga vai a um divisor no chão, e dele saem a linha da mesa e a dos dois canhões
+    x, y, z = SPLIT
+    R.rounded(part, x, y, 0.20, 0.34, 0.04, D, z + 0.12, "GlossRed", bevel=0.03)
+    H.hose(part, out, ((x, y - 0.40, z), (0, -1, 0)), 0.06)
+    for a, b in (((0, -0.30), (0, -0.40)), ((0.16, 0), (0.30, 0)), ((-0.16, 0.18), (-0.30, 0.18)), ((-0.16, -0.18), (-0.30, -0.18))):
+        part.tube((x + a[0], y + a[1], z), (x + b[0], y + b[1], z), 0.055, "Metal", 20, caps=True)
+    for dy in (-0.18, 0.0, 0.18):
+        part.tube((x, y + dy, z + 0.10), (x, y + dy, z + 0.20), 0.016, "Metal", 10, caps=True)
+        part.box((x + 0.05, y + dy, z + 0.205), (0.16, 0.030, 0.018), "Accent")
+    for mx, dy, way in ((-15.5, 0.18, [(-13.4, y + 0.10), (-15.0, -7.05)]), (-19.0, -0.18, [(-13.0, -7.25), (-16.0, -7.35), (-18.6, -7.2)])):
+        port = H.monitor(part, mx, -6.0, 16.0, 30.0, foam=False, portable=True)
+        H.hose(part, ((x - 0.30, y + dy, z), (-1, 0, 0)), port, 0.045, way)
 
 
 def instruments(part, rng):

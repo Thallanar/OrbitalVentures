@@ -718,15 +718,15 @@ def build_level(level):
     part = artlib.Part(T.asset(level))
     B.slab(part, T.footprint(level), f"bancada{level}")
     bench(part, level)
-    if level == 1:
-        road(part, 16.6, 22.0, 41.0, 83.0)
+    if level != 2:                      # a do nível 2, com a faixa do meio, está em teststand_n2.py
+        for r in T.roads(level):
+            road(part, *r)
     if level >= 3:
         stage_tower(part, level)
         water_tower(part)
         tank_farm(part)
         bunker(part)
         carrier_rails(part, 10.5, 65.0, T.TOWER[1], 5.0)
-        road(part, 27.0, 34.0, 8.0, 83.0)
     if level >= 3:
         steam_plant(part)
         twin_stand(part)
@@ -736,8 +736,6 @@ def build_level(level):
         ops_center(part, T.solid("Controle"))
         for (_, y, _), g in ((T.TWIN_A, 7.0), (T.TWIN_B, 5.0)):
             carrier_rails(part, 18.0, 105.0, y, g)
-        road(part, 99.0, 105.0, -78.0, 83.0)
-        road(part, 34.0, 99.0, 70.0, 77.0)
     for i, (x, y, top) in enumerate(T.masts(level) if level > 2 else ()):       # os outros estão em teststand_n1.py e teststand_n2.py
         mast(part, x, y, top, lights=i < len(T.MASTS[1]))
     check_clearance(part, level)
@@ -833,7 +831,7 @@ def review(objs):
             ("N2_linhas", (14.5, 9.0, 5.4), (4.6, 21.0, 1.4), 26, 0.3), ("N2_registros", (-3.6, 21.8, 3.6), (0.4, 29.0, 1.8), 26, 0.6), ("N2_querosene", (27.0, 17.0, 7.0), (14.0, 28.0, 3.2), 28, 0.3),
             ("N2_gas", (4.0, 47.0, 5.0), (13.5, 39.0, 3.6), 28, 0.5), ("N2_banco", (17.5, 57.0, 5.4), (1.5, 60.5, 3.2), 24, 0.9), ("N2_entrada", (4.5, 46.5, 4.2), (-1.0, 52.6, 1.2), 28, 0.5),
             ("N2_silenciador", (-17.0, 73.0, 6.6), (-14.0, 60.0, 2.4), 26, 0.3), ("N2_chamine", (-56.0, 44.0, 20.0), (-38.0, 60.0, 10.0), 30, 0.3), ("N2_casamata", (22.0, 16.0, 12.0), (45.0, 31.0, 4.0), 28, 0.1),
-            ("N2_porta", (65.0, 32.6, 2.6), (54.0, 31.0, 2.0), 32, 0.7), ("N2_poste", (-31.0, -26.0, 17.5), (-22.0, -16.0, 14.0), 30, 0.2)],
+            ("N2_porta", (65.0, 32.6, 2.6), (54.0, 31.0, 2.0), 32, 0.7), ("N2_espuma", (-15.6, 28.2, 2.9), (-12.9, 31.7, 1.35), 32, 0.2), ("N2_poste", (-31.0, -26.0, 17.5), (-22.0, -16.0, 14.0), 30, 0.2)],
         3: [("N3", (175.0, 150.0, 115.0), (-12.0, -42.0, 32.0), 26), ("N3_dupla", (96.0, -78.0, 18.0), (0.0, -99.0, 52.0), 20, 0.8),
             ("N3_vacuo", (-58.0, 42.0, 24.0), (-4.0, 4.0, 18.0), 24, 0.3), ("N3_jato", (-112.0, -158.0, 34.0), (-8.0, -98.0, 40.0), 22, 0.6),
             ("N3_cima", (-9.0, -26.0, 400.0), (-9.0, -25.9, 0.0), 34)],

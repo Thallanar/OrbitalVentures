@@ -15,6 +15,7 @@ import build_teststand as T
 import car
 import pad_props as G
 import props as R
+import skid_props as H
 import teststand_n1 as N
 import teststand_params as P
 import teststand_props as S
@@ -1336,7 +1337,7 @@ def yard(part, start):
     G.rails_in_deck(part, "x", 10.2, 65.0, 5.0)
     for s in (-1, 1):                           # os para-choques, no fim dos trilhos, junto da torre
         put(part, 10.35, s * 2.5, D, 0, lambda: (R.rounded(part, 0, 0, 0.32, 0.45, 0.05, 0.0, 0.75, "Concrete", bevel=0.05), part.tube((0.30, 0, 0.55), (0.62, 0, 0.55), 0.12, "Dark", 20, caps=True), part.tube((0.60, 0, 0.55), (0.66, 0, 0.55), 0.18, "Accent", 24, caps=True)))
-    T.road(part, 27.0, 34.0, 8.0, 83.0)
+    T.road(part, *P.roads(2)[0])
     for k in range(12):                         # a faixa do meio
         G.ground_paint(part, 30.44, 30.56, 10.0 + k * 6.0, 13.0 + k * 6.0, "Body", 0.014)
     for i, (x, y, top) in enumerate(P.masts(2)):
@@ -1349,10 +1350,8 @@ def yard(part, start):
     from build_support import hydrant  # noqa: PLC0415
     for x, y in ((-14.5, 15.0), (25.4, 20.0), (12.8, 55.0), (-14.5, 46.5)):
         hydrant(part, x, y)
-    for x, y, a in ((-13.4, 30.0, 10), (25.6, 33.0, 172)):  # canhões de espuma, virados para os tanques
-        solid_lathe(part, [(0.30, D), (0.30, D + 0.06), (0.11, D + 0.08), (0.11, D + 1.5), (0.18, D + 1.52), (0.18, D + 1.75), (0.0, D + 1.78)], "GlossRed", 24, (x, y))
-        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-        part.tube((x - 0.25 * c, y - 0.25 * s, D + 1.55), (x + 1.3 * c, y + 1.3 * s, D + 2.15), 0.085, "GlossRed", 18, caps=True)
+    for x, y, a in ((-13.4, 31.6, -8), (25.4, 33.0, 188)):  # canhões de espuma, virados para os tanques
+        H.monitor(part, x, y, a)
     # os cabos: da casamata ao armário da torre, e do banco à caixa da célula
     covered_trench(part, [(44.0, 19.9), (44.0, 18.2), (8.7, 18.2), (8.7, 10.6)])
     span(part, 8.2, 9.2, 9.42, 10.1, D, D + 0.12, "Concrete")

@@ -14,6 +14,7 @@ import encaixe
 import launchpad_params as P
 import pad_props as G
 import props as R
+import skid_props as H
 import truck
 from lab_props import solid_lathe
 
@@ -369,9 +370,8 @@ def yard(part):
     from build_support import hydrant
     for x, y in ((-18.0, 27.0), (-18.0, -28.0), (36.0, 14.0), (36.0, -14.0)):
         hydrant(part, x, y)
-    for x, y in ((-19.0, -13.0), (-20.0, 25.5)):      # canhões de espuma virados para os tanques
-        solid_lathe(part, [(0.30, D), (0.30, D + 0.06), (0.11, D + 0.08), (0.11, D + 1.5), (0.18, D + 1.52), (0.18, D + 1.75), (0.0, D + 1.78)], "GlossRed", 22, (x, y))
-        part.tube((x + 0.25, y, D + 1.65), (x - 1.3, y - (0.5 if y < 0 else 0.9), D + 2.15), 0.085, "GlossRed", 16, caps=True)
+    for x, y, a in ((-19.0, -13.0, -159), (-20.0, 25.5, -145)):      # canhões de espuma virados para os tanques
+        H.monitor(part, x, y, a)
     put(part, 30.0, 29.0, D, 180, lambda: car.van(part))
     for x, y in ((24.5, 27.4), (24.5, 30.6), (33.4, 27.4), (33.4, 30.6)):
         truck.cone(part, x, y)

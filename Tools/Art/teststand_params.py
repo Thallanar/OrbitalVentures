@@ -49,7 +49,7 @@ TWIN_BASE = 24.0                    # topo da base maciça
 TWIN_TOP = 100.0
 
 MASTS = {                           # mastros: (x, y, altura). No nível 1, de luz; depois, para-raios
-    1: ((-30.0, 46.0, 14.0), (28.0, 78.0, 14.0)),
+    1: ((-30.0, 46.0, 14.0), (24.5, 78.0, 14.0)),
     2: ((-22.0, -16.0, 58.0), (14.0, 14.0, 58.0)),
     3: ((-34.0, -130.0, 128.0), (-34.0, -70.0, 128.0)),
 }
@@ -75,6 +75,19 @@ SOLIDS = {
     "Agua": (3, 3, 28.0, 66.0, -70.0, -48.0),
     "Controle": (3, 3, 74.0, 98.0, -66.0, -26.0),
 }
+
+
+# As pistas de asfalto: nome -> (primeiro nível, último nível, x0, x1, y0, y1). Nenhum poste nem construção pode ficar em cima
+ROADS = {
+    "PistaN1": (1, 1, 16.6, 22.0, 41.0, 83.0),
+    "Pista": (2, 3, 27.0, 34.0, 8.0, 83.0),
+    "PistaLeste": (3, 3, 99.0, 105.0, -78.0, 83.0),
+    "PistaNorte": (3, 3, 34.0, 99.0, 70.0, 77.0),
+}
+
+
+def roads(level):
+    return [r[2:] for r in ROADS.values() if r[0] <= level <= r[1]]
 
 
 def solid(name):
@@ -115,7 +128,7 @@ def logo_sockets(level):
 
 
 def check():
-    layout.check("teststand_params", SOLIDS, FOOTPRINTS, masts)
+    layout.check("teststand_params", {**SOLIDS, **ROADS}, FOOTPRINTS, masts)
     if K.HARRIER1_VAC.exit_z + TOWER[2] < TOWER_PIER:
         raise ValueError("teststand_params: o bocal do motor de vácuo entra nos pilares da torre")
 

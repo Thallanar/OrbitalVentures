@@ -134,3 +134,108 @@ def pump(part, x, y, slot="Livery", out=(0.0, -1.0), inlets=1, r_in=0.05, r_out=
             ins.append((Vector((xi, yy, zc)), Vector((-1, 0, 0))))
         part.box((xh, y, (top + zc - rs) / 2), (0.07, 0.10, zc - rs - top), "Metal")
     return ins, (end, o)
+
+
+# --- Canhão de água e espuma -----------------------------------------------------------------------------------------------------------------------
+
+def monitor(part, x, y, yaw, elev=28.0, foam=True, portable=False, z=None):
+    """Canhão de incêndio apontado para `yaw`, inclinado `elev` graus: a base com o registro, a mesa que gira, os dois braços por onde a água sobe, o tubo e o
+    bocal. Com `foam`, o bocal largo que puxa o ar e o tambor do concentrado. `portable`: sobre um tripé, com a boca da mangueira; devolve essa boca."""
+    z = D if z is None else z
+    red, h = "GlossRed", 0.45 if portable else 1.25            # a altura da mesa que gira
+
+    def bolt_ring(r, zz, n, t=0.0):
+        for k in range(n):
+            a = TAU * (k + 0.5) / n + t
+            part.tube((r * math.cos(a), r * math.sin(a), zz), (r * math.cos(a), r * math.sin(a), zz + 0.022), 0.011, "Dark", 6, caps=True, smooth=False)
+
+    def wheel(c, axis, r):
+        q = Vector(axis).to_track_quat("Z", "Y").to_matrix().to_4x4()
+
+        def make():
+            part.lathe([(r + 0.012 * math.cos(TAU * k / 8), 0.012 * math.sin(TAU * k / 8)) for k in range(9)], "Dark", 26)
+            for k in range(3):
+                part.box((0, 0, 0), (2 * r, 0.014, 0.012), "Metal", rotation_z=math.pi / 3 * k)
+            part.tube((0, 0, -0.02), (0, 0, 0.02), 0.025, "Metal", 14, caps=True)
+        part.transformed(Matrix.Translation(c) @ q, make)
+
+    def make():
+        if portable:
+            for k in range(3):
+                a = TAU * k / 3 + math.pi / 3
+                c, s = math.cos(a), math.sin(a)
+                part.tube((0.08 * c, 0.08 * s, h - 0.12), (0.74 * c, 0.74 * s, 0.05), 0.026, "Metal", 14, caps=True)
+                part.tube((0.05 * c, 0.05 * s, 0.17), (0.50 * c, 0.50 * s, 0.17), 0.016, "Metal", 10, caps=True)
+                part.box((0.75 * c, 0.75 * s, 0.022), (0.17, 0.10, 0.044), "Dark", rotation_z=a)
+            solid_lathe(part, [(0.0, 0.10), (0.085, 0.10), (0.085, h - 0.06), (0.0, h - 0.06)], red, 28)
+            part.tube((0, -0.05, 0.22), (0, -0.30, 0.22), 0.060, red, 22, caps=True)
+            part.tube((0, -0.27, 0.22), (0, -0.33, 0.22), 0.082, "Metal", 22, caps=True, smooth=False)
+        else:
+            R.rounded(part, 0, 0, 0.42, 0.42, 0.04, -0.02, 0.16, "Concrete", bevel=0.03)
+            solid_lathe(part, [(0.19, 0.16), (0.19, 0.19), (0.085, 0.19), (0.085, h - 0.06)], red, 30)
+            bolt_ring(0.15, 0.19, 8)
+            G.line_valve(part, Vector((0, 0, 0.58)), (0, 0, 1), 0.085, up=(-1, 0, 0))
+        # a mesa que gira, com o volante de direção
+        solid_lathe(part, [(0.0, h - 0.07), (0.15, h - 0.07), (0.15, h - 0.035), (0.13, h - 0.035), (0.13, h + 0.035), (0.15, h + 0.035), (0.15, h + 0.07), (0.0, h + 0.07)], "Metal", 32)
+        bolt_ring(0.135, h + 0.07, 8)
+        part.box((0.0, 0.17, h), (0.12, 0.10, 0.09), red)
+        part.tube((0.0, 0.20, h), (0.0, 0.31, h), 0.014, "Metal", 12, caps=True)
+        wheel((0.0, 0.31, h), (0, 1, 0), 0.10)
+        # os dois braços: a água se divide no cubo de baixo e se junta no de cima
+        z0, z1 = h + 0.15, h + 0.62
+        solid_lathe(part, [(0.075, h + 0.06), (0.075, z0)], red, 26)
+        part.tube((0, -0.24, z0), (0, 0.24, z0), 0.085, red, 28, caps=True)
+        part.tube((0, -0.24, z1), (0, 0.24, z1), 0.080, red, 28, caps=True)
+        for s in (-1, 1):
+            G.bend_pipe(part, [(0, s * 0.18, z0), (-0.05, s * 0.18, z0), (-0.27, s * 0.18, z0 + 0.10), (-0.27, s * 0.18, z1 - 0.10), (-0.05, s * 0.18, z1), (0, s * 0.18, z1)], 0.055, red, flanges=False, bend=1.7)
+            for zz, r in ((z0, 0.085), (z1, 0.080)):
+                part.tube((0, s * 0.24, zz), (0, s * 0.265, zz), r + 0.02, "Metal", 26, caps=True, smooth=False)
+        # o tubo, inclinado, com o anel que endireita o jato
+        e = math.radians(elev)
+        m = Matrix.Translation((0, 0, z1)) @ Matrix.Rotation(math.pi / 2 - e, 4, "Y")
+
+        def barrel():
+            solid_lathe(part, [(0.075, 0.03), (0.075, 0.14), (0.10, 0.14), (0.10, 0.17), (0.075, 0.17), (0.072, 0.20), (0.058, 0.95), (0.075, 0.95), (0.075, 1.00)], red, 30)
+            if foam:                            # o bocal de espuma: largo, com as janelas por onde o ar entra
+                solid_lathe(part, [(0.0, 0.985), (0.078, 0.985), (0.118, 1.06), (0.118, 1.62), (0.135, 1.66), (0.135, 1.70), (0.115, 1.70)], "GlossWhite", 32)
+                part.lathe([(0.115, 1.70), (0.105, 1.30), (0.0, 1.30)], "Dark", 32)
+                solid_lathe(part, [(0.119, 1.56), (0.123, 1.56), (0.123, 1.61), (0.119, 1.61)], "Accent", 32)
+                for k in range(6):
+                    a = TAU * k / 6
+                    part.box((0.112 * math.cos(a), 0.112 * math.sin(a), 1.17), (0.018, 0.055, 0.15), "Dark", rotation_z=a)
+            else:                               # o bocal de água: fino, com o anel que abre o jato em leque
+                solid_lathe(part, [(0.0, 0.985), (0.078, 0.985), (0.088, 1.01), (0.088, 1.16), (0.070, 1.18), (0.092, 1.26), (0.078, 1.26)], "Metal", 32)
+                part.lathe([(0.078, 1.26), (0.050, 1.16), (0.0, 1.16)], "Dark", 32)
+                solid_lathe(part, [(0.089, 1.06), (0.095, 1.06), (0.095, 1.12), (0.089, 1.12)], "Accent", 32)
+        part.transformed(m, barrel)
+        d = Vector((math.cos(e), 0, math.sin(e)))
+        top = Vector((0, 0, z1))
+        for s in (-1, 1):                       # os punhos de quem aponta, atrás
+            a = top + Vector((0, s * 0.045, 0)) - d * 0.02
+            b = top - d * 0.62 + Vector((0, s * 0.085, 0))
+            part.tube(a, b, 0.013, "Metal", 12, caps=True)
+            part.tube(b + (a - b).normalized() * 0.16, b - (a - b).normalized() * 0.01, 0.020, "Dark", 14, caps=True)
+        # o fuso que inclina o tubo, com o volante
+        p, q = Vector((0.12, 0, h + 0.10)), top + d * 0.40 - Vector((-d.z, 0, d.x)) * 0.07
+        u = (q - p).normalized()
+        part.box((0.12, 0, h + 0.09), (0.06, 0.05, 0.09), "Metal")
+        part.tube(p, q, 0.016, "GlossSilver", 14, caps=True)
+        part.tube(p + u * 0.10, p + u * 0.26, 0.030, "Metal", 16, caps=True)
+        part.tube(p + u * 0.18, p + u * 0.18 + Vector((0, -0.17, 0)), 0.011, "Metal", 10, caps=True)
+        wheel(p + u * 0.18 + Vector((0, -0.17, 0)), (0, 1, 0), 0.075)
+        if foam and not portable:               # o tambor do concentrado e a mangueirinha que o puxa para a linha
+            bx, by = -0.30, 0.78
+            solid_lathe(part, [(0.0, 0.0), (0.285, 0.0), (0.29, 0.02), (0.29, 0.29), (0.30, 0.30), (0.29, 0.31), (0.29, 0.58), (0.30, 0.59), (0.29, 0.60), (0.29, 0.87), (0.285, 0.89), (0.27, 0.89), (0.27, 0.87), (0.0, 0.87)], "GlossBlue", 36, (bx, by))
+            for u_, r_ in ((0.17, 0.035), (-0.17, 0.022)):
+                part.tube((bx + u_, by, 0.865), (bx + u_, by, 0.895), r_, "Metal", 16, caps=True)
+            part.lathe([(0.293, 0.36), (0.293, 0.53)], "GlossWhite", 60, theta0=math.radians(150), theta1=math.radians(250), offset=(bx, by))
+            c = [Vector((bx + 0.17, by, 0.89)), Vector((bx + 0.17, by, 1.22)), Vector((0.0, 0.42, 1.10)), Vector((0.0, 0.06, 0.98))]
+            part.sweep(bezier(*c, 20), [0.017] * 21, "Dark", sides=12, cap=True)
+            part.tube((0.0, 0.06, 0.98), (0.0, 0.13, 1.003), 0.030, "Metal", 16, caps=True)
+        if not portable:                        # a placa, que diz o que é
+            part.box((-0.10, -0.20, 0.93), (0.018, 0.34, 0.13), "GlossWhite")
+            part.box((-0.05, -0.08, 0.93), (0.11, 0.05, 0.03), "Metal")
+            R.sign(part, "ESPUMA" if foam else "ÁGUA", -0.110, -0.20, 0.93, 0.075, red, facing="-X", depth=0.012)
+    m = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z")
+    part.transformed(m, make)
+    return m @ Vector((0, -0.33, 0.22)), (m.to_3x3() @ Vector((0, -1, 0)))

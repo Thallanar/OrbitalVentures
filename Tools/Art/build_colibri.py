@@ -28,6 +28,7 @@ import launchpad_n1 as N1  # noqa: E402
 import pad_props as PP  # noqa: E402
 import props as PR  # noqa: E402
 import rocket_props as D  # noqa: E402
+import skid_props as SK  # noqa: E402
 from build_kestrel9 import export, offset_inward  # noqa: E402
 from build_support import hydrant  # noqa: E402
 from build_teststand import pipe, span  # noqa: E402
@@ -495,15 +496,7 @@ def landing_pad():
         t = math.radians(45 + 90 * k)
         x, y = 20.2 * math.cos(t), 20.2 * math.sin(t)
 
-        def monitor():
-            solid_lathe(part, [(0.75, 0.0), (0.75, 0.25), (0.35, 0.25), (0.22, 0.45), (0.22, 1.5), (0.34, 1.52), (0.34, 1.75), (0.0, 1.8)], "GlossRed", 28)
-            part.tube((-0.1, 0, 1.95), (-1.9, 0, 2.7), 0.12, "GlossRed", 20, caps=True)
-            part.tube((-1.85, 0, 2.68), (-2.1, 0, 2.785), 0.17, "Metal", 20, caps=True)
-            part.tube((-0.15, 0, 1.6), (-0.15, 0, 2.0), 0.16, "Metal", 20, caps=True)
-            for s in (-1, 1):
-                part.tube((0.0, s * 0.2, 1.2), (0.0, s * 0.62, 1.2), 0.03, "Metal", 10, caps=True)
-            part.tube((0.0, 0.62, 1.2), (0.0, 0.66, 1.2), 0.16, "Accent", 20, caps=True)
-        PR.put(part, x, y, z, 45 + 90 * k, monitor)
+        SK.monitor(part, x, y, 225 + 90 * k, 32.0, foam=k % 2 == 0, z=z)
         PP.flood_mast(part, 21.8 * math.copysign(1, math.cos(t)), 21.8 * math.copysign(1, math.sin(t)), 15.0, (0.0, 0.0, 1.0), 2, 3)
     pipe(part, [(22.6, -18.5, z + 0.35), (22.6, 18.5, z + 0.35)], 0.16, "GlossRed")
     for y in (-15, -5, 5, 15):
