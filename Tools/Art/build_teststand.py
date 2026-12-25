@@ -27,7 +27,7 @@ from build_kestrel9 import export  # noqa: E402
 
 OUT = B.OUT
 D = T.DECK_Z
-REVISED = (1,)                      # os níveis que já passaram pelo repasse: neles, uma parte solta para o gerador
+REVISED = (1, 2)                     # os níveis que já passaram pelo repasse: neles, uma parte solta para o gerador
 
 
 # --- Peças comuns -----------------------------------------------------------------------------------------
@@ -234,9 +234,9 @@ def buttress(part, x0, x1, y, w, z0, z1):
 
 def bench(part, level):
     """O bloco de empuxo e o berço do motor são os mesmos nos três níveis (teststand_props.py); o que os cerca é reformado."""
-    import teststand_n1, teststand_props  # noqa: E401, PLC0415 — os dois importam este arquivo
-    if level == 1:
-        teststand_n1.build(part)
+    import teststand_n1, teststand_n2, teststand_props  # noqa: E401, PLC0415 — os três importam este arquivo
+    if level < 3:
+        (teststand_n1 if level == 1 else teststand_n2).build(part)
     else:
         teststand_props.bench_head(part, -1)
         bench_cell(part, *T.BENCH)
@@ -720,7 +720,7 @@ def build_level(level):
     bench(part, level)
     if level == 1:
         road(part, 16.6, 22.0, 41.0, 83.0)
-    if level >= 2:
+    if level >= 3:
         stage_tower(part, level)
         water_tower(part)
         tank_farm(part)
@@ -738,7 +738,7 @@ def build_level(level):
             carrier_rails(part, 18.0, 105.0, y, g)
         road(part, 99.0, 105.0, -78.0, 83.0)
         road(part, 34.0, 99.0, 70.0, 77.0)
-    for i, (x, y, top) in enumerate(T.masts(level) if level > 1 else ()):       # os do nível 1 estão no teststand_n1.py
+    for i, (x, y, top) in enumerate(T.masts(level) if level > 2 else ()):       # os outros estão em teststand_n1.py e teststand_n2.py
         mast(part, x, y, top, lights=i < len(T.MASTS[1]))
     check_clearance(part, level)
     if level in REVISED:
@@ -826,8 +826,14 @@ def review(objs):
             ("N1_rampa", (-4.6, 52.6, 5.0), (-14.6, 61.0, 1.9), 28, 0.3), ("N1_carreta", (-10.5, 66.0, 5.2), (0.0, 74.0, 1.8), 26, 0.3),
             ("N1_rodas", (-10.5, 69.6, 1.7), (-4.2, 74.3, 1.3), 28, 0.4), ("N1_controle", (13.4, 50.4, 6.2), (25.6, 59.6, 2.6), 26, 0.2),
             ("N1_escada", (18.2, 47.6, 3.4), (24.2, 54.6, 2.8), 28, 0.3), ("N1_teto", (15.5, 66.5, 10.5), (25.4, 58.0, 5.2), 34, 0.1), ("N1_fundos", (40.0, 48.0, 8.0), (27.0, 62.0, 2.0), 28, 0.3)],
-        2: [("N2", (112.0, 118.0, 70.0), (-4.0, 12.0, 12.0), 26), ("N2_torre", (-46.0, -40.0, 14.0), (2.0, -2.0, 22.0), 24, 0.6),
-            ("N2_celula", (-62.0, 104.0, 26.0), (-14.0, 58.0, 4.0), 28)],
+        2: [("N2", (112.0, 118.0, 70.0), (-4.0, 12.0, 12.0), 26), ("N2_torre", (-46.0, -40.0, 14.0), (2.0, -2.0, 22.0), 24, 0.6), ("N2_celula", (-62.0, 104.0, 26.0), (-14.0, 58.0, 4.0), 28),
+            ("N2_frente", (46.0, 6.0, 18.0), (0.0, 0.0, 24.0), 26, 0.4), ("N2_pisos", (15.0, -13.5, 30.5), (0.0, 0.0, 25.0), 26, 0.4), ("N2_anel", (6.2, -3.6, 23.6), (0.2, 0.6, 20.8), 24, 0.6),
+            ("N2_escada", (-16.0, 24.0, 22.0), (-1.0, 9.5, 21.0), 28, 0.3), ("N2_balde", (-27.0, 0.0, 6.5), (0.0, 0.0, 6.8), 26, 0.8), ("N2_portico", (28.0, 16.0, 53.0), (5.0, 0.0, 46.5), 30, 0.1),
+            ("N2_caixa", (24.0, -46.0, 38.0), (0.0, -28.0, 30.0), 30, 0.2), ("N2_caixa_pe", (13.0, -23.0, 4.6), (2.0, -21.0, 2.2), 26, 0.4), ("N2_tanques", (-20.0, 14.0, 15.0), (2.0, 31.0, 5.0), 26, 0.2),
+            ("N2_linhas", (14.5, 9.0, 5.4), (4.6, 21.0, 1.4), 26, 0.3), ("N2_registros", (-3.6, 21.8, 3.6), (0.4, 29.0, 1.8), 26, 0.6), ("N2_querosene", (27.0, 17.0, 7.0), (14.0, 28.0, 3.2), 28, 0.3),
+            ("N2_gas", (4.0, 47.0, 5.0), (13.5, 39.0, 3.6), 28, 0.5), ("N2_banco", (17.5, 57.0, 5.4), (1.5, 60.5, 3.2), 24, 0.9), ("N2_entrada", (4.5, 46.5, 4.2), (-1.0, 52.6, 1.2), 28, 0.5),
+            ("N2_silenciador", (-17.0, 73.0, 6.6), (-14.0, 60.0, 2.4), 26, 0.3), ("N2_chamine", (-56.0, 44.0, 20.0), (-38.0, 60.0, 10.0), 30, 0.3), ("N2_casamata", (22.0, 16.0, 12.0), (45.0, 31.0, 4.0), 28, 0.1),
+            ("N2_porta", (65.0, 32.6, 2.6), (54.0, 31.0, 2.0), 32, 0.7), ("N2_poste", (-31.0, -26.0, 17.5), (-22.0, -16.0, 14.0), 30, 0.2)],
         3: [("N3", (175.0, 150.0, 115.0), (-12.0, -42.0, 32.0), 26), ("N3_dupla", (96.0, -78.0, 18.0), (0.0, -99.0, 52.0), 20, 0.8),
             ("N3_vacuo", (-58.0, 42.0, 24.0), (-4.0, 4.0, 18.0), 24, 0.3), ("N3_jato", (-112.0, -158.0, 34.0), (-8.0, -98.0, 40.0), 22, 0.6),
             ("N3_cima", (-9.0, -26.0, 400.0), (-9.0, -25.9, 0.0), 34)],
@@ -855,7 +861,8 @@ def main():
     artlib.reset_scene()
     OUT.mkdir(parents=True, exist_ok=True)
     built = []
-    for level in T.LEVELS:
+    levels = next(([int(c) for c in a.split("=")[1].split(",")] for a in args if a.startswith("--nivel=")), T.LEVELS)       # --nivel=2: só um, para corrigir sem esperar
+    for level in levels:
         obj = build_level(level)
         built.append(obj)
         lo = [min(v.co[i] for v in obj.data.vertices) for i in range(3)]
