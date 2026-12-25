@@ -56,28 +56,46 @@ def tips(verts, radius, sides):
     return [sum((v.co for v in e), Vector()) / len(e) for e in ends]
 
 
+def look(f, piece, part):
+    """Escreve as pontas no ar de uma peça."""
+    bm = part.bm
+    bm.verts.index_update()
+    bm.faces.index_update()
+    tree, found = BVHTree.FromBMesh(bm), {}
+    for owner, verts, radius, slot, sides, kind in TUBES:
+        if owner is not part or not verts[0].is_valid:
+            continue
+        own = {q.index for v in verts for q in v.link_faces}
+        ends = tips(verts, radius, sides)
+        length = (ends[0] - ends[1]).length
+        if length < max(SHORTEST, 7 * radius):
+            continue
+        for c in ends:
+            if all(i in own for _, _, i, _ in tree.find_nearest_range(c, radius + REACH)):
+                found.setdefault((slot, round(length, 1), round(200 * radius, 1), kind), []).append(c)
+    for (slot, length, d, kind), cs in found.items():
+        f.write(f"{piece};{slot};{length} m;{d} cm;{kind};{len(cs)};" + " ".join(f"({c.x:.2f}, {c.y:.2f}, {c.z:.2f})" for c in cs[:4]) + "\n")
+
+
 def scan(name, module):
     with (OUT / f"pontas_{name}.txt").open("w") as f:
-        for piece in getattr(module.P, "PIECES", None) or module.MAKE:
-            TUBES.clear()
-            part = module.make(piece)
-            bm = part.bm
-            bm.verts.index_update()
-            bm.faces.index_update()
-            tree, found = BVHTree.FromBMesh(bm), {}
-            for owner, verts, radius, slot, sides, kind in TUBES:
-                if owner is not part or not verts[0].is_valid:
-                    continue
-                own = {q.index for v in verts for q in v.link_faces}
-                ends = tips(verts, radius, sides)
-                length = (ends[0] - ends[1]).length
-                if length < max(SHORTEST, 7 * radius):
-                    continue
-                for c in ends:
-                    if all(i in own for _, _, i, _ in tree.find_nearest_range(c, radius + REACH)):
-                        found.setdefault((slot, round(length, 1), round(200 * radius, 1), kind), []).append(c)
-            for (slot, length, d, kind), cs in found.items():
-                f.write(f"{piece};{slot};{length} m;{d} cm;{kind};{len(cs)};" + " ".join(f"({c.x:.2f}, {c.y:.2f}, {c.z:.2f})" for c in cs[:4]) + "\n")
+        params = getattr(module, "P", None)
+        pieces = getattr(params, "PIECES", None) or getattr(module, "MAKE", None)
+        if pieces:                               # as naves e os foguetes: uma lista de peças
+            for piece in pieces:
+                TUBES.clear()
+                look(f, piece, module.make(piece))
+        else:                                    # os prédios, montados por nível: a peça é olhada na hora em que vira malha
+            build = artlib.Part.build
+
+            def caught(self, *a, **k):
+                look(f, self.name, self)
+                return build(self, *a, **k)
+            artlib.Part.build = caught
+            levels = next(m.LEVELS for m in (params, getattr(module, "T", None), getattr(module, "H", None)) if hasattr(m, "LEVELS"))
+            for level in levels:
+                TUBES.clear()
+                (getattr(module, "build_level", None) or module.build_one)(level)
         f.write("FIM\n")
 
 

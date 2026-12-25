@@ -766,7 +766,7 @@ def verify(m):
     for n in FC.LEVELS:
         verify_building(check, n, m[FC.asset(n)], FC, FC.SOCKET_PREFIX, (FC.top_z(n), FC.top_z(n)), PAD_SLOTS + ("Leaf", "Bark", "Wood", "Oak"))
     for n in TS.LEVELS:
-        verify_building(check, n, m[TS.asset(n)], TS, TS.SOCKET_PREFIX, (TS.top_z(n), TS.top_z(n)), BUILDING_SLOTS + ("Lamp",))
+        verify_building(check, n, m[TS.asset(n)], TS, TS.SOCKET_PREFIX, (TS.top_z(n), TS.top_z(n)), PAD_SLOTS)
     for n in DP.LEVELS:
         verify_building(check, n, m[DP.asset(n)], DP, DP.SOCKET_PREFIX, (DP.top_z(n), DP.top_z(n)), BUILDING_SLOTS + ("Lamp", "Solar"))
     life = ("Lamp", "Solar", "Screen", "ScreenLine", "ScreenWarm", "LightPanel", "Leaf", "Bark", "Wood", *GLOSS)   # telas acesas, jardim e madeira

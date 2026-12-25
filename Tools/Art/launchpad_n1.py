@@ -324,22 +324,27 @@ def propellants(part, rng):
         part.box((-1.72, y, P.table_top + 0.2), (0.22, 0.36, 0.4), "Metal")
         for k in range(3):
             G.valve(part, -1.80 + 0.09 * k, y - 0.12 + 0.12 * k, P.table_top + 0.40, 0.26, 0.022)
-    for x in (-7.2, -4.9):      # cestos de cilindros de hélio e nitrogênio
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                part.box((x + sx * 0.75, -12.5 + sy * 0.6, D + 0.95), (0.06, 0.06, 1.9), "Accent")
-        for z in (0.1, 1.0, 1.85):
-            for s in (-1, 1):
-                part.box((x, -12.5 + s * 0.6, D + z), (1.5, 0.05, 0.06), "Accent")
-                part.box((x + s * 0.75, -12.5, D + z), (0.05, 1.2, 0.06), "Accent")
-        part.box((x, -12.5, D + 0.10), (1.5, 1.2, 0.04), "Accent")       # o fundo do cesto
-        for i in range(5):
-            for j in range(4):
-                cx, cy = x - 0.56 + i * 0.28, -12.92 + j * 0.28
-                FB.tank(part, 0.115, 1.5, "Livery2" if x < -6 else "Body", 14, offset=(cx, cy), z0=D + 0.12, welds=False)
-                part.tube((cx, cy, D + 1.6), (cx, cy, D + 1.74), 0.025, "Nozzle", 8, caps=True)
-                part.tube((cx, cy, D + 1.71), (cx, -12.5, D + 1.78), 0.008, "Nozzle", 6, caps=True)          # a ligação com o coletor
-        part.tube((x - 0.6, -12.5, D + 1.78), (x + 0.6, -12.5, D + 1.78), 0.02, "Nozzle", 8, caps=True)
+    gas_basket(part, -7.2, -12.5, "Livery2")
+    gas_basket(part, -4.9, -12.5, "Body")
+
+
+def gas_basket(part, x, y0, slot):
+    """Cesto de vinte cilindros de gás, com o coletor no meio."""
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            part.box((x + sx * 0.75, y0 + sy * 0.6, D + 0.95), (0.06, 0.06, 1.9), "Accent")
+    for z in (0.1, 1.0, 1.85):
+        for s in (-1, 1):
+            part.box((x, y0 + s * 0.6, D + z), (1.5, 0.05, 0.06), "Accent")
+            part.box((x + s * 0.75, y0, D + z), (0.05, 1.2, 0.06), "Accent")
+    part.box((x, y0, D + 0.10), (1.5, 1.2, 0.04), "Accent")       # o fundo do cesto
+    for i in range(5):
+        for j in range(4):
+            cx, cy = x - 0.56 + i * 0.28, y0 - 0.42 + j * 0.28
+            FB.tank(part, 0.115, 1.5, slot, 14, offset=(cx, cy), z0=D + 0.12, welds=False)
+            part.tube((cx, cy, D + 1.6), (cx, cy, D + 1.74), 0.025, "Nozzle", 8, caps=True)
+            part.tube((cx, cy, D + 1.71), (cx, y0, D + 1.78), 0.008, "Nozzle", 6, caps=True)          # a ligação com o coletor
+    part.tube((x - 0.6, y0, D + 1.78), (x + 0.6, y0, D + 1.78), 0.02, "Nozzle", 8, caps=True)
 
 
 def jersey(part, x, y, yaw):

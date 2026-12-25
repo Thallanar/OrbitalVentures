@@ -27,6 +27,7 @@ from build_kestrel9 import export  # noqa: E402
 
 OUT = B.OUT
 D = T.DECK_Z
+REVISED = (1,)                      # os níveis que já passaram pelo repasse: neles, uma parte solta para o gerador
 
 
 # --- Peças comuns -----------------------------------------------------------------------------------------
@@ -232,100 +233,13 @@ def buttress(part, x0, x1, y, w, z0, z1):
 # --- Banco horizontal ---------------------------------------------------------------------------------------
 
 def bench(part, level):
-    """O bloco de empuxo e o berço do motor são os mesmos nos três níveis; o que os cerca é reformado."""
-    x, y, z = T.BENCH
-    # bloco de empuxo, com contrafortes
-    span(part, 2.6, 8.0, y - 3.2, y + 3.2, D, D + 4.8, "Concrete")
-    for s in (-1, 1):
-        buttress(part, 8.0, 9.9, y + s * 2.2, 0.9, D, D + 4.0)
-    part.box((2.5, y, z), (0.2, 3.0, 3.0), "Metal")
-    # treliça de empuxo: do bloco até o prato atrás do gimbal
-    cone = 0.5
-    for sy in (-1, 1):
-        for sz in (-1, 1):
-            part.beam((2.4, y + sy * 1.2, z + sz * 1.2), (cone + 0.12, y + sy * 0.3, z + sz * 0.3), 0.16, "Accent")
-    part.transformed(FB.along_x(cone, y, z), lambda: part.lathe([(0.0, 0.0), (0.55, 0.0), (0.55, 0.18), (0.0, 0.18)], "Metal", 32, smooth=False))
-    # base do banco e a cela de apoio
-    span(part, -3.4, 2.6, y - 1.6, y + 1.6, D, D + 0.5, "Concrete")
-    for dx in (-2.6, 1.6):
-        for s in (-1, 1):
-            part.box((dx, y + s * 1.3, D + 1.0), (0.2, 0.2, 1.2), "Metal")
-    for s in (-1, 1):
-        part.box((-0.5, y + s * 1.3, D + 1.65), (4.6, 0.2, 0.2), "Metal")
-        pipe(part, [(2.2, y + s * 2.4, D + 0.9), (0.9, y + s * 2.4, D + 0.9), (0.9, y + s * 0.8, D + 0.9), (0.9, y + s * 0.8, z - 0.2)], 0.09)
+    """O bloco de empuxo e o berço do motor são os mesmos nos três níveis (teststand_props.py); o que os cerca é reformado."""
+    import teststand_n1, teststand_props  # noqa: E401, PLC0415 — os dois importam este arquivo
     if level == 1:
-        bench_improvised(part, x, y, z)
+        teststand_n1.build(part)
     else:
-        bench_cell(part, x, y, z)
-
-
-def bench_improvised(part, x, y, z):
-    # defletor: uma rampa de concreto com a face queimada
-    a, b = (-11.0, D + 0.1), (-16.5, D + 5.4)
-    for s in (-1, 1):
-        part.quad([(a[0], y + s * 4, D), (b[0], y + s * 4, b[1]), (-18.5, y + s * 4, b[1]), (-20.0, y + s * 4, D)], "Concrete", normal=(0, s, 0))
-    part.quad([(a[0], y - 4, D), (a[0], y + 4, D), (b[0], y + 4, b[1]), (b[0], y - 4, b[1])], "Concrete", normal=(1, 0, 1))
-    part.quad([(b[0], y - 4, b[1]), (b[0], y + 4, b[1]), (-18.5, y + 4, b[1]), (-18.5, y - 4, b[1])], "Concrete", normal=(0, 0, 1))
-    part.quad([(-18.5, y - 4, b[1]), (-18.5, y + 4, b[1]), (-20.0, y + 4, D), (-20.0, y - 4, D)], "Concrete", normal=(-1, 0, 0.3))
-    n = Vector((b[1] - a[1], 0, a[0] - b[0])).normalized() * 0.03
-    p0, p1 = Vector((-12.0, 0, D + 1.06)), Vector((-15.8, 0, D + 4.72))
-    part.quad([p0 + n + Vector((0, y - 2.2, 0)), p0 + n + Vector((0, y + 2.2, 0)), p1 + n + Vector((0, y + 2.6, 0)),
-               p1 + n + Vector((0, y - 2.6, 0))], "Dark", normal=(1, 0, 1))
-    part.quad([(-11.0, y - 1.8, D + 0.012), (-3.4, y - 0.9, D + 0.012), (-3.4, y + 0.9, D + 0.012), (-11.0, y + 1.8, D + 0.012)], "Dark", normal=(0, 0, 1))
-    # toldo de lona sobre quatro postes, com estais
-    hx0, hx1, hy, h0, h1 = -2.0, 7.0, 4.6, D + 5.6, D + 7.0
-    for sx in (hx0, hx1):
-        for s in (-1, 1):
-            part.tube((sx, y + s * hy, D), (sx, y + s * hy, h0), 0.07, "Metal", 10)
-            part.tube((sx, y + s * hy, h0), (sx + (1.8 if sx > 0 else -1.8), y + s * (hy + 2.0), D), 0.02, "Dark", 6)
-            part.box((sx + (1.8 if sx > 0 else -1.8), y + s * (hy + 2.0), D + 0.2), (0.6, 0.6, 0.4), "Concrete")
-    for s in (-1, 1):
-        nx = 6
-        for k in range(nx):   # a lona cede entre os postes
-            xa, xb = hx0 + (hx1 - hx0) * k / nx, hx0 + (hx1 - hx0) * (k + 1) / nx
-            sag = lambda xx: 0.35 * math.sin(math.pi * (xx - hx0) / (hx1 - hx0))  # noqa: E731
-            q = [(xa, y + s * hy, h0 - sag(xa)), (xb, y + s * hy, h0 - sag(xb)), (xb, y, h1 - sag(xb) * 0.5), (xa, y, h1 - sag(xa) * 0.5)]
-            part.quad(q, "Livery", normal=(0, s * 0.3, 1))
-            part.quad([(a_, b_, c_ - 0.02) for a_, b_, c_ in q], "Livery2", normal=(0, -s * 0.3, -1))
-    # barreiras de concreto entre o motor e o controle
-    for k in range(6):
-        yy = y - 7.5 + k * 3.0
-        part.box((15.5, yy, D + 0.2), (0.8, 2.9, 0.4), "Concrete")
-        part.box((15.5, yy, D + 0.65), (0.35, 2.9, 0.6), "Concrete")
-    # contêineres: controle (com janela, ar e antena) e oficina
-    FB.container(part, 28.0, 53.5, D + 0.15, "Livery")
-    FB.container(part, 28.0, 60.0, D + 0.15, "Livery2")
-    FB.container(part, 28.0, 60.0, D + 2.75, "Body")
-    FB.container(part, 28.0, 66.5, D + 0.15, "Accent")
-    part.box((24.95, 60.0, D + 4.2), (0.12, 1.7, 1.0), "Glass")
-    part.box((24.95, 60.0, D + 1.7), (0.12, 1.7, 0.9), "Glass")
-    part.box((31.4, 60.0, D + 4.4), (0.7, 1.0, 0.8), "Metal")
-    part.tube((26.0, 60.8, D + 5.3), (26.0, 60.8, D + 8.3), 0.04, "Metal", 8)
-    part.lathe([(0.0, D + 5.5), (0.5, D + 5.7), (0.7, D + 6.0), (0.66, D + 6.0), (0.0, D + 5.56)], "Body", 24, offset=(29.0, 60.0))
-    for k in range(10):
-        part.box((24.2, 57.6 - k * 0.26, D + 2.6 - k * 0.26), (0.9, 0.26, 0.05), "Metal")
-    for dx in (-0.45, 0.45):
-        part.beam((24.2 + dx, 57.75, D + 2.7), (24.2 + dx, 55.0, D), 0.06, "Metal", height=0.24)
-        part.beam((24.2 + dx, 57.75, D + 3.75), (24.2 + dx, 55.0, D + 1.05), 0.05, "Accent")
-    part.box((24.2, 59.4, D + 2.75), (1.3, 3.4, 0.08), "Metal")
-    for yy in (57.8, 61.0):
-        part.box((23.7, yy, D + 1.37), (0.1, 0.1, 2.74), "Metal")
-    rail(part, (23.6, 57.8, D + 2.79), (23.6, 61.0, D + 2.79))
-    # carreta com os tanques de propelente, e os cilindros de gás
-    yt = 74.5
-    span(part, -7.0, 7.0, yt - 1.2, yt + 1.2, D + 1.1, D + 1.35, "Accent")
-    for wx in (-5.8, -4.5, 5.2):
-        for s in (-1, 1):
-            part.tube((wx, yt + s * 0.85, D + 0.52), (wx, yt + s * 1.2, D + 0.52), 0.52, "Dark", 20, caps=True)
-            part.tube((wx, yt + s * 1.2, D + 0.52), (wx, yt + s * 1.22, D + 0.52), 0.26, "Metal", 12, caps=True)
-    for x0, x1, slot in ((-6.6, -0.6, "Body"), (0.4, 6.4, "Metal")):
-        part.transformed(FB.along_x(x0, yt, D + 2.45), lambda a=x0, b=x1, c=slot: FB.tank(part, 1.0, b - a, c, 40, welds=False))
-        for t in (0.25, 0.75):
-            part.box((x0 + (x1 - x0) * t, yt, D + 1.55), (0.25, 1.7, 0.45), "Body")
-    for k in range(8):
-        FB.tank(part, 0.13, 1.6, "Livery2" if k % 2 else "Body", 14, offset=(9.6 + (k % 4) * 0.32, 71.0 + (k // 4) * 0.32), z0=D, welds=False)
-    for dx, s in ((-3.6, -1), (3.4, 1)):
-        pipe(part, [(dx, yt - 1.0, D + 1.7), (dx, yt - 2.2, D + 0.12), (dx, y + 4.0, D + 0.12), (2.0, y + 2.6, D + 0.5)], 0.06, "Dark", flanges=False)
+        teststand_props.bench_head(part, -1)
+        bench_cell(part, *T.BENCH)
 
 
 def bench_cell(part, x, y, z):
@@ -824,9 +738,14 @@ def build_level(level):
             carrier_rails(part, 18.0, 105.0, y, g)
         road(part, 99.0, 105.0, -78.0, 83.0)
         road(part, 34.0, 99.0, 70.0, 77.0)
-    for i, (x, y, top) in enumerate(T.masts(level)):
+    for i, (x, y, top) in enumerate(T.masts(level) if level > 1 else ()):       # os do nível 1 estão no teststand_n1.py
         mast(part, x, y, top, lights=i < len(T.MASTS[1]))
     check_clearance(part, level)
+    if level in REVISED:
+        import encaixe  # noqa: PLC0415
+        bad = encaixe.report(part) + encaixe.loose_ends(part)
+        if bad:
+            raise SystemExit("\n  ".join(["Bancada de teste:", *bad]))
     m = K.FBX_MIRROR_Y
     obj = part.build(mirror_y=m)
     for bay in T.bays(level):
@@ -840,7 +759,8 @@ def check_clearance(part, level):
     """Nenhum vértice entra no motor deitado, nos estágios em pé nem nos bocais, e nada passa pela frente (+X)
     do estágio, por onde ele entra."""
     vac = K.HARRIER1_VAC
-    tests = [("motor do banco", "x", T.BENCH, K.HARRIER1.exit_radius + 0.05, K.HARRIER1.exit_z, 0.35)]
+    # a cabeça do motor é mais fina que o bocal, e as linhas de propelente chegam até ela; em x = 0, o flange do banco encosta no gimbal
+    tests = [("motor do banco", "x", T.BENCH, K.HARRIER1.exit_radius + 0.05, K.HARRIER1.exit_z, -0.80), ("cabeça do motor", "x", T.BENCH, 0.42, -0.80, -0.001)]
     if level >= 2:
         tests += [("2º estágio", "z", T.TOWER, T.HULL, 0.02, K.STAGE2_LENGTH), ("bocal de vácuo", "z", T.TOWER, vac.exit_radius + 0.05, vac.exit_z, 0.0)]
     if level >= 3:
@@ -899,13 +819,20 @@ def review(objs):
     s2 = stand_stage("SM_Kestrel9_Stage2", "SM_Harrier1Vac", T.TOWER)
     s1 = stand_stage("SM_Kestrel9_Stage1", "SM_Harrier1", T.TWIN_B)
     shots = {
-        1: [("N1", (42.0, 112.0, 34.0), (2.0, 61.0, 0.0), 28), ("N1_motor", (-13.0, 46.0, 5.5), (3.0, 61.0, 2.6), 26, 0.5)],
+        1: [("N1", (42.0, 112.0, 34.0), (2.0, 61.0, 0.0), 28), ("N1_motor", (-13.0, 46.0, 5.5), (3.0, 61.0, 2.6), 26, 0.5),
+            ("N1_empuxo", (-2.6, 56.4, 3.6), (0.9, 60.2, 2.3), 26, 0.9), ("N1_linhas", (-3.6, 64.4, 2.6), (0.2, 60.4, 1.6), 26, 0.9),
+            ("N1_rampa", (-4.6, 52.6, 5.0), (-14.6, 61.0, 1.9), 28, 0.3), ("N1_carreta", (-10.5, 66.0, 5.2), (0.0, 74.0, 1.8), 26, 0.3),
+            ("N1_rodas", (-10.5, 69.6, 1.7), (-4.2, 74.3, 1.3), 28, 0.4), ("N1_controle", (13.4, 50.4, 6.2), (25.6, 59.6, 2.6), 26, 0.2),
+            ("N1_escada", (18.2, 47.6, 3.4), (24.2, 54.6, 2.8), 28, 0.3), ("N1_teto", (15.5, 66.5, 10.5), (25.4, 58.0, 5.2), 34, 0.1), ("N1_fundos", (40.0, 48.0, 8.0), (27.0, 62.0, 2.0), 28, 0.3)],
         2: [("N2", (112.0, 118.0, 70.0), (-4.0, 12.0, 12.0), 26), ("N2_torre", (-46.0, -40.0, 14.0), (2.0, -2.0, 22.0), 24, 0.6),
             ("N2_celula", (-62.0, 104.0, 26.0), (-14.0, 58.0, 4.0), 28)],
         3: [("N3", (175.0, 150.0, 115.0), (-12.0, -42.0, 32.0), 26), ("N3_dupla", (96.0, -78.0, 18.0), (0.0, -99.0, 52.0), 20, 0.8),
             ("N3_vacuo", (-58.0, 42.0, 24.0), (-4.0, 4.0, 18.0), 24, 0.3), ("N3_jato", (-112.0, -158.0, 34.0), (-8.0, -98.0, 40.0), 22, 0.6),
             ("N3_cima", (-9.0, -26.0, 400.0), (-9.0, -25.9, 0.0), 34)],
     }
+    if "--rascunho" in sys.argv:                # um quarto dos pontos e poucas amostras, para corrigir sem esperar
+        bpy.context.scene.render.resolution_percentage, bpy.context.scene.cycles.samples = 100, 16
+    only = next((a.split("=")[1].split(",") for a in sys.argv if a.startswith("--shots=")), [])
     # sem place(): ele faz uma cópia que continua visível, e cada nível aparecia por cima do seguinte
     for o in objs:
         o.hide_render = False
@@ -915,6 +842,8 @@ def review(objs):
         for q in s1:
             q.hide_render = level < 3
         for name, *view in shots[level]:
+            if only and not any(name == w or w.endswith("*") and name.startswith(w[:-1]) for w in only):
+                continue
             shoot(OUT / f"review_teststand_{name}.png", *view)
         o.hide_render = True
 
