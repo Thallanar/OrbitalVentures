@@ -760,7 +760,7 @@ def check_clearance(part, level):
     do estágio, por onde ele entra."""
     vac = K.HARRIER1_VAC
     # a cabeça do motor é mais fina que o bocal, e as linhas de propelente chegam até ela; em x = 0, o flange do banco encosta no gimbal
-    tests = [("motor do banco", "x", T.BENCH, K.HARRIER1.exit_radius + 0.05, K.HARRIER1.exit_z, -0.80), ("cabeça do motor", "x", T.BENCH, 0.42, -0.80, -0.001)]
+    tests = [("motor do banco", "x", T.BENCH, K.HARRIER1.exit_radius + 0.05, K.HARRIER1.exit_z, -0.80), ("cabeça do motor", "x", T.BENCH, 0.385, -0.80, -0.001)]
     if level >= 2:
         tests += [("2º estágio", "z", T.TOWER, T.HULL, 0.02, K.STAGE2_LENGTH), ("bocal de vácuo", "z", T.TOWER, vac.exit_radius + 0.05, vac.exit_z, 0.0)]
     if level >= 3:
@@ -821,6 +821,8 @@ def review(objs):
     shots = {
         1: [("N1", (42.0, 112.0, 34.0), (2.0, 61.0, 0.0), 28), ("N1_motor", (-13.0, 46.0, 5.5), (3.0, 61.0, 2.6), 26, 0.5),
             ("N1_empuxo", (-2.6, 56.4, 3.6), (0.9, 60.2, 2.3), 26, 0.9), ("N1_linhas", (-3.6, 64.4, 2.6), (0.2, 60.4, 1.6), 26, 0.9),
+            ("N1_sapata", (1.1, 58.0, 4.0), (2.4, 58.95, 3.6), 32, 0.9), ("N1_bomba", (-13.6, 65.2, 2.3), (-11.9, 68.4, 0.8), 32, 0.3), ("N1_motobomba", (-8.8, 71.2, 2.2), (-11.0, 68.4, 0.8), 34, 0.3), ("N1_succao", (-13.7, 71.6, 2.4), (-13.0, 68.3, 0.6), 30, 0.5),
+            ("N1_bocal", (-4.6, 70.6, 2.5), (-2.7, 73.4, 1.75), 34, 0.4), ("N1_bocal2", (4.6, 70.6, 2.5), (2.7, 73.4, 1.75), 34, 0.4), ("N1_turbina", (-0.9, 58.7, 2.3), (-0.45, 59.9, 2.2), 38, 0.9), ("N1_turbina2", (-1.0, 61.1, 1.9), (-0.45, 60.0, 2.15), 38, 0.9),
             ("N1_rampa", (-4.6, 52.6, 5.0), (-14.6, 61.0, 1.9), 28, 0.3), ("N1_carreta", (-10.5, 66.0, 5.2), (0.0, 74.0, 1.8), 26, 0.3),
             ("N1_rodas", (-10.5, 69.6, 1.7), (-4.2, 74.3, 1.3), 28, 0.4), ("N1_controle", (13.4, 50.4, 6.2), (25.6, 59.6, 2.6), 26, 0.2),
             ("N1_escada", (18.2, 47.6, 3.4), (24.2, 54.6, 2.8), 28, 0.3), ("N1_teto", (15.5, 66.5, 10.5), (25.4, 58.0, 5.2), 34, 0.1), ("N1_fundos", (40.0, 48.0, 8.0), (27.0, 62.0, 2.0), 28, 0.3)],

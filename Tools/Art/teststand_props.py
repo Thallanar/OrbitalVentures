@@ -14,8 +14,8 @@ from lab_props import solid_lathe
 D, TAU = P.DECK_Z, 2 * math.pi
 span, put = G.span, G.put
 X, Y, Z = P.BENCH                   # o gimbal do motor
-PUMP = 0.425                        # a barriga da bomba do Harrier-1, abaixo do eixo
-LOX_X, FUEL_X = -0.34, -0.50        # onde as duas linhas entram na bomba
+PUMP = 0.395                        # logo dentro da barriga da bomba do Harrier-1, que fica a 41,7 cm do eixo
+LOX_X, FUEL_X = -0.325, -0.510        # onde as duas linhas entram na bomba
 INLET_X = {"lox": LOX_X, "fuel": -1.40}
 INLET_Y, INLET_Z = 3.0, D + 0.95    # as bocas onde a base se liga, a 3 m do eixo
 
@@ -57,6 +57,30 @@ def thrust_block(part):
                         (x + 0.10, Y + s * 2.6, D + h - 0.02)], [0.018] * 5, "Metal", sides=10)
 
 
+def plate(part, pts, thick, slot):
+    """Chapa plana de contorno `pts`, com a espessura para os dois lados."""
+    pts = [Vector(p) for p in pts]
+    n = (pts[1] - pts[0]).cross(pts[2] - pts[0]).normalized() * thick / 2
+    c = sum(pts, Vector()) / len(pts)
+    part.quad([p + n for p in pts], slot, normal=n)
+    part.quad([p - n for p in pts], slot, normal=-n)
+    for p, q in zip(pts, pts[1:] + pts[:1]):
+        out = (q - p).cross(n)
+        part.quad([p - n, q - n, q + n, p + n], slot, normal=out if out.dot((p + q) / 2 - c) > 0 else -out)
+
+
+def gussets(part, c, u, r, slot):
+    """As quatro nervuras de um tubo de eixo `u` soldado numa sapata perpendicular a X em `c`: chapas triangulares, em pé na sapata e encostadas no tubo ao
+    longo da geratriz. Duas no plano em que ele se inclina e duas no outro."""
+    n = Vector((-1, 0, 0))
+    lean = (u - n * u.dot(n)).normalized()
+    for e in (lean, -lean, n.cross(lean), -n.cross(lean)):
+        away = (e - u * e.dot(u)).normalized()  # perpendicular ao tubo, dentro do plano da nervura
+        foot = c + away * (r - 0.012)
+        foot -= u * ((foot - c).dot(n) / u.dot(n))                       # a geratriz, onde ela sai da sapata
+        plate(part, [foot, c + e * 0.205, c + e * 0.205 + n * 0.035, foot + u * 0.30 + away * 0.030, foot + u * 0.30], 0.016, slot)
+
+
 def thrust_frame(part):
     """Do bloco ao motor: a chapa chumbada, as quatro pernas de tubo, o prato, a célula de carga e o flange onde o gimbal se aparafusa."""
     part.box((2.54, Y, Z), (0.13, 3.0, 3.0), "Metal")
@@ -64,15 +88,12 @@ def thrust_frame(part):
     bolts_x(part, 2.475, -1, [(Y + a, Z + s * 1.38) for a in rim for s in (-1, 1)] + [(Y + s * 1.38, Z + a) for a in rim[1:-1] for s in (-1, 1)])
     legs = [(sy, sz) for sy in (-1, 1) for sz in (-1, 1)]
     a = {k: Vector((2.44, Y + k[0] * 1.05, Z + k[1] * 1.05)) for k in legs}
-    b = {k: Vector((0.60, Y + k[0] * 0.42, Z + k[1] * 0.42)) for k in legs}
+    b = {k: Vector((0.60, Y + k[0] * 0.38, Z + k[1] * 0.38)) for k in legs}
     for k in legs:
-        part.box((2.45, a[k].y, a[k].z), (0.06, 0.42, 0.42), "Accent")
-        bolts_x(part, 2.42, -1, [(a[k].y + i * 0.16, a[k].z + j * 0.16) for i in (-1, 1) for j in (-1, 1)], 0.024)
+        part.box((2.45, a[k].y, a[k].z), (0.06, 0.50, 0.50), "Accent")
+        bolts_x(part, 2.42, -1, [(a[k].y + i * 0.20, a[k].z + j * 0.20) for i in (-1, 1) for j in (-1, 1)], 0.024)
         part.tube(a[k], b[k], 0.085, "Accent", 24, caps=True)
-        for w in ((0, 1), (1, 0)):              # as nervuras entre o tubo e a sapata
-            o = Vector((0, w[0], w[1])) * 0.13
-            for s in (-1, 1):
-                part.beam(a[k] + o * s, a[k] + o * s * 0.6 + (b[k] - a[k]) * 0.13, 0.014, "Accent", height=0.10, up=(0, w[1], w[0]))
+        gussets(part, a[k] + Vector((-0.02, 0, 0)), (b[k] - a[k]).normalized(), 0.085, "Accent")
     for t in (0.36, 0.70):                      # os dois quadros que travam as pernas
         q = [a[k].lerp(b[k], t) for k in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         for i in range(4):
@@ -131,7 +152,7 @@ def feeds(part, s):
     for name, (pts, slot, at) in runs.items():
         G.bend_pipe(part, pts, r, slot, flanges=False, bend=2.0)
         x0, x1 = pts[0][0], pts[-1][0]
-        G.joint(part, Vector((x0, Y, top - 0.055)), Vector((0, 0, 1)), 0.050)
+        G.joint(part, Vector((x0, Y, top - 0.095)), Vector((0, 0, 1)), 0.050)
         bellows(part, x0, Y, D + 1.30, D + 1.62, r)
         G.line_valve(part, Vector((x1, Y + s * at, z)), (0, 1, 0), r)
         stand(part, x1, Y + s * 1.45, z, r, D + 0.5)

@@ -2,10 +2,10 @@
 tanques em cima de uma carreta e a sala de controle em dois contêineres empilhados, atrás de barreiras."""
 
 import math
+from types import SimpleNamespace
 
 from mathutils import Matrix, Vector
 
-import build_depot as DP
 import build_factory as FB
 import build_hangar as B
 import container_props as CT
@@ -13,6 +13,7 @@ import launchpad_n1 as L1
 import pad_props as G
 import payload_props as Y
 import props as R
+import skid_props as H
 import teststand_params as P
 import teststand_props as S
 import truck
@@ -194,8 +195,27 @@ def flatbed(part):
     return zf + 0.045
 
 
-def tank(part, x0, x1, zc, z0, slot, name, inlet):
-    """Um tanque da carreta, nos berços: a faixa, a boca de visita, os alívios, o nível e a saída com registro. Devolve a boca da mangueira."""
+def hazard(part, x, zc, r, s):
+    """O losango de risco e o painel de segurança, colados na curva do tanque."""
+    def patch(xc, off, slot, width, h, up=0.0):
+        n = 14
+        for k in range(n):
+            q = [((k + i) / n) * 2 - 1 for i in (0, 1)]
+            pts = []
+            for t, ends in ((q[0], (-1, 1)), (q[1], (1, -1))):
+                a = (t * h + up) / r
+                pts += [(xc + e * width(t), YT + s * (r + off) * math.cos(a), zc + (r + off) * math.sin(a)) for e in ends]
+            pts = [p for i, p in enumerate(pts) if (Vector(p) - Vector(pts[i - 1])).length > 1e-4]
+            part.quad(pts, slot, normal=(0, s, 0))
+    for off, slot, w in ((0.006, "GlossWhite", 0.27), (0.009, "Accent", 0.235)):
+        patch(x - 0.32, off, slot, lambda t, w=w: w * (1 - abs(t)), w)
+    for off, slot, w, h in ((0.006, "Dark", 0.22, 0.16), (0.009, "Accent", 0.205, 0.145)):
+        patch(x + 0.30, off, slot, lambda t, w=w: w, h)
+    patch(x + 0.30, 0.012, "Dark", lambda t: 0.205, 0.008)
+
+
+def tank(part, x0, x1, zc, z0, slot, inlet):
+    """Um tanque da carreta, nos berços: a faixa, a boca de visita, os alívios, o nível e a saída com registro. Devolve a boca da mangueira (posição, direção)."""
     r = 1.0
     part.transformed(FB.along_x(x0, YT, zc), lambda: FB.tank(part, r, x1 - x0, slot, 64, welds=True))
     for t in (0.2, 0.8):
@@ -215,15 +235,21 @@ def tank(part, x0, x1, zc, z0, slot, name, inlet):
     part.sweep([(xm - 1.05, YT, zt - 0.02), (xm - 1.05, YT, zt + 0.42), (xm - 1.08, YT, zt + 0.50), (xm - 1.16, YT, zt + 0.52), (xm - 1.24, YT, zt + 0.47), (xm - 1.25, YT, zt + 0.40)], [0.035] * 6, "Metal", sides=14, cap=True)
     part.tube((xm - 1.25, YT, zt + 0.415), (xm - 1.25, YT, zt + 0.375), 0.042, "Dark", 16, caps=True)          # a tela da boca
     for s in (-1, 1):
-        truck.hazard(part, xm - 0.25, YT + s * (r - 0.005), zc)
-    # a saída: de baixo do casco para o lado do banco, com o registro e o engate
-    a = math.radians(-128)
-    y1, z1 = YT + r * math.cos(a), zc + r * math.sin(a)
-    out = YT - 1.62
-    part.tube((inlet, y1 + 0.10, z1), (inlet, out, z1), 0.055, "Metal", 20, caps=True)
-    G.line_valve(part, Vector((inlet, YT - 1.12, z1)), (0, -1, 0), 0.055)
-    G.joint(part, Vector((inlet, out + 0.05, z1)), Vector((0, 1, 0)), 0.055)
-    part.box((inlet, YT - 0.92, (z0 + z1 - 0.05) / 2), (0.05, 0.05, z1 - 0.05 - z0), "Metal")
+        hazard(part, xm, zc, r, s)
+    # a saída: um bocal soldado de frente no casco, embaixo; o cano vira para o lado do banco, com o registro e o flange onde a mangueira engata
+    a, out = math.radians(-130), YT - 1.64
+    d = Vector((0, math.cos(a), math.sin(a)))
+    c = Vector((inlet, YT, zc))
+    knee = c + d * (r + 0.17)
+    end = Vector((inlet, out, knee.z))
+    G.bend_pipe(part, [c + d * (r - 0.03), knee, end], 0.055, "Metal", flanges=False, bend=1.5)
+    part.transformed(Matrix.Translation(c + d * (r - 0.012)) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4(),
+                     lambda: solid_lathe(part, [(0.115, 0.0), (0.115, 0.020), (0.070, 0.026), (0.056, 0.045)], slot, 32))          # a chapa de reforço e a solda
+    G.line_valve(part, Vector((inlet, YT - 1.22, knee.z)), (0, -1, 0), 0.055)
+    G.joint(part, end + Vector((0, 0.045, 0)), Vector((0, 1, 0)), 0.055)
+    S.footing(part, inlet, YT - 0.98, 0.12, z0, 0.010)
+    part.box((inlet, YT - 0.98, (z0 + knee.z - 0.05) / 2), (0.04, 0.04, knee.z - 0.05 - z0), "Metal")
+    part.box((inlet, YT - 0.98, knee.z - 0.057), (0.13, 0.05, 0.014), "Metal")
     # o visor de nível, na lateral
     gx = x1 - 0.95
     gy = YT - r - 0.05
@@ -231,18 +257,18 @@ def tank(part, x0, x1, zc, z0, slot, name, inlet):
     for z in (zc - 0.40, zc + 0.40):
         part.tube((gx, gy, z), (gx, YT - math.sqrt(r * r - (z - zc) ** 2) + 0.03, z), 0.014, "Metal", 10, caps=True)
         part.tube((gx, gy, z - 0.025), (gx, gy, z + 0.025), 0.026, "Metal", 12, caps=True)
-    return Vector((inlet, out, z1))
+    return end, Vector((0, -1, 0))
 
 
 def propellants(part):
     top = flatbed(part)
     zc = top + 0.26 + 1.0
-    lox = tank(part, 0.45, 6.55, zc, top, "Metal", "LOX", 1.55)
-    fuel = tank(part, -6.55, -0.45, zc, top, "Body", "RP-1", -2.7)
-    for start, name, bow in ((lox, "lox", 0.9), (fuel, "fuel", -0.9)):       # as mangueiras, pelo chão, até as duas bocas do banco
+    lox = tank(part, 0.45, 6.55, zc, top, "Metal", 2.75)
+    fuel = tank(part, -6.55, -0.45, zc, top, "Body", -2.75)
+    for port, name, bow in ((lox, "lox", 1.0), (fuel, "fuel", -0.8)):        # as mangueiras, pelo chão, até as duas bocas do banco
         x, y, z = S.INLET_X[name], YB + S.INLET_Y, S.INLET_Z
-        truck.hose(part, [start, start + Vector((0, -0.45, -0.25)), (start.x + bow * 0.2, YT - 2.7, D + 0.07), (start.x + bow, YB + 9.6, D + 0.06), (x + bow * 0.7, YB + 6.6, D + 0.06), (x + bow * 0.1, YB + 4.5, D + 0.10),
-                          (x, YB + 3.6, D + 0.62), (x, y + 0.25, z - 0.03), (x, y, z)], 0.055)
+        px = port[0].x
+        H.hose(part, port, ((x, y, z), (0, 1, 0)), 0.055, [(px + bow * 0.12, YT - 3.0), (px + bow * 0.25, YB + 9.6), (x + (px - x) * 0.40, YB + 7.2), (x + bow * 0.10, YB + 4.9)])
     L1.gas_basket(part, 9.6, 72.6, "Livery2")
     L1.gas_basket(part, 11.9, 72.6, "Body")
 
@@ -384,12 +410,13 @@ def build(part):
     for k in range(3):                          # as barreiras, com a passagem dos cabos no meio
         for s in (-1, 1):
             L1.jersey(part, 14.6, YB + s * (1.80 + k * 3.02), 90)
-    for k in range(3):                          # a água da barra: tanques de mil litros e a motobomba
-        L1.ibc(part, -15.6 - k * 1.45, 68.6, rng)
-    DP.pump_skid(part, -10.9, 67.6, "GlossRed")
-    for k in range(3):
-        truck.hose(part, [(-14.92 - k * 1.45, 68.6, D + 0.26), (-14.80 - k * 1.45, 68.2, D + 0.14), (-14.6 - k * 1.2, 67.5 - 0.12 * k, D + 0.05), (-13.4, 67.35 - 0.10 * k, D + 0.06), (-12.75, 67.45 - 0.08 * k + 0.1, D + 0.42), (-12.30, 67.6, D + 0.80)], 0.03)
-    truck.hose(part, [(-10.05, 67.6, D + 1.95), (-9.75, 67.2, D + 1.6), (-9.45, 66.3, D + 0.2), (-9.7, 65.0, D + 0.06), (-10.45, 64.2, D + 0.16), (-10.62, YB + 3.62, D + 0.30)], 0.05)
+    ins, out = H.pump(part, -11.4, 68.3, "GlossRed", (0.0, -1.0), 3, 0.032, 0.05)        # a água da barra: tanques de mil litros e a motobomba
+    still = SimpleNamespace(uniform=lambda a, b: 0.0)                                    # sem o giro sorteado, a boca do tanque fica onde a mangueira começa
+    for k, port in enumerate(ins):
+        y = 68.3 + (k - 1) * 1.15
+        L1.ibc(part, -15.3, y, still)
+        H.hose(part, ((-14.62, y, D + 0.26), (1, 0, 0)), port, 0.030)
+    H.hose(part, out, ((-10.62, YB + 3.60, D + 0.30), (0, 1, 0)), 0.045, [(-11.75, 66.3), (-11.2, 65.3)])
     for x, y, top in P.masts(1):
         G.flood_mast(part, x, y, top - 2.3, target=(0.0, YB, 1.5), rows=2, cols=3)
         zp = D + top - 2.3
