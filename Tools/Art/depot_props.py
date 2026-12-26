@@ -5,9 +5,12 @@ import math
 
 from mathutils import Matrix, Vector
 
+import antenna_props as A
 import build_factory as FB
 import pad_props as G
 import props as R
+import skid_props as H
+import stairs_props as ST
 import teststand_n1 as T1
 import teststand_props as S
 import truck
@@ -293,3 +296,81 @@ def cart_extinguisher(part, x, y, yaw):
         part.sweep(line, [0.013] * len(line), "Dark", sides=10, cap=True)
         part.box((-0.235, 0, 0.845), (0.09, 0.05, 0.012), "Metal")
     put(part, x, y, D, yaw, make)
+
+
+def pump_at(part, x, y, z, yaw, slot="Livery", out=(1.0, 0.0), r_in=0.05, r_out=0.08):
+    """A motobomba do skid_props em qualquer altura e direção: `z` é o piso, e `out` é a direção da descarga antes do giro. Devolve (sucção, descarga)."""
+    m = Matrix.Translation((x, y, z - D)) @ Matrix.Rotation(math.radians(yaw), 4, "Z")
+    got = []
+    part.transformed(m, lambda: got.append(H.pump(part, 0.0, 0.0, slot, out, 1, r_in, r_out)))
+    (ins,), port = got[0]
+    return tuple((m @ p, m.to_3x3() @ d) for p, d in (ins, port))
+
+
+def bollard(part, x, y, z=None):
+    """Balizador de aço, amarelo com as faixas pretas."""
+    z = D if z is None else z
+    solid_lathe(part, [(0.17, z), (0.17, z + 0.02), (0.09, z + 0.02), (0.09, z + 1.0), (0.07, z + 1.05), (0.0, z + 1.07)], "Accent", 24, (x, y))
+    for h in (0.55, 0.80):
+        part.lathe([(0.092, z + h), (0.092, z + h + 0.12)], "Dark", 24, offset=(x, y))
+
+
+def ground_sleeve(part, x, y, r):
+    """Onde um cano entra no piso: a chapa com o anel e os parafusos."""
+    solid_lathe(part, [(r + 0.17, D), (r + 0.17, D + 0.020), (r + 0.05, D + 0.020), (r + 0.05, D + 0.07), (r - 0.002, D + 0.07)], "Metal", 32, (x, y))
+    for k in range(6):
+        a = TAU * k / 6
+        part.tube((x + (r + 0.11) * math.cos(a), y + (r + 0.11) * math.sin(a), D + 0.01), (x + (r + 0.11) * math.cos(a), y + (r + 0.11) * math.sin(a), D + 0.045), 0.013, "Dark", 6, caps=True, smooth=False)
+
+
+def monitor_tower(part, x, y, yaw, h=8.0):
+    """Torre do canhão de água: as quatro pernas contraventadas, a escada com gaiola, a plataforma de grade com guarda-corpo e, no meio dela, o canhão. A água
+    sai da rede enterrada, passa pelo registro no pé e sobe pelo tubo vermelho."""
+    def make():
+        top, a, b = D + h, 1.15, 0.92           # a meia largura no pé e no alto
+        at = lambda sx, sy, z: Vector((sx * (a + (b - a) * (z - D) / h), sy * (a + (b - a) * (z - D) / h), z))  # noqa: E731
+        zs = [D + 0.32 + (h - 0.50) * k / 3 for k in range(4)]
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                p = at(sx, sy, D)
+                R.rounded(part, p.x, p.y, 0.24, 0.24, 0.03, D - 0.02, D + 0.22, "Concrete", bevel=0.03)
+                S.footing(part, p.x, p.y, 0.30, D + 0.22)
+                part.tube(at(sx, sy, D + 0.22), at(sx, sy, top - 0.06), 0.055, "Metal", 18, caps=True)
+        ring = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+        for k in range(4):
+            p, q = ring[k], ring[(k + 1) % 4]
+            for i, z in enumerate(zs):
+                if i:
+                    part.tube(at(*p, z), at(*q, z), 0.030, "Metal", 12, caps=True)
+                if i < 3:
+                    part.tube(at(*p, z + 0.06), at(*q, zs[i + 1] - 0.06), 0.018, "Metal", 10, caps=True)
+                    part.tube(at(*q, z + 0.06), at(*p, zs[i + 1] - 0.06), 0.018, "Metal", 10, caps=True)
+        w = 1.25
+        for s in (-1, 1):
+            span(part, -w, w, s * (b - 0.02) - 0.04, s * (b - 0.02) + 0.04, top - 0.18, top - 0.03, "Metal")
+            span(part, s * (w - 0.04) - 0.04, s * (w - 0.04) + 0.04, -w, w, top - 0.13, top - 0.03, "Metal")
+            grating(part, -w, w, *sorted((s * 0.20, s * w)), top)
+        for s in (-1, 1):
+            grating(part, *sorted((s * 0.20, s * w)), -0.20, 0.20, top)
+        span(part, -0.42, 0.42, -0.42, 0.42, top - 0.10, top - 0.035, "Metal")
+        for s in (-1, 1):
+            span(part, -w, w, s * 0.42 - 0.03, s * 0.42 + 0.03, top - 0.12, top - 0.035, "Metal")
+        o = w - 0.04
+        ST.handrail(part, [(-o - 0.12, -0.22, top), (-o, -0.62, top), (-o, -o, top), (o, -o, top), (o, o, top), (-o, o, top), (-o, 0.62, top), (-o - 0.12, 0.22, top)])
+        A.ladder(part, -w - 0.12, 0.0, D, top, (-1.0, 0.0))
+        for z in (0.6, 3.0, 5.4):
+            e = at(-1, 0, D + z).x
+            for s in (-1, 1):
+                part.beam((-w - 0.12, s * 0.22, D + z), (e, s * 0.95 * (a + (b - a) * z / h), D + z), 0.03, "Metal")
+        r = 0.085
+        part.tube((0, 0, D - 0.02), (0, 0, top + 0.02), r, "GlossRed", 28)
+        ground_sleeve(part, 0.0, 0.0, r)
+        G.line_valve(part, Vector((0, 0, D + 1.05)), (0, 0, 1), r, up=(1, 0, 0))
+        G.joint(part, Vector((0, 0, D + 4.2)), Vector((0, 0, 1)), r)
+        for z in zs[1:]:
+            e = a + (b - a) * (z - D) / h
+            for s in (-1, 1):                   # as travessas chegam à braçadeira do tubo, sem furá-lo
+                part.tube((0, s * (r + 0.005), z), (0, s * e, z), 0.022, "Metal", 10, caps=True)
+            part.tube((0, 0, z - 0.04), (0, 0, z + 0.04), r + 0.012, "Dark", 28, caps=True)
+        H.monitor(part, 0.0, 0.0, 0.0, 12.0, foam=False, z=top)
+    put(part, x, y, 0.0, yaw, make)

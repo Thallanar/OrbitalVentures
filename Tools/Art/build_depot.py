@@ -28,7 +28,7 @@ from build_teststand import dike, drum, pipe, rail, road, span  # noqa: E402
 
 OUT = B.OUT
 D = P.DECK_Z
-REVISED = (1,)                  # os níveis que já passaram pelo repasse: neles, uma parte solta para o gerador
+REVISED = (1, 2)                  # os níveis que já passaram pelo repasse: neles, uma parte solta para o gerador
 
 
 # --- Peças comuns --------------------------------------------------------------------------------------------
@@ -558,6 +558,9 @@ def build_level(level):
     B.slab(part, P.footprint(level), f"deposito{level}")
     if level == 1:
         improvised(part)
+    elif level == 2:
+        import depot_n2  # noqa: PLC0415
+        depot_n2.build(part)
     else:
         station(part, level)
         lox_farm(part, level)
@@ -566,11 +569,10 @@ def build_level(level):
         pump_house(part, level)
         firewater(part)
         rack(part, level)
+    if level > 1:
         x0 = P.footprint(level)[0] + 1.0
         road(part, x0, 19.0, -17.0, -10.95)
         road(part, x0, 19.0, -9.05, -3.0)
-    if level == 2:
-        cabin(part)
     if level == 3:
         cold_box(part)
         compressors(part)
@@ -580,7 +582,7 @@ def build_level(level):
         subcooling(part)
         flare(part)
         S.ops_center(part, P.solid("Controle"))
-    for x, y, top in P.masts(level) if level > 1 else ():
+    for x, y, top in P.masts(level) if level > 2 else ():
         S.mast(part, x, y, top, lights=top < 20.0)
     check_docks(part, level)
     if level == 1:
@@ -629,8 +631,13 @@ def review(objs):
             ("N1_passarela", (-8.6, 1.9, 4.3), (-4.4, 5.7, 2.5), 30, 0.2), ("N1_vaso", (20.5, -7.0, 3.4), (15.9, 5.6, 4.7), 27, 0.2), ("N1_valvulas", (13.6, 1.5, 1.8), (15.1, 5.0, 1.1), 28, 0.2),
             ("N1_vaporizador", (20.6, 1.4, 2.6), (17.0, 5.6, 1.9), 26, 0.2), ("N1_escritorio", (-18.4, 6.9, 2.4), (-13.0, 12.6, 1.4), 24, 0.3), ("N1_tambores", (2.6, 8.8, 2.0), (6.4, 13.0, 0.8), 26, 0.3),
             ("N1_extintor", (-3.2, -4.6, 1.3), (-5.2, -3.3, 0.68), 36, 0.2), ("N1_cima", (0.0, 0.0, 58.0), (0.0, 0.1, 0.0), 38)],
-        2: [("N2", (82.0, -92.0, 58.0), (-2.0, -2.0, 0.0), 28), ("N2_posto", (19.0, -27.0, 6.5), (-5.0, -9.0, 3.6), 26, 0.3),
-            ("N2_tanques", (-30.0, 52.0, 20.0), (12.0, 12.0, 5.0), 26, 0.3)],
+        2: [("N2", (82.0, -92.0, 58.0), (-2.0, -2.0, 0.0), 28), ("N2_posto", (4.0, -33.0, 5.2), (-6.0, -9.0, 3.4), 26, 0.3),
+            ("N2_tanques", (-30.0, 52.0, 20.0), (12.0, 12.0, 5.0), 26, 0.3),
+            ("N2_descarga", (-25.0, -21.5, 3.4), (-15.0, -10.0, 1.4), 28, 0.3), ("N2_bomba", (-6.6, -8.2, 2.9), (-12.6, -10.1, 1.0), 30, 0.5), ("N2_vasos", (-21.6, -1.0, 4.4), (-6.0, 10.4, 2.6), 24, 0.2),
+            ("N2_topo", (-26.0, 26.0, 22.0), (-8.0, 12.0, 16.0), 28, 0.1), ("N2_querosene", (50.5, -19.0, 5.6), (33.0, -8.0, 3.6), 22, 0.2), ("N2_gases", (50.0, 13.6, 4.4), (36.0, 14.6, 2.6), 26, 0.2),
+            ("N2_casa", (-40.0, -9.5, 4.4), (-34.0, 9.0, 3.2), 26, 0.2), ("N2_incendio", (-34.0, -37.0, 6.4), (-46.0, -26.0, 4.0), 26, 0.2), ("N2_canhao", (24.6, -29.4, 10.4), (18.8, -23.0, 9.0), 36, 0.1),
+            ("N2_torre", (29.0, -33.0, 5.0), (18.8, -23.2, 4.8), 28, 0.1), ("N2_dentro", (-29.2, 1.6, 2.3), (-32.6, 12.0, 1.5), 22, 1.3), ("N2_envio", (13.8, 3.4, 3.0), (19.6, 6.0, 1.0), 28, 0.2),
+            ("N2_ponte", (66.0, 18.0, 5.0), (44.0, 28.0, 6.0), 24, 0.2), ("N2_cabine", (-44.0, 1.0, 3.6), (-53.0, 11.0, 2.2), 26, 0.2), ("N2_cima", (0.0, 2.0, 150.0), (0.0, 2.1, 0.0), 38)],
         3: [("N3", (178.0, -150.0, 112.0), (16.0, 26.0, 6.0), 28), ("N3_ar", (34.0, 132.0, 40.0), (-26.0, 66.0, 20.0), 26, 0.3),
             ("N3_frente", (142.0, 2.0, 22.0), (40.0, 44.0, 12.0), 22, 0.3), ("N3_posto", (30.0, -50.0, 15.0), (-4.0, 2.0, 5.0), 24, 0.3),
             ("N3_cima", (26.0, 32.0, 330.0), (26.0, 32.1, 0.0), 34)],

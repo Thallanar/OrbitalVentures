@@ -951,10 +951,10 @@ LOX_TANKS = [(-7.4, 25.4), (0.4, 25.4), (-7.4, 33.6), (0.4, 33.6)]
 LEG = 2.2                           # a altura do fundo dos tanques em pé
 
 
-def lox_tank(part, x, y, stair):
-    r, h, z0 = 2.2, 12.0, D + LEG
+def lox_tank(part, x, y, stair, r=2.2, h=12.0):
+    z0 = D + LEG
     FB.tank(part, r, h, "Body", 72, offset=(x, y), z0=z0, welds=True)
-    solid_lathe(part, [(r + 0.012, z0 + 9.18), (r + 0.012, z0 + 10.62)], "Livery", 72, (x, y))
+    solid_lathe(part, [(r + 0.012, z0 + h * 0.765), (r + 0.012, z0 + h * 0.885)], "Livery", 72, (x, y))
     for k in range(4):                          # as pernas: entram no casco por uma chapa, com os pés chumbados
         a = math.pi / 2 * k + math.pi / 4
         c, s = math.cos(a), math.sin(a)
@@ -972,7 +972,7 @@ def lox_tank(part, x, y, stair):
         G.valve(part, x + 0.36 * math.cos(2.1 * k), y + 0.36 * math.sin(2.1 * k), zt + 0.05, 0.7, 0.055)
     if stair:                                   # num dos tanques de cada fila, a escada e a passarela que liga os dois
         A.ladder(part, x - r - 0.20, y, D, zt + 0.10, (-1, 0))
-        for k in range(5):
+        for k in range(round((h - 2.5) / 2.3) + 1):
             z = z0 + 1.0 + k * 2.3
             for q in (-0.22, 0.22):
                 part.beam((x - r - 0.20, y + q, z), (x - math.sqrt(r * r - q * q) + 0.03, y + q, z), 0.03, "Metal")
@@ -1000,11 +1000,8 @@ def drum_tank(part, x0, x1, y, zc, r):
 
 def hazard(part, x, y, zc, r):
     """Os sinais de risco dos dois lados de um tanque deitado em `y`."""
-    old = N.YT
-    N.YT = y
     for s in (-1, 1):
-        N.hazard(part, x, zc, r, s)
-    N.YT = old
+        N.hazard(part, x, zc, r, s, y)
 
 
 def tank_farm(part):
@@ -1076,10 +1073,10 @@ def tank_farm(part):
     G.joint(part, Vector((3.6, 20.0, RUN_Z)), Vector((0, 1, 0)), ENGATE["lox"][1])
 
 
-def drum_walk(part, ya, yb, zc, r):
+def drum_walk(part, ya, yb, zc, r, t0=7.9, t1=22.4):
     """A passarela entre os dois tanques deitados, com a escada numa ponta e um braço até a tampa de cada um."""
-    x0, x1, ym, z, w = 11.6, 21.6, (ya + yb) / 2, zc + r - 0.30, 0.55
-    xm = (7.9 + 22.4) / 2 + 3.0                 # as bocas de visita (drum_tank)
+    x0, x1, ym, z, w = t0 + 3.7, t1 - 0.8, (ya + yb) / 2, zc + r - 0.30, 0.55
+    xm = (t0 + t1) / 2 + 3.0                 # as bocas de visita (drum_tank)
     grate(part, x0, x1, ym - w, ym + w, z)
     for s in (-1, 1):
         ibeam(part, (x0, ym + s * (w - 0.06), z - 0.16), (x1, ym + s * (w - 0.06), z - 0.16), 0.20, 0.10, "Metal", t=0.012)

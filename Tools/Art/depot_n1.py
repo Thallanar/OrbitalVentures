@@ -111,9 +111,14 @@ def build(part):
     put(part, 9.9, 12.2, D, 170, lambda: Y.forklift(part))
     DP.cart_extinguisher(part, -5.2, -3.3, -70)
     DP.cart_extinguisher(part, 14.7, -4.6, -110)
+    light_masts(part)
+
+
+def light_masts(part):
+    """Os postes de projetores do nível 1, que ficam nos outros níveis, com o captor do para-raios no alto."""
     for x, y, top in P.masts(1):
         G.flood_mast(part, x, y, top - 2.3, target=(0.0, 0.0, 1.0), rows=2, cols=3)
         zp = D + top - 2.3
         solid_lathe(part, [(0.155, zp - 0.05), (0.155, zp + 0.03), (0.04, zp + 0.06), (0.0, zp + 0.06)], "Metal", 20, (x, y))
-        part.tube((x, y, zp), (x, y, top - 0.02), 0.022, "Metal", 10, caps=True)          # o captor do para-raios, no alto do poste
+        part.tube((x, y, zp), (x, y, top - 0.02), 0.022, "Metal", 10, caps=True)
         part.lathe([(0.030, top - 0.12), (0.0, top)], "Nozzle", 12, offset=(x, y))
