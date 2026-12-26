@@ -179,10 +179,12 @@ def sphere_access(part, x, y, zc, r, R, a0, valves=3, tilt=50.0):
     return zd
 
 
-def tank_access(part, x, y, r, zt, a0, slope, hub, gap=0.24):
+def tank_access(part, x, y, r, zt, a0, slope, hub, gap=0.24, roof=None):
     """A escada de um tanque cilíndrico de raio `r`, cujo telhado começa em `zt` e sobe `slope` por metro até o centro, onde há uma saída de raio `hub`:
-    a espiral, o patamar na altura do telhado, a passarela em volta e a que vai até o centro."""
-    ri, zw = r + gap, zt + 0.22
+    a espiral, o patamar na altura do telhado, a passarela em volta e a que vai até o centro. Num tanque de cúpula, `roof(q)` dá a altura dela a `q` do
+    centro, e o último trecho vira uma escada que acompanha a curva."""
+    top = roof or (lambda q: zt + slope * (r - q))
+    ri, zw = r + gap, max(zt + 0.22, top(r - 0.95) + 0.12) if roof else zt + 0.22
     al, inner, outer = spiral(part, x, y, ri, D, zw, a0, lambda z: r)
     a1 = al + 1.30 / ri
     at = lambda q, a, z: Vector((x + q * math.cos(a), y + q * math.sin(a), z))  # noqa: E731
@@ -197,37 +199,41 @@ def tank_access(part, x, y, r, zt, a0, slope, hub, gap=0.24):
         a = TAU * k / n
         for q in (rw + 0.05, r - 0.06):
             p = at(q, a, 0)
-            part.box((p.x, p.y, (zt + slope * (r - q) + zw - 0.08) / 2 - 0.02), (0.06, 0.06, zw - 0.08 - zt - slope * (r - q) + 0.06), "Metal", rotation_z=a)
+            part.box((p.x, p.y, (top(q) + zw - 0.08) / 2 - 0.02), (0.06, 0.06, max(zw - 0.08 - top(q), 0.0) + 0.06), "Metal", rotation_z=a)
     # a passarela até o centro: segue a inclinação, com sarrafos, e acaba num anel em volta da saída
     am, w = (al + a1) / 2, 0.80
     e, t = Vector((math.cos(am), math.sin(am), 0)), Vector((-math.sin(am), math.cos(am), 0))
     rc = hub + 0.95
-    zr = zt + slope * (r - rc) + 0.22
+    zr = top(rc) + 0.22
     on = lambda X, off, z: Vector((x, y, 0)) + e * X + t * off + UP * z  # noqa: E731
     d = math.asin(w / 2 / rc)
     Xc = rc * math.cos(d)
-    lift = lambda X: zw + (zr - zw) * (rw - X) / (rw - Xc)  # noqa: E731
+    lift = (lambda X: top(X) + 0.12 + 0.10 * (rw - X) / (rw - Xc)) if roof else (lambda X: zw + (zr - zw) * (rw - X) / (rw - Xc))  # noqa: E731
+    bends = 14 if roof else 1
+    way = [rw + (Xc - rw) * k / bends for k in range(bends + 1)]
     for s in (-1, 1):
-        part.beam(on(rw + 0.03, s * w / 2, zw - 0.05), on(Xc - 0.03, s * w / 2, zr - 0.05), 0.02, "Metal", height=0.12)
-    m = round((rw - Xc) / 0.10)
+        for a_, b_ in zip(way, way[1:]):
+            part.beam(on(a_ + 0.03, s * w / 2, lift(a_) - 0.05), on(b_ - 0.03, s * w / 2, lift(b_) - 0.05), 0.02, "Metal", height=0.12)
+    m = round((rw - Xc) / (0.24 if roof else 0.10))
     for k in range(m + 1):
         X = rw + (Xc - rw) * k / m
-        part.beam(on(X, -w / 2, lift(X) - 0.02), on(X, w / 2, lift(X) - 0.02), 0.012, "Metal", height=0.04)
+        for j in range(5 if roof else 1):       # na cúpula, degraus de grade; no telhado raso, sarrafos
+            part.beam(on(X + 0.045 * j, -w / 2, lift(X) - 0.02), on(X + 0.045 * j, w / 2, lift(X) - 0.02), 0.012, "Metal", height=0.04)
     for k in range(5):
         X = rw + (Xc - rw) * (k + 0.5) / 5
         for s in (-1, 1):
             p = on(X, s * (w / 2 - 0.02), 0)
-            zs = zt + slope * (r - X)
+            zs = top(X)
             part.box((p.x, p.y, (zs + lift(X) - 0.04) / 2 - 0.02), (0.05, 0.05, lift(X) - 0.04 - zs + 0.06), "Metal", rotation_z=am)
     sector(part, x, y, hub + 0.02, rc, 0.0, TAU, zr)
     for k in range(8):
         a = am + TAU * (k + 0.5) / 8
         p = at(rc - 0.08, a, 0)
-        zs = zt + slope * (r - rc + 0.08)
+        zs = top(rc - 0.08)
         part.box((p.x, p.y, (zs + zr - 0.08) / 2 - 0.02), (0.06, 0.06, zr - 0.08 - zs + 0.06), "Metal", rotation_z=a)
     arc = lambda q, b, c, z, k_: [at(q, b + (c - b) * k / k_, z) for k in range(k_ + 1)]  # noqa: E731
     ro = ri + W
     handrail(part, outer[:-1] + arc(ro - 0.02, al, a1, zw, 6) + [at(r - 0.03, a1, zw)] + arc(r - 0.03, a1, al + TAU, zw, 90) + inner[:-1][::-1])
     dw = math.asin(w / 2 / rw)                  # por dentro: a beira da passarela, a ida ao centro, a volta na saída e a volta à beira
-    handrail(part, arc(rw + 0.02, am - dw - TAU + 2 * dw, am - dw, zw, 90)[::1] + [on(Xc, -w / 2, zr)] + arc(rc - 0.02, am - d, am + d - TAU, zr, 28) + [on(Xc, w / 2, zr), on(rw * math.cos(dw), w / 2, zw)])
+    handrail(part, arc(rw + 0.02, am - dw - TAU + 2 * dw, am - dw, zw, 90)[::1] + [on(X, -w / 2, lift(X)) for X in way[1:-1]] + [on(Xc, -w / 2, zr)] + arc(rc - 0.02, am - d, am + d - TAU, zr, 28) + [on(Xc, w / 2, zr)] + [on(X, w / 2, lift(X)) for X in way[1:-1][::-1]] + [on(rw * math.cos(dw), w / 2, zw)])
     return zw

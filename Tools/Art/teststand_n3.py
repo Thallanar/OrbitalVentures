@@ -781,9 +781,9 @@ def spheres(part):
 
 # --- Centro de operações ------------------------------------------------------------------------------------------------------------------------------------
 
-def ops_center(part):
+def ops_center(part, bounds=None):
     """O centro de operações: o térreo recuado, com a entrada, e o andar de vidro inclinado em balanço, virado para as bancadas."""
-    x0, x1, y0, y1 = P.solid("Controle")
+    x0, x1, y0, y1 = bounds or P.solid("Controle")
     zf, z2 = D + 5.0, D + 11.6
     # o térreo
     a, b, c, d = x0 + 7.0, x1 - 1.0, y0 + 3.0, y1 - 3.0

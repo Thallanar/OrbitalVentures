@@ -263,7 +263,10 @@ def substation_yard(part, solid, units=1, wall=True):
             part.box((px, py, D + 0.1), (0.5, 0.5, 0.2), "Concrete")
             SP.insulator(part, (px, py, D + 2.3), (px, py, D + 3.6), 0.12)
             part.lathe([(0.20, D + 3.62), (0.22, D + 3.66), (0.20, D + 3.70)], "Metal", 20, offset=(px, py))
-            part.tube((px, py, D + 3.6), b, 0.016, "Metal", 6)
+            part.tube((px, py, D + 3.52), (px, py, D + 3.66), 0.10, "Metal", 18, caps=True)          # a tampa, de onde sai o cabo
+            for q in (0.0, math.pi / 2):        # as travessas que seguram o anel
+                part.box((px, py, D + 3.655), (0.42, 0.03, 0.02), "Metal", rotation_z=q)
+            part.tube((px, py, D + 3.64), b, 0.016, "Metal", 6)
     if wall and n > 1:
         ym = gate
         span(part, x0 + 4.0, x1 - 4.0, ym - 0.2, ym + 0.2, D, D + 6.2, "Concrete")

@@ -39,16 +39,20 @@ def rack_line(name):
     return 28.0 + dy, RACK + 0.13 + r
 
 
+END = [62.0]                        # onde a tubulação elevada acaba, em x; no nível 3, ela é mais longa
+
+
 def supply(part, name, points):
     """Uma linha inteira, da origem à boca da tubulação elevada."""
+    end = END[0]
     _, r, slot = LINES[name]
     y, z = rack_line(name)
-    pipe(part, [*points, (points[-1][0], y, z), (62.0, y, z)], r, slot, flanges=False, bend=2.0)
-    for x in (-20.0, 4.0, 28.0, 52.0):
-        if x > points[-1][0] + 1.0:
+    pipe(part, [*points, (points[-1][0], y, z), (end, y, z)], r, slot, flanges=False, bend=2.0)
+    for x in (-20.0, 4.0, 28.0, 52.0, 76.8, 101.0):
+        if points[-1][0] + 1.0 < x < end - 1.0:
             G.joint(part, Vector((x, y, z)), Vector((1, 0, 0)), r)
-    G.joint(part, Vector((61.9, y, z)), Vector((1, 0, 0)), r)
-    part.tube((61.99, y, z), (62.03, y, z), r + 0.03, "Accent", 24, caps=True, smooth=False)          # o tampão, até a plataforma ser ligada
+    G.joint(part, Vector((end - 0.1, y, z)), Vector((1, 0, 0)), r)
+    part.tube((end - 0.01, y, z), (end + 0.03, y, z), r + 0.03, "Accent", 24, caps=True, smooth=False)          # o tampão, até a plataforma ser ligada
 
 
 # --- Posto de descarga --------------------------------------------------------------------------------------------------------------------
@@ -142,8 +146,9 @@ def kiosk(part, x, y, yaw):
     put(part, x, y, ISLE - 0.002, yaw, make)
 
 
-def station(part):
-    canopy(part)
+def station(part, roof=canopy, fuel_end=None):
+    """O posto. `roof`: a cobertura do nível; `fuel_end`: o x em que a linha de querosene entra numa parede, em vez de ir ao tronco dos tanques."""
+    roof(part)
     x0, x1 = -21.2, 11.4
     R.rounded(part, (x0 + x1) / 2, YI, (x1 - x0) / 2, 0.92, 0.45, D - 0.02, ISLE, "Concrete", bevel=0.04)
     zl, ze = ISLE + 0.72, ISLE + 1.34           # a sucção e a descarga das bombas
@@ -170,7 +175,8 @@ def station(part):
     ins, out = DP.pump_at(part, 1.5, YI, ISLE, 0, "Livery")
     pipe(part, [(xa, YI - 0.72, zl), (-1.4, YI - 0.72, zl), (-1.4, YI, zl), ins[0]], 0.070, "Accent", flanges=False, bend=2.0)
     e = out[0]
-    pipe(part, [e, (3.9, e.y, ze), (3.9, YI - 0.62, ze), (24.6, YI - 0.62, ze), (24.6, YI - 0.62, RUN), (26.1, YI - 0.62, RUN)], 0.080, "Accent", flanges=False, bend=2.0)
+    last = [(fuel_end, YI - 0.62, ze)] if fuel_end else [(24.6, YI - 0.62, ze), (24.6, YI - 0.62, RUN), (26.1, YI - 0.62, RUN)]
+    pipe(part, [e, (3.9, e.y, ze), (3.9, YI - 0.62, ze), *last], 0.080, "Accent", flanges=False, bend=2.0)
     G.line_valve(part, Vector((14.6, YI - 0.62, ze)), (1, 0, 0), 0.080)
     for x in (-16.8, -8.6, -4.0):
         N2.trestle(part, x, YI - 0.72, "x", [(0.0, 0.070, zl)])
@@ -182,7 +188,7 @@ def station(part):
     for x in (x0 - 0.45, x1 + 0.45):
         for q in (-0.45, 0.45):
             DP.bollard(part, x, YI + q)
-    for x in (-18.0, -5.0, 8.0):
+    for x in (-18.0, -5.0, 8.0) if roof is canopy else ():
         for y in (-18.35, -1.65):
             for q in (-0.55, 0.55):
                 DP.bollard(part, x + q, y)
@@ -420,6 +426,23 @@ def pump_house(part):
 KY, KX, KZ, KR = (-18.4, -12.8, -7.2, -1.6), (24.4, 41.4), D + 4.4, 2.1
 
 
+def send_fuel(part, start):
+    """Do depósito de querosene, pelos pontos de `start`, à bomba de envio, que o empurra para a tubulação elevada."""
+    r2 = 0.14
+    ins, out = DP.pump_at(part, 19.4, 6.4, D, 90, "Livery")
+    pipe(part, [*start, (19.4, 3.3, RUN), (19.4, 3.3, ins[0].z), (19.4, 3.95, ins[0].z)], r2, "Accent", flanges=False)
+    part.transformed(Matrix.Translation((19.4, 3.95, ins[0].z)) @ Matrix.Rotation(math.radians(-90), 4, "X"), lambda: part.lathe([(r2, 0.0), (0.07, 0.40), (0.07, 0.80)], "Accent", 28))        # a redução, da linha à boca da bomba
+    G.joint(part, Vector((19.4, 3.93, ins[0].z)), Vector((0, 1, 0)), r2)
+    part.tube((19.4, 4.60, ins[0].z), ins[0], 0.070, "Accent", 24, caps=True)
+    G.line_valve(part, Vector((23.4, 3.3, RUN)), (1, 0, 0), r2)
+    N2.trestle(part, 21.6, 3.3, "x", [(0.0, r2, RUN)])
+    e = out[0]
+    supply(part, "fuel", [e, (e.x, rack_line("fuel")[0], e.z)])
+    for y in (9.6, 14.0, 18.4, 22.8):
+        N2.trestle(part, e.x, y, "y", [(0.0, LINES["fuel"][1], e.z)])
+    G.line_valve(part, Vector((e.x, 11.6, e.z)), (0, 1, 0), LINES["fuel"][1])
+
+
 def kerosene(part):
     x0, x1, y0, y1 = P.solid("Querosene")
     yc = (y0 + y1) / 2
@@ -433,22 +456,10 @@ def kerosene(part):
         G.line_valve(part, Vector((xo, y, zb - 0.42)), UP, r1, up=(-1, 0, 0))
     for a, b in ((KY[0], KY[1]), (KY[2], KY[3])):
         N2.drum_walk(part, a, b, KZ, KR, *KX)
-    # o tronco sai por cima da mureta e vai à bomba de envio, que o empurra para a tubulação elevada
-    ins, out = DP.pump_at(part, 19.4, 6.4, D, 90, "Livery")
-    pipe(part, [(xo, KY[0] - 0.45, RUN), (xo, 3.3, RUN), (19.4, 3.3, RUN), (19.4, 3.3, ins[0].z), (19.4, 3.95, ins[0].z)], r2, "Accent", flanges=False)
-    part.transformed(Matrix.Translation((19.4, 3.95, ins[0].z)) @ Matrix.Rotation(math.radians(-90), 4, "X"), lambda: part.lathe([(r2, 0.0), (0.07, 0.40), (0.07, 0.80)], "Accent", 28))        # a redução, da linha à boca da bomba
-    G.joint(part, Vector((19.4, 3.93, ins[0].z)), Vector((0, 1, 0)), r2)
-    part.tube((19.4, 4.60, ins[0].z), ins[0], 0.070, "Accent", 24, caps=True)
+    send_fuel(part, [(xo, KY[0] - 0.45, RUN), (xo, 3.3, RUN)])
     part.tube((xo, KY[0] - 0.50, RUN), (xo, KY[0] - 0.41, RUN), r2 + 0.05, "Metal", 26, caps=True, smooth=False)
-    G.line_valve(part, Vector((23.4, 3.3, RUN)), (1, 0, 0), r2)
     for y in (-15.6, -4.4):
         N2.trestle(part, xo, y, "y", [(0.0, r2, RUN)])
-    N2.trestle(part, 21.6, 3.3, "x", [(0.0, r2, RUN)])
-    e = out[0]
-    supply(part, "fuel", [e, (e.x, rack_line("fuel")[0], e.z)])
-    for y in (9.6, 14.0, 18.4, 22.8):
-        N2.trestle(part, e.x, y, "y", [(0.0, LINES["fuel"][1], e.z)])
-    G.line_valve(part, Vector((e.x, 11.6, e.z)), (0, 1, 0), LINES["fuel"][1])
     # o telhado aberto: três pórticos de aço, as terças e a telha de duas águas
     eave, ridge = D + 7.9, D + 10.4
     hy = (y1 - y0) / 2 - 0.35

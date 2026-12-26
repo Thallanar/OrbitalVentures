@@ -596,12 +596,12 @@ def power_transformer(part, y, bus=True):
                 part.tube((xc, y + s * 1.3, z), (xc, y + s * 2.2, z), 0.11, "Body", 16)
                 part.tube((xc - 0.78, y + s * 2.2, z), (xc + 0.78, y + s * 2.2, z), 0.09, "Body", 14, caps=True)
             for z in (z0 + 0.95, z0 + 2.2):
-                part.transformed(truck.along_y(xc, y + s * 3.52, z, s), lambda: (solid_lathe(part, [(0.50, 0.0), (0.54, 0.0), (0.54, 0.16), (0.50, 0.16)], "Dark", 32), solid_lathe(part, [(0.12, 0.05), (0.12, 0.14), (0.0, 0.14)], "Dark", 20),
+                part.transformed(truck.along_y(xc, y + s * 3.485, z, s), lambda: ([part.box((0, 0, 0.03), (1.06, 0.035, 0.03), "Dark", rotation_z=math.pi / 3 * j) for j in range(3)], solid_lathe(part, [(0.50, 0.0), (0.54, 0.0), (0.54, 0.16), (0.50, 0.16)], "Dark", 32), solid_lathe(part, [(0.12, 0.05), (0.12, 0.14), (0.0, 0.14)], "Dark", 20),
                                  [part.box_matrix(Matrix.Rotation(TAU * j / 5, 4, "Z") @ Matrix.Translation((0.28, 0, 0.09)) @ Matrix.Rotation(0.5, 4, "X") @ Matrix.Diagonal((0.36, 0.16, 0.012, 1)), "Metal") for j in range(5)]))
-    part.transformed(truck.along_y(x + 1.35, y - 1.5, z0 + 4.15, 1), lambda: solid_lathe(part, [(0.0, -0.10), (0.35, -0.06), (0.48, 0.05), (0.48, 2.95), (0.35, 3.06), (0.0, 3.10)], "Body", 36))     # conservador
+    part.transformed(truck.along_y(x + 1.35, y - 1.5, z0 + 4.85, 1), lambda: solid_lathe(part, [(0.0, -0.10), (0.35, -0.06), (0.48, 0.05), (0.48, 2.95), (0.35, 3.06), (0.0, 3.10)], "Body", 36))     # conservador
     for dy in (-0.9, 0.9):
-        part.beam((x + 1.35, y + dy, z0 + 3.1), (x + 1.35, y + dy, z0 + 3.75), 0.14, "Body")
-    part.sweep([(x + 1.35, y, z0 + 3.75), (x + 1.2, y, z0 + 3.5), (x + 0.6, y, z0 + 3.45), (x + 0.4, y, z0 + 3.12)], [0.06] * 4, "Body", sides=12)
+        part.beam((x + 1.35, y + dy, z0 + 3.1), (x + 1.35, y + dy, z0 + 4.45), 0.14, "Body")
+    part.sweep([(x + 1.35, y + 0.31, z0 + 4.45), (x + 1.3, y + 0.31, z0 + 3.75), (x + 0.9, y + 0.31, z0 + 3.5), (x + 0.6, y + 0.31, z0 + 3.45), (x + 0.4, y + 0.31, z0 + 3.12)], [0.06] * 5, "Body", sides=12)
     tips = []
     for k in range(3):                          # buchas de alta, inclinadas, e de baixa
         dy = (k - 1) * 0.95
@@ -613,9 +613,9 @@ def power_transformer(part, y, bus=True):
         tips.append(b + Vector((-0.04, 0, 0.2)))
         c = (x + 0.15, y + (k - 1) * 0.62, z0 + 3.12)
         insulator(part, c, (c[0] + 0.1, c[1], c[2] + 0.9), 0.14)
-        part.sweep([(c[0] + 0.1, c[1], c[2] + 0.9), (x + 2.2, c[1], c[2] + 1.0), (x + 2.9, c[1], z0 + 2.4), (x + 2.9, c[1], D + 0.2)], [0.055] * 4, "Dark", sides=10)
-    R.rounded(part, x + 2.35, y - 0.9, 0.28, 0.45, 0.04, z0 + 0.5, z0 + 2.0, "Livery", bevel=0.03)
-    part.box((x + 2.635, y - 0.9, z0 + 1.6), (0.012, 0.3, 0.2), "Accent")
+        part.sweep([(c[0] + 0.1, c[1], c[2] + 0.9), (x + 2.2, c[1], c[2] + 1.0), (x + 2.9, c[1], z0 + 2.4), (x + 2.9, c[1], D - 0.01)], [0.055] * 4, "Dark", sides=10)
+    R.rounded(part, x + 2.27, y - 0.9, 0.28, 0.45, 0.04, z0 + 0.5, z0 + 2.0, "Livery", bevel=0.03)
+    part.box((x + 2.555, y - 0.9, z0 + 1.6), (0.012, 0.3, 0.2), "Accent")
     if not bus:
         return tips
     zb = D + 7.6

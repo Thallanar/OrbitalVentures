@@ -28,7 +28,7 @@ from build_teststand import dike, drum, pipe, rail, road, span  # noqa: E402
 
 OUT = B.OUT
 D = P.DECK_Z
-REVISED = (1, 2)                  # os níveis que já passaram pelo repasse: neles, uma parte solta para o gerador
+REVISED = (1, 2, 3)                  # os níveis que já passaram pelo repasse: neles, uma parte solta para o gerador
 
 
 # --- Peças comuns --------------------------------------------------------------------------------------------
@@ -562,28 +562,12 @@ def build_level(level):
         import depot_n2  # noqa: PLC0415
         depot_n2.build(part)
     else:
-        station(part, level)
-        lox_farm(part, level)
-        kerosene(part, level)
-        gases(part, level)
-        pump_house(part, level)
-        firewater(part)
-        rack(part, level)
+        import depot_n3  # noqa: PLC0415
+        depot_n3.build(part)
     if level > 1:
         x0 = P.footprint(level)[0] + 1.0
         road(part, x0, 19.0, -17.0, -10.95)
         road(part, x0, 19.0, -9.05, -3.0)
-    if level == 3:
-        cold_box(part)
-        compressors(part)
-        cooling(part)
-        big_tank(part, P.BIG_O2, "Body", 0)
-        big_tank(part, P.BIG_CH4, "Concrete", 4)
-        subcooling(part)
-        flare(part)
-        S.ops_center(part, P.solid("Controle"))
-    for x, y, top in P.masts(level) if level > 2 else ():
-        S.mast(part, x, y, top, lights=top < 20.0)
     check_docks(part, level)
     if level == 1:
         truck.truck(part, *P.docks(1)[0][1:])
@@ -640,6 +624,14 @@ def review(objs):
             ("N2_ponte", (66.0, 18.0, 5.0), (44.0, 28.0, 6.0), 24, 0.2), ("N2_cabine", (-44.0, 1.0, 3.6), (-53.0, 11.0, 2.2), 26, 0.2), ("N2_cima", (0.0, 2.0, 150.0), (0.0, 2.1, 0.0), 38)],
         3: [("N3", (178.0, -150.0, 112.0), (16.0, 26.0, 6.0), 28), ("N3_ar", (34.0, 132.0, 40.0), (-26.0, 66.0, 20.0), 26, 0.3),
             ("N3_frente", (142.0, 2.0, 22.0), (40.0, 44.0, 12.0), 22, 0.3), ("N3_posto", (30.0, -50.0, 15.0), (-4.0, 2.0, 5.0), 24, 0.3),
+            ("N3_torrefria", (-46.0, 34.0, 14.0), (-12.0, 66.0, 20.0), 24, 0.2), ("N3_compressores", (-30.0, 38.0, 7.0), (-52.0, 62.0, 3.0), 24, 0.2),
+            ("N3_resfriamento", (-22.0, 114.0, 9.0), (-48.0, 99.0, 4.0), 26, 0.2), ("N3_tanque_o2", (6.0, 40.0, 9.0), (34.0, 64.0, 10.0), 24, 0.2), ("N3_tanque_ch4", (112.0, 34.0, 10.0), (84.0, 64.0, 13.0), 22, 0.2),
+            ("N3_topo_ch4", (112.0, 92.0, 48.0), (84.0, 64.0, 31.0), 26, 0.1), ("N3_subfrio", (122.0, -26.0, 9.0), (94.0, 0.0, 3.0), 26, 0.2), ("N3_tocha", (100.0, 112.0, 6.0), (114.0, 98.0, 8.0), 26, 0.2),
+            ("N3_ops", (84.0, -40.0, 5.0), (59.0, -28.0, 3.5), 26, 0.2), ("N3_cofre", (52.0, -28.0, 6.0), (40.0, -10.0, 2.6), 24, 0.2), ("N3_ponte", (128.0, 18.0, 6.0), (100.0, 28.0, 6.5), 24, 0.2),
+            ("N3_cupula", (92.0, 55.5, 37.0), (84.0, 63.6, 30.8), 24, 0.1), ("N3_beira", (90.0, 40.5, 33.5), (84.0, 50.0, 28.0), 28, 0.1), ("N3_trafo", (-46.0, 0.5, 6.5), (-56.5, 11.0, 3.0), 26, 0.2), ("N3_ventilador", (-26.0, 88.0, 16.0), (-37.0, 99.0, 9.4), 28, 0.1), ("N3_ponta", (120.0, 92.0, 71.5), (114.0, 98.0, 67.6), 32, 0.1),
+            ("N3_porta", (50.2, -20.6, 2.6), (44.4, -17.4, 1.9), 28, 0.2), ("N3_purificador", (-28.0, 46.5, 5.0), (-31.0, 64.0, 5.4), 24, 0.2), ("N3_filtros", (-34.0, 40.0, 21.0), (-54.0, 54.0, 14.4), 26, 0.1),
+            ("N3_trocadores", (70.0, 20.5, 5.0), (88.0, 6.0, 3.4), 24, 0.2),
+            ("N3_descarga", (-25.0, -21.5, 3.4), (-15.0, -10.0, 1.4), 28, 0.3), ("N3_vasos", (24.5, -1.0, 6.0), (4.0, 11.0, 4.0), 24, 0.2), ("N3_casa", (-40.0, -9.5, 4.4), (-34.0, 9.0, 3.2), 26, 0.2),
             ("N3_cima", (26.0, 32.0, 330.0), (26.0, 32.1, 0.0), 34)],
     }
     for o in objs:
