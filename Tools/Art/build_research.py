@@ -402,6 +402,7 @@ def room(part, kind, xb, x1, ya, yb, z, rng):
         put(part, xb + 0.06, yc, z + 1.0, 0, lambda: R.screen(part, R.flat(), -3.2, 3.2, 0, 2.6, "map", rng))
         for y in (yc - 3.6, yc + 3.6):
             R.rounded(part, -1.6, y, 0.35, 0.35, 0.08, z, z + 0.55, "Body", bevel=0.03)
+            R.soil(part, -1.6, y, 0.29, 0.29, z + 0.55)
             shrub(part, -1.6, y, z + 0.5, 0.55, rng, 420)
         part.lathe([(1.5, z + 0.016), (0.0, z + 0.016)], "Livery", 48, offset=(-2.6, yc))
     elif kind == "robot":

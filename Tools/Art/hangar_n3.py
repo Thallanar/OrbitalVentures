@@ -299,7 +299,7 @@ def atrium(part, rng):
     span(part, x1 + 0.2, x1 + 0.24, ya + 1.2, yb - 1.2, zb - 0.45, zb - 0.05, "Livery")
     for x in (-86.0, -66.0, -46.0, -26.0, -12.0):
         put(part, x, yc, D + 0.08, 0, lambda: (solid_lathe(part, [(1.6, 0.0), (1.6, 0.55), (1.45, 0.55), (1.45, 0.45), (0.0, 0.45)], "GlossWhite", 40),
-                                               R.tree(part, rng, 6.5, 2.6, 3200)))
+                                               solid_lathe(part, [(1.45, 0.47), (0.0, 0.49)], "Bark", 40), put(part, 0, 0, 0.48, 0, lambda: R.tree(part, rng, 6.5, 2.6))))
         put(part, x + 5.0, yc + 1.2, D + 0.08, 90, lambda: R.bench(part, 2.0))
     span(part, x0, x1, ya + 0.7, ya + 2.6, D + 6.0, D + 6.25, "GlossWhite")       # a passarela do alto, encostada no pesado
     rail(part, (x0, ya + 2.55, D + 6.25), (x1 - 0.5, ya + 2.55, D + 6.25), "Metal")

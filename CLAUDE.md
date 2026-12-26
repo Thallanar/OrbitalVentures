@@ -98,7 +98,7 @@ Tools/Perf/gpu_profile.py Saved/Perf/Voo1080.log
 
 # Modelos: Blender, importação na Unreal e verificação; --review renderiza as imagens
 Tools/Art/import.sh --review
-# Só uma construção (kestrel9, launchpad, hangar, factory, teststand, depot, mission, research, payload, tracking, admin, support, solar, wind, rocket_parts, rocket_parts_medium, rocket_parts_heavy, carcara, tucano, albatroz, quero, colibri, gaviao, jaburu, guara, sucuri, jabuti, tatu, quero_lunar, caranguejeira, sauva, capivara, jacareacu, teiu, tamandua, arraia ou runway): os outros assets não são regravados
+# Só uma construção (kestrel9, launchpad, hangar, factory, teststand, depot, mission, research, payload, tracking, admin, support, solar, wind, rocket_parts, rocket_parts_medium, rocket_parts_heavy, carcara, tucano, albatroz, quero, colibri, gaviao, jaburu, guara, sucuri, jabuti, tatu, quero_lunar, caranguejeira, sauva, capivara, jacareacu, teiu, tamandua, arraia, runway ou jardim, as plantas dos jardins): os outros assets não são regravados
 Tools/Art/import.sh --review --only teststand
 
 # Encaixe e cruzamentos de todas as peças de um gerador, sem exportar (o nome é o do build_*.py; a lista sai em Intermediate/Art/varredura/)
@@ -111,6 +111,9 @@ source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/pontas.py
 source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/atravessa.py -- teststand 3
 # Um nível só da bancada, em rascunho e com algumas imagens, para corrigir sem esperar (se uma parte ficar solta, o gerador para e as imagens não são refeitas)
 source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/build_teststand.py -- --no-export --review --rascunho --nivel=2 --shots=N2,N2_anel
+
+# As plantas dos jardins, em rascunho e só alguns closes; nos prédios, --rascunho e --shots= fazem o mesmo (as plantas são cópias à parte: Tools/Art/jardim.py e Data/Gardens/)
+source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/build_flora.py -- --only=Jardim --no-export --review --rascunho --closes=cena,cerca
 
 # O vídeo da abertura do paraquedas da Arraia (--previa --quadros=0,40,80 para conferir antes)
 source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/arraia_pouso.py

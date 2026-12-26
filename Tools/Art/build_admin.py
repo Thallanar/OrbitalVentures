@@ -68,11 +68,13 @@ def low_table(part, r=0.45):
 
 
 def planter(part, x, y, z, h, r, rng, tree=False):
+    """Um vaso com terra: uma planta de interior ou, com `tree`, uma árvore pequena."""
     R.rounded(part, x, y, r, r, r * 0.35, z, z + h, "GlossWhite", bevel=0.04)
+    R.soil(part, x, y, r - 0.07, r - 0.07, z + h)
     if tree:
-        put(part, x, y, z + h - 0.1, rng.uniform(0, 360), lambda: R.tree(part, rng, 3.6, 1.2, 1500))
+        put(part, x, y, z + h, 0, lambda: R.tree(part, rng, 3.6, 1.2))
     else:
-        shrub(part, x, y, z + h - 0.08, r * 1.15, rng, 380)
+        R.potted(part, x, y, z + h, r * 1.35, rng)
 
 
 def rocket_model(part, h):
@@ -618,7 +620,7 @@ def fountain(part, level):
         put(part, cx + 7.4 * math.cos(a), cy + 7.4 * math.sin(a), D, math.degrees(a) + 180, lambda: R.bench(part))
     for dx in (-10.5, 10.5):
         for dy in (-13.5, -8.5, 8.5, 13.5):
-            put(part, cx + dx, cy + dy, D, rng.uniform(0, 360), lambda: R.tree(part, rng, rng.uniform(5.0, 6.8), rng.uniform(2.0, 2.6)))
+            put(part, cx + dx, cy + dy, D, rng.uniform(0, 360), lambda: R.palm(part, rng, rng.uniform(9.0, 12.5)))      # palmeiras-imperiais, como numa entrada de honra
 
 
 def coffee_garden(part):
@@ -739,10 +741,13 @@ def tower(part):
         z = z0 + g * fh + 0.42
         for da, s, h in ((-0.26, 0.84, 6.4), (0.02, 0.90, 7.6), (0.28, 0.82, 5.8)):
             p = tower_point(c + da, z, s)
-            part.transformed(Matrix.Translation(p), lambda: (solid_lathe(part, [(0.95, 0.0), (1.0, 0.55), (0.85, 0.55), (0.85, 0.45), (0.0, 0.45)], "GlossWhite", 32), R.tree(part, rng, h, 1.9, 3200)))
+            part.transformed(Matrix.Translation(p), lambda: (solid_lathe(part, [(0.95, 0.0), (1.0, 0.55), (0.85, 0.55), (0.85, 0.45), (0.0, 0.45)], "GlossWhite", 32),
+                                                              solid_lathe(part, [(0.85, 0.47), (0.0, 0.49)], "Bark", 32), put(part, 0, 0, 0.48, 0, lambda: R.tree(part, rng, h, 1.9))))
         for k in range(9):
             p = tower_point(c - 0.36 + k * 0.09, z, 0.95)
-            shrub(part, p.x, p.y, p.z, 0.45, rng, 160)
+            solid_lathe(part, [(0.24, p.z), (0.32, p.z + 0.34), (0.28, p.z + 0.34), (0.27, p.z + 0.28)], "GlossWhite", 28, (p.x, p.y))
+            solid_lathe(part, [(0.275, p.z + 0.29), (0.0, p.z + 0.30)], "Bark", 28, (p.x, p.y))
+            shrub(part, p.x, p.y, p.z + 0.30, 0.42, rng)
         for zz in (0.55, 1.05):
             part.sweep([tower_point(c - 0.45 + 0.9 * k / 16, z, 1.0) + Vector((0, 0, zz)) for k in range(17)], [0.03] * 17, "Metal", sides=8)
     # a coroa, cortada em diagonal, com o jardim do terraço e a agulha
@@ -1115,10 +1120,7 @@ def grandstand(part):
         part.grid([[p(r0, a, z - 0.45) for a in arc], [p(r0, a, z) for a in arc]], "Concrete", smooth=False)
         part.grid([[p(r0, a, z) for a in arc], [p(r0 + 0.65, a, z) for a in arc]], "Wood" if k % 3 == 0 else "Concrete", smooth=False)
         part.grid([[p(r0 + 0.65, a, z) for a in arc], [p(r1, a, z) for a in arc]], "Leaf", smooth=False)
-        for _ in range(int(220 + 22 * k)):
-            a, r = rng.uniform(a0 + 0.01, a1 - 0.01), rng.uniform(r0 + 0.7, r1 - 0.05)
-            q = Vector(p(r, a, z))
-            part.ribbon([(q - Vector((0.02, 0, 0)), q + Vector((0.02, 0, 0))), (q + Vector((rng.uniform(-0.05, 0.05), rng.uniform(-0.05, 0.05), rng.uniform(0.08, 0.16))),) * 2], "Leaf", panel=max(0, rng.gauss(0.1, 0.1)))
+        R.lawn_arc(part, cx, cy, r0 + 0.70, r1 - 0.05, z + 0.004, a0 + 0.05 / r0, a1 - 0.05 / r0)
         for e in (a0, a1):
             part.quad([p(r0, e, D), p(r1, e, D), p(r1, e, z), p(r0, e, z)], "Concrete", normal=(math.cos(e + (1.57 if e == a1 else -1.57)), math.sin(e + (1.57 if e == a1 else -1.57)), 0))
     rr = 10.0 + 9 * 1.75

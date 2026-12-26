@@ -2881,16 +2881,34 @@ As formas do pano ficam gravadas na própria peça, e dois números dizem quanto
 |---|---|---|---|
 | Canhão de incêndio | Um tubo vermelho com outro em cima | Bancada, plataformas, área de pouso | ✅ Refeito em 25/12/2026; falta o depósito |
 | Motobomba e mangueiras | A mangueira entrava no motor elétrico, ou acabava na beira de um cano | Bancada, plataforma de nível 1 | ✅ Refeitas em 25/12/2026; falta o depósito |
-| Grama dos jardins | Um tapete verde liso com pontas espetadas e espaçadas | Administração, controle, P&D, cargas, rastreio, portaria, bombeiros, solar, eólica, galpão de nível 3 | Antes do primeiro prédio com jardim |
-| Árvores dos jardins | Copa em bola, de losangos grandes, todas iguais | Os mesmos | Junto com a grama |
-| Arbustos e cercas-vivas | Um bloco verde com folhas espetadas | Os mesmos | Junto com a grama |
+| Grama dos jardins | Um tapete verde liso com pontas espetadas e espaçadas | Administração, controle, P&D, cargas, rastreio, portaria, bombeiros, solar, eólica, galpão de nível 3 | ✅ Refeita em 25/12/2026 |
+| Árvores dos jardins | Copa em bola, de losangos grandes, todas iguais | Os mesmos | ✅ Refeitas em 25/12/2026 |
+| Arbustos e cercas-vivas | Um bloco verde com folhas espetadas | Os mesmos | ✅ Refeitos em 25/12/2026 |
 | Cobertura do posto, batentes e bomba do depósito | Uma laje sobre postes quadrados, caixas amarelas soltas no chão | Depósito | No depósito |
 | Estantes de peças | Caixas lisas sem nada escrito, no lugar de peças | Fábrica, galpão | Na fábrica |
 | Janelas | Um retângulo preto colado na parede | Fábrica de nível 1, contêineres do depósito e do galpão | Em cada um |
 | Escadas dos tanques | Acabavam no nada: sem patamar no fim, e com o corrimão sumindo no meio | Esferas e reservatórios da bancada e das plataformas | ✅ Refeitas em 25/12/2026; faltam os tanques grandes do depósito e a caixa-d'água dos bombeiros |
 | Pátio de treino dos bombeiros | Caçambas, tapume e contêineres de formas simples | Bombeiros | No apoio |
 
-A vegetação do cenário (`build_flora.py`) já tem espécies de verdade, com folhas e troncos próprios, e serve de ponto de partida para os jardins.
+**Os jardins (25/12/2026).** Dez construções têm jardim, e todas usavam a mesma grama espetada e a mesma árvore de brinquedo. Agora são plantas que qualquer brasileiro conhece da rua: o oiti, que dá sombra nas praças do Nordeste, o ipê-amarelo florido, a palmeira-imperial, a ixora vermelha, a cerca-viva aparada e, dentro dos prédios, o lírio-da-paz.
+
+![Um jardim com oitis, um ipê-amarelo, palmeiras-imperiais, ixoras e gramado, visto do caminho](img/cenario/vegetacao/m2-jardim-plantas.jpg)
+
+*As plantas novas, numa cena de teste. Renderização de revisão do Blender.*
+
+![O jardim da administração de nível 2, com a fonte e as palmeiras](img/cenario/vegetacao/m2-jardim-administracao.jpg)
+
+*Na sede da administração, palmeiras-imperiais em volta da fonte.*
+
+![As plantas novas dentro do jogo: oitis, ipês floridos, ixoras e blocos de cerca-viva sobre a grama](img/cenario/vegetacao/m2-jardim-na-unreal.jpg)
+
+*Um teste dentro do jogo, com as plantas espalhadas ao acaso, só para conferir as cores e as sombras.*
+
+*A ideia em palavras simples:* um metro quadrado de gramado de verdade tem milhares de folhas. Desenhar cada uma dentro do modelo do prédio seria impossível: só a sede de nível 3 tem mais de 9 mil m² de grama. A saída é a dos carimbos: desenha-se um quadrado de grama muito bem, e o prédio só guarda onde carimbá-lo. O mesmo vale para as árvores.
+
+*Como sabemos que funciona:* a importação na Unreal confere a altura e a copa de cada planta, e que todas as citadas nos jardins existem. As imagens dos dez prédios foram olhadas de perto, e isso mostrou outros defeitos, já corrigidos: árvores que nasciam direto do concreto, vasos sem terra e um meio-fio que fechava a passagem dos caminhos.
+
+*O que falta:* o jogo ainda não planta as cópias, porque os prédios também ainda não estão no mapa. O peso delas vai ser medido quando isso acontecer.
 
 **A ordem dos prédios (aprovada em 24/12/2026).** Antes de mexer no primeiro, todos foram olhados e conferidos. Os quatro mais antigos são os mais fracos, e muitos defeitos se repetem: uma cobertura solar consertada na origem resolve em vários prédios. Vai um pacote por prédio, nesta ordem:
 
@@ -2898,7 +2916,7 @@ A vegetação do cenário (`build_flora.py`) já tem espécies de verdade, com f
 |---|---|---|---|---|
 | 0 | ✅ Objetos comuns, junto com a bancada | – | – | Bombas, mangueiras, canhões de incêndio, escadas de tanque e fachadas, que aparecem em vários prédios |
 | 1 | ✅ Bancada de teste | 0 (eram 225) | 0 (eram 2) | O motor mal preso, o duto que entrava por um buraco irregular, muitas caixas lisas |
-| – | Grama e árvores dos jardins | – | – | Pontas espetadas e copas de peças grandes, em dez construções |
+| – | ✅ Grama e árvores dos jardins | – | – | Pontas espetadas e copas de peças grandes, em dez construções |
 | 2 | Depósito de propelente | 587 | 37 | Os canos que se encontram em bolas, e a ponte de tubos que acaba no ar |
 | 3 | Galpão de integração | 2.964 | 569 | A passarela que termina no vazio, e as cabines em contêineres improvisados |
 | 4 | Fábrica | 8.765 | 424 | As manchas da parede, que parecem espinhos, e as estantes com caixas lisas |

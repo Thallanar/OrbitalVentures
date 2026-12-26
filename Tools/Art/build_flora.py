@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from image_paths import image_path  # noqa: E402
 import artlib  # noqa: E402
 import flora_params as F  # noqa: E402
+import garden_flora as GF  # noqa: E402
 from build_kestrel9 import export  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -314,7 +315,7 @@ def pinnate_palm(part, rng, sp, v):
             bend = lerp(*s["bend"], age) + rng.uniform(-6, 6)
             length = leaf_len * rng.uniform(0.85, 1.1) * (0.8 if age < 0.1 else 1.0)
             palm_leaf(part, rng, s, top, az, elevation, bend, length, rng.uniform(0.0, 0.1) + 0.15 * age)
-        if stipe > 2.0 and rng.random() < 0.7:  # uma folha seca pendurada
+        if stipe > 2.0 and s.get("dead", True) and rng.random() < 0.7:  # uma folha seca pendurada
             az = rng.uniform(0, 360)
             palm_leaf(part, rng, s, top - axis * 0.2, az, -80.0, -3.0, leaf_len * 0.8, rng.uniform(0.85, 1.0), dry=True)
     if s.get("root_cone", 0.0) > 0:
@@ -3244,7 +3245,7 @@ def build_plant(sp, v):
     sockets = {"vine": vine_patch, "tuft": sedge_tuft, "cactus": cactus, "fan_palm": fan_palm, "rock": rock,
                "fence": fence, "pole": pole, "lamp": lamp, "sign": sign, "windsock": windsock,
                "obstacle": obstacle_light, "container": container, "pinnate_palm": pinnate_palm,
-               "grass": grass}[builder](part, rng, sp, v)
+               "grass": grass, "garden_tree": GF.garden_tree, "garden_shrub": GF.garden_shrub, "hedge": GF.hedge, "lawn": GF.lawn, "garden_pot": GF.garden_pot}[builder](part, rng, sp, v)
     obj = part.build()
     # luminárias, a luz de obstáculo e o pivô da biruta: o código põe a luz (ou a manga) aqui
     for name, at, yaw in (sockets if builder in ("lamp", "windsock", "obstacle") else []):
@@ -3303,7 +3304,7 @@ def tint(obj, sp, v=None):
         obj.data.materials[i] = copy
 
 
-GROUND_COLOR = {"Babacual": (0.30, 0.17, 0.09), "MataCiliar": (0.12, 0.10, 0.06), "Comum": (0.34, 0.19, 0.10), "Manguezal": (0.075, 0.062, 0.048), "Restinga": (0.42, 0.36, 0.26)}
+GROUND_COLOR = {"Jardim": (0.16, 0.22, 0.10), "Babacual": (0.30, 0.17, 0.09), "MataCiliar": (0.12, 0.10, 0.06), "Comum": (0.34, 0.19, 0.10), "Manguezal": (0.075, 0.062, 0.048), "Restinga": (0.42, 0.36, 0.26)}
 
 
 RENDER_STATS = []  # (segundos de relógio, segundos de CPU) de cada imagem de revisão
@@ -3345,6 +3346,8 @@ def review(built):
     artlib.review_render(scene, 48)
     scene.cycles.use_denoising = True
     scene.view_settings.view_transform = "AgX"
+    if "--rascunho" in sys.argv:                # um quarto dos pontos e poucas amostras, para corrigir sem esperar
+        scene.render.resolution_percentage, scene.cycles.samples = 100, 16
     cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
     scene.collection.objects.link(cam)
     scene.camera = cam
@@ -3614,6 +3617,8 @@ def review(built):
         show([(by_name["SM_Conteiner_Escritorio_01"], (0.0, 0.0), 0.0)], "Comum", (2.6, -2.2))
         shoot("conteiner_escritorio", (1.0, -8.5, 1.8), (0.0, 0.0, 1.3), 35)
 
+    if "jardim" in REVIEW:
+        review_jardim(by_name, objs, show, shoot)
     if "grama" in REVIEW:
         review_grama(by_name, objs, show, shoot)
 
@@ -3681,6 +3686,71 @@ def review_grama(by_name, objs, show, shoot):
     shoot("grama_rts", (10.0, -45.0, 35.0), (0.0, 0.0, 0.0), 30)
 
 
+def review_jardim(by_name, objs, show, shoot):
+    """Os closes de cada planta e um jardim montado com cópias delas, como o jogo vai fazer: um passeio, um banco, um poste e o gramado de cópias de 1 m."""
+    import props as R  # noqa: PLC0415
+    rng = random.Random(77)
+    trees = ["SM_Oiti_01", "SM_Oiti_02", "SM_Oiti_03", "SM_IpeJardim_01", "SM_IpeJardim_02", "SM_PalmeiraImperial_01", "SM_PalmeiraImperial_02"]
+    show([(by_name[n], ((k - 3) * 7.6, 0.0), 0) for k, n in enumerate(trees)], "Jardim", (-26.6, -4.2))
+    only = next((x.split("=", 1)[1].split(",") for x in sys.argv if x.startswith("--closes=")), None)   # --closes=cerca,ipe refaz só estas
+    if only:
+        every = shoot
+        shoot = lambda name, *a: every(name, *a) if name.removeprefix("jardim_") in only else None  # noqa: E731
+    shoot("jardim_arvores", (0.0, -46.0, 4.0), (0.0, 0.0, 4.6), 32)
+    placed = []
+
+    def put(name, x, y, yaw=0.0, z=0.0, k=1.0):
+        o = bpy.data.objects.new(f"Copia_{name}", by_name[name].data)
+        o.location, o.rotation_euler, o.scale = (x, y, z), (0, 0, math.radians(yaw)), (k, k, k)
+        bpy.context.scene.collection.objects.link(o)
+        placed.append(o)
+    show([], "Jardim")
+    base = artlib.Part("Jardim_Base")
+    beds = [(-9.0, -1.2, -9.0, 7.0), (1.2, 10.0, -9.0, 7.0)]
+    base.box((0.5, 1.0, -0.044), (24.0, 24.0, 0.10), "Concrete")
+    for x0, x1, y0, y1 in beds:
+        for a, b, c, d in ((x0 - 0.12, x1 + 0.12, y0 - 0.12, y0), (x0 - 0.12, x1 + 0.12, y1, y1 + 0.12), (x0 - 0.12, x0, y0, y1), (x1, x1 + 0.12, y0, y1)):
+            base.box(((a + b) / 2, (c + d) / 2, 0.05), (b - a, d - c, 0.14), "Concrete")
+        base.quad([(x0, y0, 0.06), (x1, y0, 0.06), (x1, y1, 0.06), (x0, y1, 0.06)], "Stone", normal=(0, 0, 1), panel=0.9)
+        nx, ny = round(x1 - x0), round(y1 - y0)
+        for i in range(nx):
+            for j in range(ny):
+                put(f"SM_Gramado_0{rng.randint(1, 3)}", x0 + (x1 - x0) * (i + 0.5) / nx, y0 + (y1 - y0) * (j + 0.5) / ny, 90 * rng.randint(0, 3), 0.065)
+    for k in range(9):                          # as lajes do passeio
+        for x in (-0.55, 0.55):
+            base.box((x, -8.0 + 1.8 * k, 0.0), (1.04, 1.74, 0.02), "Precast", panel=rng.random())
+    for x, y, yaw in ((-1.75, -3.0, 0), (1.75, 1.4, 180)):
+        base.transformed(Matrix.Translation((x, y, 0.07)) @ Matrix.Rotation(math.radians(yaw), 4, "Z"), lambda: R.bench(base))
+    base.transformed(Matrix.Translation((-1.75, 1.2, 0.06)), lambda: R.lamp_post(base, 4.2))
+    base = base.build()
+    for name, x, y, yaw, k in (("SM_Oiti_01", -5.4, 3.6, 20, 1.0), ("SM_Oiti_02", -6.6, -4.8, 130, 0.95), ("SM_IpeJardim_01", 5.6, 2.6, 60, 1.0), ("SM_Oiti_03", 7.6, -6.0, 210, 0.85),
+                               ("SM_PalmeiraImperial_01", -2.4, 9.8, 0, 1.0), ("SM_PalmeiraImperial_02", 2.6, 9.8, 80, 1.05), ("SM_PalmeiraImperial_01", 7.6, 9.8, 160, 0.92)):
+        put(name, x, y, yaw, 0.06 if y < 8 else 0.005, k)
+    for k in range(8):
+        put(f"SM_Ixora_0{1 + k % 2}", 2.0 + 0.95 * k, -8.2 + 0.15 * (k % 2), 47 * k, 0.06)
+    for k in range(7):
+        put("SM_CercaViva_01", -8.5 + k, 6.55, 180 * (k % 2), 0.06)
+        put("SM_CercaViva_Baixa_01", -8.5 + k, -8.62, 180 * (k % 2), 0.06)
+    shoot("jardim_cena", (0.4, -15.5, 2.6), (0.3, 2.0, 2.7), 24)
+    shoot("jardim_banco", (3.8, -5.6, 1.5), (-2.6, -1.6, 0.7), 28)
+    shoot("jardim_gramado", (2.6, -5.0, 0.75), (4.2, -2.6, 0.05), 35)
+    shoot("jardim_beira", (0.75, -4.4, 0.36), (1.35, -3.7, 0.10), 40)
+    shoot("jardim_oiti", (-11.6, -2.0, 1.7), (-5.4, 3.6, 4.4), 28)
+    shoot("jardim_folhas", (-8.4, 0.2, 3.6), (-6.4, 2.3, 4.2), 50)
+    shoot("jardim_tronco", (-3.6, 1.6, 1.2), (-5.4, 3.6, 0.9), 40)
+    shoot("jardim_ipe", (0.6, -3.2, 1.7), (5.6, 2.6, 4.0), 30)
+    shoot("jardim_flores", (3.4, -0.6, 3.4), (4.6, 1.2, 4.1), 50)
+    shoot("jardim_ixora", (3.2, -10.6, 0.9), (4.6, -8.2, 0.5), 38)
+    shoot("jardim_cerca", (-4.4, 9.0, 1.25), (-6.0, 6.5, 0.55), 38)
+    shoot("jardim_ponta", (-1.2, -10.6, 1.3), (-3.6, -7.6, 0.4), 38)
+    vaso = by_name["SM_LirioVaso_01"]
+    vaso.hide_render, vaso.location = False, (-1.5, -11.0, 0.0)
+    shoot("jardim_vaso", (-0.7, -12.6, 1.0), (-1.5, -11.0, 0.35), 45)
+    shoot("jardim_rts", (20.0, -26.0, 24.0), (0.0, 0.0, 1.5), 32)
+    for o in [*placed, base]:
+        o.hide_render = True
+
+
 def review_placas(built, by_name, objs, show, shoot):
     """Placas, biruta e luz de obstáculo."""
     used = set()
@@ -3728,7 +3798,7 @@ def review_placas(built, by_name, objs, show, shoot):
 
 
 REVIEW = ("babacu", "mataciliar", "capoeira", "manguezal", "restinga", "comum", "cerca", "posterede", "posteluz", "placas", "conteiner",
-          "grama")
+          "grama", "jardim")
 
 
 def export_unreal(obj, mirror):
@@ -3778,6 +3848,12 @@ def main():
             # senão ela ganha "SOCKET_Light_01.001", que a Unreal não reconhece como o socket Light_01
             for c in obj.children:
                 c.name = f"{obj.name}:{c.name}"
+    keep = next((a.split("=", 1)[1] for a in args if a.startswith("--guardar=")), None)
+    if keep:                                    # as malhas com as cores, para o jardim.py mostrar nos prédios
+        for sp, v, obj in built:
+            tint(obj, sp, v)
+            obj.data.name = v.name
+        bpy.data.libraries.write(keep, {obj.data for _, _, obj in built}, fake_user=True)
     if "--review" in args:
         global REVIEW
         if only:

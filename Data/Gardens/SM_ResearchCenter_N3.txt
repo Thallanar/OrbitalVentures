@@ -1,0 +1,310 @@
+# As plantas do jardim de SM_ResearchCenter_N3, na origem do prédio. Gerado por Tools/Art/jardim.py: não edite à mão.
+#   planta <modelo> <x> <y> <z> <giro> <escala x> <escala y> <escala z>
+#   grama  <modelo> <x> <y> <z> <giro> <escala x> <escala y> <colunas> <linhas>
+# Medidas em metros e graus, nos eixos da Unreal (X, Y, giro como o yaw). Os modelos estão em /Game/Environment/Jardim.
+# Em `grama`, (x, y) é o canto do bloco. SM_Gramado são quadrados de 1 m, e o jogo escolhe para cada um uma das variações _01, _02 e _03;
+# SM_Gramado_Beira são quadrados de 0,25 m (_01). O modelo tem a origem no centro do quadrado.
+grama SM_Gramado -72.92 -91.92 0.23 0 1.002 1.002 38 55
+grama SM_Gramado -24.071 -69.99 18.6 14 1 1 1 7
+grama SM_Gramado -23.83 -61.039 9.3 346 1 1 1 7
+grama SM_Gramado -23.343 -68.778 18.6 14 1 1 2 6
+grama SM_Gramado -22.617 -60.311 9.3 346 1 1 2 6
+grama SM_Gramado -21.644 -67.324 18.6 14 1 1 2 5
+grama SM_Gramado -20.435 -59.824 9.3 346 1 1 2 5
+grama SM_Gramado -19.946 -65.87 18.6 14 1 1 2 4
+grama SM_Gramado -18.252 -59.338 9.3 346 1 1 2 4
+grama SM_Gramado -18.247 -64.416 18.6 14 1 1 2 3
+grama SM_Gramado -16.548 -62.962 18.6 14 1 1 1 2
+grama SM_Gramado -16.07 -58.852 9.3 346 1 1 2 3
+grama SM_Gramado -15.82 -61.749 18.6 14 1 1 2 1
+grama SM_Gramado -15.6 -21.6 9.03 0 0.997 0.999 15 43
+grama SM_Gramado -14.73 -83.952 27.9 42 1 1 37 15
+grama SM_Gramado -13.887 -58.365 9.3 346 1 1 1 2
+grama SM_Gramado -12.675 -57.637 9.3 346 1 1 2 1
+grama SM_Gramado -10.92 39.08 0.23 0 1.005 1.007 16 1
+grama SM_Gramado -10.92 40.087 0.23 0 1.005 1.007 3 1
+grama SM_Gramado -10.92 41.093 0.23 0 1.005 1.007 2 11
+grama SM_Gramado -8.909 51.159 0.23 0 1.005 1.007 12 1
+grama SM_Gramado -1.507 -74.85 9.3 346 1 1 12 1
+grama SM_Gramado 0.675 -74.363 9.3 346 1 1 10 1
+grama SM_Gramado 1.887 -73.635 9.3 346 1 1 9 1
+grama SM_Gramado 2.121 -71.705 18.6 14 1 1 12 1
+grama SM_Gramado 3.155 40.087 0.23 0 1.005 1.007 2 3
+grama SM_Gramado 3.155 49.145 0.23 0 1.005 1.007 2 3
+grama SM_Gramado 3.82 -70.251 18.6 14 1 1 10 1
+grama SM_Gramado 4.07 -73.148 9.3 346 1 1 7 1
+grama SM_Gramado 4.548 -69.038 18.6 14 1 1 9 1
+grama SM_Gramado 6.247 -67.584 18.6 14 1 1 7 1
+grama SM_Gramado 6.252 -72.662 9.3 346 1 1 5 1
+grama SM_Gramado 7.946 -66.13 18.6 14 1 1 5 1
+grama SM_Gramado 8.435 -72.176 9.3 346 1 1 3 1
+grama SM_Gramado 9.644 -64.676 18.6 14 1 1 3 1
+grama SM_Gramado 10.617 -71.689 9.3 346 1 1 1 1
+grama SM_Gramado 11.343 -63.222 18.6 14 1 1 1 1
+grama SM_Gramado 12.08 -5.92 0.23 0 0.999 1.013 16 6
+grama SM_Gramado 12.08 16.08 0.23 0 0.999 1.013 16 6
+grama SM_Gramado 30.28 -5.92 0.23 0 0.999 1.013 16 6
+grama SM_Gramado 30.28 16.08 0.23 0 0.999 1.013 16 6
+grama SM_Gramado 48.48 -5.92 0.23 0 0.999 1.013 16 6
+grama SM_Gramado 48.48 16.08 0.23 0 0.999 1.013 16 6
+grama SM_Gramado_Beira -72.92 -36.831 0.23 0 1.002 1.002 152 3
+grama SM_Gramado_Beira -34.832 -91.92 0.23 0 1.002 1.002 3 223
+grama SM_Gramado_Beira -25.765 -68.802 9.3 346 1 1 1 1
+grama SM_Gramado_Beira -23.95 -70.476 18.6 14 1 1 2 2
+grama SM_Gramado_Beira -23.95 -61.524 9.3 346 1 1 2 2
+grama SM_Gramado_Beira -23.526 -70.112 18.6 14 1 1 2 1
+grama SM_Gramado_Beira -23.405 -61.403 9.3 346 1 1 2 1
+grama SM_Gramado_Beira -23.101 -69.748 18.6 14 1 1 1 4
+grama SM_Gramado_Beira -22.919 -69.445 18.6 14 1 1 2 3
+grama SM_Gramado_Beira -22.859 -61.281 9.3 346 1 1 1 4
+grama SM_Gramado_Beira -22.556 -61.099 9.3 346 1 1 2 3
+grama SM_Gramado_Beira -22.494 -69.082 18.6 14 1 1 2 2
+grama SM_Gramado_Beira -22.136 -77.753 18.6 14 1 1 1 1
+grama SM_Gramado_Beira -22.07 -68.718 18.6 14 1 1 2 1
+grama SM_Gramado_Beira -22.011 -60.978 9.3 346 1 1 2 2
+grama SM_Gramado_Beira -21.465 -60.856 9.3 346 1 1 2 1
+grama SM_Gramado_Beira -21.402 -68.294 18.6 14 1 1 1 4
+grama SM_Gramado_Beira -21.22 -67.991 18.6 14 1 1 2 3
+grama SM_Gramado_Beira -20.796 -67.628 18.6 14 1 1 2 2
+grama SM_Gramado_Beira -20.677 -60.795 9.3 346 1 1 1 4
+grama SM_Gramado_Beira -20.374 -60.613 9.3 346 1 1 2 3
+grama SM_Gramado_Beira -20.371 -67.264 18.6 14 1 1 2 1
+grama SM_Gramado_Beira -19.828 -60.491 9.3 346 1 1 2 2
+grama SM_Gramado_Beira -19.764 -66.598 18.6 14 1 1 2 3
+grama SM_Gramado_Beira -19.34 -66.234 18.6 14 1 1 2 2
+grama SM_Gramado_Beira -19.282 -60.369 9.3 346 1 1 2 1
+grama SM_Gramado_Beira -18.915 -65.871 18.6 14 1 1 2 1
+grama SM_Gramado_Beira -18.434 -60.066 9.3 346 1 1 2 3
+grama SM_Gramado_Beira -18.066 -65.143 18.6 14 1 1 2 3
+grama SM_Gramado_Beira -17.888 -59.944 9.3 346 1 1 2 2
+grama SM_Gramado_Beira -17.641 -64.78 18.6 14 1 1 2 2
+grama SM_Gramado_Beira -17.342 -59.823 9.3 346 1 1 2 1
+grama SM_Gramado_Beira -17.216 -64.416 18.6 14 1 1 2 1
+grama SM_Gramado_Beira -16.367 -63.689 18.6 14 1 1 1 3
+grama SM_Gramado_Beira -16.251 -59.579 9.3 346 1 1 2 3
+grama SM_Gramado_Beira -16.185 -63.386 18.6 14 1 1 2 2
+grama SM_Gramado_Beira -15.76 -63.023 18.6 14 1 1 2 1
+grama SM_Gramado_Beira -15.706 -59.458 9.3 346 1 1 2 2
+grama SM_Gramado_Beira -15.6 21.35 9.03 0 0.997 0.999 60 1
+grama SM_Gramado_Beira -15.578 -62.72 18.6 14 1 1 3 4
+grama SM_Gramado_Beira -15.16 -59.336 9.3 346 1 1 2 1
+grama SM_Gramado_Beira -14.911 -62.296 18.6 14 1 1 2 3
+grama SM_Gramado_Beira -14.486 -61.932 18.6 14 1 1 2 2
+grama SM_Gramado_Beira -14.069 -59.093 9.3 346 1 1 1 3
+grama SM_Gramado_Beira -14.062 -61.569 18.6 14 1 1 2 1
+grama SM_Gramado_Beira -13.879 -61.266 18.6 14 1 1 3 4
+grama SM_Gramado_Beira -13.766 -58.911 9.3 346 1 1 2 2
+grama SM_Gramado_Beira -13.22 -58.789 9.3 346 1 1 2 1
+grama SM_Gramado_Beira -13.212 -60.842 18.6 14 1 1 1 3
+grama SM_Gramado_Beira -13.03 -60.539 18.6 14 1 1 2 2
+grama SM_Gramado_Beira -12.917 -58.607 9.3 346 1 1 3 4
+grama SM_Gramado_Beira -12.605 -60.175 18.6 14 1 1 2 1
+grama SM_Gramado_Beira -12.129 -58.546 9.3 346 1 1 2 3
+grama SM_Gramado_Beira -11.583 -58.424 9.3 346 1 1 2 2
+grama SM_Gramado_Beira -11.037 -58.303 9.3 346 1 1 2 1
+grama SM_Gramado_Beira -10.92 52.165 0.23 0 1.005 1.007 64 3
+grama SM_Gramado_Beira -10.734 -58.121 9.3 346 1 1 3 4
+grama SM_Gramado_Beira -9.946 -58.059 9.3 346 1 1 1 3
+grama SM_Gramado_Beira -9.643 -57.877 9.3 346 1 1 2 2
+grama SM_Gramado_Beira -9.098 -57.756 9.3 346 1 1 2 1
+grama SM_Gramado_Beira -8.909 41.093 0.23 0 1.005 1.007 3 40
+grama SM_Gramado_Beira -8.155 50.907 0.23 0 1.005 1.007 1 1
+grama SM_Gramado_Beira -7.904 40.087 0.23 0 1.005 1.007 44 3
+grama SM_Gramado_Beira -3.448 -74.366 9.3 346 1 1 8 1
+grama SM_Gramado_Beira -2.902 -74.244 9.3 346 1 1 6 1
+grama SM_Gramado_Beira -2.357 -74.123 9.3 346 1 1 4 1
+grama SM_Gramado_Beira -2.054 -73.941 9.3 346 1 1 3 1
+grama SM_Gramado_Beira -1.508 -73.819 9.3 346 1 1 9 1
+grama SM_Gramado_Beira -0.963 -73.697 9.3 346 1 1 7 1
+grama SM_Gramado_Beira -0.649 -21.6 9.03 0 0.997 0.999 1 173
+grama SM_Gramado_Beira -0.417 -73.576 9.3 346 1 1 5 1
+grama SM_Gramado_Beira 0.129 -73.454 9.3 346 1 1 3 1
+grama SM_Gramado_Beira 0.181 -72.189 18.6 14 1 1 8 1
+grama SM_Gramado_Beira 0.605 -71.825 18.6 14 1 1 6 1
+grama SM_Gramado_Beira 0.674 -73.332 9.3 346 1 1 5 1
+grama SM_Gramado_Beira 1.03 -71.462 18.6 14 1 1 4 1
+grama SM_Gramado_Beira 1.212 -71.158 18.6 14 1 1 3 1
+grama SM_Gramado_Beira 1.22 -73.211 9.3 346 1 1 3 1
+grama SM_Gramado_Beira 1.637 -70.795 18.6 14 1 1 9 1
+grama SM_Gramado_Beira 1.766 -73.089 9.3 346 1 1 1 1
+grama SM_Gramado_Beira 2.062 -70.431 18.6 14 1 1 7 1
+grama SM_Gramado_Beira 2.486 -70.068 18.6 14 1 1 5 1
+grama SM_Gramado_Beira 2.614 -72.786 9.3 346 1 1 6 1
+grama SM_Gramado_Beira 2.904 40.841 0.23 0 1.005 1.007 1 1
+grama SM_Gramado_Beira 2.904 50.907 0.23 0 1.005 1.007 1 1
+grama SM_Gramado_Beira 2.911 -69.704 18.6 14 1 1 3 1
+grama SM_Gramado_Beira 3.155 48.894 0.23 0 1.005 1.007 11 1
+grama SM_Gramado_Beira 3.16 -72.664 9.3 346 1 1 4 1
+grama SM_Gramado_Beira 3.336 -69.341 18.6 14 1 1 5 1
+grama SM_Gramado_Beira 3.706 -72.542 9.3 346 1 1 2 1
+grama SM_Gramado_Beira 3.76 -68.977 18.6 14 1 1 3 1
+grama SM_Gramado_Beira 4.185 -68.614 18.6 14 1 1 1 1
+grama SM_Gramado_Beira 4.792 -67.947 18.6 14 1 1 6 1
+grama SM_Gramado_Beira 4.797 -72.299 9.3 346 1 1 6 1
+grama SM_Gramado_Beira 5.166 39.08 0.23 0 1.005 1.007 3 16
+grama SM_Gramado_Beira 5.166 49.145 0.23 0 1.005 1.007 3 15
+grama SM_Gramado_Beira 5.216 -67.584 18.6 14 1 1 4 1
+grama SM_Gramado_Beira 5.342 -72.177 9.3 346 1 1 4 1
+grama SM_Gramado_Beira 5.641 -67.22 18.6 14 1 1 2 1
+grama SM_Gramado_Beira 5.888 -72.056 9.3 346 1 1 2 1
+grama SM_Gramado_Beira 6.49 -66.493 18.6 14 1 1 6 1
+grama SM_Gramado_Beira 6.737 -71.752 9.3 346 1 1 7 1
+grama SM_Gramado_Beira 6.915 -66.129 18.6 14 1 1 4 1
+grama SM_Gramado_Beira 7.282 -71.631 9.3 346 1 1 5 1
+grama SM_Gramado_Beira 7.34 -65.766 18.6 14 1 1 2 1
+grama SM_Gramado_Beira 7.828 -71.509 9.3 346 1 1 3 1
+grama SM_Gramado_Beira 7.946 -65.099 18.6 14 1 1 7 1
+grama SM_Gramado_Beira 8.371 -64.736 18.6 14 1 1 5 1
+grama SM_Gramado_Beira 8.374 -71.387 9.3 346 1 1 1 1
+grama SM_Gramado_Beira 8.796 -64.372 18.6 14 1 1 3 1
+grama SM_Gramado_Beira 8.919 -71.266 9.3 346 1 1 7 1
+grama SM_Gramado_Beira 9.22 -64.009 18.6 14 1 1 1 1
+grama SM_Gramado_Beira 9.465 -71.144 9.3 346 1 1 5 1
+grama SM_Gramado_Beira 9.645 -63.645 18.6 14 1 1 7 1
+grama SM_Gramado_Beira 9.954 -54.55 18.6 14 1 1 1 1
+grama SM_Gramado_Beira 10.011 -71.022 9.3 346 1 1 3 1
+grama SM_Gramado_Beira 10.07 -63.282 18.6 14 1 1 5 1
+grama SM_Gramado_Beira 10.494 -62.918 18.6 14 1 1 3 1
+grama SM_Gramado_Beira 10.556 -70.901 9.3 346 1 1 1 1
+grama SM_Gramado_Beira 10.859 -70.719 9.3 346 1 1 4 1
+grama SM_Gramado_Beira 10.919 -62.555 18.6 14 1 1 1 1
+grama SM_Gramado_Beira 11.101 -62.252 18.6 14 1 1 4 1
+grama SM_Gramado_Beira 11.405 -70.597 9.3 346 1 1 2 1
+grama SM_Gramado_Beira 11.526 -61.888 18.6 14 1 1 2 1
+grama SM_Gramado_Beira 12.08 0.16 0.23 0 0.999 1.013 64 3
+grama SM_Gramado_Beira 12.08 22.16 0.23 0 0.999 1.013 64 3
+grama SM_Gramado_Beira 13.462 -63.38 9.3 346 1 1 1 1
+grama SM_Gramado_Beira 28.07 -5.92 0.23 0 0.999 1.013 1 27
+grama SM_Gramado_Beira 28.07 16.08 0.23 0 0.999 1.013 1 27
+grama SM_Gramado_Beira 30.28 0.16 0.23 0 0.999 1.013 64 3
+grama SM_Gramado_Beira 30.28 22.16 0.23 0 0.999 1.013 64 3
+grama SM_Gramado_Beira 46.27 -5.92 0.23 0 0.999 1.013 1 27
+grama SM_Gramado_Beira 46.27 16.08 0.23 0 0.999 1.013 1 27
+grama SM_Gramado_Beira 48.48 0.16 0.23 0 0.999 1.013 64 3
+grama SM_Gramado_Beira 48.48 22.16 0.23 0 0.999 1.013 64 3
+grama SM_Gramado_Beira 64.47 -5.92 0.23 0 0.999 1.013 1 27
+grama SM_Gramado_Beira 64.47 16.08 0.23 0 0.999 1.013 1 27
+planta SM_IpeJardim_01 -68.443 -60.506 0.15 340.3 0.997 0.997 0.997
+planta SM_IpeJardim_01 -56.929 -43.799 0.15 285.6 1.036 1.036 1.036
+planta SM_IpeJardim_01 -49.244 -80.569 0.15 9.3 1.128 1.128 1.128
+planta SM_IpeJardim_01 -44.122 -76.532 0.15 316.8 1.185 1.185 1.185
+planta SM_IpeJardim_01 -42.774 -66.624 0.15 124.2 1.136 1.136 1.136
+planta SM_IpeJardim_01 -37.126 -75.83 0.15 121 1.284 1.284 1.284
+planta SM_IpeJardim_01 20.2 19.12 0.15 304.9 1.044 1.044 1.044
+planta SM_IpeJardim_01 33 19.78 0.15 103.7 1.047 1.047 1.047
+planta SM_IpeJardim_01 43.8 18.92 0.15 95.3 1.045 1.045 1.045
+planta SM_IpeJardim_01 51.2 -1.842 0.15 280.9 1.099 1.099 1.099
+planta SM_IpeJardim_02 -13.251 -71.027 27.87 133.7 0.72 0.72 0.72
+planta SM_IpeJardim_02 0.116 -55.562 27.87 282.3 0.742 0.742 0.742
+planta SM_IpeJardim_02 7.453 -75.436 9.27 251.8 0.716 0.716 0.716
+planta SM_IpeJardim_02 9.06 -75.073 9.27 135.9 0.81 0.81 0.81
+planta SM_Ixora_01 -14.299 2.472 9 154.4 1.188 1.188 1.188
+planta SM_Ixora_01 -12.134 -12.843 9 246 0.676 0.676 0.676
+planta SM_Ixora_01 -11.628 8.979 9 152.3 1.236 1.236 1.236
+planta SM_Ixora_01 -7.485 -18.984 9 59 1.252 1.252 1.252
+planta SM_Ixora_01 -6.812 -17.649 9 315 1.208 1.208 1.208
+planta SM_Ixora_01 -5.509 -15.322 9 171.5 1.226 1.226 1.226
+planta SM_Ixora_01 -3.773 -9.127 9 345.5 1.124 1.124 1.124
+planta SM_Ixora_01 -3.273 17.085 9 39.4 1.324 1.324 1.324
+planta SM_Ixora_01 -3.098 -7.407 9 116 0.974 0.974 0.974
+planta SM_Ixora_01 -1.6 -3.6 0.8 347.4 1 1 1
+planta SM_Ixora_01 -1.6 3.6 0.8 3.1 1 1 1
+planta SM_Ixora_01 16.8 22 0.2 127.3 0.868 0.868 0.868
+planta SM_Ixora_01 27 -5 0.2 333.8 0.901 0.901 0.901
+planta SM_Ixora_01 27 22 0.2 260.8 1.092 1.092 1.092
+planta SM_Ixora_01 31.6 -5 0.2 289.5 1.292 1.292 1.292
+planta SM_Ixora_01 35 -5 0.2 208.7 1.076 1.076 1.076
+planta SM_Ixora_01 35 22 0.2 127.8 0.872 0.872 0.872
+planta SM_Ixora_01 38.4 22 0.2 305.2 1.126 1.126 1.126
+planta SM_Ixora_01 41.8 22 0.2 280.7 0.927 0.927 0.927
+planta SM_Ixora_01 53.2 -5 0.2 213.5 1.027 1.027 1.027
+planta SM_Ixora_01 53.2 22 0.2 34.8 1.04 1.04 1.04
+planta SM_Ixora_01 56.6 -5 0.2 25.2 0.854 0.854 0.854
+planta SM_Ixora_01 56.6 22 0.2 325.6 1.22 1.22 1.22
+planta SM_Ixora_01 60 22 0.2 116.3 1.219 1.219 1.219
+planta SM_Ixora_01 63.4 -5 0.2 59.5 0.951 0.951 0.951
+planta SM_Ixora_02 -10.563 -13.903 9 266.6 1.336 1.336 1.336
+planta SM_Ixora_02 -10.448 -0.713 9 325 1.496 1.496 1.496
+planta SM_Ixora_02 -9.919 10.281 9 0.6 0.931 0.931 0.931
+planta SM_Ixora_02 -9.625 20.099 9 25.9 0.911 0.911 0.911
+planta SM_Ixora_02 -9.527 -11.112 9 16.1 1.174 1.174 1.174
+planta SM_Ixora_02 -9.16 17.973 9 81.2 0.83 0.83 0.83
+planta SM_Ixora_02 -8.906 10.435 9 242.4 1.334 1.334 1.334
+planta SM_Ixora_02 -8.626 -8.291 9 184.1 1.025 1.025 1.025
+planta SM_Ixora_02 -8.246 -14.095 9 297.1 0.984 0.984 0.984
+planta SM_Ixora_02 -7.711 2.846 9 118.5 1.221 1.221 1.221
+planta SM_Ixora_02 -7.136 -3.705 9 42.5 0.994 0.994 0.994
+planta SM_Ixora_02 -6.824 4.675 9 211.8 1.422 1.422 1.422
+planta SM_Ixora_02 -5.434 -6.11 9 237.3 1.413 1.413 1.413
+planta SM_Ixora_02 -5.148 4.986 9 67.2 0.733 0.733 0.733
+planta SM_Ixora_02 -5.121 11.699 9 60.6 0.901 0.901 0.901
+planta SM_Ixora_02 -4.327 16.432 9 122 1.336 1.336 1.336
+planta SM_Ixora_02 -1.549 14.666 9 141.2 0.933 0.933 0.933
+planta SM_Ixora_02 13.4 -5 0.2 322.7 1.423 1.423 1.423
+planta SM_Ixora_02 13.4 22 0.2 182.4 1.201 1.201 1.201
+planta SM_Ixora_02 16.8 -5 0.2 352.2 0.935 0.935 0.935
+planta SM_Ixora_02 20.2 -5 0.2 134.2 1.092 1.092 1.092
+planta SM_Ixora_02 20.2 22 0.2 234.9 1.09 1.09 1.09
+planta SM_Ixora_02 23.6 -5 0.2 174.5 0.929 0.929 0.929
+planta SM_Ixora_02 23.6 22 0.2 233.7 1.065 1.065 1.065
+planta SM_Ixora_02 31.6 22 0.2 165.4 0.97 0.97 0.97
+planta SM_Ixora_02 38.4 -5 0.2 33.9 1.185 1.185 1.185
+planta SM_Ixora_02 41.8 -5 0.2 277.9 1.036 1.036 1.036
+planta SM_Ixora_02 45.2 -5 0.2 194.1 1.365 1.365 1.365
+planta SM_Ixora_02 45.2 22 0.2 307 1.21 1.21 1.21
+planta SM_Ixora_02 49.8 -5 0.2 317 1.415 1.415 1.415
+planta SM_Ixora_02 49.8 22 0.2 160.5 1.435 1.435 1.435
+planta SM_Ixora_02 60 -5 0.2 2.4 1.117 1.117 1.117
+planta SM_Ixora_02 63.4 22 0.2 122.5 1.206 1.206 1.206
+planta SM_Oiti_01 -70.188 -67.138 0.15 349.2 0.937 0.937 0.937
+planta SM_Oiti_01 -66.843 -88.71 0.15 126.1 1.011 1.011 1.011
+planta SM_Oiti_01 -61.512 -59.66 0.15 48.3 0.873 0.873 0.873
+planta SM_Oiti_01 -60.851 -65.606 0.15 348.3 0.921 0.921 0.921
+planta SM_Oiti_01 -56.574 -86.355 0.15 212 0.918 0.918 0.918
+planta SM_Oiti_01 -45.171 -60.78 0.15 60.2 0.943 0.943 0.943
+planta SM_Oiti_01 -44.802 -47.854 0.15 248.2 0.888 0.888 0.888
+planta SM_Oiti_01 -36.83 -85.656 0.15 130.2 0.91 0.91 0.91
+planta SM_Oiti_01 25.6 -2.73 0.15 93.8 0.914 0.914 0.914
+planta SM_Oiti_01 33 -2.419 0.15 126.7 0.875 0.875 0.875
+planta SM_Oiti_01 43.8 -2.179 0.15 23.7 0.826 0.826 0.826
+planta SM_Oiti_02 -69.597 -82.628 0.15 231 0.971 0.971 0.971
+planta SM_Oiti_02 -66.563 -40.78 0.15 222.9 1.159 1.159 1.159
+planta SM_Oiti_02 -62.031 -54.353 0.15 169.2 1.02 1.02 1.02
+planta SM_Oiti_02 -61.316 -78.93 0.15 351 1.056 1.056 1.056
+planta SM_Oiti_02 -57.036 -75.763 0.15 130.4 1.057 1.057 1.057
+planta SM_Oiti_02 -54.8 -54.723 0.15 129.2 1.068 1.068 1.068
+planta SM_Oiti_02 -53.497 -60.529 0.15 298.1 0.982 0.982 0.982
+planta SM_Oiti_02 -46.946 -86.326 0.15 96.5 1.098 1.098 1.098
+planta SM_Oiti_02 -41.957 -89.322 0.15 174.2 1.009 1.009 1.009
+planta SM_Oiti_02 -36.871 -68.405 0.15 75.9 1.023 1.023 1.023
+planta SM_Oiti_02 -36.611 -58.739 0.15 41.9 1.093 1.093 1.093
+planta SM_Oiti_02 -23.003 -66.183 18.57 72.9 0.613 0.613 0.613
+planta SM_Oiti_02 -21.081 -64.269 18.57 247.4 0.529 0.529 0.529
+planta SM_Oiti_02 -19.754 -56.263 9.27 279.4 0.63 0.63 0.63
+planta SM_Oiti_02 -18.011 -57.742 9.27 74.7 0.66 0.66 0.66
+planta SM_Oiti_02 -17.126 -58.954 9.27 180.2 0.686 0.686 0.686
+planta SM_Oiti_02 -15.978 -73.413 27.87 214.8 0.668 0.668 0.668
+planta SM_Oiti_02 -14.508 -72.633 27.87 249.2 0.528 0.528 0.528
+planta SM_Oiti_02 -11.796 -70.908 27.87 155.1 0.557 0.557 0.557
+planta SM_Oiti_02 1.553 -57.127 27.87 45.7 0.521 0.521 0.521
+planta SM_Oiti_02 2.044 -65.616 27.87 228.4 0.594 0.594 0.594
+planta SM_Oiti_02 2.941 -53.674 27.87 39.3 0.667 0.667 0.667
+planta SM_Oiti_02 5.422 -68.899 18.57 77 0.705 0.705 0.705
+planta SM_Oiti_02 5.605 -68.884 18.57 246.3 0.592 0.592 0.592
+planta SM_Oiti_02 6.999 -67.544 18.57 14.1 0.541 0.541 0.541
+planta SM_Oiti_02 8.146 -72.274 9.27 230.1 0.55 0.55 0.55
+planta SM_Oiti_02 8.78 -75.64 9.27 285.6 0.614 0.614 0.614
+planta SM_Oiti_02 9.326 -66.387 18.57 37.7 0.699 0.699 0.699
+planta SM_Oiti_02 9.468 -59.68 27.87 234.1 0.619 0.619 0.619
+planta SM_Oiti_02 10.09 -64.612 18.57 50.2 0.52 0.52 0.52
+planta SM_Oiti_02 14.8 -2.067 0.15 128.4 0.971 0.971 0.971
+planta SM_Oiti_02 14.8 19.819 0.15 183.7 1.061 1.061 1.061
+planta SM_Oiti_02 20.2 -2.82 0.15 263.5 0.979 0.979 0.979
+planta SM_Oiti_02 25.6 19.774 0.15 122.4 0.961 0.961 0.961
+planta SM_Oiti_02 38.4 -2.638 0.15 21.2 1.218 1.218 1.218
+planta SM_Oiti_02 38.4 18.803 0.15 291.4 0.962 0.962 0.962
+planta SM_Oiti_02 51.2 18.723 0.15 271.9 0.98 0.98 0.98
+planta SM_Oiti_02 56.6 -3.246 0.15 120.9 0.947 0.947 0.947
+planta SM_Oiti_02 56.6 19.746 0.15 33 1.058 1.058 1.058
+planta SM_Oiti_02 62 -3.182 0.15 142.5 0.991 0.991 0.991
+planta SM_Oiti_02 62 19.523 0.15 28.9 1.155 1.155 1.155

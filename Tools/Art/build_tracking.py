@@ -526,6 +526,7 @@ def main_building(part, level):
     span(part, x1 + 0.8, x1 + 2.8, ye - 0.15, ye + 0.15, fl + 3.27, fl + 3.30, "LightPanel")
     for s in (-1, 1):
         R.rounded(part, x1 + 2.0, ye + s * 3.2, 0.45, 0.45, 0.06, D, D + 0.6, "Concrete", bevel=0.04)
+        R.soil(part, x1 + 2.0, ye + s * 3.2, 0.38, 0.38, D + 0.6)
         shrub(part, x1 + 2.0, ye + s * 3.2, D + 0.55, 0.6, rng, 380)
     # fundos e laterais: janelas em fita, porta de serviço e a central de ar
     for lv in range(2):
@@ -683,10 +684,6 @@ def monument_garden(part):
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     hole = lambda x, y: abs(y - cy) < 1.5 or math.hypot(x - cx, y - cy) < 6.4  # noqa: E731
     R.lawn(part, x0, x1, y0, y1, D, rng, density=22.0, hole=hole)
-    for a0 in (0.0, math.pi):
-        arc = dict(theta0=a0 + 0.25, theta1=a0 + math.pi - 0.25, offset=(cx, cy))
-        for p, q in (((6.9, D), (6.9, D + 0.15)), ((6.9, D + 0.15), (6.2, D + 0.15)), ((6.2, D + 0.15), (6.2, D))):
-            part.lathe([p, q], "Concrete", 96, **arc)
     solid_lathe(part, [(2.6, D), (2.6, D + 0.35), (2.0, D + 0.35), (2.0, D + 0.7), (1.4, D + 0.7), (0.95, D + 2.2), (0.85, D + 2.4), (0.0, D + 2.4)], "Concrete", 64, (cx, cy))
     part.lathe([(2.01, D + 0.45), (2.01, D + 0.55)], "LightPanel", 64, offset=(cx, cy))
     a = P.ANTENNAS["Antenna7"]
@@ -945,6 +942,7 @@ def operations(part):
         R.rounded(part, -3.0, y, 0.14, 1.2, 0.08, fl + 0.12, fl + 0.88, "Livery", bevel=0.05)
     for y in (yc + 3.0, yc + 14.6, yc - 14.2):
         R.rounded(part, -1.6, y, 0.45, 0.45, 0.10, fl, fl + 0.65, "GlossWhite", bevel=0.04)
+        R.soil(part, -1.6, y, 0.38, 0.38, fl + 0.65)
         shrub(part, -1.6, y, fl + 0.6, 0.65, rng, 420)
     # a frente: só caixilhos, e as portas
     for k in range(13):
@@ -980,10 +978,6 @@ def sundial_garden(part):
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     hole = lambda x, y: abs(y - cy) < 1.6 or math.hypot(x - cx, y - cy) < 9.0  # noqa: E731
     R.lawn(part, x0, x1, y0, y1, D, rng, density=18.0, hole=hole)
-    for a0 in (0.0, math.pi):
-        arc = dict(theta0=a0 + 0.19, theta1=a0 + math.pi - 0.19, offset=(cx, cy))
-        for p, q in (((9.5, D), (9.5, D + 0.15)), ((9.5, D + 0.15), (8.9, D + 0.15)), ((8.9, D + 0.15), (8.9, D))):
-            part.lathe([p, q], "Concrete", 96, **arc)
     solid_lathe(part, [(7.2, D), (7.2, D + 0.10), (0.0, D + 0.10)], "GlossWhite", 96, (cx, cy))
     for k in range(25):
         a = math.radians(-90 + k * 7.5) + math.pi / 2 + math.pi / 2

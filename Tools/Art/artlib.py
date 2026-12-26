@@ -192,6 +192,7 @@ class Part:
         self.uv = self.bm.loops.layers.uv.new("UVMap")
         self.color = self.bm.loops.layers.float_color.new("Color")
         self.slots = []
+        self.plants = []                # as plantas do jardim (jardim.py): cópias postas ao lado da malha, e não dentro dela
         self.fresh = None               # os vértices criados dentro do `transformed` em andamento
 
     def vert(self, co):
@@ -385,7 +386,7 @@ class Part:
         """Chama `build()` e aplica `matrix` só aos vértices que ela criou."""
         # A tabela de índices do bmesh é refeita inteira a cada pedido: com dezenas de milhares de tubos num prédio, a montagem passava de dois minutos.
         # Por isso os vértices são anotados ao nascer; se algum foi criado direto no bmesh, fora destas funções, vale a tabela.
-        outer, self.fresh, n0 = self.fresh, [], len(self.bm.verts)
+        outer, self.fresh, n0, p0 = self.fresh, [], len(self.bm.verts), len(self.plants)
         try:
             build()
             made = self.fresh
@@ -396,6 +397,7 @@ class Part:
             made = self.bm.verts[n0:]
         for v in made:
             v.co = matrix @ v.co
+        self.plants[p0:] = [(name, matrix @ m, *n) for name, m, *n in self.plants[p0:]]
         if outer is not None:
             outer.extend(made)
 
@@ -495,6 +497,9 @@ class Part:
                 self._finish(f, mi, True, panel=rng.random())
 
     def build(self, collection=None, mirror_y=False):
+        if self.plants:
+            import jardim  # noqa: PLC0415
+            jardim.pits(self)
         mesh = bpy.data.meshes.new(self.name)
         if mirror_y:
             bmesh.ops.scale(self.bm, vec=(1.0, -1.0, 1.0), verts=self.bm.verts)
@@ -506,6 +511,9 @@ class Part:
         mesh.color_attributes.render_color_index = mesh.color_attributes.active_color_index
         for name in self.slots:
             mesh.materials.append(material(name))
+        if self.plants:
+            jardim.attach(mesh, self.plants)
+            print(f"{self.name}: jardim com {jardim.summary(mesh)}")
         obj = bpy.data.objects.new(self.name, mesh)
         (collection or bpy.context.scene.collection).objects.link(obj)
         return obj

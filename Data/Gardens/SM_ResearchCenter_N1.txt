@@ -1,0 +1,12 @@
+# As plantas do jardim de SM_ResearchCenter_N1, na origem do prédio. Gerado por Tools/Art/jardim.py: não edite à mão.
+#   planta <modelo> <x> <y> <z> <giro> <escala x> <escala y> <escala z>
+#   grama  <modelo> <x> <y> <z> <giro> <escala x> <escala y> <colunas> <linhas>
+# Medidas em metros e graus, nos eixos da Unreal (X, Y, giro como o yaw). Os modelos estão em /Game/Environment/Jardim.
+# Em `grama`, (x, y) é o canto do bloco. SM_Gramado são quadrados de 1 m, e o jogo escolhe para cada um uma das variações _01, _02 e _03;
+# SM_Gramado_Beira são quadrados de 0,25 m (_01). O modelo tem a origem no centro do quadrado.
+planta SM_Ixora_01 -8.7 50.2 0.15 300.5 1 1 1
+planta SM_Ixora_01 -8.6 41.8 0.15 165.7 1 1 1
+planta SM_Ixora_01 3.4 41.3 0.15 119.5 1 1 1
+planta SM_Ixora_01 3.4 50.9 0.15 116.8 1 1 1
+planta SM_Oiti_01 -12.6 56.5 0.15 238.7 0.889 0.889 0.889
+planta SM_Oiti_02 -12.8 37.5 0.15 201.6 0.929 0.929 0.929

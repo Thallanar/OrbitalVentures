@@ -24,6 +24,7 @@ from image_paths import image_path  # noqa: E402
 import artlib  # noqa: E402
 import hangar_params as H  # noqa: E402
 import kestrel9_params as K  # noqa: E402
+import jardim  # noqa: E402
 from build_kestrel9 import export  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -691,11 +692,17 @@ def review_scene(objs, sun_yaw=-125.0):
     artlib.review_render(scene, 48)
     scene.cycles.use_denoising = True
     scene.view_settings.view_transform = "AgX"
+    if "--rascunho" in sys.argv:                # poucos pontos e amostras, para corrigir sem esperar
+        scene.render.resolution_percentage, scene.cycles.samples = 100, 16
     cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
     scene.collection.objects.link(cam)
     scene.camera = cam
 
+    only = next((v.split("=", 1)[1].split(",") for v in sys.argv if v.startswith("--shots=")), None)      # --shots=N2,N3_cima faz só estas
+
     def shoot(path, location, target, lens, exposure=0.0):
+        if only and str(path).split("review_")[-1].removesuffix(".png").split("_", 1)[-1] not in only:
+            return
         scene.view_settings.exposure = exposure   # o interior, sem luzes, precisa de mais
         cam.location = at(*location)
         cam.rotation_euler = (at(*target) - cam.location).to_track_quat("-Z", "Y").to_euler()
@@ -705,6 +712,7 @@ def review_scene(objs, sun_yaw=-125.0):
         scene.render.resolution_x, scene.render.resolution_y = 1600, 1000
         path = image_path(path)
         scene.render.filepath = str(path)
+        jardim.show(scene)
         bpy.ops.render.render(write_still=True)
         print("revisão:", path)
 

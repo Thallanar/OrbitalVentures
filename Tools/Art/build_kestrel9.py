@@ -533,6 +533,9 @@ def export(obj):
         bake_anim=False,
         use_custom_props=False,
     )
+    if "plants" in obj.data:                    # o jardim do prédio vai num arquivo de posições
+        import jardim  # noqa: PLC0415
+        print("  ->", jardim.write(obj))
     return path
 
 
