@@ -473,6 +473,8 @@ def car(part, kind, slot):
     part.box((x - 0.135, 0.0, z - 0.011), (0.012, 0.26, 0.014), "GlossRed")
     h = b.hit("top", X(0.92), 0.0, 0.0)[0]
     part.sweep([h + Vector((0.09, 0, 0.0)), h + Vector((0.04, 0, 0.030)), h + Vector((-0.04, 0, 0.055))], [0.022, 0.020, 0.008], "GlossBlack", sides=8, cap=True)
+    tip = h + Vector((-0.04, 0, 0.055))
+    part.lathe([(0.0, tip.z - 0.009), (0.009, tip.z), (0.0, tip.z + 0.009)], "GlossBlack", 10, offset=(tip.x, tip.y))
     # frente: grade com filetes, entrada de ar, emblema, placa e o lábio
     b.decal(part, "front", f((-0.40, 0.605), (0.40, 0.605), (0.46, 0.690), (-0.46, 0.690)), "GlossBlack", 0.003, (18, 5), 0.06)
     for zz in (0.625, 0.648, 0.671):
@@ -507,6 +509,7 @@ def car(part, kind, slot):
     for s in ((-1, 1) if suv else (-1,)):
         part.tube((0.10, s * 0.44, Z(0.245)), (0.35, s * 0.44, Z(0.245)), 0.032, "Metal", 20)
         part.tube((0.12, s * 0.44, Z(0.245)), (0.125, s * 0.44, Z(0.245)), 0.028, "Dark", 16, caps=True)
+        part.tube((0.335, s * 0.44, Z(0.245)), (0.355, s * 0.44, Z(0.245)), 0.034, "Dark", 16, caps=True)
     if suv:
         for s in (-1, 1):
             pts = [b.hit("top", X(x), s * 0.555, o)[0] for x, o in ((0.78, 0.0), (0.88, 0.040), (1.5, 0.048), (2.3, 0.042), (2.46, 0.0))]

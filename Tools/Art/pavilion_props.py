@@ -34,7 +34,8 @@ def facade(part, f, us, zs, holes=(), slot="Body"):
             m, n = (a + b) / 2, (c + d) / 2
             if any(h[0] < m < h[1] and h[2] < n < h[3] for h in holes):
                 continue
-            CT.box(part, f, a, b, -WALL, -0.045, c, d, "Dark")
+            # nas pontas, o fundo recua: na quina, ele ficava no mesmo plano das placas da outra fachada, e aparecia uma risca preta
+            CT.box(part, f, a + (0.055 if a == us[0] else 0.0), b - (0.055 if b == us[-1] else 0.0), -WALL, -0.045, c, d, "Dark")
             CT.box(part, f, a + 0.012, b - 0.012, -0.060, 0.0, c + 0.012, d - 0.012, slot)
 
 

@@ -2,7 +2,7 @@
 
 import math
 
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 import build_factory as FB
 import build_teststand as T

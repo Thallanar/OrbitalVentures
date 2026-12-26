@@ -393,7 +393,7 @@ def chimney(part, zc, ro):
 
 # --- Torre -----------------------------------------------------------------------------------------------------------------------------------------
 
-def piers(part):
+def piers(part, sunk=True):
     """Os dois pilares de concreto, as vigas que os unem no alto e o maciço forrado de aço que vira o jato."""
     for s in (-1, 1):
         span(part, -9.4, 9.4, s * 6.4, s * 9.4, D, PIER, "Concrete")
@@ -404,23 +404,30 @@ def piers(part):
         span(part, -9.45, 9.45, s * 9.40, s * 9.455, PIER - 2.2, PIER - 0.6, "Livery")
     for x in (-8.4, 8.4):
         span(part, x - 1.0, x + 1.0, -6.4, 6.4, PIER - 1.6, PIER, "Concrete")
-    hw = 6.4
+    if sunk:
+        bucket(part, 6.2, 11.0, 14.2, 9.85, 6.4, -10.0, "balde")
+
+
+def bucket(part, xt, zt, lx, lz, hw, lip, seed, cols=5):
+    """O maciço forrado de aço que vira o jato: um quarto de elipse de (xt, zt), `lx` para trás e `lz` para baixo, entre as paredes em ±hw, até a beira em
+    `lip`; no alto, a cortina de água. Devolve o x e o z do coletor."""
     n = 18                                      # o maciço: um quarto de elipse, de onde o jato bate até o canal
-    curve = [(6.2 - 14.2 * (1 - math.cos(a)), 11.0 - 9.85 * math.sin(a)) for a in (math.pi / 2 * k / n for k in range(n + 1))]
-    line = [(7.35, 11.0)] + curve + [(-10.0, curve[-1][1] - 0.25)]
+    curve = [(xt - lx * (1 - math.cos(a)), zt - lz * math.sin(a)) for a in (math.pi / 2 * k / n for k in range(n + 1))]
+    front, low = xt + 1.15, curve[-1][1] - 0.25
+    line = [(front, zt)] + curve + [(lip, low)]
     for (xa, za), (xb, zb) in zip(line, line[1:]):
         part.quad([(xa, -hw, za), (xa, hw, za), (xb, hw, zb), (xb, -hw, zb)], "Concrete", normal=(zb - za, 0, xa - xb))
-    part.quad([(7.35, -hw, D), (7.35, hw, D), (7.35, hw, 11.0), (7.35, -hw, 11.0)], "Concrete", normal=(1, 0, 0))
-    part.quad([(-10.0, -hw, D), (-10.0, hw, D), (-10.0, hw, line[-1][1]), (-10.0, -hw, line[-1][1])], "Concrete", normal=(-1, 0, 0))
-    form_lines(part, "x", 7.35, 1, -hw, hw, D, 11.0, 4, 4)
+    part.quad([(front, -hw, D), (front, hw, D), (front, hw, zt), (front, -hw, zt)], "Concrete", normal=(1, 0, 0))
+    part.quad([(lip, -hw, D), (lip, hw, D), (lip, hw, low), (lip, -hw, low)], "Concrete", normal=(-1, 0, 0))
+    form_lines(part, "x", front, 1, -hw, hw, D, zt, round(zt / 2.75), 4)
     # o forro de aço: chapas em cinco colunas, com as juntas e os parafusos
-    rng = B.seeded("balde")
-    cols, gap = 5, 0.012
+    rng = B.seeded(seed)
+    gap, wl = 0.012, hw - 0.3
     for i in range(0, n, 2):
         tri = [Vector((x, 0, z)) for x, z in curve[i:i + 3]]
         nrm = Vector((-(tri[0].z - tri[2].z), 0, tri[0].x - tri[2].x)).normalized()
         for c in range(cols):
-            ya, yb = -6.1 + 12.2 * c / cols + gap, -6.1 + 12.2 * (c + 1) / cols - gap
+            ya, yb = -wl + 2 * wl * c / cols + gap, -wl + 2 * wl * (c + 1) / cols - gap
             shade = rng.random()
             for p, q in zip(tri, tri[1:]):
                 m = Vector((-(p.z - q.z), 0, p.x - q.x)).normalized()
@@ -432,16 +439,17 @@ def piers(part):
                 bolts(part, [k + nrm * 0.045 + Vector((0, ya + (yb - ya) * u, 0)) for u in (0.08, 0.36, 0.64, 0.92)], nrm, 0.030, "Metal")
             for p in (a, b):                    # a espessura, nas duas beiras
                 part.quad([(p.x, ya, p.z), (p.x, yb, p.z), (p.x - nrm.x * 0.07, yb, p.z - nrm.z * 0.07), (p.x - nrm.x * 0.07, ya, p.z - nrm.z * 0.07)], "Dark", normal=(tri[2] - tri[0]) * (1 if p is b else -1))
-    soot_curve(part, curve, 6.05)
+    soot_curve(part, curve, wl - 0.05)
     # a cortina de água: o coletor no alto do balde, com os bicos virados para a chapa
-    xm, zm = 6.78, 11.42
+    xm, zm = xt + 0.58, zt + 0.42
     part.tube((xm, -hw + 0.02, zm), (xm, hw - 0.02, zm), 0.26, "Livery", 28, caps=True)
     for k in range(5):
-        part.box((xm, -5.2 + 2.6 * k, (11.0 + zm - 0.2) / 2), (0.50, 0.24, zm - 0.2 - 11.0 + 0.06), "Metal")
+        part.box((xm, -5.2 + 2.6 * k, (zt + zm - 0.2) / 2), (0.50, 0.24, zm - 0.2 - zt + 0.06), "Metal")
     for k in range(15):
         y = -5.6 + 0.8 * k
         part.tube((xm - 0.20, y, zm), (xm - 0.50, y, zm - 0.16), 0.07, "Metal", 14, caps=True)
         part.tube((xm - 0.44, y, zm - 0.13), (xm - 0.58, y, zm - 0.205), 0.10, "Metal", 14, caps=True)
+    return xm, zm
 
 
 def soot_curve(part, curve, half):
@@ -556,10 +564,10 @@ def frame(part):
 BRIDGE = (-3.72, -2.48)             # por onde se entra em cada piso, vindo da escada
 
 
-def floors(part):
+def floors(part, roofed=False):
     """Os pisos de grade, abertos para a frente, por onde o estágio entra, com as vigotas, o rodapé e o guarda-corpo por dentro e por fora."""
     e = HX - 0.20
-    for k in range(1, len(LEVELS)):
+    for k in range(1, len(LEVELS) - (1 if roofed else 0)):       # com a torre coberta, o último vira telhado
         z = LEVELS[k] + PISO
         last = k == len(LEVELS) - 1
         if LEVELS[k] < Z0:                      # embaixo do estágio: só uma passarela em volta, para chegar à saia e ao bocal
@@ -600,8 +608,9 @@ def floors(part):
                 part.box((c[0], c[1], c[2] - 0.073), (0.12, 1.14, 0.008), "LightPanel")
 
 
-def stairs(part):
-    """A escada, no lado +Y: quatro lances até o alto dos pilares e dois por piso. Cada patamar de piso tem a ponte que entra na torre."""
+def stairs(part, wall=None):
+    """A escada, no lado +Y: quatro lances até o alto dos pilares e dois por piso. Cada patamar de piso tem a ponte que entra na torre.
+    `wall`: o y da fachada, na torre fechada, onde as pontes param."""
     yc, w, run = HY + 3.1, 2.4, 5.0
     y0, y1, zs = yc - w / 2, yc + w / 2, [LEVELS[0] + PISO]
     R.rounded(part, 0.0, yc, 4.3, 1.75, 0.08, D, D + 0.25, "Concrete", bevel=0.05)
@@ -621,22 +630,21 @@ def stairs(part):
         if not here:
             rail(part, (a, y0 + 0.03, z), (b, y0 + 0.03, z))
             continue
-        yi = HY - 0.20 if z > LEVELS[0] + 1 else HY + 0.2
+        yi = wall or (HY - 0.20 if z > LEVELS[0] + 1 else HY + 0.2)
         grate(part, BRIDGE[0], BRIDGE[1], yi, y0 + 0.02, z)
         for x in BRIDGE:
             c = x + (0.04 if x == BRIDGE[0] else -0.04)
-            part.beam((c, HY - 0.05, z - 0.13), (c, y0 + 0.05, z - 0.13), 0.08, "Metal", height=0.14)
+            part.beam((c, wall or HY - 0.05, z - 0.13), (c, y0 + 0.05, z - 0.13), 0.08, "Metal", height=0.14)
             rail(part, (c, yi + (0.02 if z > LEVELS[0] + 1 else 0.05), z), (c, y0, z))
-        part.beam((3.7, HY + 0.10, z - 0.17), (3.7, y0, z - 0.17), 0.10, "Metal", height=0.14)          # a outra coluna também se prende na torre
+        part.beam((3.7, wall or HY + 0.10, z - 0.17), (3.7, y0, z - 0.17), 0.10, "Metal", height=0.14)          # a outra coluna também se prende na torre
     # no fim, o corrimão que fecha o vão do último lance
     z = flight[-1]
     rail(part, (-2.53, y0 + 0.05, z), (-2.53, yc - 0.02, z))
 
 
-def thrust_ring(part):
-    """O anel que segura o estágio pela base: a caixa de aço com as nervuras, as garras em volta e as vigas que levam o empuxo aos pilares."""
-    r, z = P.HULL, Z0 + 0.10
-    ri, ro, h = r + P.CLEAR, r + 0.62, 0.80
+def ring_body(part, r, z, h=0.80, free=lambda a: abs(math.sin(math.radians(a))) < 0.5 or a > 180):
+    """O anel em volta da origem, para um casco de raio `r`, com a base em `z`; `free(graus)`: onde cabe uma garra. Devolve o raio de fora e a altura."""
+    ri, ro = r + P.CLEAR, r + 0.62
     solid_lathe(part, [(ri, z), (ro, z), (ro, z + 0.05), (ro - 0.10, z + 0.05), (ro - 0.10, z + h - 0.05), (ro, z + h - 0.05), (ro, z + h), (ri, z + h), (ri, z)], "Accent", 96, (0.0, 0.0))
     for k in range(32):
         a = TAU * (k + 0.5) / 32
@@ -651,8 +659,15 @@ def thrust_ring(part):
             part.tube((ri + 0.13, 0, z + h + 0.11), (ri + 0.34, 0, z + h + 0.11), 0.05, "GlossSilver", 16, caps=True)
             part.tube((ri + 0.28, 0, z + h + 0.11), (ro - 0.02, 0, z + h + 0.11), 0.085, "Livery", 20, caps=True)
             part.box((ro - 0.12, 0, z + h + 0.05), (0.16, 0.22, 0.12), "Metal")
-        if abs(math.sin(math.radians(a))) < 0.5 or a > 180:
+        if free(a):
             put(part, 0, 0, 0, a, clamp)
+    return ro, h
+
+
+def thrust_ring(part):
+    """O anel que segura o estágio pela base: a caixa de aço com as nervuras, as garras em volta e as vigas que levam o empuxo aos pilares."""
+    r, z = P.HULL, Z0 + 0.10
+    ro, h = ring_body(part, r, z)
     # as duas vigas mestras, de pilar a pilar, e as quatro travessas até o anel
     yg = HY - 0.55
     for s in (-1, 1):
@@ -676,7 +691,7 @@ def thrust_ring(part):
 ENGATE = {"lox": (0.90, 0.14), "fuel": (0.25, 0.11), "gas": (-0.40, 0.05)}       # x e raio de cada boca na placa
 
 
-def umbilicals(part):
+def umbilicals(part, wall=None):
     """Do lado de fora da torre até a placa de engate, por baixo do piso: as três linhas sobem juntas e entram acima da diagonal."""
     zt, zu = Z0 + 0.10 + 0.80 + 0.55, 22.55
     ends = {}
@@ -696,7 +711,7 @@ def umbilicals(part):
             part.box((xr, 9.40 + (yr - r - 9.40) / 2, z), (0.10, yr - r - 9.38, 0.12), "Metal")
             part.tube((xr, yr, z - 0.04), (xr, yr, z + 0.04), r + 0.014, "Dark", 24, caps=True)
         for z in (LEVELS[1], LEVELS[0] + 0.30):
-            part.beam((xr, HY + 0.10, z), (xr, yr - r + 0.01, z), 0.10, "Metal", height=0.12)
+            part.beam((xr, wall or HY + 0.10, z), (xr, yr - r + 0.01, z), 0.10, "Metal", height=0.12)
             part.tube((xr, yr, z - 0.04), (xr, yr, z + 0.04), r + 0.014, "Dark", 24, caps=True)
         for x in (xe + 0.6, (xe + xr) / 2):     # os tirantes, do piso de cima
             part.tube((x - 0.03, yi, zu), (x + 0.03, yi, zu), r + 0.014, "Dark", 24, caps=True)
@@ -880,10 +895,10 @@ def water_tower(part):
     G.lamp(part, x + 0.75, y, zt + 1.98, 0.16)
 
 
-def deluge_main(part):
+def deluge_main(part, end=((6.78, -6.36, 11.42),)):
     """A adutora: sai do pé do tubo central, passa por dois registros, sobe pela face do pilar e entra no coletor do balde."""
     r, z, xc = 0.36, D + 1.55, 6.78
-    pts = [(0.0, -26.98, z), (0.0, -24.9, z), (3.1, -24.9, z), (3.1, -15.6, z), (xc, -15.6, z), (xc, -10.05, z), (xc, -10.05, 11.42), (xc, -6.36, 11.42)]
+    pts = [(0.0, -26.98, z), (0.0, -24.9, z), (3.1, -24.9, z), (3.1, -15.6, z), (xc, -15.6, z), (xc, -10.05, z), (xc, -10.05, 11.42), *end]
     pipe(part, pts, r, "Livery", bend=1.6)
     sleeve(part, (0.0, -26.90, z), (0, 1, 0), r)
     sleeve(part, (xc, -9.40, 11.42), (0, -1, 0), r)
@@ -1256,18 +1271,17 @@ def periscope(part, x, y, z):
 
 # --- Pátio --------------------------------------------------------------------------------------------------------------------------------------------------
 
-def lightning_pole(part, x, y, top, out):
+def lightning_pole(part, x, y, top, out, r0=0.52, r1=0.18, n=5):
     """Para-raios de aço em trechos flangeados, com a escada, a plataforma, as luzes de obstáculo e a haste. `out`: o lado da escada."""
-    R.rounded(part, x, y, 1.25, 1.25, 0.10, D, D + 0.7, "Concrete", bevel=0.08)
+    R.rounded(part, x, y, r0 + 0.73, r0 + 0.73, 0.10, D, D + 0.7, "Concrete", bevel=0.08)
     tip = top - 6.0
-    rad = lambda z: 0.52 - 0.34 * (z - D - 0.7) / (tip - D - 0.7)  # noqa: E731
-    solid_lathe(part, [(0.80, D + 0.7), (0.80, D + 0.77), (0.52, D + 0.77)], "Metal", 40, (x, y))
+    rad = lambda z: r0 - (r0 - r1) * (z - D - 0.7) / (tip - D - 0.7)  # noqa: E731
+    solid_lathe(part, [(r0 + 0.28, D + 0.7), (r0 + 0.28, D + 0.77), (r0, D + 0.77)], "Metal", 40, (x, y))
     for k in range(16):
         a = TAU * k / 16
-        part.tube((x + 0.68 * math.cos(a), y + 0.68 * math.sin(a), D + 0.76), (x + 0.68 * math.cos(a), y + 0.68 * math.sin(a), D + 0.90), 0.030, "Dark", 6, caps=True, smooth=False)
+        part.tube((x + (r0 + 0.16) * math.cos(a), y + (r0 + 0.16) * math.sin(a), D + 0.76), (x + (r0 + 0.16) * math.cos(a), y + (r0 + 0.16) * math.sin(a), D + 0.90), 0.030, "Dark", 6, caps=True, smooth=False)
         if k % 2:
-            put(part, x, y, 0, math.degrees(a), lambda: S.plate(part, [(0.50, 0, D + 0.76), (0.77, 0, D + 0.76), (0.50, 0, D + 1.25)], 0.025, "Metal"))
-    n = 5
+            put(part, x, y, 0, math.degrees(a), lambda: S.plate(part, [(r0 - 0.02, 0, D + 0.76), (r0 + 0.25, 0, D + 0.76), (r0 - 0.02, 0, D + 1.25)], 0.025, "Metal"))
     for k in range(n):
         za, zb = D + 0.75 + (tip - D - 0.75) * k / n, D + 0.75 + (tip - D - 0.75) * (k + 1) / n
         part.lathe([(rad(za), za), (rad(zb), zb)], "Accent" if k == n - 1 or k == n - 3 else "Body", 40, offset=(x, y))
@@ -1283,17 +1297,17 @@ def lightning_pole(part, x, y, top, out):
     o = Vector((*out, 0)).normalized()
     side = Vector((-o.y, o.x, 0))
     zl = D + 14.0
-    xl = Vector((x, y, 0)) + o * 0.78
+    xl = Vector((x, y, 0)) + o * (r0 + 0.26)
     A.ladder(part, xl.x, xl.y, D + 0.7, zl, (o.x, o.y))
     for k in range(6):
         z = D + 1.6 + 2.3 * k
         for q in (-0.22, 0.22):
             c = xl + side * q + UP * z
-            part.beam(c, c - o * (0.80 - math.sqrt(max(rad(z) ** 2 - 0.05, 0.01))), 0.03, "Metal")
+            part.beam(c, c - o * (r0 + 0.28 - math.sqrt(max(rad(z) ** 2 - 0.05, 0.01))), 0.03, "Metal")
     a0 = math.atan2(o.y, o.x)                   # a plataforma, um anel aberto na escada
     gap = 0.42
     ring = lambda rr, k, z: Vector((x + rr * math.cos(a0 + gap + (TAU - 2 * gap) * k / 28), y + rr * math.sin(a0 + gap + (TAU - 2 * gap) * k / 28), z))  # noqa: E731
-    ri, ro = rad(zl) - 0.01, 1.30
+    ri, ro = rad(zl) - 0.01, r0 + 0.78
     part.lathe([(ri, zl - 0.06), (ro, zl - 0.06), (ro, zl), (ri, zl)], "Metal", 48, theta0=a0 + gap, theta1=a0 + TAU - gap, offset=(x, y), smooth=False)
     for k in range(2, 28, 4):
         part.beam(ring(rad(zl - 0.7) - 0.02, k, zl - 0.7), ring(ro - 0.08, k, zl - 0.05), 0.05, "Metal")
@@ -1333,11 +1347,12 @@ def covered_trench(part, pts, w=0.8):
         R.rounded(part, x, y, 0.60, 0.60, 0.04, D - 0.02, D + 0.045, "Metal")
 
 
-def yard(part, start):
+def yard(part, start, level=2):
     G.rails_in_deck(part, "x", 10.2, 65.0, 5.0)
     for s in (-1, 1):                           # os para-choques, no fim dos trilhos, junto da torre
         put(part, 10.35, s * 2.5, D, 0, lambda: (R.rounded(part, 0, 0, 0.32, 0.45, 0.05, 0.0, 0.75, "Concrete", bevel=0.05), part.tube((0.30, 0, 0.55), (0.62, 0, 0.55), 0.12, "Dark", 20, caps=True), part.tube((0.60, 0, 0.55), (0.66, 0, 0.55), 0.18, "Accent", 24, caps=True)))
-    T.road(part, *P.roads(2)[0])
+    if level == 2:
+        T.road(part, *P.roads(2)[0])
     for k in range(12):                         # a faixa do meio
         G.ground_paint(part, 30.44, 30.56, 10.0 + k * 6.0, 13.0 + k * 6.0, "Body", 0.014)
     for i, (x, y, top) in enumerate(P.masts(2)):
@@ -1345,7 +1360,7 @@ def yard(part, start):
             G.flood_mast(part, x, y, top - 2.3, (0.0, 30.0, 8.0), 2, 3)
         else:
             lightning_pole(part, x, y, top, (1.0, 0.0) if x > 0 else (-1.0, 0.0))
-    for x, y, t in ((24.0, -30.0, (0, 0, 24.0)), (-40.0, 30.0, (-6, 6, 16.0)), (48.0, 62.0, (10, 40, 6.0))):
+    for x, y, t in ((24.0, -30.0, (0, 0, 24.0)), (-40.0 if level == 2 else -52.0, 30.0, (-6, 6, 16.0)), (48.0, 62.0, (10, 40, 6.0))):
         G.flood_mast(part, x, y, 18.0, t, 2, 4)
     from build_support import hydrant  # noqa: PLC0415
     for x, y in ((-14.5, 15.0), (25.4, 20.0), (12.8, 55.0), (-14.5, 46.5)):
