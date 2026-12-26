@@ -2872,6 +2872,7 @@ As formas do pano ficam gravadas na própria peça, e dois números dizem quanto
 | Cobertura do posto, batentes e bomba do depósito | Uma laje sobre postes quadrados, caixas amarelas soltas no chão | Depósito | No depósito |
 | Estantes de peças | Caixas lisas sem nada escrito, no lugar de peças | Fábrica, galpão | Na fábrica |
 | Janelas | Um retângulo preto colado na parede | Fábrica de nível 1, contêineres do depósito e do galpão | Em cada um |
+| Escadas dos tanques | Acabavam no nada: sem patamar no fim, e com o corrimão sumindo no meio | Esferas e reservatórios da bancada e das plataformas | ✅ Refeitas em 25/12/2026; faltam os tanques grandes do depósito e a caixa-d'água dos bombeiros |
 | Pátio de treino dos bombeiros | Caçambas, tapume e contêineres de formas simples | Bombeiros | No apoio |
 
 A vegetação do cenário (`build_flora.py`) já tem espécies de verdade, com folhas e troncos próprios, e serve de ponto de partida para os jardins.

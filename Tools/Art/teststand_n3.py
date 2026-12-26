@@ -17,6 +17,7 @@ import pad_props as G
 import pavilion_props as V
 import props as R
 import skid_props as H
+import stairs_props as ST
 import teststand_n2 as N2
 import teststand_params as P
 import teststand_props as S
@@ -609,41 +610,13 @@ def reservoirs(part):
             a = TAU * j / 24
             part.beam((x + (r + 0.05) * math.cos(a), yc + (r + 0.05) * math.sin(a), zt + 0.02), (x + 1.2 * math.cos(a), yc + 1.2 * math.sin(a), zt + 1.30), 0.10, "Body", height=0.08)
         solid_lathe(part, [(0.50, zt + 1.35), (0.50, zt + 1.95), (0.80, zt + 1.98), (0.80, zt + 2.12), (0.35, zt + 2.35), (0.0, zt + 2.38)], "Metal", 36, (x, yc))
-        spiral(part, x, yc, r, zt, -2.35 if i == 0 else -0.95)
+        ST.tank_access(part, x, yc, r, zt, -2.35 if i == 0 else -0.95, 1.5 / (r + 0.10), 0.80)
         # o visor de nível e a boca de visita
         a = math.radians(-60 if i else -120)
         c, s = math.cos(a), math.sin(a)
         m = Matrix.Translation((x + (r - 0.05) * c, yc + (r - 0.05) * s, D + 1.25)) @ Vector((c, s, 0)).to_track_quat("Z", "Y").to_matrix().to_4x4()
         part.transformed(m, lambda: (solid_lathe(part, [(0.42, 0.0), (0.42, 0.22), (0.52, 0.22), (0.52, 0.30), (0.0, 0.32)], "Metal", 36),
                                      [part.tube((0.47 * math.cos(TAU * k / 16), 0.47 * math.sin(TAU * k / 16), 0.29), (0.47 * math.cos(TAU * k / 16), 0.47 * math.sin(TAU * k / 16), 0.34), 0.020, "Dark", 6, caps=True, smooth=False) for k in range(16)]))
-
-
-def spiral(part, x, y, r, zt, a0):
-    """A escada em volta de um reservatório: os degraus presos na chapa, a longarina de fora, o corrimão e a chegada no telhado."""
-    n = round((zt - D) / 0.21)
-    da = 0.27 / (r + 0.55)
-    at = lambda rr, k, z: Vector((x + rr * math.cos(a0 + da * k), y + rr * math.sin(a0 + da * k), z))  # noqa: E731
-    out = []
-    for k in range(n + 1):
-        z = D + (zt - D) * k / n
-        if k:
-            part.box(at(r + 0.52, k, z), (1.06, 0.30, 0.045), "Metal", rotation_z=a0 + da * k)
-        out.append(at(r + 1.02, k, z))
-        if k and k % 5 == 0:
-            part.beam(at(r - 0.01, k, z - 0.75), at(r + 0.98, k, z - 0.06), 0.06, "Metal")
-    part.sweep([p - UP * 0.05 for p in out], [0.07] * len(out), "Metal", sides=6, cap=True)
-    for q in (0.55, 1.05):
-        part.sweep([p + UP * q for p in out], [0.023] * len(out), "Accent", sides=8, cap=True)
-    for p in (*out[::5], out[-1]):
-        part.tube(p - UP * 0.05, p + UP * 1.07, 0.022, "Accent", 8, caps=True)
-    # a guarda do telhado, aberta na chegada
-    a1 = a0 + da * n
-    ring = [Vector((x + (r - 0.05) * math.cos(a), y + (r - 0.05) * math.sin(a), zt + 0.03)) for a in (a1 + 0.12 + (TAU - 0.22) * k / 60 for k in range(61))]
-    for q in (0.55, 1.05):
-        part.sweep([p + UP * q for p in ring], [0.023] * 61, "Accent", sides=8, cap=True)
-        part.tube(ring[0] + UP * q, out[-1] + UP * q, 0.022, "Accent", 8, caps=True)
-    for p in ring[::3]:
-        part.tube(p - UP * 0.02, p + UP * 1.07, 0.022, "Accent", 8, caps=True)
 
 
 def pump_house(part):

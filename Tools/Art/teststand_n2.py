@@ -16,6 +16,7 @@ import car
 import pad_props as G
 import props as R
 import skid_props as H
+import stairs_props as ST
 import teststand_n1 as N
 import teststand_params as P
 import teststand_props as S
@@ -970,7 +971,7 @@ def lox_tank(part, x, y, stair):
     for k in range(3):
         G.valve(part, x + 0.36 * math.cos(2.1 * k), y + 0.36 * math.sin(2.1 * k), zt + 0.05, 0.7, 0.055)
     if stair:                                   # num dos tanques de cada fila, a escada e a passarela que liga os dois
-        A.ladder(part, x - r - 0.20, y, D, zt - 0.62, (-1, 0))
+        A.ladder(part, x - r - 0.20, y, D, zt + 0.10, (-1, 0))
         for k in range(5):
             z = z0 + 1.0 + k * 2.3
             for q in (-0.22, 0.22):
@@ -1024,13 +1025,13 @@ def tank_farm(part):
     for y in (25.4, 33.6):                      # a passarela entre os topos
         a, b, z = LOX_TANKS[0][0], LOX_TANKS[1][0], zt + 0.10
         for q in (-0.85, 0.85):
-            part.beam((a - 1.9, y + q, z - 0.10), (b + 1.4, y + q, z - 0.10), 0.08, "Metal", height=0.18)
-            rail(part, (a - 1.9, y + q, z), (b + 1.4, y + q, z))
+            part.beam((a - 2.22, y + q, z - 0.10), (b + 1.4, y + q, z - 0.10), 0.08, "Metal", height=0.18)
+            rail(part, (a - 2.22, y + q, z), (b + 1.4, y + q, z))
         rail(part, (b + 1.4, y - 0.85, z), (b + 1.4, y + 0.85, z))
         for q0, q1 in ((-0.85, -0.68), (0.68, 0.85)):
             grate(part, a - 0.75, a + 0.75, y + q0, y + q1, z)
             grate(part, b - 0.75, b + 0.75, y + q0, y + q1, z)
-        for c, d in ((a - 1.9, a - 0.75), (a + 0.75, b - 0.75), (b + 0.75, b + 1.4)):
+        for c, d in ((a - 2.22, a - 0.75), (a + 0.75, b - 0.75), (b + 0.75, b + 1.4)):
             grate(part, c, d, y - 0.85, y + 0.85, z)
         for x in (a, b):
             for u in (-1.2, 1.2):
@@ -1038,9 +1039,10 @@ def tank_farm(part):
                     rr = math.hypot(u, q)
                     zs = zt - 0.55 * 2.2 * (1 - math.sqrt(1 - (rr / 2.2) ** 2))
                     part.tube((x + u, y + q, zs - 0.05), (x + u, y + q, z - 0.02), 0.05, "Metal", 14, caps=True)
-        part.beam((a - 1.9, y - 0.85, z - 0.10), (a - 1.9, y + 0.85, z - 0.10), 0.08, "Metal", height=0.18)
-        for q in (-1, 1):
-            part.tube((a - 2.40, y + q * 0.22, zt - 0.62 + 0.98), (a - 1.9, y + q * 0.85, z + 1.08), 0.020, "Accent", 10, caps=True)
+        part.beam((a - 2.22, y - 0.85, z - 0.10), (a - 2.22, y + 0.85, z - 0.10), 0.08, "Metal", height=0.18)
+        for q in (-1, 1):                       # a guarda fecha até os montantes da escada, que passam 1 m do piso
+            for h in (0.55, 1.08):
+                part.tube((a - 2.22, y + q * 0.85, z + h), (a - 2.40, y + q * 0.22, z + min(h, 0.98)), 0.020, "Accent", 10, caps=True)
     pipe(part, [(LOX_TANKS[0][0] - 0.55, 29.5, RUN_Z), (3.0, 29.5, RUN_Z)], r2, "Body", flanges=False)
     part.tube((LOX_TANKS[0][0] - 0.62, 29.5, RUN_Z), (LOX_TANKS[0][0] - 0.53, 29.5, RUN_Z), r2 + 0.05, "Metal", 26, caps=True, smooth=False)
     G.line_valve(part, Vector((2.35, 29.5, RUN_Z)), (1, 0, 0), r2)
@@ -1054,6 +1056,7 @@ def tank_farm(part):
         zb = zc - rk
         solid_lathe(part, [(0.28, zb + 0.04), (0.28, zb - 0.07), (r1, zb - 0.07)][::-1], "Metal", 28, (9.6, y))
         G.joint(part, Vector((9.6, y, zb - 0.22)), UP, r1)
+    drum_walk(part, 24.2, 29.8, zc, rk)
     pipe(part, [(9.6, 24.2, zc - rk + 0.02), (9.6, 24.2, RUN_Z)], r1, "Accent", flanges=False)
     pipe(part, [(9.6, 29.8, zc - rk + 0.02), (9.6, 29.8, RUN_Z)], r1, "Accent", flanges=False)
     part.tube((9.6, 29.8 - 0.20, RUN_Z), (9.6, 29.8 + 0.20, RUN_Z), 0.145, "Metal", 28, caps=True)          # o tê, de onde sai também a linha do banco
@@ -1071,6 +1074,33 @@ def tank_farm(part):
     trestle(part, 5.0, 12.6, "y", [(0.0, ENGATE["lox"][1], RUN_Z)])
     trestle(part, 6.2, 12.0, "y", [(0.0, ENGATE["fuel"][1], RUN_Z)])
     G.joint(part, Vector((3.6, 20.0, RUN_Z)), Vector((0, 1, 0)), ENGATE["lox"][1])
+
+
+def drum_walk(part, ya, yb, zc, r):
+    """A passarela entre os dois tanques deitados, com a escada numa ponta e um braço até a tampa de cada um."""
+    x0, x1, ym, z, w = 11.6, 21.6, (ya + yb) / 2, zc + r - 0.30, 0.55
+    xm = (7.9 + 22.4) / 2 + 3.0                 # as bocas de visita (drum_tank)
+    grate(part, x0, x1, ym - w, ym + w, z)
+    for s in (-1, 1):
+        ibeam(part, (x0, ym + s * (w - 0.06), z - 0.16), (x1, ym + s * (w - 0.06), z - 0.16), 0.20, 0.10, "Metal", t=0.012)
+        for x in (x0 + 0.3, (x0 + x1) / 2 - 0.6, x1 - 0.3):
+            S.footing(part, x, ym + s * (w - 0.06), 0.24)
+            part.box((x, ym + s * (w - 0.06), (D + z - 0.25) / 2), (0.10, 0.10, z - 0.25 - D), "Metal")
+        for x in (x0 + 0.3, x1 - 0.3):
+            part.beam((x, ym - s * (w - 0.08), D + 0.6), (x, ym + s * (w - 0.08), z - 0.5), 0.05, "Metal")
+        yt = yb if s > 0 else ya
+        ye = yt - s * math.sqrt(r * r - (z - 0.10 - zc) ** 2)            # onde o braço encosta no casco
+        grate(part, xm - 0.62, xm + 0.62, *sorted((ym + s * w, ye + s * 0.02)), z)
+        for u in (-0.58, 0.58):
+            part.beam((xm + u, ym + s * (w - 0.1), z - 0.10), (xm + u, ye + s * 0.05, z - 0.10), 0.05, "Metal", height=0.10)
+        o = 0.03
+        line = [(x0 + o, ym, z), (x0 + o, ym + s * (w - o), z), (xm - 0.59, ym + s * (w - o), z), (xm - 0.59, ye, z)]
+        ST.handrail(part, line)
+        ST.handrail(part, [(xm + 0.59, ye, z), (xm + 0.59, ym + s * (w - o), z), (x1 - o, ym + s * (w - o), z), (x1 + 0.14, ym + s * 0.22, z)])
+    A.ladder(part, x1 + 0.16, ym, D, z, (1, 0), cage=False)
+    for zz in (1.4, 3.4, 5.2):
+        for q in (-0.22, 0.22):
+            part.beam((x1 + 0.16, ym + q, D + zz), (x1 - 0.30, ym + q * 2.2, D + zz), 0.03, "Metal")
 
 
 def vaporizer(part, x, y):

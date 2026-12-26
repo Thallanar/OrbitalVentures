@@ -2292,6 +2292,7 @@ As peças que aparecem em mais de um prédio ficam em arquivos próprios, e um d
 | Contêineres, portas, janelas e ar-condicionado | `container_props.py` |
 | Canos com curvas e flanges, registros, postes de luz e câmeras | `pad_props.py` |
 | Casa elétrica e transformador | `ehouse_props.py` |
+| Acesso ao alto dos tanques: a espiral, o patamar, a plataforma e o corrimão contínuo | `stairs_props.py` |
 | Grama, árvores e cercas-vivas dos jardins (**a refazer**) | `props.py` |
 
 ## Pedidos
