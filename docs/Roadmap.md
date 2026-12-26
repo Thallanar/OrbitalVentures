@@ -1463,12 +1463,27 @@ Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#fábrica).
 **Como sabemos que funciona:**
 
 - **O foguete cabe:** o gerador confere que nada encosta no motor, nos estágios nem nos bocais, e que a frente de cada posição está livre para o estágio entrar. Nas imagens, os motores e os estágios do Kestrel 9 estão nos lugares deles.
-- **Nada se sobrepõe:** as medidas recusam duas coisas no mesmo lugar.
+- **Nada se sobrepõe:** as medidas recusam duas coisas no mesmo lugar, e nada fica em cima das pistas: na revisão, um poste e a marquise de um prédio estavam.
+- **Nada no ar, e nada atravessado:** o gerador para se uma parte ficar solta ou se um cabo acabar no nada, e uma busca corre por dentro de cada cano e aponta o que ele fura.
 - **A importação na Unreal** confere os limites, a altura, os pontos de encaixe e os materiais.
 
 Os detalhes estão no [contrato](Arte/ContratoDeModelagem.md#bancada-de-teste).
 
 **Defeito achado no caminho:** nas primeiras imagens, o toldo e os contêineres do nível 1 apareciam nos níveis 2 e 3. O modelo estava certo: a cena de revisão deixava uma cópia de cada nível por cima do seguinte.
+
+**Refeita no repasse dos prédios (25/12/2026).** Os três níveis foram remodelados, com o mesmo tamanho, os mesmos lugares e os mesmos pontos de encaixe. O defeito mais curioso: no nível 1, o motor nunca encostou no banco. Ele parava 50 cm antes, e a própria conferência de folga escondia isso.
+
+- **nível 1:** o motor é aparafusado num quadro de tubos, com a célula que mede a força, e as mangueiras saem dos tanques e chegam à bomba dele; a rampa é blindada, e o controle virou dois contêineres empilhados, com portas, janelas e passarela;
+- **nível 2:** a torre tem pisos de grade, escada que entra em cada andar e um anel com garras para o estágio; o jato cai num balde forrado de aço; cada cano sai do fundo de um tanque e chega ao estágio ou ao motor do banco;
+- **nível 3:** fachadas de placas e vidro, braços que ligam o propelente ao estágio, elevadores, ponte rolante e guindaste; o difusor de vácuo, a usina de vapor, o dilúvio e as esferas estão ligados entre si.
+
+![Quatro closes: o motor preso ao quadro de empuxo e a sala de controle do nível 1; a torre e o anel com garras do nível 2](img/base/bancada-teste/m6-bancada-n1-n2.jpg)
+
+*Em cima, o nível 1: o motor no quadro de empuxo e o controle em contêineres. Embaixo, o nível 2: a torre com a caixa-d'água, e o anel que segura o estágio.*
+
+![Quatro closes do nível 3: o 1º estágio no vão da bancada dupla, o difusor de vácuo, a escada da esfera e o alto da bancada](img/base/bancada-teste/m6-bancada-n3.jpg)
+
+*O nível 3: o 1º estágio no vão, o difusor que imita o vácuo, a escada da esfera, com patamar e corrimão inteiro, e o alto da bancada, com o guindaste.*
 
 **O que fica para depois:** pôr a bancada no mapa, já pedido ao código no contrato, e acender os motores nela, quando houver o teste estático.
 
@@ -2856,7 +2871,7 @@ As formas do pano ficam gravadas na própria peça, e dois números dizem quanto
 
 **Como sabemos que funciona:** há três conferências novas. Uma monta a nave e procura peças que não encostam em nenhuma outra. Outra lista os tubos que terminam no ar. A terceira segue a abertura do paraquedas à procura de panos sobrepostos, que faziam as cores piscarem. As dez naves passam, e continuam cabendo nos seus foguetes. Mesmo assim, boa parte dos defeitos foi achada pelo dono do projeto, olhando as imagens de perto.
 
-**O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574, das plataformas e das torres, também: os três níveis estão prontos, com as cópias e a área de pouso. As naves também. Faltam todos os outros prédios da base e, por último, a medição de desempenho.
+**O que falta:** com o Carcará, todos os foguetes estão prontos. A varredura feita antes do repasse contou 5.249 grupos de partes soltas, a mais de 2 cm do corpo. Os 2.671 dos foguetes estão corrigidos, e também os 4 dos mastros pequenos. Os outros 2.574, das plataformas e das torres, também: os três níveis estão prontos, com as cópias e a área de pouso. As naves e a bancada de teste também. Faltam os outros prédios da base e, por último, a medição de desempenho.
 
 **Revisão dos objetos improvisados (obrigatória, pedida pelo dono do projeto em 25/12/2026).** Olhando os prédios com zoom, ele achou objetos com cara de "maquete de ensino fundamental": grama feita de pontinhas afiadas, árvores que parecem peças de montar, um canhão de espuma que ninguém reconhecia. A regra agora é que nada disso fica: todo objeto precisa ser reconhecido sem explicação e aguentar a câmera de perto, mesmo o que é só enfeite. Ela está no `CLAUDE.md` e vale para todo modelo novo.
 
@@ -2881,8 +2896,9 @@ A vegetação do cenário (`build_flora.py`) já tem espécies de verdade, com f
 
 | # | Prédio | Partes soltas | Pontas no ar | O que mais pesa |
 |---|---|---|---|---|
-| 0 | Objetos comuns, junto com a bancada | – | – | Coberturas solares, contêineres, postes e muretas, que aparecem em vários prédios |
-| 1 | Bancada de teste | 225 | 2 | O motor mal preso, o duto que entra por um buraco irregular, muitas caixas lisas |
+| 0 | ✅ Objetos comuns, junto com a bancada | – | – | Bombas, mangueiras, canhões de incêndio, escadas de tanque e fachadas, que aparecem em vários prédios |
+| 1 | ✅ Bancada de teste | 0 (eram 225) | 0 (eram 2) | O motor mal preso, o duto que entrava por um buraco irregular, muitas caixas lisas |
+| – | Grama e árvores dos jardins | – | – | Pontas espetadas e copas de peças grandes, em dez construções |
 | 2 | Depósito de propelente | 587 | 37 | Os canos que se encontram em bolas, e a ponte de tubos que acaba no ar |
 | 3 | Galpão de integração | 2.964 | 569 | A passarela que termina no vazio, e as cabines em contêineres improvisados |
 | 4 | Fábrica | 8.765 | 424 | As manchas da parede, que parecem espinhos, e as estantes com caixas lisas |

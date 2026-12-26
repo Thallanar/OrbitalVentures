@@ -1287,7 +1287,7 @@ A laje cobre tudo com 6 m de folga e vai até x = 45 m na frente. Com o talude, 
 
 ## Bancada de teste
 
-Onde motores e estágios são acesos presos ao chão, antes de voar. As medidas estão em `Tools/Art/teststand_params.py`, e o gerador é o `Tools/Art/build_teststand.py`. É a primeira construção em que **cada nível é outra geração de tecnologia**, como pede o GDD: o que já existe fica no lugar e é reformado. Por isso, ao contrário do galpão e da fábrica, um nível **não** contém todas as peças do anterior.
+Onde motores e estágios são acesos presos ao chão, antes de voar. As medidas estão em `Tools/Art/teststand_params.py`, e o gerador é o `Tools/Art/build_teststand.py`, com um arquivo por nível (`teststand_n1.py`, `_n2.py` e `_n3.py`) e o banco comum aos três em `teststand_props.py`. É a primeira construção em que **cada nível é outra geração de tecnologia**, como pede o GDD: o que já existe fica no lugar e é reformado. Por isso, ao contrário do galpão e da fábrica, um nível **não** contém todas as peças do anterior.
 
 - **Pivô (0, 0, 0):** no chão do sítio, no eixo da torre do nível 2. O piso fica em z = 0,15 m, com a laje e o talude das outras construções. Nada é escavado: os jatos saem por cima do piso, entre paredes.
 - **Eixos:** +X é a frente, por onde chegam os estágios, em trilhos. Todos os jatos saem para −X, então esse lado deve ficar livre no mapa.
@@ -1314,10 +1314,11 @@ Onde motores e estágios são acesos presos ao chão, antes de voar. As medidas 
 - **`Stand_2`:** a origem do 2º estágio em pé (o plano de separação), em (0, 0, 20). O bocal do motor de vácuo desce 5,5 m abaixo dela.
 - **`Stand_3A` e `Stand_3B`:** o plano dos bocais do núcleo pesado (até 60 m, 5,2 m de diâmetro), em (0, −111, 28), e do 1º estágio do Kestrel 9, em (0, −89, 28).
 - A rotação dos sockets é zero. Os estágios ficam em pé, como na plataforma; só o motor do `Stand_1` é girado pelo código.
-- **Slots:** os das construções, mais `Lamp` nos para-raios (níveis 2 e 3). A água da bacia usa o `Glass`.
+- **Slots:** os das plataformas de lançamento (`PAD_SLOTS`): as construções, as pinturas brilhantes, a fuligem, as luzes e as telas. A água da bacia usa o `Glass`.
+- **Pistas:** estão em `ROADS`, no `teststand_params.py`. Nada pode ficar em cima delas.
 - **Verificação da bancada:**
-  - nas medidas: nada ocupa o lugar de outra coisa no mesmo nível, e tudo cabe na laje;
-  - no gerador: nenhum vértice entra no motor, nos estágios nem nos bocais (os anéis de fixação ficam a 2 cm do casco), e a frente de cada posição fica livre para o estágio entrar;
+  - nas medidas: nada ocupa o lugar de outra coisa no mesmo nível, nem de uma pista, e tudo cabe na laje;
+  - no gerador: nenhum vértice entra no motor, nos estágios nem nos bocais (os anéis de fixação ficam a 2 cm do casco), e a frente de cada posição fica livre para o estágio entrar; o motor do banco encosta no flange, em x = 0; nada em cima das pistas; nenhuma parte solta nem ponta de cabo no ar;
   - na importação: limites, altura, sockets e slots, como nas outras construções.
 
 ## Depósito de propelente
@@ -2886,3 +2887,10 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Conferências novas:** `encaixe.apart` monta a nave e acusa a peça que não encosta em nenhuma outra: as outras olham cada peça sozinha, e um motor pendurado passava. Os dez geradores param com ela. `Tools/Art/pontas.py` lista os tubos tampados que terminam no ar. Ele não para o gerador, porque pinos e eixos também aparecem.
   - **Em `ship_props.py`,** `gimbal_mount` prende um motor pequeno pelo topo, com os canos até as bombas: use-o em toda nave nova. O motor é uma peça separada, e sem ele fica no ar.
   - **O material novo,** `M_ParachuteCloth`, com quatro instâncias `MI_VehicleChute*`, é o único das naves que muda a forma da malha. Foi testado dentro da Unreal, com seis poses lado a lado e o meio aberto em movimento. A sequência no pouso fica para o passo do código.
+- 2026-12-25: **a bancada de teste refeita, e as peças comuns que ela trouxe.** Medidas, lugares e sockets são os de antes; só um poste do nível 1 mudou de lugar, de x = 28 para 24,5 m, porque ficava no meio da pista do nível 2.
+  - **Bancada:** os três níveis saem limpos da conferência (eram 9, 68 e 148 grupos soltos). O nível 1 tem 195 mil triângulos, o 2, 491 mil, e o 3, 1,35 milhão: **o peso no jogo ainda não foi medido**.
+  - **Motores:** no gerador das peças de foguete, o duto do gerador de gás saía fora do centro e acabava na quina da bomba, e o de combustível entrava torto. Mudaram os motores do Kestrel 9, do Tucano, do Gavião, do Jaburu, do Guará, do Sucuri, do Albatroz e das peças das três classes. As medidas não mudaram.
+  - **Peças novas para usar em tudo:** `skid_props.py` (a mangueira só se liga a uma boca com posição e direção; a motobomba; o canhão de incêndio) e `stairs_props.py` (o acesso aos tanques, com patamar e o corrimão numa linha só). As plataformas de nível 1, 2 e 3, as cópias delas e a área de pouso já usam.
+  - **Fachadas de placas** (`pavilion_props.py`): o fundo escuro ficava no mesmo plano das placas da fachada vizinha e riscava as quinas de preto. A plataforma de nível 3 foi corrigida junto.
+  - **Conferências novas:** `Tools/Art/atravessa.py` corre um raio pelo eixo de cada cano e lista as partes que ele fura; `pontas.py` passou a aceitar os prédios.
+  - **Montagem mais rápida:** `artlib.Part.transformed` não reindexa mais a malha inteira a cada tubo. O nível 3 caiu de 119 s para 5 s, com a malha idêntica.

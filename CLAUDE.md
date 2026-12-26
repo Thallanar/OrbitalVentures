@@ -107,6 +107,11 @@ source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/varredura
 # Tubos e cabos tampados que terminam no ar, que a conferência não acusa: uma lista para olhar (Intermediate/Art/varredura/pontas_<nome>.txt)
 source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/pontas.py -- sauva caranguejeira
 
+# Canos, cabos e corrimãos que atravessam outra parte pelo meio, num prédio (o nível é opcional): a lista sai em Intermediate/Art/varredura/atravessa_<nome>.txt
+source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/atravessa.py -- teststand 3
+# Um nível só da bancada, em rascunho e com algumas imagens, para corrigir sem esperar (se uma parte ficar solta, o gerador para e as imagens não são refeitas)
+source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/build_teststand.py -- --no-export --review --rascunho --nivel=2 --shots=N2,N2_anel
+
 # O vídeo da abertura do paraquedas da Arraia (--previa --quadros=0,40,80 para conferir antes)
 source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/arraia_pouso.py
 
