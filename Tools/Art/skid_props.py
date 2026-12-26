@@ -25,8 +25,9 @@ def fitting(part, p, d, r):
     part.tube(p + d * (0.10 + 2.0 * r), p + d * (0.115 + 2.2 * r), r * 1.12, "Dark", 22, caps=True, smooth=False)
 
 
-def hose(part, start, end, r, ground=()):
-    """Mangueira entre duas bocas, (posição, direção). Sai reta de cada uma, desce ao chão e passa pelos pontos (x, y) de `ground`."""
+def hose(part, start, end, r, ground=(), splice=0.0):
+    """Mangueira entre duas bocas, (posição, direção). Sai reta de cada uma, desce ao chão e passa pelos pontos (x, y) de `ground`. `splice`: o comprimento
+    de cada lance, em m, com um engate em cada emenda."""
     (p0, d0), (p1, d1) = ((Vector(p), Vector(d).normalized()) for p, d in (start, end))
     fitting(part, p0, d0, r)
     fitting(part, p1, d1, r)
@@ -51,6 +52,18 @@ def hose(part, start, end, r, ground=()):
     for q in line:
         q.z = max(q.z, D + r)
     part.sweep(line, [r] * len(line), "Dark", sides=16, cap=True)
+    total = sum((b - a).length for a, b in zip(line, line[1:]))
+    parts, run = round(total / splice) if splice else 0, 0.0
+    marks = [total * k / parts for k in range(1, parts)]
+    for a, b in zip(line, line[1:]):
+        step = (b - a).length
+        if marks and run + step >= marks[0]:
+            c, d = a.lerp(b, (marks.pop(0) - run) / step), (b - a).normalized()
+            c.z += 0.62 * r                     # o engate é mais gordo que a mangueira: ela sobe um pouco ali
+            for w in (-1, 1):
+                part.tube(c - Vector((0, 0, 0.45 * r)) + d * w * 0.004, c - Vector((0, 0, 0.45 * r)) + d * w * (0.04 + 1.4 * r), r * 1.20, "Metal", 22, caps=True, smooth=False)
+            part.tube(c - Vector((0, 0, 0.45 * r)) - d * 0.45 * r, c - Vector((0, 0, 0.45 * r)) + d * 0.45 * r, r * 1.42, "Accent", 8, caps=True, smooth=False)
+        run += step
 
 
 def pump(part, x, y, slot="Livery", out=(0.0, -1.0), inlets=1, r_in=0.05, r_out=0.05):

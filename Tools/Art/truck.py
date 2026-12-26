@@ -376,7 +376,7 @@ def trailer(part, x, y):
     part.tube((x0 + 5.6, y, cz + r), (x0 + 5.6, y, cz + r + 0.13), 0.28, "Metal", 28, caps=True)
     # chassi: longarinas, berços e as fitas refletivas
     for s in (-1, 1):
-        span(part, x + 0.5, x + 12.9, y + s * 0.44, y + s * 0.54, D + 1.12, D + 1.34, "Dark")
+        span(part, x + 0.95, x + 12.9, y + s * 0.44, y + s * 0.54, D + 1.12, D + 1.34, "Dark")
         for k in range(16):
             part.box((x + 0.85 + k * 0.76, y + s * 1.13, D + 1.20), (0.36, 0.012, 0.055), "Accent" if k % 2 else "Body")
         span(part, x + 0.6, x + 12.5, y + s * 1.07, y + s * 1.124, D + 1.14, D + 1.26, "Metal")
@@ -393,7 +393,7 @@ def trailer(part, x, y):
         for z in (0.62, 0.92):
             span(part, x + 5.6, x + 9.2, y + s * 1.15, y + s * 1.18, D + z - 0.06, D + z + 0.06, "Metal")
         for px in (5.9, 7.4, 8.9):
-            span(part, x + px - 0.04, x + px + 0.04, y + s * 1.08, y + s * 1.15, D + 0.54, D + 1.2, "Dark")
+            span(part, x + px - 0.04, x + px + 0.04, y + s * 1.08, y + s * 1.165, D + 0.54, D + 1.2, "Dark")
         span(part, x + 9.62, x + 9.78, y + s * 0.78, y + s * 0.94, D + 0.42, D + 1.2, "Metal")
         span(part, x + 9.65, x + 9.75, y + s * 0.81, y + s * 0.91, D + 0.06, D + 0.5, "Metal")
         span(part, x + 9.52, x + 9.88, y + s * 0.70, y + s * 1.02, D, D + 0.06, "Metal")
@@ -431,6 +431,7 @@ def trailer(part, x, y):
         part.transformed(wheel_m, lambda: part.lathe([(0.095, 0.0), (0.12, 0.0), (0.12, 0.025), (0.095, 0.025), (0.095, 0.0)], "Accent" if k % 2 else "Livery", 24, smooth=False))
         part.box((gx0 + 0.17, yy, z0 + 0.55), (0.02, 0.21, 0.025), "Dark")
         part.box((gx0 + 0.17, yy, z0 + 0.55), (0.02, 0.025, 0.21), "Dark")
+    part.tube((gx0 + 0.45, y - 0.80, D + 1.2), (gx0 + 0.45, y + 0.80, D + 1.2), 0.068, "Metal", 24, caps=True)       # o coletor, que liga os três bocais aos canos
     for k in range(3):      # manômetros
         part.tube((gx0 + 0.77, y - 0.4 + k * 0.4, z1 - 0.28), (gx1 - 0.05, y - 0.4 + k * 0.4, z1 - 0.28), 0.018, "Metal", 10, caps=True)
         part.transformed(along_x(gx0 + 0.72, y - 0.4 + k * 0.4, z1 - 0.28), lambda: part.lathe([(0.0, 0.0), (0.10, 0.0), (0.10, 0.06), (0.0, 0.06)], "Metal", 24, smooth=False))
@@ -438,7 +439,7 @@ def trailer(part, x, y):
         part.beam((gx0 + 0.706, y - 0.4 + k * 0.4, z1 - 0.28), (gx0 + 0.706, y - 0.4 + k * 0.4 + 0.045, z1 - 0.23), 0.012, "Dark")
     # bocais onde engatam a mangueira e o braço
     for yy in (y - 0.5, y, y + 0.5):
-        part.transformed(along_x(x - 0.12, yy, D + 1.2), lambda: part.lathe([(0.0, 0.0), (0.10, 0.0), (0.10, 0.07), (0.065, 0.07), (0.065, 0.6), (0.0, 0.6)], "Metal", 24, smooth=False))
+        part.transformed(along_x(x - 0.12, yy, D + 1.2), lambda: part.lathe([(0.0, 0.0), (0.10, 0.0), (0.10, 0.07), (0.065, 0.07), (0.065, 0.68), (0.0, 0.68)], "Metal", 24, smooth=False))
     # para-choque traseiro, lanternas, placa, escada e para-barros
     span(part, x + 0.30, x + 0.42, y - 1.15, y + 1.15, D + 0.48, D + 0.64, "Metal")
     for k in range(8):

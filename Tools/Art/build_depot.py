@@ -28,6 +28,7 @@ from build_teststand import dike, drum, pipe, rail, road, span  # noqa: E402
 
 OUT = B.OUT
 D = P.DECK_Z
+REVISED = (1,)                  # os níveis que já passaram pelo repasse: neles, uma parte solta para o gerador
 
 
 # --- Peças comuns --------------------------------------------------------------------------------------------
@@ -107,51 +108,8 @@ def solar(part, x0, x1, y0, y1, z, nx, ny, tilt=0.0, deck=None):
 # --- Nível 1 ---------------------------------------------------------------------------------------------------
 
 def improvised(part):
-    for x, slot in ((-12.0, "Body"), (-3.5, "Body"), (5.0, "Livery2")):
-        frame_tank(part, x, 5.7, D + 0.12, slot)
-        for dx in (-2.6, 2.6):
-            part.box((x + dx, 5.7, D + 0.06), (0.4, 2.6, 0.12), "Concrete")
-    S.vessel(part, 15.5, 5.5, 1.25, 7.5, "Body")
-    for k in range(5):      # vaporizador do vaso
-        part.box((17.4, 4.5 + k * 0.45, D + 1.5), (0.9, 0.05, 2.4), "Metal")
-    # bomba sob a lona
-    pump_skid(part, 10.0, -2.6)
-    for x in (6.6, 13.4):
-        for y in (-4.7, -0.4):
-            part.tube((x, y, D), (x, y, D + (2.7 if y < -2 else 3.3)), 0.05, "Metal", 10)
-    n = 6
-    for k in range(n):
-        xa, xb = 6.4 + 7.2 * k / n, 6.4 + 7.2 * (k + 1) / n
-        sag = lambda x: 0.22 * math.sin(math.pi * (x - 6.4) / 7.2)  # noqa: E731
-        q = [(xa, -4.9, D + 2.7 - sag(xa)), (xb, -4.9, D + 2.7 - sag(xb)), (xb, -0.2, D + 3.3 - sag(xb)), (xa, -0.2, D + 3.3 - sag(xa))]
-        part.quad(q, "Livery", normal=(0, -0.1, 1))
-        part.quad([(a, b, c - 0.02) for a, b, c in q], "Livery2", normal=(0, 0.1, -1))
-    # mangueiras pelo chão, com as curvas de quem as puxou à mão: do caminhão à bomba, e da bomba a cada tanque
-    for pts in ([(-16.2, -7.7, D + 1.2), (-16.75, -7.65, D + 1.05), (-17.5, -7.0, D + 0.1), (-17.2, -5.6, D + 0.1), (-14.5, -4.6, D + 0.1), (-10.0, -4.9, D + 0.1),
-                 (-5.0, -4.3, D + 0.1), (0.0, -4.7, D + 0.1), (4.5, -3.6, D + 0.1), (7.2, -2.9, D + 0.1), (8.1, -2.65, D + 0.7), (8.55, -2.6, D + 0.85)],
-                [(10.85, -2.6, D + 1.95), (10.9, -2.2, D + 1.9), (10.9, -1.2, D + 0.4), (9.6, 0.3, D + 0.1), (7.2, 1.3, D + 0.1), (5.4, 2.6, D + 0.1), (5.0, 3.9, D + 0.5), (5.0, 4.6, D + 0.95)],
-                [(10.7, -2.45, D + 1.5), (10.5, -1.9, D + 1.2), (9.8, -0.6, D + 0.1), (6.0, 0.6, D + 0.1), (1.0, 1.8, D + 0.1), (-2.2, 2.3, D + 0.1), (-3.4, 3.8, D + 0.5), (-3.5, 4.6, D + 0.95)],
-                [(10.5, -2.45, D + 1.2), (10.2, -1.9, D + 0.9), (9.0, -0.9, D + 0.1), (3.0, 0.1, D + 0.1), (-4.0, 0.9, D + 0.1), (-9.5, 1.5, D + 0.1), (-11.6, 3.2, D + 0.3), (-12.0, 4.6, D + 0.95)],
-                [(11.0, -2.45, D + 1.5), (11.3, -1.9, D + 1.2), (12.2, -0.4, D + 0.1), (14.2, 1.0, D + 0.1), (15.6, 2.4, D + 0.1), (15.5, 3.9, D + 0.9), (15.5, 4.4, D + 1.4)]):
-        truck.hose(part, pts)
-    FB.container(part, -12.5, 12.8, D + 0.12, "Livery")
-    part.box((-13.6, 11.55, D + 1.5), (1.5, 0.1, 0.9), "Glass")
-    part.box((-10.8, 11.55, D + 1.15), (0.9, 0.1, 2.0), "Body")
-    # cestos de cilindros de gás
-    for x in (-4.6, 0.4):
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                part.box((x + sx * 0.75, 13.0 + sy * 0.6, D + 0.95), (0.06, 0.06, 1.9), "Accent")
-        for z in (D + 0.1, D + 1.0, D + 1.85):
-            for sy in (-1, 1):
-                part.box((x, 13.0 + sy * 0.6, z), (1.5, 0.05, 0.06), "Accent")
-        for i in range(5):
-            for j in range(4):
-                FB.tank(part, 0.115, 1.6, "Livery2" if x < 0 else "Metal", 12, offset=(x - 0.56 + i * 0.28, 12.58 + j * 0.28), z0=D + 0.12, welds=False)
-    for k in range(6):      # barreiras
-        y = -14.0 + 0.0
-        part.box((-14.0 + k * 3.0, y, D + 0.2), (2.9, 0.8, 0.4), "Concrete")
-        part.box((-14.0 + k * 3.0, y, D + 0.65), (2.9, 0.35, 0.6), "Concrete")
+    import depot_n1  # noqa: PLC0415 — ele usa módulos que importam este
+    depot_n1.build(part)
 
 
 # --- Nível 2, e o que o nível 3 reforma ----------------------------------------------------------------------------
@@ -622,13 +580,18 @@ def build_level(level):
         subcooling(part)
         flare(part)
         S.ops_center(part, P.solid("Controle"))
-    for x, y, top in P.masts(level):
+    for x, y, top in P.masts(level) if level > 1 else ():
         S.mast(part, x, y, top, lights=top < 20.0)
     check_docks(part, level)
     if level == 1:
         truck.truck(part, *P.docks(1)[0][1:])
     if level == 2:
         truck.truck(part, *P.docks(2)[0][1:])
+    if level in REVISED:
+        import encaixe  # noqa: PLC0415
+        bad = encaixe.report(part) + encaixe.loose_ends(part)
+        if bad:
+            raise SystemExit("\n  ".join([f"Depósito N{level}:", *bad]))
     m = K.FBX_MIRROR_Y
     obj = part.build(mirror_y=m)
     for bay in P.bays(level):
@@ -661,7 +624,11 @@ def review(objs):
     shoot = B.review_scene(objs, sun_yaw=-35.0)
     shots = {
         1: [("N1", (34.0, -40.0, 24.0), (-2.0, 0.0, 0.0), 28), ("N1_caminhao", (6.6, -14.6, 2.6), (-4.6, -7.6, 1.9), 28, 0.3),
-            ("N1_cabine", (5.2, -11.6, 2.5), (0.1, -8.2, 1.9), 35, 0.3), ("N1_traseira", (-21.5, -12.6, 2.9), (-13.5, -7.9, 1.6), 30, 0.3)],
+            ("N1_cabine", (5.2, -11.6, 2.5), (0.1, -8.2, 1.9), 35, 0.3), ("N1_traseira", (-21.5, -12.6, 2.9), (-13.5, -7.9, 1.6), 30, 0.3),
+            ("N1_bomba", (5.0, -7.0, 2.1), (9.4, -1.8, 0.9), 26, 0.3), ("N1_divisor", (3.0, -0.6, 2.2), (6.6, 2.3, 0.4), 26, 0.2), ("N1_tanque", (2.6, 0.6, 2.7), (-3.0, 5.9, 1.4), 28, 0.2),
+            ("N1_passarela", (-8.6, 1.9, 4.3), (-4.4, 5.7, 2.5), 30, 0.2), ("N1_vaso", (20.5, -7.0, 3.4), (15.9, 5.6, 4.7), 27, 0.2), ("N1_valvulas", (13.6, 1.5, 1.8), (15.1, 5.0, 1.1), 28, 0.2),
+            ("N1_vaporizador", (20.6, 1.4, 2.6), (17.0, 5.6, 1.9), 26, 0.2), ("N1_escritorio", (-18.4, 6.9, 2.4), (-13.0, 12.6, 1.4), 24, 0.3), ("N1_tambores", (2.6, 8.8, 2.0), (6.4, 13.0, 0.8), 26, 0.3),
+            ("N1_extintor", (-3.2, -4.6, 1.3), (-5.2, -3.3, 0.68), 36, 0.2), ("N1_cima", (0.0, 0.0, 58.0), (0.0, 0.1, 0.0), 38)],
         2: [("N2", (82.0, -92.0, 58.0), (-2.0, -2.0, 0.0), 28), ("N2_posto", (19.0, -27.0, 6.5), (-5.0, -9.0, 3.6), 26, 0.3),
             ("N2_tanques", (-30.0, 52.0, 20.0), (12.0, 12.0, 5.0), 26, 0.3)],
         3: [("N3", (178.0, -150.0, 112.0), (16.0, 26.0, 6.0), 28), ("N3_ar", (34.0, 132.0, 40.0), (-26.0, 66.0, 20.0), 26, 0.3),
@@ -681,7 +648,8 @@ def main():
     artlib.reset_scene()
     OUT.mkdir(parents=True, exist_ok=True)
     built = []
-    for level in P.LEVELS:
+    levels = next(([int(c) for c in a.split("=")[1].split(",")] for a in args if a.startswith("--nivel=")), P.LEVELS)      # --nivel=1: só um
+    for level in levels:
         obj = build_level(level)
         built.append(obj)
         lo = [min(v.co[i] for v in obj.data.vertices) for i in range(3)]

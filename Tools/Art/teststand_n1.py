@@ -91,18 +91,18 @@ def ramp(part):
 
 # --- Toldo ------------------------------------------------------------------------------------------------------------------------
 
-def canopy(part):
-    """O toldo: três pórticos de tubo, com sapatas, as vigas e a lona, que cede entre eles; os estais descem a blocos de concreto."""
-    xs, hy, h0, h1 = (-2.0, 2.5, 7.0), 4.6, D + 5.7, D + 7.2
+def canopy(part, xs=(-2.0, 2.5, 7.0), YB=YB, hy=4.6, h0=D + 5.7, h1=D + 7.2, stay=(1.8, 2.0)):  # noqa: N803
+    """O toldo: três pórticos de tubo, com sapatas, as vigas e a lona, que cede entre eles; os estais descem a blocos de concreto, a `stay` dos cantos."""
+    k0 = hy / 4.6                               # as medidas dos reforços acompanham a largura
     for x in xs:
         for s in (-1, 1):
             y = YB + s * hy
             S.footing(part, x, y, 0.36)
             part.tube((x, y, D + 0.01), (x, y, h0), 0.055, "Metal", 18, caps=True)
             part.tube((x, y, h0), (x, YB, h1), 0.042, "Metal", 14)
-            part.tube((x, y, h0 - 0.9), (x, YB + s * (hy - 1.15), h0 + 1.5 * 1.15 / hy), 0.026, "Metal", 12, caps=True)
-        part.tube((x, YB - 1.9, h1 - 1.5 * 1.9 / hy), (x, YB + 1.9, h1 - 1.5 * 1.9 / hy), 0.028, "Metal", 12, caps=True)          # a linha que amarra o pórtico
-        part.tube((x, YB, h1 - 1.5 * 1.9 / hy), (x, YB, h1), 0.026, "Metal", 12)
+            part.tube((x, y, h0 - 0.9 * k0), (x, YB + s * (hy - 1.15 * k0), h0 + (h1 - h0) * 1.15 * k0 / hy), 0.026, "Metal", 12, caps=True)
+        part.tube((x, YB - 1.9 * k0, h1 - (h1 - h0) * 1.9 * k0 / hy), (x, YB + 1.9 * k0, h1 - (h1 - h0) * 1.9 * k0 / hy), 0.028, "Metal", 12, caps=True)          # a linha que amarra o pórtico
+        part.tube((x, YB, h1 - (h1 - h0) * 1.9 * k0 / hy), (x, YB, h1), 0.026, "Metal", 12)
     for y, z in ((YB - hy, h0), (YB, h1), (YB + hy, h0)):
         part.tube((xs[0] - 0.12, y, z), (xs[-1] + 0.12, y, z), 0.042, "Metal", 14, caps=True)
     nx, ny = 36, 28
@@ -110,8 +110,8 @@ def canopy(part):
     def cloth(i, j, off):
         t, v = i / nx, 2 * j / ny - 1
         x = xs[0] - 0.12 + (xs[-1] - xs[0] + 0.24) * t
-        bay = min(max((x - xs[0]) / 4.5 % 1.0, 0.0), 1.0) if xs[0] < x < xs[-1] else 0.0
-        sag = 0.20 * 4 * bay * (1 - bay) * math.sin(math.pi * abs(v)) ** 0.8
+        bay = min(max((x - xs[0]) / (xs[1] - xs[0]) % 1.0, 0.0), 1.0) if xs[0] < x < xs[-1] else 0.0
+        sag = 0.044 * (xs[1] - xs[0]) * 4 * bay * (1 - bay) * math.sin(math.pi * abs(v)) ** 0.8
         return Vector((x, YB + v * (hy + 0.05), h1 - (h1 - h0) * abs(v) + 0.046 - sag + off))
     for off, slot, flip in ((0.010, "Livery", False), (0.0, "Livery2", True)):
         rows = [[cloth(i, j, off) for j in range(ny + 1)] for i in range(nx + 1)]
@@ -128,7 +128,7 @@ def canopy(part):
         part.sweep(edge, [0.014] * len(edge), "Dark", sides=8, cap=True)
     for x, way in ((xs[0], -1), (xs[-1], 1)):
         for s in (-1, 1):
-            foot = Vector((x + way * 1.8, YB + s * (hy + 2.0), D + 0.44))
+            foot = Vector((x + way * stay[0], YB + s * (hy + stay[1]), D + 0.44))
             top = Vector((x, YB + s * hy, h0 - 0.10))
             R.rounded(part, foot.x, foot.y, 0.32, 0.32, 0.04, D, D + 0.36, "Concrete", bevel=0.04)
             part.tube(foot - Vector((0, 0, 0.10)), foot + Vector((0, 0, 0.03)), 0.022, "Metal", 10, caps=True)
@@ -195,7 +195,7 @@ def flatbed(part):
     return zf + 0.045
 
 
-def hazard(part, x, zc, r, s):
+def hazard(part, x, zc, r, s, yc=YT):
     """O losango de risco e o painel de segurança, colados na curva do tanque."""
     def patch(xc, off, slot, width, h, up=0.0):
         n = 14
@@ -204,7 +204,7 @@ def hazard(part, x, zc, r, s):
             pts = []
             for t, ends in ((q[0], (-1, 1)), (q[1], (1, -1))):
                 a = (t * h + up) / r
-                pts += [(xc + e * width(t), YT + s * (r + off) * math.cos(a), zc + (r + off) * math.sin(a)) for e in ends]
+                pts += [(xc + e * width(t), yc + s * (r + off) * math.cos(a), zc + (r + off) * math.sin(a)) for e in ends]
             pts = [p for i, p in enumerate(pts) if (Vector(p) - Vector(pts[i - 1])).length > 1e-4]
             part.quad(pts, slot, normal=(0, s, 0))
     for off, slot, w in ((0.006, "GlossWhite", 0.27), (0.009, "Accent", 0.235)):
