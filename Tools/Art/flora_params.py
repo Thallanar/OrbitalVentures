@@ -19,6 +19,7 @@ BIOMES = {
     "MataCiliar": "Beiras de rio, brejos e baixadas úmidas: buriti e juçara",
     "Manguezal": "Faixa litorânea e margens da baía: mangue-vermelho, siriúba e mangue-branco",
     "Restinga": "Praias e dunas baixas: arbustos, gramíneas e trepadeiras sobre areia clara",
+    "Jardim": "Plantas de paisagismo para os jardins dos prédios, em qualquer sítio: oiti, ipê, palmeira-imperial, ixora, cerca-viva e gramado",
     "Comum": "Pedras (arenito e dolomito), grama genérica e objetos que servem a qualquer sítio: cerca, postes, placas",
 }
 
@@ -993,6 +994,8 @@ class Grass:
             self.height_range = (0.45, 1.0)
         elif kind == "mancha":
             self.height_range = (0.06, 0.35)
+        elif kind == "gramado":
+            self.height_range = (0.03, 0.10)
         else:
             self.height_range = (0.15, 0.6)
         if kind == "mancha":
@@ -1018,9 +1021,102 @@ GRAMA = Species(
 )
 
 
+# --- Jardim: as plantas dos prédios ----------------------------------------------------------------------------------------------
+# Paisagismo brasileiro comum, para os jardins das construções: a copa é cheia, porque a árvore é adubada e podada. Quem as gera é o garden_flora.py. As alturas
+# são as de árvores de rua ainda jovens; os números de folhas são ESTIMATIVAS nossas, até a copa fechar.
+
+# Oiti (Moquilea tomentosa): a árvore de sombra mais plantada nas ruas do Brasil, de copa redonda e fechada. 8 a 15 m; folhas de 7 a 14 cm × 3 a 5 cm.
+OITI = Species(
+    "Oiti", "Jardim", "oiti", "Moquilea tomentosa",
+    adult_height=(4.0, 12.0), young_height=(2.0, 5.0), crown_max=12.0,
+    colors={"Leaf": ((0.070, 0.165, 0.030), (0.32, 0.34, 0.07), 0.45),
+            "Bark": ((0.21, 0.185, 0.155), (0.33, 0.30, 0.26), 0.90)},
+    builder="garden_tree", clear=0.27, spread=0.80, light=1500, twigs=3, twig=0.38, leaves=18, leaf=(0.130, 0.050), bear=3,
+    variants=(
+        Tree("SM_Oiti_01", seed=2001, height=7.5, trunk_diameter=0.30),
+        Tree("SM_Oiti_02", seed=2011, height=6.0, trunk_diameter=0.22),
+        Tree("SM_Oiti_03", seed=2027, height=9.0, trunk_diameter=0.38),
+    ),
+)
+
+# Ipê-amarelo de jardim, em flor: na estiagem ele perde as folhas e fica só com os cachos. O ipê do cenário (IPE) é o de mata, mais alto e ralo.
+IPE_JARDIM = Species(
+    "IpeJardim", "Jardim", "ipê-amarelo de jardim", "Handroanthus chrysotrichus",
+    adult_height=(4.0, 10.0), young_height=(2.0, 5.0), crown_max=10.0,
+    colors={"Leaf": ((0.86, 0.56, 0.010), (0.70, 0.36, 0.010), 0.55),
+            "Bark": ((0.26, 0.23, 0.20), (0.40, 0.37, 0.33), 0.90)},
+    builder="garden_tree", clear=0.32, spread=0.78, light=1250, twigs=3, twig=0.19, leaves=0, leaf=(0.0, 0.0), bear=2, bloom=True, flowers=8, rise=0.10,
+    variants=(
+        Tree("SM_IpeJardim_01", seed=2101, height=6.5, trunk_diameter=0.22),
+        Tree("SM_IpeJardim_02", seed=2113, height=5.2, trunk_diameter=0.17),
+    ),
+)
+
+# Palmeira-imperial (Roystonea oleracea): estipe liso e cinza, palmito verde e folhas de 3 a 5 m. Chega a 30 m; num jardim novo, de 8 a 14 m.
+PALMEIRA_IMPERIAL = Species(
+    "PalmeiraImperial", "Jardim", "palmeira-imperial", "Roystonea oleracea",
+    adult_height=(7.0, 18.0), young_height=(2.0, 6.0), crown_max=11.0,
+    colors={"Leaf": ((0.055, 0.135, 0.03), (0.40, 0.33, 0.13), 0.50),
+            "Bark": ((0.44, 0.42, 0.38), (0.56, 0.54, 0.50), 0.85)},
+    builder="pinnate_palm", leaves=17, leaf_length=(3.0, 3.8), pinnae=105, pinna_length=0.72, pinna_width=0.036, pinna_angle=42.0, pinna_droop=0.9,
+    elevation=(82.0, -4.0), bend=(35.0, 62.0), crownshaft=1.5, root_cone=0.0, spines=0.0, plumose=0.55, dead=False,
+    variants=(
+        Tree("SM_PalmeiraImperial_01", seed=2201, height=12.0, trunk_diameter=0.42),
+        Tree("SM_PalmeiraImperial_02", seed=2213, height=9.0, trunk_diameter=0.38),
+    ),
+)
+
+# Ixora (Ixora coccinea): arbusto de folha brilhante, com umbelas vermelhas quase o ano todo.
+IXORA = Species(
+    "Ixora", "Jardim", "ixora", "Ixora coccinea",
+    adult_height=(0.5, 1.8), young_height=(0.3, 0.8), crown_max=2.4,
+    colors={"Leaf": ((0.045, 0.125, 0.025), (0.26, 0.28, 0.06), 0.35),
+            "Bark": ((0.20, 0.16, 0.12), (0.30, 0.25, 0.20), 0.90),
+            "Fruit": ((0.72, 0.045, 0.018), (0.85, 0.20, 0.03), 0.60)},
+    builder="garden_shrub", spread=1.15, twigs=330, twig=0.16, leaves=9, leaf=(0.075, 0.034), umbels=46,
+    variants=(
+        Tree("SM_Ixora_01", seed=2301, height=0.95, trunk_diameter=0.02, stems=9),
+        Tree("SM_Ixora_02", seed=2311, height=0.72, trunk_diameter=0.02, stems=8),
+    ),
+)
+
+
+class Hedge:
+    """Um módulo de um metro de cerca-viva, ao longo de X."""
+
+    def __init__(self, name, seed, height, width, leaves):
+        self.name, self.seed, self.height, self.width, self.leaves = name, seed, height, width, leaves
+        self.kind, self.young, self.sink = "modulo", False, 0.10
+
+
+CERCA_VIVA = Species(
+    "CercaViva", "Jardim", "cerca-viva", "Buxus sempervirens",
+    adult_height=(0.3, 1.6), young_height=(0.3, 1.6), crown_max=1.4,
+    colors={"Leaf": ((0.085, 0.190, 0.034), (0.26, 0.36, 0.06), 0.55),
+            "Bark": ((0.20, 0.17, 0.13), (0.30, 0.26, 0.20), 0.90)},
+    builder="hedge", leaf=(0.036, 0.021),
+    variants=(
+        Hedge("SM_CercaViva_01", seed=2401, height=0.90, width=0.60, leaves=13500),
+        Hedge("SM_CercaViva_Baixa_01", seed=2411, height=0.45, width=0.45, leaves=8000),
+    ),
+)
+
+# Gramado cortado (grama-esmeralda, Zoysia japonica): folhas de 2 a 4 mm, aparadas a 3–5 cm. Um quadrado de 1 m que emenda de lado a lado.
+GRAMADO = Species(
+    "Gramado", "Jardim", "gramado cortado", "Zoysia japonica",
+    adult_height=(0.03, 0.10), young_height=(0.03, 0.10), crown_max=1.7,
+    colors={"Leaf": ((0.105, 0.225, 0.035), (0.38, 0.40, 0.12), 0.85)},
+    builder="lawn",
+    variants=(
+        Grass("SM_Gramado_01", seed=2501, height=0.060, blades=6400, kind="gramado", size=1.0, sink=0.03, dry=0.035, width=(0.0030, 0.0050)),
+        Grass("SM_Gramado_02", seed=2511, height=0.060, blades=6400, kind="gramado", size=1.0, sink=0.03, dry=0.05, width=(0.0030, 0.0050)),
+        Grass("SM_Gramado_03", seed=2521, height=0.066, blades=6100, kind="gramado", size=1.0, sink=0.03, dry=0.03, width=(0.0030, 0.0050)),
+    ),
+)
+
 SPECIES = (BABACU_SPECIES, MANGUE_VERMELHO, SIRIUBA, MANGUE_BRANCO, SALSA_DA_PRAIA, CYPERUS, MURICI, CAJUEIRO,
            MANDACARU, CARNAUBA, BURITI, JUCARA, TUCUM, EMBAUBA, IPE, ARBUSTO, ARENITO, DOLOMITO, CERCA, POSTE_REDE, POSTE_LUZ, PLACA,
-           BIRUTA, LUZ_OBSTACULO, CONTEINER, GRAMA)
+           BIRUTA, LUZ_OBSTACULO, CONTEINER, GRAMA, OITI, IPE_JARDIM, PALMEIRA_IMPERIAL, IXORA, CERCA_VIVA, GRAMADO)
 
 
 def sink(v):
