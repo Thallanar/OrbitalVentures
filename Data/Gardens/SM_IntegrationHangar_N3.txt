@@ -1,0 +1,31 @@
+# As plantas do jardim de SM_IntegrationHangar_N3, na origem do prédio. Gerado por Tools/Art/jardim.py: não edite à mão.
+#   planta <modelo> <x> <y> <z> <giro> <escala x> <escala y> <escala z>
+#   grama  <modelo> <x> <y> <z> <giro> <escala x> <escala y> <colunas> <linhas>
+# Medidas em metros e graus, nos eixos da Unreal (X, Y, giro como o yaw). Os modelos estão em /Game/Environment/Jardim.
+# Em `grama`, (x, y) é o canto do bloco. SM_Gramado são quadrados de 1 m, e o jogo escolhe para cada um uma das variações _01, _02 e _03;
+# SM_Gramado_Beira são quadrados de 0,25 m (_01). O modelo tem a origem no centro do quadrado.
+grama SM_Gramado -40.92 59.08 0.23 0 1.003 1.024 28 3
+grama SM_Gramado 4.08 -30.42 0.23 0 1.003 1.013 35 6
+grama SM_Gramado 4.08 23.58 0.23 0 1.003 1.033 35 2
+grama SM_Gramado_Beira -40.92 62.152 0.23 0 1.003 1.024 112 3
+grama SM_Gramado_Beira -12.832 59.08 0.23 0 1.003 1.024 3 15
+grama SM_Gramado_Beira 4.08 -24.34 0.23 0 1.003 1.013 140 3
+grama SM_Gramado_Beira 4.08 25.645 0.23 0 1.003 1.033 140 3
+grama SM_Gramado_Beira 39.168 -30.42 0.23 0 1.003 1.013 3 27
+grama SM_Gramado_Beira 39.168 23.58 0.23 0 1.003 1.033 3 11
+planta SM_IpeJardim_01 -86 -27 0.71 145.1 1.032 1.032 1.032
+planta SM_IpeJardim_01 -12 -27 0.71 314.1 1.032 1.032 1.032
+planta SM_Oiti_02 -66 -27 0.71 352.2 1.042 1.042 1.042
+planta SM_Oiti_02 -46 -27 0.71 181.2 1.042 1.042 1.042
+planta SM_Oiti_02 -36.5 61 0.23 46.5 0.955 0.955 0.955
+planta SM_Oiti_02 -27.5 61 0.23 106.3 0.955 0.955 0.955
+planta SM_Oiti_02 -26 -27 0.71 197.5 1.042 1.042 1.042
+planta SM_Oiti_02 -18.5 61 0.23 342.5 0.955 0.955 0.955
+planta SM_Oiti_02 8.5 -27 0.23 359.5 0.955 0.955 0.955
+planta SM_Oiti_02 8.5 25 0.23 139 0.955 0.955 0.955
+planta SM_Oiti_02 17.5 -27 0.23 357.6 0.955 0.955 0.955
+planta SM_Oiti_02 17.5 25 0.23 195.3 0.955 0.955 0.955
+planta SM_Oiti_02 26.5 -27 0.23 288.4 0.955 0.955 0.955
+planta SM_Oiti_02 26.5 25 0.23 205.3 0.955 0.955 0.955
+planta SM_Oiti_02 35.5 -27 0.23 256.6 0.955 0.955 0.955
+planta SM_Oiti_02 35.5 25 0.23 124 0.955 0.955 0.955

@@ -1,0 +1,1169 @@
+# As plantas do jardim de SM_Administration_N3, na origem do prédio. Gerado por Tools/Art/jardim.py: não edite à mão.
+#   planta <modelo> <x> <y> <z> <giro> <escala x> <escala y> <escala z>
+#   grama  <modelo> <x> <y> <z> <giro> <escala x> <escala y> <colunas> <linhas>
+# Medidas em metros e graus, nos eixos da Unreal (X, Y, giro como o yaw). Os modelos estão em /Game/Environment/Jardim.
+# Em `grama`, (x, y) é o canto do bloco. SM_Gramado são quadrados de 1 m, e o jogo escolhe para cada um uma das variações _01, _02 e _03;
+# SM_Gramado_Beira são quadrados de 0,25 m (_01). O modelo tem a origem no centro do quadrado.
+planta SM_CercaViva_01 16 28 0.15 180 1 1.333 1
+planta SM_CercaViva_01 17 28 0.15 180 1 1.333 1
+planta SM_CercaViva_01 18 28 0.15 180 1 1.333 1
+planta SM_CercaViva_01 19 28 0.15 180 1 1.333 1
+planta SM_CercaViva_01 20 28 0.15 0 1 1.333 1
+planta SM_CercaViva_01 21 28 0.15 180 1 1.333 1
+planta SM_CercaViva_01 22 28 0.15 0 1 1.333 1
+planta SM_CercaViva_01 23 28 0.15 0 1 1.333 1
+planta SM_CercaViva_01 37 28 0.15 180 1 1.333 1
+planta SM_CercaViva_01 38 28 0.15 0 1 1.333 1
+planta SM_CercaViva_01 39 28 0.15 180 1 1.333 1
+planta SM_CercaViva_01 40 28 0.15 0 1 1.333 1
+planta SM_CercaViva_01 41 28 0.15 180 1 1.333 1
+planta SM_CercaViva_01 42 28 0.15 0 1 1.333 1
+planta SM_CercaViva_01 43 28 0.15 180 1 1.333 1
+planta SM_CercaViva_01 44 28 0.15 0 1 1.333 1
+grama SM_Gramado -107.92 -145.92 0.23 0 1.002 1.001 24 42
+grama SM_Gramado -107.92 -103.875 0.23 0 1.002 1.001 23 1
+grama SM_Gramado -107.92 -102.874 0.23 0 1.002 1.001 22 1
+grama SM_Gramado -107.92 -101.873 0.23 0 1.002 1.001 21 1
+grama SM_Gramado -107.92 -100.872 0.23 0 1.002 1.001 20 2
+grama SM_Gramado -107.92 -98.869 0.23 0 1.002 1.001 19 1
+grama SM_Gramado -107.92 -97.868 0.23 0 1.002 1.001 18 2
+grama SM_Gramado -107.92 -95.866 0.23 0 1.002 1.001 17 1
+grama SM_Gramado -107.92 -94.865 0.23 0 1.002 1.001 16 2
+grama SM_Gramado -107.92 -92.863 0.23 0 1.002 1.001 15 2
+grama SM_Gramado -107.92 -90.861 0.23 0 1.002 1.001 14 2
+grama SM_Gramado -107.92 -88.859 0.23 0 1.002 1.001 13 26
+grama SM_Gramado -107.92 -49.92 0.23 0 1.005 1.001 17 99
+grama SM_Gramado -94.897 -77.847 0.23 0 1.002 1.001 1 15
+grama SM_Gramado -93.896 -74.844 0.23 0 1.002 1.001 1 12
+grama SM_Gramado -92.894 -72.842 0.23 0 1.002 1.001 1 10
+grama SM_Gramado -91.892 -70.839 0.23 0 1.002 1.001 1 8
+grama SM_Gramado -90.89 -86.857 0.23 0 1.002 1.001 1 7
+grama SM_Gramado -90.89 -69.838 0.23 0 1.002 1.001 1 7
+grama SM_Gramado -89.889 -89.86 0.23 0 1.002 1.001 1 13
+grama SM_Gramado -89.889 -67.836 0.23 0 1.002 1.001 1 5
+grama SM_Gramado -88.887 -91.862 0.23 0 1.002 1.001 1 18
+grama SM_Gramado -88.887 -66.835 0.23 0 1.002 1.001 1 4
+grama SM_Gramado -87.885 -93.864 0.23 0 1.002 1.001 1 21
+grama SM_Gramado -87.885 -65.834 0.23 0 1.002 1.001 1 3
+grama SM_Gramado -86.883 -94.865 0.23 0 1.002 1.001 1 24
+grama SM_Gramado -86.883 -63.832 0.23 0 1.002 1.001 1 1
+grama SM_Gramado -85.92 60.08 0.23 0 1.003 1.004 31 23
+grama SM_Gramado -85.882 -96.867 0.23 0 1.002 1.001 1 27
+grama SM_Gramado -84.88 -97.868 0.23 0 1.002 1.001 1 30
+grama SM_Gramado -83.878 -144.919 0.23 0 1.002 1.001 1 40
+grama SM_Gramado -83.878 -98.869 0.23 0 1.002 1.001 1 32
+grama SM_Gramado -82.877 -143.918 0.23 0 1.002 1.001 1 37
+grama SM_Gramado -82.877 -100.872 0.23 0 1.002 1.001 1 35
+grama SM_Gramado -81.875 -141.916 0.23 0 1.002 1.001 1 34
+grama SM_Gramado -81.875 -101.873 0.23 0 1.002 1.001 1 38
+grama SM_Gramado -80.873 -140.915 0.23 0 1.002 1.001 1 32
+grama SM_Gramado -80.873 -102.874 0.23 0 1.002 1.001 1 40
+grama SM_Gramado -79.871 -139.914 0.23 0 1.002 1.001 1 29
+grama SM_Gramado -79.871 -103.875 0.23 0 1.002 1.001 1 41
+grama SM_Gramado -78.87 -145.92 0.23 0 1.002 1.001 22 1
+grama SM_Gramado -78.87 -137.911 0.23 0 1.002 1.001 1 26
+grama SM_Gramado -78.87 -105.877 0.23 0 1.002 1.001 1 43
+grama SM_Gramado -77.868 -144.919 0.23 0 1.002 1.001 21 2
+grama SM_Gramado -77.868 -136.91 0.23 0 1.002 1.001 1 24
+grama SM_Gramado -77.868 -106.878 0.23 0 1.002 1.001 1 44
+grama SM_Gramado -76.866 -142.917 0.23 0 1.002 1.001 20 1
+grama SM_Gramado -76.866 -134.908 0.23 0 1.002 1.001 1 20
+grama SM_Gramado -76.866 -107.879 0.23 0 1.002 1.001 1 45
+grama SM_Gramado -75.864 -141.916 0.23 0 1.002 1.001 19 1
+grama SM_Gramado -75.864 -132.906 0.23 0 1.002 1.001 1 16
+grama SM_Gramado -75.864 -108.88 0.23 0 1.002 1.001 1 46
+grama SM_Gramado -74.863 -140.915 0.23 0 1.002 1.001 18 1
+grama SM_Gramado -74.863 -130.904 0.23 0 1.002 1.001 1 12
+grama SM_Gramado -74.863 -110.882 0.23 0 1.002 1.001 1 48
+grama SM_Gramado -73.861 -139.914 0.23 0 1.002 1.001 17 2
+grama SM_Gramado -73.861 -126.9 0.23 0 1.002 1.001 1 4
+grama SM_Gramado -73.861 -111.883 0.23 0 1.002 1.001 1 49
+grama SM_Gramado -72.859 -137.911 0.23 0 1.002 1.001 16 2
+grama SM_Gramado -72.859 -113.886 0.23 0 1.002 1.001 1 51
+grama SM_Gramado -71.857 -135.909 0.23 0 1.002 1.001 15 1
+grama SM_Gramado -71.857 -114.887 0.23 0 1.002 1.001 1 52
+grama SM_Gramado -70.856 -134.908 0.23 0 1.002 1.001 14 2
+grama SM_Gramado -70.856 -117.89 0.23 0 1.002 1.001 1 55
+grama SM_Gramado -69.854 -132.906 0.23 0 1.002 1.001 13 3
+grama SM_Gramado -69.854 -120.893 0.23 0 1.002 1.001 1 58
+grama SM_Gramado -68.852 -129.903 0.23 0 1.002 1.001 12 67
+grama SM_Gramado 9.299 97.54 4.204 182.2 1 0.998 1 1
+grama SM_Gramado 9.3 98.499 4.204 180 1 0.998 1 1
+grama SM_Gramado 9.336 96.581 4.204 184.5 1 0.998 1 1
+grama SM_Gramado 9.338 99.458 4.204 177.8 1 0.998 1 1
+grama SM_Gramado 9.409 95.624 4.204 186.7 1 0.998 1 1
+grama SM_Gramado 9.413 100.415 4.204 175.5 1 0.998 1 1
+grama SM_Gramado 9.52 94.671 4.204 188.9 1 0.998 1 1
+grama SM_Gramado 9.526 101.368 4.204 173.3 1 0.998 1 1
+grama SM_Gramado 9.668 93.723 4.204 191.1 1 0.998 1 1
+grama SM_Gramado 9.675 102.315 4.204 171.1 1 0.998 1 1
+grama SM_Gramado 9.853 92.781 4.204 193.4 1 0.998 1 1
+grama SM_Gramado 9.861 103.257 4.204 168.9 1 0.998 1 1
+grama SM_Gramado 10.073 91.847 4.204 195.6 1 0.998 1 1
+grama SM_Gramado 10.083 104.19 4.204 166.6 1 0.998 1 1
+grama SM_Gramado 10.33 90.923 4.204 197.8 1 0.998 1 1
+grama SM_Gramado 10.342 105.114 4.204 164.4 1 0.998 1 1
+grama SM_Gramado 10.623 90.009 4.204 200 1 0.998 1 1
+grama SM_Gramado 10.636 106.028 4.204 162.2 1 0.998 1 1
+grama SM_Gramado 10.951 89.107 4.204 202.3 1 0.998 1 1
+grama SM_Gramado 10.965 106.929 4.204 160 1 0.998 1 1
+grama SM_Gramado 11.049 97.544 3.754 182.4 1 0.995 1 1
+grama SM_Gramado 11.05 98.498 3.754 180 1 0.995 1 1
+grama SM_Gramado 11.088 96.59 3.754 184.8 1 0.995 1 1
+grama SM_Gramado 11.091 99.451 3.754 177.6 1 0.995 1 1
+grama SM_Gramado 11.166 95.64 3.754 187.1 1 0.995 1 1
+grama SM_Gramado 11.171 100.402 3.754 175.2 1 0.995 1 1
+grama SM_Gramado 11.284 94.693 3.754 189.5 1 0.995 1 1
+grama SM_Gramado 11.29 101.348 3.754 172.9 1 0.995 1 1
+grama SM_Gramado 11.314 88.219 4.204 204.5 1 0.998 1 1
+grama SM_Gramado 11.329 107.817 4.204 157.7 1 0.998 1 1
+grama SM_Gramado 11.441 93.752 3.754 191.9 1 0.995 1 1
+grama SM_Gramado 11.449 102.289 3.754 170.5 1 0.995 1 1
+grama SM_Gramado 11.637 92.818 3.754 194.3 1 0.995 1 1
+grama SM_Gramado 11.647 103.222 3.754 168.1 1 0.995 1 1
+grama SM_Gramado 11.711 87.345 4.204 206.7 1 0.998 1 1
+grama SM_Gramado 11.728 108.69 4.204 155.5 1 0.998 1 1
+grama SM_Gramado 11.872 91.893 3.754 196.7 1 0.995 1 1
+grama SM_Gramado 11.883 104.147 3.754 165.7 1 0.995 1 1
+grama SM_Gramado 12.08 -107.92 0.23 0 1.002 1.004 45 23
+grama SM_Gramado 12.141 86.487 4.204 208.9 1 0.998 1 1
+grama SM_Gramado 12.145 90.979 3.754 199.1 1 0.995 1 1
+grama SM_Gramado 12.157 105.06 3.754 163.3 1 0.995 1 1
+grama SM_Gramado 12.159 109.547 4.204 153.3 1 0.998 1 1
+grama SM_Gramado 12.455 90.077 3.754 201.4 1 0.995 1 1
+grama SM_Gramado 12.47 105.962 3.754 160.9 1 0.995 1 1
+grama SM_Gramado 12.605 85.647 4.204 211.2 1 0.998 1 1
+grama SM_Gramado 12.624 110.386 4.204 151.1 1 0.998 1 1
+grama SM_Gramado 12.799 97.548 3.304 182.6 1 0.992 1 1
+grama SM_Gramado 12.8 98.496 3.304 180 1 0.992 1 1
+grama SM_Gramado 12.803 89.189 3.754 203.8 1 0.995 1 1
+grama SM_Gramado 12.819 106.85 3.754 158.6 1 0.995 1 1
+grama SM_Gramado 12.84 96.602 3.304 185.1 1 0.992 1 1
+grama SM_Gramado 12.843 99.443 3.304 177.4 1 0.992 1 1
+grama SM_Gramado 12.924 95.658 3.304 187.7 1 0.992 1 1
+grama SM_Gramado 12.929 100.387 3.304 174.9 1 0.992 1 1
+grama SM_Gramado 13.05 94.718 3.304 190.2 1 0.992 1 1
+grama SM_Gramado 13.057 101.326 3.304 172.3 1 0.992 1 1
+grama SM_Gramado 13.101 84.826 4.204 213.4 1 0.998 1 1
+grama SM_Gramado 13.121 111.207 4.204 148.8 1 0.998 1 1
+grama SM_Gramado 13.187 88.316 3.754 206.2 1 0.995 1 1
+grama SM_Gramado 13.205 107.722 3.754 156.2 1 0.995 1 1
+grama SM_Gramado 13.217 93.786 3.304 192.8 1 0.992 1 1
+grama SM_Gramado 13.226 102.258 3.304 169.8 1 0.992 1 1
+grama SM_Gramado 13.426 92.861 3.304 195.4 1 0.992 1 1
+grama SM_Gramado 13.437 103.182 3.304 167.2 1 0.992 1 1
+grama SM_Gramado 13.608 87.459 3.754 208.6 1 0.995 1 1
+grama SM_Gramado 13.627 108.578 3.754 153.8 1 0.995 1 1
+grama SM_Gramado 13.628 84.024 4.204 215.6 1 0.998 1 1
+grama SM_Gramado 13.65 112.008 4.204 146.6 1 0.998 1 1
+grama SM_Gramado 13.676 91.947 3.304 197.9 1 0.992 1 1
+grama SM_Gramado 13.689 104.096 3.304 164.6 1 0.992 1 1
+grama SM_Gramado 13.967 91.045 3.304 200.5 1 0.992 1 1
+grama SM_Gramado 13.982 104.997 3.304 162.1 1 0.992 1 1
+grama SM_Gramado 14.063 86.621 3.754 211 1 0.995 1 1
+grama SM_Gramado 14.08 26.08 0.23 0 1.003 1.002 14 13
+grama SM_Gramado 14.08 39.109 0.23 0 1.003 1.002 12 1
+grama SM_Gramado 14.08 40.112 0.23 0 1.003 1.002 11 1
+grama SM_Gramado 14.08 41.114 0.23 0 1.003 1.002 10 1
+grama SM_Gramado 14.08 42.116 0.23 0 1.003 1.002 9 2
+grama SM_Gramado 14.08 44.121 0.23 0 1.003 1.002 8 11
+grama SM_Gramado 14.08 59.155 0.23 0 1.003 1.002 31 6
+grama SM_Gramado 14.084 109.415 3.754 151.4 1 0.995 1 1
+grama SM_Gramado 14.186 83.243 4.204 217.8 1 0.998 1 1
+grama SM_Gramado 14.209 112.788 4.204 144.4 1 0.998 1 1
+grama SM_Gramado 14.298 90.157 3.304 203 1 0.992 1 1
+grama SM_Gramado 14.314 105.884 3.304 159.5 1 0.992 1 1
+grama SM_Gramado 14.549 97.554 2.854 182.8 1 0.988 1 1
+grama SM_Gramado 14.55 98.494 2.854 180 1 0.988 1 1
+grama SM_Gramado 14.554 85.802 3.754 213.3 1 0.995 1 1
+grama SM_Gramado 14.576 110.233 3.754 149 1 0.995 1 1
+grama SM_Gramado 14.593 96.615 2.854 185.5 1 0.988 1 1
+grama SM_Gramado 14.597 99.433 2.854 177.2 1 0.988 1 1
+grama SM_Gramado 14.668 89.285 3.304 205.6 1 0.992 1 1
+grama SM_Gramado 14.683 95.679 2.854 188.3 1 0.988 1 1
+grama SM_Gramado 14.686 106.756 3.304 157 1 0.992 1 1
+grama SM_Gramado 14.688 100.369 2.854 174.5 1 0.988 1 1
+grama SM_Gramado 14.774 82.485 4.204 220.1 1 0.998 1 1
+grama SM_Gramado 14.799 113.545 4.204 142.2 1 0.998 1 1
+grama SM_Gramado 14.817 94.748 2.854 191.1 1 0.988 1 1
+grama SM_Gramado 14.826 101.299 2.854 171.7 1 0.988 1 1
+grama SM_Gramado 14.997 93.825 2.854 193.8 1 0.988 1 1
+grama SM_Gramado 15.007 102.222 2.854 168.9 1 0.988 1 1
+grama SM_Gramado 15.077 85.005 3.754 215.7 1 0.995 1 1
+grama SM_Gramado 15.077 88.43 3.304 208.2 1 0.992 1 1
+grama SM_Gramado 15.097 107.61 3.304 154.4 1 0.992 1 1
+grama SM_Gramado 15.101 111.029 3.754 146.7 1 0.995 1 1
+grama SM_Gramado 15.221 92.912 2.854 196.6 1 0.988 1 1
+grama SM_Gramado 15.233 103.135 2.854 166.2 1 0.988 1 1
+grama SM_Gramado 15.391 81.75 4.204 222.3 1 0.998 1 1
+grama SM_Gramado 15.417 114.279 4.204 139.9 1 0.998 1 1
+grama SM_Gramado 15.489 92.01 2.854 199.4 1 0.988 1 1
+grama SM_Gramado 15.503 104.035 2.854 163.4 1 0.988 1 1
+grama SM_Gramado 15.523 87.594 3.304 210.7 1 0.992 1 1
+grama SM_Gramado 15.545 108.445 3.304 151.8 1 0.992 1 1
+grama SM_Gramado 15.633 84.23 3.754 218.1 1 0.995 1 1
+grama SM_Gramado 15.658 111.803 3.754 144.3 1 0.995 1 1
+grama SM_Gramado 15.8 91.123 2.854 202.2 1 0.988 1 1
+grama SM_Gramado 15.817 104.922 2.854 160.6 1 0.988 1 1
+grama SM_Gramado 16.007 86.779 3.304 213.3 1 0.992 1 1
+grama SM_Gramado 16.03 109.259 3.304 149.3 1 0.992 1 1
+grama SM_Gramado 16.036 81.04 4.204 224.5 1 0.998 1 1
+grama SM_Gramado 16.063 114.988 4.204 137.7 1 0.998 1 1
+grama SM_Gramado 16.153 90.252 2.854 204.9 1 0.988 1 1
+grama SM_Gramado 16.172 105.792 2.854 157.8 1 0.988 1 1
+grama SM_Gramado 16.222 83.478 3.754 220.5 1 0.995 1 1
+grama SM_Gramado 16.248 112.554 3.754 141.9 1 0.995 1 1
+grama SM_Gramado 16.299 97.56 2.404 183 1 0.984 1 1
+grama SM_Gramado 16.3 98.492 2.404 180 1 0.984 1 1
+grama SM_Gramado 16.346 96.63 2.404 186 1 0.984 1 1
+grama SM_Gramado 16.35 99.422 2.404 177 1 0.984 1 1
+grama SM_Gramado 16.443 95.703 2.404 189 1 0.984 1 1
+grama SM_Gramado 16.45 100.348 2.404 174 1 0.984 1 1
+grama SM_Gramado 16.526 85.986 3.304 215.9 1 0.992 1 1
+grama SM_Gramado 16.548 89.399 2.854 207.7 1 0.988 1 1
+grama SM_Gramado 16.551 110.051 3.304 146.7 1 0.992 1 1
+grama SM_Gramado 16.57 106.645 2.854 155.1 1 0.988 1 1
+grama SM_Gramado 16.588 94.783 2.404 192.1 1 0.984 1 1
+grama SM_Gramado 16.597 101.268 2.404 171 1 0.984 1 1
+grama SM_Gramado 16.709 80.355 4.204 226.7 1 0.998 1 1
+grama SM_Gramado 16.736 115.672 4.204 135.5 1 0.998 1 1
+grama SM_Gramado 16.781 93.872 2.404 195.1 1 0.984 1 1
+grama SM_Gramado 16.793 102.179 2.404 167.9 1 0.984 1 1
+grama SM_Gramado 16.84 82.752 3.754 222.9 1 0.995 1 1
+grama SM_Gramado 16.868 113.279 3.754 139.5 1 0.995 1 1
+grama SM_Gramado 16.984 88.565 2.854 210.5 1 0.988 1 1
+grama SM_Gramado 17.008 107.477 2.854 152.3 1 0.988 1 1
+grama SM_Gramado 17.022 92.972 2.404 198.1 1 0.984 1 1
+grama SM_Gramado 17.037 103.078 2.404 164.9 1 0.984 1 1
+grama SM_Gramado 17.08 85.217 3.304 218.4 1 0.992 1 1
+grama SM_Gramado 17.107 110.818 3.304 144.1 1 0.992 1 1
+grama SM_Gramado 17.31 92.086 2.404 201.1 1 0.984 1 1
+grama SM_Gramado 17.328 103.963 2.404 161.9 1 0.984 1 1
+grama SM_Gramado 17.407 79.697 4.204 229 1 0.998 1 1
+grama SM_Gramado 17.436 116.329 4.204 133.3 1 0.998 1 1
+grama SM_Gramado 17.46 87.754 2.854 213.2 1 0.988 1 1
+grama SM_Gramado 17.485 108.286 2.854 149.5 1 0.988 1 1
+grama SM_Gramado 17.489 82.052 3.754 225.2 1 0.995 1 1
+grama SM_Gramado 17.517 113.977 3.754 137.1 1 0.995 1 1
+grama SM_Gramado 17.644 91.217 2.404 204.1 1 0.984 1 1
+grama SM_Gramado 17.664 104.832 2.404 158.9 1 0.984 1 1
+grama SM_Gramado 17.668 84.474 3.304 221 1 0.992 1 1
+grama SM_Gramado 17.697 111.56 3.304 141.6 1 0.992 1 1
+grama SM_Gramado 17.974 86.967 2.854 216 1 0.988 1 1
+grama SM_Gramado 18.002 109.072 2.854 146.8 1 0.988 1 1
+grama SM_Gramado 18.023 90.366 2.404 207.1 1 0.984 1 1
+grama SM_Gramado 18.046 105.682 2.404 155.9 1 0.984 1 1
+grama SM_Gramado 18.048 97.568 1.954 183.3 1 0.979 1 1
+grama SM_Gramado 18.05 98.489 1.954 180 1 0.979 1 1
+grama SM_Gramado 18.08 -16.92 0.23 0 1.003 1.003 11 8
+grama SM_Gramado 18.08 -8.899 0.23 0 1.003 1.003 10 1
+grama SM_Gramado 18.08 -7.896 0.23 0 1.003 1.003 8 1
+grama SM_Gramado 18.08 -6.893 0.23 0 1.003 1.003 7 1
+grama SM_Gramado 18.08 -5.891 0.23 0 1.003 1.003 6 1
+grama SM_Gramado 18.08 -4.888 0.23 0 1.003 1.003 5 2
+grama SM_Gramado 18.08 -2.883 0.23 0 1.003 1.003 4 1
+grama SM_Gramado 18.08 2.131 0.23 0 1.003 1.003 4 14
+grama SM_Gramado 18.1 96.648 1.954 186.6 1 0.979 1 1
+grama SM_Gramado 18.105 99.409 1.954 176.7 1 0.979 1 1
+grama SM_Gramado 18.13 79.066 4.204 231.2 1 0.998 1 1
+grama SM_Gramado 18.16 116.959 4.204 131 1 0.998 1 1
+grama SM_Gramado 18.166 81.38 3.754 227.6 1 0.995 1 1
+grama SM_Gramado 18.196 114.648 3.754 134.8 1 0.995 1 1
+grama SM_Gramado 18.204 95.733 1.954 189.9 1 0.979 1 1
+grama SM_Gramado 18.213 100.324 1.954 173.4 1 0.979 1 1
+grama SM_Gramado 18.289 83.758 3.304 223.5 1 0.992 1 1
+grama SM_Gramado 18.319 112.275 3.304 139 1 0.992 1 1
+grama SM_Gramado 18.361 94.826 1.954 193.2 1 0.979 1 1
+grama SM_Gramado 18.373 101.231 1.954 170.1 1 0.979 1 1
+grama SM_Gramado 18.447 89.536 2.404 210.1 1 0.984 1 1
+grama SM_Gramado 18.472 106.51 2.404 152.9 1 0.984 1 1
+grama SM_Gramado 18.526 86.206 2.854 218.8 1 0.988 1 1
+grama SM_Gramado 18.555 109.832 2.854 144 1 0.988 1 1
+grama SM_Gramado 18.571 93.928 1.954 196.5 1 0.979 1 1
+grama SM_Gramado 18.585 102.127 1.954 166.8 1 0.979 1 1
+grama SM_Gramado 18.831 93.045 1.954 199.8 1 0.979 1 1
+grama SM_Gramado 18.849 103.01 1.954 163.5 1 0.979 1 1
+grama SM_Gramado 18.87 80.736 3.754 230 1 0.995 1 1
+grama SM_Gramado 18.877 78.464 4.204 233.4 1 0.998 1 1
+grama SM_Gramado 18.901 115.291 3.754 132.4 1 0.995 1 1
+grama SM_Gramado 18.908 117.559 4.204 128.8 1 0.998 1 1
+grama SM_Gramado 18.914 88.73 2.404 213.2 1 0.984 1 1
+grama SM_Gramado 18.941 83.07 3.304 226.1 1 0.992 1 1
+grama SM_Gramado 18.941 107.315 2.404 149.9 1 0.984 1 1
+grama SM_Gramado 18.972 112.962 3.304 136.5 1 0.992 1 1
+grama SM_Gramado 19.114 85.472 2.854 221.5 1 0.988 1 1
+grama SM_Gramado 19.142 92.178 1.954 203.2 1 0.979 1 1
+grama SM_Gramado 19.145 110.565 2.854 141.2 1 0.988 1 1
+grama SM_Gramado 19.164 103.876 1.954 160.2 1 0.979 1 1
+grama SM_Gramado 19.422 87.949 2.404 216.2 1 0.984 1 1
+grama SM_Gramado 19.452 108.094 2.404 146.8 1 0.984 1 1
+grama SM_Gramado 19.503 91.33 1.954 206.5 1 0.979 1 1
+grama SM_Gramado 19.527 104.722 1.954 156.8 1 0.979 1 1
+grama SM_Gramado 19.6 80.123 3.754 232.4 1 0.995 1 1
+grama SM_Gramado 19.623 82.412 3.304 228.7 1 0.992 1 1
+grama SM_Gramado 19.633 115.903 3.754 130 1 0.995 1 1
+grama SM_Gramado 19.647 77.892 4.204 235.6 1 0.998 1 1
+grama SM_Gramado 19.656 113.618 3.304 133.9 1 0.992 1 1
+grama SM_Gramado 19.679 118.131 4.204 126.6 1 0.998 1 1
+grama SM_Gramado 19.737 84.767 2.854 224.3 1 0.988 1 1
+grama SM_Gramado 19.769 111.268 2.854 138.5 1 0.988 1 1
+grama SM_Gramado 19.791 98.033 1.504 181.9 1 0.999 1 1
+grama SM_Gramado 19.82 97.099 1.504 185.6 1 0.999 1 1
+grama SM_Gramado 19.824 98.966 1.504 178.1 1 0.999 1 1
+grama SM_Gramado 19.91 96.17 1.504 189.4 1 0.999 1 1
+grama SM_Gramado 19.912 90.505 1.954 209.8 1 0.979 1 1
+grama SM_Gramado 19.918 99.895 1.504 174.4 1 0.999 1 1
+grama SM_Gramado 19.939 105.546 1.954 153.5 1 0.979 1 1
+grama SM_Gramado 19.971 87.196 2.404 219.2 1 0.984 1 1
+grama SM_Gramado 20.003 108.845 2.404 143.8 1 0.984 1 1
+grama SM_Gramado 20.06 95.248 1.504 193.2 1 0.999 1 1
+grama SM_Gramado 20.073 100.816 1.504 170.6 1 0.999 1 1
+grama SM_Gramado 20.271 94.339 1.504 196.9 1 0.999 1 1
+grama SM_Gramado 20.288 101.724 1.504 166.8 1 0.999 1 1
+grama SM_Gramado 20.334 81.785 3.304 231.2 1 0.992 1 1
+grama SM_Gramado 20.356 79.54 3.754 234.8 1 0.995 1 1
+grama SM_Gramado 20.368 89.705 1.954 213.1 1 0.979 1 1
+grama SM_Gramado 20.368 114.243 3.304 131.3 1 0.992 1 1
+grama SM_Gramado 20.389 116.485 3.754 127.6 1 0.995 1 1
+grama SM_Gramado 20.393 84.094 2.854 227.1 1 0.988 1 1
+grama SM_Gramado 20.398 106.344 1.954 150.2 1 0.979 1 1
+grama SM_Gramado 20.427 111.94 2.854 135.7 1 0.988 1 1
+grama SM_Gramado 20.439 77.35 4.204 237.9 1 0.998 1 1
+grama SM_Gramado 20.472 118.672 4.204 124.4 1 0.998 1 1
+grama SM_Gramado 20.541 93.445 1.504 200.7 1 0.999 1 1
+grama SM_Gramado 20.559 86.474 2.404 222.2 1 0.984 1 1
+grama SM_Gramado 20.562 102.617 1.504 163.1 1 0.999 1 1
+grama SM_Gramado 20.593 109.566 2.404 140.8 1 0.984 1 1
+grama SM_Gramado 20.869 92.571 1.504 204.5 1 0.999 1 1
+grama SM_Gramado 20.87 88.932 1.954 216.4 1 0.979 1 1
+grama SM_Gramado 20.895 103.49 1.504 159.3 1 0.999 1 1
+grama SM_Gramado 20.902 107.115 1.954 146.9 1 0.979 1 1
+grama SM_Gramado 21.072 81.191 3.304 233.8 1 0.992 1 1
+grama SM_Gramado 21.08 83.453 2.854 229.8 1 0.988 1 1
+grama SM_Gramado 21.107 114.836 3.304 128.8 1 0.992 1 1
+grama SM_Gramado 21.116 112.579 2.854 132.9 1 0.988 1 1
+grama SM_Gramado 21.134 78.989 3.754 237.2 1 0.995 1 1
+grama SM_Gramado 21.169 117.034 3.754 125.2 1 0.995 1 1
+grama SM_Gramado 21.183 85.783 2.404 225.2 1 0.984 1 1
+grama SM_Gramado 21.22 110.255 2.404 137.8 1 0.984 1 1
+grama SM_Gramado 21.251 76.838 4.204 240.1 1 0.998 1 1
+grama SM_Gramado 21.254 91.72 1.504 208.2 1 0.999 1 1
+grama SM_Gramado 21.283 104.339 1.504 155.5 1 0.999 1 1
+grama SM_Gramado 21.285 119.181 4.204 122.1 1 0.998 1 1
+grama SM_Gramado 21.415 88.189 1.954 219.7 1 0.979 1 1
+grama SM_Gramado 21.45 107.856 1.954 143.6 1 0.979 1 1
+grama SM_Gramado 21.54 98.037 1.054 182.1 1 0.994 1 1
+grama SM_Gramado 21.571 97.117 1.054 186.4 1 0.994 1 1
+grama SM_Gramado 21.577 98.957 1.054 177.9 1 0.994 1 1
+grama SM_Gramado 21.671 96.201 1.054 190.6 1 0.994 1 1
+grama SM_Gramado 21.681 99.871 1.054 173.6 1 0.994 1 1
+grama SM_Gramado 21.694 90.896 1.504 212 1 0.999 1 1
+grama SM_Gramado 21.727 105.16 1.504 151.8 1 0.999 1 1
+grama SM_Gramado 21.798 82.845 2.854 232.6 1 0.988 1 1
+grama SM_Gramado 21.836 80.63 3.304 236.3 1 0.992 1 1
+grama SM_Gramado 21.836 113.185 2.854 130.2 1 0.988 1 1
+grama SM_Gramado 21.837 95.296 1.054 194.8 1 0.994 1 1
+grama SM_Gramado 21.844 85.125 2.404 228.2 1 0.984 1 1
+grama SM_Gramado 21.853 100.776 1.054 169.4 1 0.994 1 1
+grama SM_Gramado 21.872 115.396 3.304 126.2 1 0.992 1 1
+grama SM_Gramado 21.882 110.91 2.404 134.8 1 0.984 1 1
+grama SM_Gramado 21.935 78.471 3.754 239.5 1 0.995 1 1
+grama SM_Gramado 21.971 117.551 3.754 122.8 1 0.995 1 1
+grama SM_Gramado 22.002 87.479 1.954 223 1 0.979 1 1
+grama SM_Gramado 22.04 108.564 1.954 140.3 1 0.979 1 1
+grama SM_Gramado 22.07 94.405 1.054 199.1 1 0.994 1 1
+grama SM_Gramado 22.083 76.359 4.204 242.3 1 0.998 1 1
+grama SM_Gramado 22.091 101.665 1.054 165.2 1 0.994 1 1
+grama SM_Gramado 22.094 3.133 0.23 0 1.003 1.003 1 13
+grama SM_Gramado 22.103 47.128 0.23 0 1.003 1.002 1 8
+grama SM_Gramado 22.117 119.659 4.204 119.9 1 0.998 1 1
+grama SM_Gramado 22.187 90.104 1.504 215.8 1 0.999 1 1
+grama SM_Gramado 22.224 105.951 1.504 148 1 0.999 1 1
+grama SM_Gramado 22.368 93.534 1.054 203.3 1 0.994 1 1
+grama SM_Gramado 22.395 102.535 1.054 160.9 1 0.994 1 1
+grama SM_Gramado 22.538 84.504 2.404 231.3 1 0.984 1 1
+grama SM_Gramado 22.545 82.274 2.854 235.4 1 0.988 1 1
+grama SM_Gramado 22.578 111.53 2.404 131.8 1 0.984 1 1
+grama SM_Gramado 22.584 113.755 2.854 127.4 1 0.988 1 1
+grama SM_Gramado 22.624 80.104 3.304 238.9 1 0.992 1 1
+grama SM_Gramado 22.629 86.805 1.954 226.3 1 0.979 1 1
+grama SM_Gramado 22.662 115.92 3.304 123.7 1 0.992 1 1
+grama SM_Gramado 22.669 109.236 1.954 137 1 0.979 1 1
+grama SM_Gramado 22.73 92.687 1.054 207.5 1 0.994 1 1
+grama SM_Gramado 22.732 89.345 1.504 219.5 1 0.999 1 1
+grama SM_Gramado 22.757 77.986 3.754 241.9 1 0.995 1 1
+grama SM_Gramado 22.761 103.379 1.054 156.7 1 0.994 1 1
+grama SM_Gramado 22.772 106.707 1.504 144.2 1 0.999 1 1
+grama SM_Gramado 22.794 118.034 3.754 120.5 1 0.995 1 1
+grama SM_Gramado 22.932 75.913 4.204 244.5 1 0.998 1 1
+grama SM_Gramado 22.967 120.104 4.204 117.7 1 0.998 1 1
+grama SM_Gramado 23.097 5.139 0.23 0 1.003 1.003 1 11
+grama SM_Gramado 23.106 50.134 0.23 0 1.003 1.002 1 5
+grama SM_Gramado 23.153 91.869 1.054 211.8 1 0.994 1 1
+grama SM_Gramado 23.189 104.195 1.054 152.5 1 0.994 1 1
+grama SM_Gramado 23.263 83.92 2.404 234.3 1 0.984 1 1
+grama SM_Gramado 23.289 98.042 0.604 182.4 1 0.988 1 1
+grama SM_Gramado 23.294 86.167 1.954 229.6 1 0.979 1 1
+grama SM_Gramado 23.305 112.112 2.404 128.7 1 0.984 1 1
+grama SM_Gramado 23.318 81.738 2.854 238.2 1 0.988 1 1
+grama SM_Gramado 23.323 97.139 0.604 187.3 1 0.988 1 1
+grama SM_Gramado 23.324 88.623 1.504 223.3 1 0.999 1 1
+grama SM_Gramado 23.33 98.945 0.604 177.6 1 0.988 1 1
+grama SM_Gramado 23.336 109.871 1.954 133.7 1 0.979 1 1
+grama SM_Gramado 23.358 114.288 2.854 124.6 1 0.988 1 1
+grama SM_Gramado 23.368 107.426 1.504 140.5 1 0.999 1 1
+grama SM_Gramado 23.434 96.241 0.604 192.1 1 0.988 1 1
+grama SM_Gramado 23.435 79.613 3.304 241.5 1 0.992 1 1
+grama SM_Gramado 23.448 99.841 0.604 172.7 1 0.988 1 1
+grama SM_Gramado 23.474 116.409 3.304 121.1 1 0.992 1 1
+grama SM_Gramado 23.599 77.536 3.754 244.3 1 0.995 1 1
+grama SM_Gramado 23.62 95.357 0.604 196.9 1 0.988 1 1
+grama SM_Gramado 23.635 91.085 1.054 216 1 0.994 1 1
+grama SM_Gramado 23.636 118.482 3.754 118.1 1 0.995 1 1
+grama SM_Gramado 23.641 100.724 0.604 167.9 1 0.988 1 1
+grama SM_Gramado 23.676 104.976 1.054 148.2 1 0.994 1 1
+grama SM_Gramado 23.798 75.5 4.204 246.8 1 0.998 1 1
+grama SM_Gramado 23.833 120.516 4.204 115.5 1 0.998 1 1
+grama SM_Gramado 23.88 94.491 0.604 201.8 1 0.988 1 1
+grama SM_Gramado 23.907 101.588 0.604 163.1 1 0.988 1 1
+grama SM_Gramado 23.963 87.942 1.504 227.1 1 0.999 1 1
+grama SM_Gramado 23.994 85.569 1.954 232.9 1 0.979 1 1
+grama SM_Gramado 24.01 108.104 1.504 136.7 1 0.999 1 1
+grama SM_Gramado 24.019 83.375 2.404 237.3 1 0.984 1 1
+grama SM_Gramado 24.039 110.467 1.954 130.4 1 0.979 1 1
+grama SM_Gramado 24.062 112.655 2.404 125.7 1 0.984 1 1
+grama SM_Gramado 24.101 6.141 0.23 0 1.003 1.003 1 10
+grama SM_Gramado 24.108 51.137 0.23 0 1.003 1.002 1 4
+grama SM_Gramado 24.116 81.241 2.854 240.9 1 0.988 1 1
+grama SM_Gramado 24.157 114.783 2.854 121.8 1 0.988 1 1
+grama SM_Gramado 24.174 90.339 1.054 220.2 1 0.994 1 1
+grama SM_Gramado 24.212 93.65 0.604 206.6 1 0.988 1 1
+grama SM_Gramado 24.219 105.719 1.054 144 1 0.994 1 1
+grama SM_Gramado 24.246 102.426 0.604 158.2 1 0.988 1 1
+grama SM_Gramado 24.267 79.16 3.304 244 1 0.992 1 1
+grama SM_Gramado 24.306 116.861 3.304 118.5 1 0.992 1 1
+grama SM_Gramado 24.458 77.122 3.754 246.7 1 0.995 1 1
+grama SM_Gramado 24.496 118.895 3.754 115.7 1 0.995 1 1
+grama SM_Gramado 24.613 92.84 0.604 211.4 1 0.988 1 1
+grama SM_Gramado 24.646 87.305 1.504 230.8 1 0.999 1 1
+grama SM_Gramado 24.654 103.233 0.604 153.4 1 0.988 1 1
+grama SM_Gramado 24.695 108.738 1.504 132.9 1 0.999 1 1
+grama SM_Gramado 24.716 120.894 4.204 113.2 1 0.998 1 1
+grama SM_Gramado 24.728 85.012 1.954 236.2 1 0.979 1 1
+grama SM_Gramado 24.767 89.634 1.054 224.5 1 0.994 1 1
+grama SM_Gramado 24.775 111.021 1.954 127.1 1 0.979 1 1
+grama SM_Gramado 24.802 82.87 2.404 240.3 1 0.984 1 1
+grama SM_Gramado 24.816 106.42 1.054 139.8 1 0.994 1 1
+grama SM_Gramado 24.846 113.157 2.404 122.7 1 0.984 1 1
+grama SM_Gramado 24.937 80.783 2.854 243.7 1 0.988 1 1
+grama SM_Gramado 24.98 115.239 2.854 119.1 1 0.988 1 1
+grama SM_Gramado 25.082 92.067 0.604 216.3 1 0.988 1 1
+grama SM_Gramado 25.104 7.144 0.23 0 1.003 1.003 1 9
+grama SM_Gramado 25.111 52.139 0.23 0 1.003 1.002 1 3
+grama SM_Gramado 25.118 78.744 3.304 246.6 1 0.992 1 1
+grama SM_Gramado 25.128 104.002 0.604 148.6 1 0.988 1 1
+grama SM_Gramado 25.159 117.275 3.304 116 1 0.992 1 1
+grama SM_Gramado 25.368 86.714 1.504 234.6 1 0.999 1 1
+grama SM_Gramado 25.372 119.272 3.754 113.3 1 0.995 1 1
+grama SM_Gramado 25.41 88.975 1.054 228.7 1 0.994 1 1
+grama SM_Gramado 25.42 109.326 1.504 129.2 1 0.999 1 1
+grama SM_Gramado 25.463 107.076 1.054 135.5 1 0.994 1 1
+grama SM_Gramado 25.493 84.499 1.954 239.5 1 0.979 1 1
+grama SM_Gramado 25.542 111.531 1.954 123.8 1 0.979 1 1
+grama SM_Gramado 25.61 82.407 2.404 243.3 1 0.984 1 1
+grama SM_Gramado 25.614 91.337 0.604 221.1 1 0.988 1 1
+grama SM_Gramado 25.656 113.618 2.404 119.7 1 0.984 1 1
+grama SM_Gramado 25.666 104.729 0.604 143.7 1 0.988 1 1
+grama SM_Gramado 25.78 80.366 2.854 246.5 1 0.988 1 1
+grama SM_Gramado 25.823 115.655 2.854 116.3 1 0.988 1 1
+grama SM_Gramado 26.029 117.651 3.304 113.4 1 0.992 1 1
+grama SM_Gramado 26.099 88.365 1.054 232.9 1 0.994 1 1
+grama SM_Gramado 26.108 8.147 0.23 0 1.003 1.003 3 8
+grama SM_Gramado 26.114 53.141 0.23 0 1.003 1.002 8 2
+grama SM_Gramado 26.128 86.171 1.504 238.4 1 0.999 1 1
+grama SM_Gramado 26.156 107.681 1.054 131.3 1 0.994 1 1
+grama SM_Gramado 26.183 109.865 1.504 125.4 1 0.999 1 1
+grama SM_Gramado 26.205 90.653 0.604 225.9 1 0.988 1 1
+grama SM_Gramado 26.263 105.408 0.604 138.9 1 0.988 1 1
+grama SM_Gramado 26.286 84.031 1.954 242.9 1 0.979 1 1
+grama SM_Gramado 26.337 111.997 1.954 120.5 1 0.979 1 1
+grama SM_Gramado 26.442 81.987 2.404 246.3 1 0.984 1 1
+grama SM_Gramado 26.489 114.035 2.404 116.7 1 0.984 1 1
+grama SM_Gramado 26.686 116.029 2.854 113.5 1 0.988 1 1
+grama SM_Gramado 26.832 87.808 1.054 237.2 1 0.994 1 1
+grama SM_Gramado 26.853 90.022 0.604 230.8 1 0.988 1 1
+grama SM_Gramado 26.893 108.234 1.054 127.1 1 0.994 1 1
+grama SM_Gramado 26.915 106.034 0.604 134.1 1 0.988 1 1
+grama SM_Gramado 26.922 85.679 1.504 242.1 1 0.999 1 1
+grama SM_Gramado 26.979 110.353 1.504 121.6 1 0.999 1 1
+grama SM_Gramado 27.105 83.609 1.954 246.2 1 0.979 1 1
+grama SM_Gramado 27.157 112.416 1.954 117.1 1 0.979 1 1
+grama SM_Gramado 27.343 114.408 2.404 113.7 1 0.984 1 1
+grama SM_Gramado 27.551 89.448 0.604 235.6 1 0.988 1 1
+grama SM_Gramado 27.605 87.307 1.054 241.4 1 0.994 1 1
+grama SM_Gramado 27.618 106.602 0.604 129.2 1 0.988 1 1
+grama SM_Gramado 27.668 108.731 1.054 122.8 1 0.994 1 1
+grama SM_Gramado 27.747 85.241 1.504 245.9 1 0.999 1 1
+grama SM_Gramado 27.806 110.787 1.504 117.9 1 0.999 1 1
+grama SM_Gramado 28 112.787 1.954 113.8 1 0.979 1 1
+grama SM_Gramado 28.295 88.935 0.604 240.5 1 0.988 1 1
+grama SM_Gramado 28.366 107.11 0.604 124.4 1 0.988 1 1
+grama SM_Gramado 28.412 86.864 1.054 245.6 1 0.994 1 1
+grama SM_Gramado 28.477 109.169 1.054 118.6 1 0.994 1 1
+grama SM_Gramado 28.659 111.167 1.504 114.1 1 0.999 1 1
+grama SM_Gramado 29.079 88.486 0.604 245.3 1 0.988 1 1
+grama SM_Gramado 29.154 107.552 0.604 119.5 1 0.988 1 1
+grama SM_Gramado 29.317 109.547 1.054 114.4 1 0.994 1 1
+grama SM_Gramado 29.977 107.927 0.604 114.7 1 0.988 1 1
+grama SM_Gramado 32.131 26.08 0.23 0 1.003 1.002 13 13
+grama SM_Gramado 33.132 -16.92 0.23 0 1.003 1.003 10 8
+grama SM_Gramado 33.132 8.147 0.23 0 1.003 1.003 3 8
+grama SM_Gramado 34.136 -8.899 0.23 0 1.003 1.003 9 1
+grama SM_Gramado 34.137 39.109 0.23 0 1.003 1.002 11 1
+grama SM_Gramado 34.137 52.139 0.23 0 1.003 1.002 1 3
+grama SM_Gramado 35.14 40.112 0.23 0 1.003 1.002 10 1
+grama SM_Gramado 35.14 51.137 0.23 0 1.003 1.002 1 4
+grama SM_Gramado 36.142 41.114 0.23 0 1.003 1.002 9 1
+grama SM_Gramado 36.142 50.134 0.23 0 1.003 1.002 1 5
+grama SM_Gramado 36.143 -7.896 0.23 0 1.003 1.003 7 1
+grama SM_Gramado 36.143 7.144 0.23 0 1.003 1.003 1 9
+grama SM_Gramado 37.145 42.116 0.23 0 1.003 1.002 8 13
+grama SM_Gramado 37.146 -6.893 0.23 0 1.003 1.003 6 1
+grama SM_Gramado 37.146 6.141 0.23 0 1.003 1.003 1 10
+grama SM_Gramado 38.15 -5.891 0.23 0 1.003 1.003 5 1
+grama SM_Gramado 38.15 5.139 0.23 0 1.003 1.003 1 11
+grama SM_Gramado 39.153 -4.888 0.23 0 1.003 1.003 4 3
+grama SM_Gramado 39.153 2.131 0.23 0 1.003 1.003 4 14
+grama SM_Gramado_Beira -107.92 -62.831 0.23 0 1.002 1.001 88 3
+grama SM_Gramado_Beira -107.92 49.169 0.23 0 1.005 1.001 68 3
+grama SM_Gramado_Beira -94.897 -88.859 0.23 0 1.002 1.001 4 3
+grama SM_Gramado_Beira -94.897 -88.108 0.23 0 1.002 1.001 3 4
+grama SM_Gramado_Beira -94.897 -87.107 0.23 0 1.002 1.001 2 4
+grama SM_Gramado_Beira -94.897 -86.106 0.23 0 1.002 1.001 1 9
+grama SM_Gramado_Beira -94.897 -82.101 0.23 0 1.002 1.001 1 17
+grama SM_Gramado_Beira -94.647 -80.099 0.23 0 1.002 1.001 1 9
+grama SM_Gramado_Beira -94.397 -78.848 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -93.896 -90.861 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -93.896 -90.611 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -93.896 -90.11 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -93.896 -89.61 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -93.896 -77.096 0.23 0 1.002 1.001 1 9
+grama SM_Gramado_Beira -93.645 -76.596 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -93.395 -75.845 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -93.144 -75.344 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -92.894 -92.863 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -92.894 -92.613 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -92.894 -92.363 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -92.894 -91.862 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -92.894 -74.844 0.23 0 1.002 1.001 1 8
+grama SM_Gramado_Beira -92.643 -74.343 0.23 0 1.002 1.001 1 6
+grama SM_Gramado_Beira -92.393 -73.843 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -92.143 -73.342 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -91.892 -94.865 0.23 0 1.002 1.001 4 2
+grama SM_Gramado_Beira -91.892 -94.365 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -91.892 -94.114 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -91.892 -93.614 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -91.892 -72.842 0.23 0 1.002 1.001 1 8
+grama SM_Gramado_Beira -91.642 -72.341 0.23 0 1.002 1.001 1 6
+grama SM_Gramado_Beira -91.391 -72.091 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -91.141 -85.355 0.23 0 1.002 1.001 1 19
+grama SM_Gramado_Beira -91.141 -71.59 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -90.89 -95.866 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -90.89 -95.616 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -90.89 -95.115 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -90.89 -79.849 0.23 0 1.002 1.001 4 2
+grama SM_Gramado_Beira -90.89 -71.09 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -90.834 -49.92 0.23 0 1.005 1.001 3 399
+grama SM_Gramado_Beira -90.64 -87.858 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -90.64 -79.349 0.23 0 1.002 1.001 3 4
+grama SM_Gramado_Beira -90.64 -70.839 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -90.39 -88.608 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -90.39 -78.347 0.23 0 1.002 1.001 2 4
+grama SM_Gramado_Beira -90.39 -70.339 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -90.139 -89.359 0.23 0 1.002 1.001 1 10
+grama SM_Gramado_Beira -90.139 -77.346 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -90.139 -70.089 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -89.889 -97.868 0.23 0 1.002 1.001 4 2
+grama SM_Gramado_Beira -89.889 -97.368 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -89.889 -97.118 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -89.889 -96.617 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -89.889 -76.846 0.23 0 1.002 1.001 4 3
+grama SM_Gramado_Beira -89.889 -69.588 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -89.638 -90.611 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -89.638 -76.095 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -89.638 -69.338 0.23 0 1.002 1.001 1 6
+grama SM_Gramado_Beira -89.388 -91.111 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -89.388 -75.595 0.23 0 1.002 1.001 2 3
+grama SM_Gramado_Beira -89.388 -68.837 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -89.137 -91.612 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -89.137 -74.844 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -89.137 -68.587 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -88.887 -98.869 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -88.887 -98.369 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -88.887 -98.119 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -88.887 -92.112 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -88.887 -68.337 0.23 0 1.002 1.001 1 6
+grama SM_Gramado_Beira -88.637 -92.613 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -88.637 -73.843 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -88.637 -67.836 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -88.386 -93.113 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -88.386 -73.342 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -88.386 -67.586 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -88.136 -93.364 0.23 0 1.002 1.001 1 6
+grama SM_Gramado_Beira -88.136 -73.092 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -88.136 -67.336 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -87.885 -100.872 0.23 0 1.002 1.001 6 1
+grama SM_Gramado_Beira -87.885 -100.621 0.23 0 1.002 1.001 5 1
+grama SM_Gramado_Beira -87.885 -100.371 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -87.885 -100.121 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -87.885 -99.62 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -87.885 -99.37 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -87.885 -72.842 0.23 0 1.002 1.001 4 3
+grama SM_Gramado_Beira -87.885 -66.835 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -87.635 -94.365 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -87.635 -72.091 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -87.635 -66.585 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -87.384 -94.615 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -87.384 -71.84 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -87.384 -66.335 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -87.134 -95.115 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -87.134 -71.34 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -86.883 -101.873 0.23 0 1.002 1.001 5 1
+grama SM_Gramado_Beira -86.883 -101.622 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -86.883 -101.372 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -86.883 -95.366 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -86.883 -70.839 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -86.883 -65.584 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -86.633 -95.866 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -86.633 -70.589 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -86.633 -65.333 0.23 0 1.002 1.001 1 6
+grama SM_Gramado_Beira -86.383 -96.117 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -86.383 -70.089 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -86.383 -65.083 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -86.132 -96.617 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -86.132 -69.838 0.23 0 1.002 1.001 5 2
+grama SM_Gramado_Beira -86.132 -64.583 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -85.92 83.167 0.23 0 1.003 1.004 124 3
+grama SM_Gramado_Beira -85.882 -102.874 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -85.882 -102.624 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -85.882 -102.123 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -85.882 -69.338 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -85.882 -64.332 0.23 0 1.002 1.001 1 9
+grama SM_Gramado_Beira -85.631 -97.368 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -85.631 -69.088 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -85.631 -64.082 0.23 0 1.002 1.001 1 8
+grama SM_Gramado_Beira -85.381 -97.618 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -85.381 -68.837 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -85.381 -63.832 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -85.13 -97.868 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -85.13 -68.337 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -85.13 -63.582 0.23 0 1.002 1.001 1 6
+grama SM_Gramado_Beira -84.88 -103.875 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -84.88 -103.374 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -84.88 -103.124 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -84.88 -98.369 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -84.88 -67.836 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -84.88 -63.081 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -84.63 -98.619 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -84.63 -67.586 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -84.63 -62.831 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -84.379 -98.869 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -84.379 -67.336 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -84.379 -62.581 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -84.129 -99.37 0.23 0 1.002 1.001 1 6
+grama SM_Gramado_Beira -84.129 -67.085 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -84.129 -62.33 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -83.878 -145.92 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -83.878 -104.876 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -83.878 -104.626 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -83.878 -104.375 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -83.878 -99.62 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -83.878 -66.835 0.23 0 1.002 1.001 4 2
+grama SM_Gramado_Beira -83.628 -145.67 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -83.628 -99.871 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -83.628 -66.335 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -83.377 -145.419 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -83.377 -100.121 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -83.377 -66.084 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -83.127 -100.621 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -83.127 -65.834 0.23 0 1.002 1.001 5 2
+grama SM_Gramado_Beira -82.877 -144.669 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -82.877 -106.878 0.23 0 1.002 1.001 5 1
+grama SM_Gramado_Beira -82.877 -106.628 0.23 0 1.002 1.001 4 2
+grama SM_Gramado_Beira -82.877 -106.127 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -82.877 -105.877 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -82.877 -105.627 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -82.877 -65.333 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -82.626 -144.418 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -82.626 -101.122 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -82.626 -65.083 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -82.376 -144.168 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -82.376 -101.372 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -82.376 -64.833 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -82.125 -101.873 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -82.125 -64.583 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -81.875 -143.417 0.23 0 1.002 1.001 1 6
+grama SM_Gramado_Beira -81.875 -107.879 0.23 0 1.002 1.001 4 2
+grama SM_Gramado_Beira -81.875 -107.379 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -81.875 -107.128 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -81.875 -102.123 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -81.624 -143.167 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -81.624 -102.373 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -81.624 -63.832 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -81.374 -142.917 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -81.374 -102.624 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -81.374 -63.582 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -81.123 -142.667 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -81.123 -103.124 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -81.123 -63.331 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -80.873 -142.166 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -80.873 -108.88 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -80.873 -108.63 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -80.873 -108.38 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -80.873 -108.129 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -80.873 -103.374 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -80.873 -62.831 0.23 0 1.002 1.001 96 1
+grama SM_Gramado_Beira -80.623 -141.916 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -80.623 -103.625 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -80.623 -62.581 0.23 0 1.002 1.001 95 1
+grama SM_Gramado_Beira -80.372 -141.665 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -80.372 -103.875 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -80.372 -62.33 0.23 0 1.002 1.001 94 1
+grama SM_Gramado_Beira -80.122 -145.92 0.23 0 1.002 1.001 5 1
+grama SM_Gramado_Beira -80.122 -141.165 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -80.122 -104.125 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -79.871 -145.67 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -79.871 -140.915 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -79.871 -110.882 0.23 0 1.002 1.001 4 3
+grama SM_Gramado_Beira -79.871 -110.132 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -79.871 -109.631 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -79.871 -109.381 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -79.871 -104.626 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -79.621 -145.419 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -79.621 -140.664 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -79.621 -104.876 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -79.37 -145.169 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -79.37 -140.414 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -79.37 -105.126 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -79.12 -144.919 0.23 0 1.002 1.001 5 2
+grama SM_Gramado_Beira -79.12 -105.376 0.23 0 1.002 1.001 1 6
+grama SM_Gramado_Beira -78.87 -144.418 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -78.87 -139.663 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -78.87 -111.883 0.23 0 1.002 1.001 4 2
+grama SM_Gramado_Beira -78.87 -111.383 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -78.87 -111.133 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -78.87 -110.632 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -78.619 -144.168 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -78.619 -139.163 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -78.619 -106.127 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -78.369 -143.918 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -78.369 -138.912 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -78.369 -106.378 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -78.118 -143.668 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -78.118 -138.662 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -78.118 -106.628 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -77.868 -138.162 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -77.868 -112.885 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -77.868 -112.634 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -77.868 -112.134 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -77.868 -107.128 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -77.617 -142.917 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -77.617 -137.911 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -77.617 -107.379 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -77.367 -142.667 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -77.367 -137.411 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -77.367 -107.629 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -77.117 -142.416 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -77.117 -137.161 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -77.117 -107.879 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -76.866 -141.916 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -76.866 -136.66 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -76.866 -114.887 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -76.866 -114.636 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -76.866 -114.136 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -76.866 -113.635 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -76.866 -108.38 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -76.616 -141.665 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -76.616 -136.16 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -76.616 -108.63 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -76.365 -141.415 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -76.365 -135.909 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -76.365 -108.88 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -76.115 -141.165 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -76.115 -135.409 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -76.115 -109.131 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -75.864 -140.915 0.23 0 1.002 1.001 4 2
+grama SM_Gramado_Beira -75.864 -134.908 0.23 0 1.002 1.001 1 8
+grama SM_Gramado_Beira -75.864 -116.889 0.23 0 1.002 1.001 4 2
+grama SM_Gramado_Beira -75.864 -116.388 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -75.864 -115.888 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -75.864 -115.387 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -75.864 -109.631 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -75.614 -140.414 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -75.614 -134.658 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -75.614 -109.881 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -75.363 -140.164 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -75.363 -134.157 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -75.363 -110.132 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -75.113 -139.663 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -75.113 -133.657 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -75.113 -110.632 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -74.863 -139.914 0.23 0 1.002 1.001 4 3
+grama SM_Gramado_Beira -74.863 -133.156 0.23 0 1.002 1.001 1 9
+grama SM_Gramado_Beira -74.863 -118.891 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -74.863 -118.641 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -74.863 -118.14 0.23 0 1.002 1.001 2 3
+grama SM_Gramado_Beira -74.863 -117.389 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -74.612 -139.163 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -74.612 -132.405 0.23 0 1.002 1.001 1 6
+grama SM_Gramado_Beira -74.612 -111.383 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -74.362 -138.662 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -74.362 -131.905 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -74.362 -111.633 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -74.111 -138.412 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -74.111 -131.154 0.23 0 1.002 1.001 1 1
+grama SM_Gramado_Beira -74.111 -112.134 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -73.861 -137.911 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -73.861 -130.654 0.23 0 1.002 1.001 1 15
+grama SM_Gramado_Beira -73.861 -122.895 0.23 0 1.002 1.001 4 1
+grama SM_Gramado_Beira -73.861 -122.645 0.23 0 1.002 1.001 3 6
+grama SM_Gramado_Beira -73.861 -121.143 0.23 0 1.002 1.001 2 4
+grama SM_Gramado_Beira -73.861 -120.142 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -73.861 -112.384 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -73.61 -137.661 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -73.61 -129.653 0.23 0 1.002 1.001 1 11
+grama SM_Gramado_Beira -73.61 -112.885 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -73.36 -137.161 0.23 0 1.002 1.001 2 1
+grama SM_Gramado_Beira -73.36 -128.651 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -73.36 -113.135 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -73.11 -136.91 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -73.11 -127.4 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -73.11 -113.635 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -72.609 -135.909 0.23 0 1.002 1.001 3 1
+grama SM_Gramado_Beira -72.609 -114.386 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -72.358 -135.659 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -72.358 -114.887 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -72.108 -135.158 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -72.108 -115.387 0.23 0 1.002 1.001 1 6
+grama SM_Gramado_Beira -71.857 -134.908 0.23 0 1.002 1.001 4 3
+grama SM_Gramado_Beira -71.857 -115.637 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -71.607 -134.157 0.23 0 1.002 1.001 3 2
+grama SM_Gramado_Beira -71.607 -116.138 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -71.357 -133.657 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -71.357 -116.639 0.23 0 1.002 1.001 1 7
+grama SM_Gramado_Beira -71.106 -133.156 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -71.106 -117.389 0.23 0 1.002 1.001 1 10
+grama SM_Gramado_Beira -70.856 -132.906 0.23 0 1.002 1.001 4 3
+grama SM_Gramado_Beira -70.605 -132.155 0.23 0 1.002 1.001 3 3
+grama SM_Gramado_Beira -70.605 -118.39 0.23 0 1.002 1.001 1 2
+grama SM_Gramado_Beira -70.355 -131.404 0.23 0 1.002 1.001 2 2
+grama SM_Gramado_Beira -70.355 -119.141 0.23 0 1.002 1.001 1 5
+grama SM_Gramado_Beira -70.104 -130.904 0.23 0 1.002 1.001 1 3
+grama SM_Gramado_Beira -70.104 -119.892 0.23 0 1.002 1.001 1 8
+grama SM_Gramado_Beira -69.854 -129.903 0.23 0 1.002 1.001 4 3
+grama SM_Gramado_Beira -69.603 -129.152 0.23 0 1.002 1.001 3 5
+grama SM_Gramado_Beira -69.603 -121.894 0.23 0 1.002 1.001 1 4
+grama SM_Gramado_Beira -69.353 -127.901 0.23 0 1.002 1.001 2 8
+grama SM_Gramado_Beira -69.353 -124.147 0.23 0 1.002 1.001 1 13
+grama SM_Gramado_Beira -69.103 -125.899 0.23 0 1.002 1.001 1 20
+grama SM_Gramado_Beira -56.831 -145.92 0.23 0 1.002 1.001 3 335
+grama SM_Gramado_Beira -54.832 60.08 0.23 0 1.003 1.004 3 95
+grama SM_Gramado_Beira 12.08 -84.833 0.23 0 1.002 1.004 180 3
+grama SM_Gramado_Beira 14.08 55.146 0.23 0 1.003 1.002 124 1
+grama SM_Gramado_Beira 14.08 58.654 0.23 0 1.003 1.002 127 2
+grama SM_Gramado_Beira 14.08 65.168 0.23 0 1.003 1.002 124 3
+grama SM_Gramado_Beira 18.08 -1.88 0.23 0 1.003 1.003 18 1
+grama SM_Gramado_Beira 18.08 1.629 0.23 0 1.003 1.003 18 2
+grama SM_Gramado_Beira 18.08 16.168 0.23 0 1.003 1.003 44 3
+grama SM_Gramado_Beira 22.094 -2.883 0.23 0 1.003 1.003 3 4
+grama SM_Gramado_Beira 22.094 2.131 0.23 0 1.003 1.003 2 4
+grama SM_Gramado_Beira 22.103 44.121 0.23 0 1.003 1.002 4 3
+grama SM_Gramado_Beira 22.103 44.872 0.23 0 1.003 1.002 3 9
+grama SM_Gramado_Beira 22.596 1.88 0.23 0 1.003 1.003 1 5
+grama SM_Gramado_Beira 22.847 2.883 0.23 0 1.003 1.003 1 1
+grama SM_Gramado_Beira 23.097 -4.888 0.23 0 1.003 1.003 4 1
+grama SM_Gramado_Beira 23.097 -4.637 0.23 0 1.003 1.003 3 1
+grama SM_Gramado_Beira 23.097 -4.387 0.23 0 1.003 1.003 2 2
+grama SM_Gramado_Beira 23.097 -3.885 0.23 0 1.003 1.003 1 2
+grama SM_Gramado_Beira 23.097 3.384 0.23 0 1.003 1.003 1 7
+grama SM_Gramado_Beira 23.106 42.116 0.23 0 1.003 1.002 4 1
+grama SM_Gramado_Beira 23.106 42.367 0.23 0 1.003 1.002 3 1
+grama SM_Gramado_Beira 23.106 42.617 0.23 0 1.003 1.002 2 2
+grama SM_Gramado_Beira 23.106 43.118 0.23 0 1.003 1.002 1 3
+grama SM_Gramado_Beira 23.106 48.13 0.23 0 1.003 1.002 1 8
+grama SM_Gramado_Beira 23.348 3.885 0.23 0 1.003 1.003 1 5
+grama SM_Gramado_Beira 23.356 48.882 0.23 0 1.003 1.002 1 5
+grama SM_Gramado_Beira 23.599 4.387 0.23 0 1.003 1.003 1 3
+grama SM_Gramado_Beira 23.607 49.383 0.23 0 1.003 1.002 1 3
+grama SM_Gramado_Beira 23.85 4.637 0.23 0 1.003 1.003 1 2
+grama SM_Gramado_Beira 23.858 49.633 0.23 0 1.003 1.002 1 2
+grama SM_Gramado_Beira 24.101 -5.891 0.23 0 1.003 1.003 3 1
+grama SM_Gramado_Beira 24.101 -5.64 0.23 0 1.003 1.003 2 1
+grama SM_Gramado_Beira 24.101 -5.389 0.23 0 1.003 1.003 1 1
+grama SM_Gramado_Beira 24.101 5.139 0.23 0 1.003 1.003 1 4
+grama SM_Gramado_Beira 24.108 41.114 0.23 0 1.003 1.002 3 1
+grama SM_Gramado_Beira 24.108 41.365 0.23 0 1.003 1.002 2 1
+grama SM_Gramado_Beira 24.108 41.615 0.23 0 1.003 1.002 1 1
+grama SM_Gramado_Beira 24.108 50.134 0.23 0 1.003 1.002 1 4
+grama SM_Gramado_Beira 24.352 5.389 0.23 0 1.003 1.003 1 3
+grama SM_Gramado_Beira 24.359 50.385 0.23 0 1.003 1.002 1 3
+grama SM_Gramado_Beira 24.603 5.64 0.23 0 1.003 1.003 1 2
+grama SM_Gramado_Beira 24.61 50.635 0.23 0 1.003 1.002 1 2
+grama SM_Gramado_Beira 24.854 5.891 0.23 0 1.003 1.003 1 1
+grama SM_Gramado_Beira 24.86 50.886 0.23 0 1.003 1.002 1 1
+grama SM_Gramado_Beira 25.104 -6.893 0.23 0 1.003 1.003 3 1
+grama SM_Gramado_Beira 25.104 -6.643 0.23 0 1.003 1.003 2 1
+grama SM_Gramado_Beira 25.104 -6.392 0.23 0 1.003 1.003 1 1
+grama SM_Gramado_Beira 25.104 6.141 0.23 0 1.003 1.003 1 4
+grama SM_Gramado_Beira 25.111 40.112 0.23 0 1.003 1.002 3 1
+grama SM_Gramado_Beira 25.111 40.362 0.23 0 1.003 1.002 2 1
+grama SM_Gramado_Beira 25.111 40.613 0.23 0 1.003 1.002 1 1
+grama SM_Gramado_Beira 25.111 51.137 0.23 0 1.003 1.002 1 4
+grama SM_Gramado_Beira 25.355 6.392 0.23 0 1.003 1.003 1 3
+grama SM_Gramado_Beira 25.362 51.387 0.23 0 1.003 1.002 1 3
+grama SM_Gramado_Beira 25.606 6.643 0.23 0 1.003 1.003 1 2
+grama SM_Gramado_Beira 25.613 51.638 0.23 0 1.003 1.002 1 2
+grama SM_Gramado_Beira 25.857 6.893 0.23 0 1.003 1.003 2 1
+grama SM_Gramado_Beira 25.863 51.888 0.23 0 1.003 1.002 2 1
+grama SM_Gramado_Beira 26.108 -7.896 0.23 0 1.003 1.003 6 1
+grama SM_Gramado_Beira 26.108 -7.645 0.23 0 1.003 1.003 4 1
+grama SM_Gramado_Beira 26.108 -7.395 0.23 0 1.003 1.003 2 1
+grama SM_Gramado_Beira 26.108 -7.144 0.23 0 1.003 1.003 1 1
+grama SM_Gramado_Beira 26.108 7.144 0.23 0 1.003 1.003 2 4
+grama SM_Gramado_Beira 26.114 39.109 0.23 0 1.003 1.002 7 1
+grama SM_Gramado_Beira 26.114 39.36 0.23 0 1.003 1.002 4 1
+grama SM_Gramado_Beira 26.114 39.611 0.23 0 1.003 1.002 2 1
+grama SM_Gramado_Beira 26.114 39.861 0.23 0 1.003 1.002 1 1
+grama SM_Gramado_Beira 26.114 52.139 0.23 0 1.003 1.002 2 4
+grama SM_Gramado_Beira 26.61 7.395 0.23 0 1.003 1.003 2 3
+grama SM_Gramado_Beira 26.615 52.389 0.23 0 1.003 1.002 2 3
+grama SM_Gramado_Beira 27.111 7.645 0.23 0 1.003 1.003 2 2
+grama SM_Gramado_Beira 27.117 52.64 0.23 0 1.003 1.002 3 2
+grama SM_Gramado_Beira 27.613 7.896 0.23 0 1.003 1.003 2 1
+grama SM_Gramado_Beira 27.869 52.891 0.23 0 1.003 1.002 4 1
+grama SM_Gramado_Beira 28.115 -8.899 0.23 0 1.003 1.003 4 3
+grama SM_Gramado_Beira 28.12 26.08 0.23 0 1.003 1.002 2 52
+grama SM_Gramado_Beira 29.118 -16.92 0.23 0 1.003 1.003 2 34
+grama SM_Gramado_Beira 29.118 8.397 0.23 0 1.003 1.003 2 34
+grama SM_Gramado_Beira 31.128 52.891 0.23 0 1.003 1.002 4 1
+grama SM_Gramado_Beira 31.379 26.08 0.23 0 1.003 1.002 3 52
+grama SM_Gramado_Beira 32.131 39.109 0.23 0 1.003 1.002 8 1
+grama SM_Gramado_Beira 32.131 52.64 0.23 0 1.003 1.002 3 2
+grama SM_Gramado_Beira 32.38 -16.92 0.23 0 1.003 1.003 3 34
+grama SM_Gramado_Beira 32.38 8.397 0.23 0 1.003 1.003 2 34
+grama SM_Gramado_Beira 32.882 -8.397 0.23 0 1.003 1.003 1 1
+grama SM_Gramado_Beira 32.882 8.147 0.23 0 1.003 1.003 1 35
+grama SM_Gramado_Beira 32.883 39.36 0.23 0 1.003 1.002 5 1
+grama SM_Gramado_Beira 32.883 52.389 0.23 0 1.003 1.002 2 3
+grama SM_Gramado_Beira 33.132 -8.899 0.23 0 1.003 1.003 4 3
+grama SM_Gramado_Beira 33.132 16.168 0.23 0 1.003 1.003 40 3
+grama SM_Gramado_Beira 33.385 39.611 0.23 0 1.003 1.002 3 1
+grama SM_Gramado_Beira 33.385 52.139 0.23 0 1.003 1.002 1 4
+grama SM_Gramado_Beira 33.635 39.861 0.23 0 1.003 1.002 2 1
+grama SM_Gramado_Beira 33.635 51.888 0.23 0 1.003 1.002 2 5
+grama SM_Gramado_Beira 33.885 -8.147 0.23 0 1.003 1.003 1 1
+grama SM_Gramado_Beira 33.885 7.896 0.23 0 1.003 1.003 2 1
+grama SM_Gramado_Beira 34.137 40.112 0.23 0 1.003 1.002 4 1
+grama SM_Gramado_Beira 34.137 51.638 0.23 0 1.003 1.002 1 2
+grama SM_Gramado_Beira 34.387 -7.896 0.23 0 1.003 1.003 7 1
+grama SM_Gramado_Beira 34.387 7.645 0.23 0 1.003 1.003 2 2
+grama SM_Gramado_Beira 34.387 40.362 0.23 0 1.003 1.002 3 1
+grama SM_Gramado_Beira 34.387 51.387 0.23 0 1.003 1.002 1 3
+grama SM_Gramado_Beira 34.638 40.613 0.23 0 1.003 1.002 2 1
+grama SM_Gramado_Beira 34.638 51.137 0.23 0 1.003 1.002 1 4
+grama SM_Gramado_Beira 34.889 -7.645 0.23 0 1.003 1.003 5 1
+grama SM_Gramado_Beira 34.889 7.395 0.23 0 1.003 1.003 2 3
+grama SM_Gramado_Beira 34.889 40.863 0.23 0 1.003 1.002 1 1
+grama SM_Gramado_Beira 34.889 50.886 0.23 0 1.003 1.002 1 5
+grama SM_Gramado_Beira 35.14 41.114 0.23 0 1.003 1.002 4 1
+grama SM_Gramado_Beira 35.14 50.635 0.23 0 1.003 1.002 1 2
+grama SM_Gramado_Beira 35.39 -7.395 0.23 0 1.003 1.003 3 1
+grama SM_Gramado_Beira 35.39 7.144 0.23 0 1.003 1.003 1 4
+grama SM_Gramado_Beira 35.39 41.365 0.23 0 1.003 1.002 3 1
+grama SM_Gramado_Beira 35.39 50.385 0.23 0 1.003 1.002 1 3
+grama SM_Gramado_Beira 35.641 -7.144 0.23 0 1.003 1.003 2 1
+grama SM_Gramado_Beira 35.641 6.893 0.23 0 1.003 1.003 2 5
+grama SM_Gramado_Beira 35.641 41.615 0.23 0 1.003 1.002 2 1
+grama SM_Gramado_Beira 35.641 50.134 0.23 0 1.003 1.002 1 4
+grama SM_Gramado_Beira 35.892 41.866 0.23 0 1.003 1.002 1 2
+grama SM_Gramado_Beira 35.892 49.633 0.23 0 1.003 1.002 1 6
+grama SM_Gramado_Beira 36.142 42.116 0.23 0 1.003 1.002 4 2
+grama SM_Gramado_Beira 36.142 49.383 0.23 0 1.003 1.002 1 3
+grama SM_Gramado_Beira 36.143 -6.893 0.23 0 1.003 1.003 4 1
+grama SM_Gramado_Beira 36.143 6.643 0.23 0 1.003 1.003 1 2
+grama SM_Gramado_Beira 36.393 42.617 0.23 0 1.003 1.002 3 2
+grama SM_Gramado_Beira 36.393 48.882 0.23 0 1.003 1.002 1 5
+grama SM_Gramado_Beira 36.394 -6.643 0.23 0 1.003 1.003 3 1
+grama SM_Gramado_Beira 36.394 6.392 0.23 0 1.003 1.003 1 3
+grama SM_Gramado_Beira 36.644 43.118 0.23 0 1.003 1.002 2 3
+grama SM_Gramado_Beira 36.644 48.13 0.23 0 1.003 1.002 1 8
+grama SM_Gramado_Beira 36.645 -6.392 0.23 0 1.003 1.003 2 1
+grama SM_Gramado_Beira 36.645 6.141 0.23 0 1.003 1.003 1 4
+grama SM_Gramado_Beira 36.894 43.87 0.23 0 1.003 1.002 1 4
+grama SM_Gramado_Beira 36.894 47.128 0.23 0 1.003 1.002 1 12
+grama SM_Gramado_Beira 36.896 -6.141 0.23 0 1.003 1.003 1 1
+grama SM_Gramado_Beira 36.896 5.891 0.23 0 1.003 1.003 1 5
+grama SM_Gramado_Beira 37.146 -5.891 0.23 0 1.003 1.003 4 1
+grama SM_Gramado_Beira 37.146 5.64 0.23 0 1.003 1.003 1 2
+grama SM_Gramado_Beira 37.397 -5.64 0.23 0 1.003 1.003 3 1
+grama SM_Gramado_Beira 37.397 5.389 0.23 0 1.003 1.003 1 3
+grama SM_Gramado_Beira 37.648 -5.389 0.23 0 1.003 1.003 2 1
+grama SM_Gramado_Beira 37.648 5.139 0.23 0 1.003 1.003 1 4
+grama SM_Gramado_Beira 37.899 -5.139 0.23 0 1.003 1.003 1 2
+grama SM_Gramado_Beira 37.899 4.637 0.23 0 1.003 1.003 1 6
+grama SM_Gramado_Beira 38.15 -4.888 0.23 0 1.003 1.003 4 2
+grama SM_Gramado_Beira 38.15 4.387 0.23 0 1.003 1.003 1 3
+grama SM_Gramado_Beira 38.401 -4.387 0.23 0 1.003 1.003 3 2
+grama SM_Gramado_Beira 38.401 3.885 0.23 0 1.003 1.003 1 5
+grama SM_Gramado_Beira 38.652 -3.885 0.23 0 1.003 1.003 2 2
+grama SM_Gramado_Beira 38.652 3.384 0.23 0 1.003 1.003 1 7
+grama SM_Gramado_Beira 38.903 -3.384 0.23 0 1.003 1.003 1 2
+grama SM_Gramado_Beira 38.903 2.883 0.23 0 1.003 1.003 1 9
+grama SM_Gramado_Beira 39.153 1.88 0.23 0 1.003 1.003 1 1
+grama SM_Gramado_Beira 39.404 -1.88 0.23 0 1.003 1.003 15 1
+grama SM_Gramado_Beira 39.404 1.629 0.23 0 1.003 1.003 18 2
+grama SM_Gramado_Beira 43.167 -16.92 0.23 0 1.003 1.003 3 61
+grama SM_Gramado_Beira 43.167 2.131 0.23 0 1.003 1.003 3 59
+grama SM_Gramado_Beira 45.168 26.08 0.23 0 1.003 1.002 3 117
+grama SM_Gramado_Beira 45.168 59.155 0.23 0 1.003 1.002 3 27
+grama SM_Gramado_Beira 57.169 -107.92 0.23 0 1.002 1.004 3 95
+planta SM_IpeJardim_01 -104.701 20.857 0.15 87.3 1.124 1.124 1.124
+planta SM_IpeJardim_01 -102.832 -122.084 0.15 158.7 1.101 1.101 1.101
+planta SM_IpeJardim_01 -100.374 -15.101 0.15 225.3 1.028 1.028 1.028
+planta SM_IpeJardim_01 -99.675 34.314 0.15 29.7 0.954 0.954 0.954
+planta SM_IpeJardim_01 -98.697 -75.849 0.15 148.9 1.049 1.049 1.049
+planta SM_IpeJardim_01 -71.558 -67.252 0.15 164.6 1.27 1.27 1.27
+planta SM_IpeJardim_01 -69.009 -141.252 0.15 80.2 1.249 1.249 1.249
+planta SM_IpeJardim_01 -68.688 64.351 0.15 1.2 1.181 1.181 1.181
+planta SM_IpeJardim_01 -60.109 -104.367 0.15 90.7 1.195 1.195 1.195
+planta SM_IpeJardim_01 43 41 0.15 225.2 0.963 0.963 0.963
+planta SM_IpeJardim_01 48.707 -92.297 0.15 77.2 1.237 1.237 1.237
+planta SM_IpeJardim_01 55.324 -88.587 0.15 110.5 1.067 1.067 1.067
+planta SM_IpeJardim_02 -79.834 1.836 51.55 239.5 0.971 0.971 0.971
+planta SM_IpeJardim_02 -62.738 -10.338 1.02 154.9 0.613 0.613 0.613
+planta SM_IpeJardim_02 -62.415 -10.889 76.15 72.3 0.971 0.971 0.971
+planta SM_IpeJardim_02 -54.01 3.857 26.95 281.7 0.971 0.971 0.971
+planta SM_Ixora_01 -81.716 2.268 51.37 70.6 0.764 0.764 0.764
+planta SM_Ixora_01 -81.424 4.808 51.37 279.3 0.764 0.764 0.764
+planta SM_Ixora_01 -80.346 7.133 51.37 305.8 0.764 0.764 0.764
+planta SM_Ixora_01 -79.543 8.135 51.37 42 0.764 0.764 0.764
+planta SM_Ixora_01 -78.598 8.998 51.37 124.1 0.764 0.764 0.764
+planta SM_Ixora_01 -65.704 -12.344 75.97 101.2 0.764 0.764 0.764
+planta SM_Ixora_01 -64.55 -12.278 75.97 69.3 0.764 0.764 0.764
+planta SM_Ixora_01 -62.334 -11.612 75.97 215.8 0.764 0.764 0.764
+planta SM_Ixora_01 -60.446 -10.275 75.97 357 0.764 0.764 0.764
+planta SM_Ixora_01 -54.248 6.291 26.77 323.6 0.764 0.764 0.764
+planta SM_Ixora_01 -53.152 3.776 26.77 218.2 0.764 0.764 0.764
+planta SM_Ixora_01 -52.922 2.418 26.77 145.8 0.764 0.764 0.764
+planta SM_Ixora_01 -52.913 1.043 26.77 39.6 0.764 0.764 0.764
+planta SM_Ixora_02 -81.668 3.547 51.37 5.9 0.84 0.84 0.84
+planta SM_Ixora_02 -81.581 1.006 51.37 105.9 0.84 0.84 0.84
+planta SM_Ixora_02 -80.98 6.015 51.37 225.1 0.84 0.84 0.84
+planta SM_Ixora_02 -77.547 9.711 51.37 224.9 0.84 0.84 0.84
+planta SM_Ixora_02 -66.846 -12.245 75.97 293.7 0.84 0.84 0.84
+planta SM_Ixora_02 -63.416 -12.034 75.97 63.7 0.84 0.84 0.84
+planta SM_Ixora_02 -61.336 -11.019 75.97 17.4 0.84 0.84 0.84
+planta SM_Ixora_02 -59.684 -9.407 75.97 294.8 0.84 0.84 0.84
+planta SM_Ixora_02 -59.058 -8.445 75.97 212.3 0.84 0.84 0.84
+planta SM_Ixora_02 -56.038 8.344 26.77 141.8 0.84 0.84 0.84
+planta SM_Ixora_02 -55.073 7.385 26.77 189.8 0.84 0.84 0.84
+planta SM_Ixora_02 -53.599 5.079 26.77 278.8 0.84 0.84 0.84
+planta SM_Ixora_02 -53.505 -1.615 26.77 58.4 0.84 0.84 0.84
+planta SM_Ixora_02 -53.115 -0.312 26.77 225.3 0.84 0.84 0.84
+planta SM_LirioVaso_01 -73.628 2.367 104.97 140.6 1.575 1.575 1.575
+planta SM_LirioVaso_01 -73.509 -4.18 104.97 140.1 1.575 1.575 1.575
+planta SM_LirioVaso_01 -68.865 6.86 104.97 103.9 1.575 1.575 1.575
+planta SM_LirioVaso_01 -67.236 -6.057 104.97 173.3 1.575 1.575 1.575
+planta SM_LirioVaso_01 -63.136 3.69 104.97 267.7 1.575 1.575 1.575
+planta SM_LirioVaso_01 -61.626 -2.681 104.97 120.2 1.575 1.575 1.575
+planta SM_LirioVaso_01 -1.4 -7 0.9 27.1 0.945 0.945 0.945
+planta SM_LirioVaso_01 -1.4 5.9 0.9 165.8 0.945 0.945 0.945
+planta SM_LirioVaso_01 -0.4 50.2 0.75 137.3 1.125 1.125 1.125
+planta SM_LirioVaso_01 2.8 -8.9 22.62 81.2 0.765 0.765 0.765
+planta SM_LirioVaso_01 2.8 8.9 22.62 46.2 0.765 0.765 0.765
+planta SM_Oiti_01 -105.387 -3.438 0.15 280.2 0.994 0.994 0.994
+planta SM_Oiti_01 -104.65 26.834 0.15 322.3 0.852 0.852 0.852
+planta SM_Oiti_01 -103.782 -101.282 0.15 321 0.998 0.998 0.998
+planta SM_Oiti_01 -102.858 -32.364 0.15 313.3 1.079 1.079 1.079
+planta SM_Oiti_01 -102.256 -43.965 0.15 288.6 0.988 0.988 0.988
+planta SM_Oiti_01 -98.765 41.445 0.15 173.7 0.882 0.882 0.882
+planta SM_Oiti_01 -98.155 -131.756 0.15 84.3 0.844 0.844 0.844
+planta SM_Oiti_01 -97.346 -37.157 0.15 102.7 0.953 0.953 0.953
+planta SM_Oiti_01 -96.08 -65.245 0.15 247.5 0.914 0.914 0.914
+planta SM_Oiti_01 -95.626 13.244 0.15 172.2 0.972 0.972 0.972
+planta SM_Oiti_01 -94.936 21.743 0.15 358.9 0.864 0.864 0.864
+planta SM_Oiti_01 -94.835 -42.195 0.15 211.1 0.94 0.94 0.94
+planta SM_Oiti_01 -93.931 -121.156 0.15 16.2 0.881 0.881 0.881
+planta SM_Oiti_01 -93.387 -5.267 0.15 64.7 0.822 0.822 0.822
+planta SM_Oiti_01 -93.058 -33.563 0.15 125.7 1.007 1.007 1.007
+planta SM_Oiti_01 -92.084 -139.106 0.15 302 1.103 1.103 1.103
+planta SM_Oiti_01 -90.461 -100.546 0.15 175 0.904 0.904 0.904
+planta SM_Oiti_01 -86.427 -112.276 0.15 320.1 1.006 1.006 1.006
+planta SM_Oiti_01 -83.432 64.065 0.15 57.8 1.007 1.007 1.007
+planta SM_Oiti_01 -82.019 -71.36 0.15 183.3 0.882 0.882 0.882
+planta SM_Oiti_01 -77.003 66.224 0.15 137.3 0.965 0.965 0.965
+planta SM_Oiti_01 -74.954 -100.722 0.15 229.1 0.955 0.955 0.955
+planta SM_Oiti_01 -69.783 -82.284 0.15 285 0.945 0.945 0.945
+planta SM_Oiti_01 -65.96 -121.937 0.15 151.3 0.992 0.992 0.992
+planta SM_Oiti_01 -65.33 -130.579 0.15 178.2 0.842 0.842 0.842
+planta SM_Oiti_01 -64.501 -89.027 0.15 72.3 0.936 0.936 0.936
+planta SM_Oiti_01 -63.612 68.79 0.15 170.9 0.968 0.968 0.968
+planta SM_Oiti_01 -63.543 -74.084 0.15 323.8 0.929 0.929 0.929
+planta SM_Oiti_01 16.23 -87.597 0.15 130.9 0.855 0.855 0.855
+planta SM_Oiti_01 18.631 -101.918 0.15 38.1 0.982 0.982 0.982
+planta SM_Oiti_01 24.406 -103.42 0.15 63.1 0.998 0.998 0.998
+planta SM_Oiti_01 30 46 0.15 59.5 0.953 0.953 0.953
+planta SM_Oiti_01 33.219 -87.53 0.15 340.7 1.019 1.019 1.019
+planta SM_Oiti_01 37.214 -92.463 0.15 227.1 0.965 0.965 0.965
+planta SM_Oiti_01 46.09 -99.673 0.15 61.1 0.931 0.931 0.931
+planta SM_Oiti_01 47.539 -104.768 0.15 219.6 0.823 0.823 0.823
+planta SM_Oiti_02 -105.135 -18.884 0.15 255.1 1.084 1.084 1.084
+planta SM_Oiti_02 -103.493 -85.004 0.15 340.5 1.136 1.136 1.136
+planta SM_Oiti_02 -102.74 8.216 0.15 357 1.092 1.092 1.092
+planta SM_Oiti_02 -99.109 26.218 0.15 264.1 1.144 1.144 1.144
+planta SM_Oiti_02 -98.553 -6.995 0.15 144 1.146 1.146 1.146
+planta SM_Oiti_02 -98.425 2.905 0.15 103.5 1.21 1.21 1.21
+planta SM_Oiti_02 -97.888 -91.956 0.15 67.5 1.159 1.159 1.159
+planta SM_Oiti_02 -93.416 36.663 0.15 112.1 1.171 1.171 1.171
+planta SM_Oiti_02 -84.524 -126.44 0.15 144.7 1.075 1.075 1.075
+planta SM_Oiti_02 -83.46 73.547 0.15 223 1.116 1.116 1.116
+planta SM_Oiti_02 -83.129 80.342 0.15 190.2 1.044 1.044 1.044
+planta SM_Oiti_02 -80.407 5.45 51.55 207.5 0.825 0.825 0.825
+planta SM_Oiti_02 -77.469 7.877 51.55 120.3 0.825 0.825 0.825
+planta SM_Oiti_02 -69.62 -106.599 0.15 72.7 1.152 1.152 1.152
+planta SM_Oiti_02 -65.856 -10.915 76.15 114.4 0.825 0.825 0.825
+planta SM_Oiti_02 -64.75 77.954 0.15 220.2 1.112 1.112 1.112
+planta SM_Oiti_02 -62.738 10.338 1.02 308.8 0.521 0.521 0.521
+planta SM_Oiti_02 -60.756 -8.031 76.15 356 0.825 0.825 0.825
+planta SM_Oiti_02 -59.043 80.371 0.15 145.6 1.047 1.047 1.047
+planta SM_Oiti_02 -56.929 6.473 26.95 28.5 0.825 0.825 0.825
+planta SM_Oiti_02 -54.81 -0.144 26.95 197 0.825 0.825 0.825
+planta SM_Oiti_02 14 -78 0.15 262.2 0.903 0.903 0.903
+planta SM_Oiti_02 14 -60 0.15 105.9 0.894 0.894 0.894
+planta SM_Oiti_02 14.574 -97.963 0.15 350.4 0.997 0.997 0.997
+planta SM_Oiti_02 16.796 -92.955 0.15 306.8 1.186 1.186 1.186
+planta SM_Oiti_02 17 31 0.15 323 1.054 1.054 1.054
+planta SM_Oiti_02 17 41 0.15 25.1 0.838 0.838 0.838
+planta SM_Oiti_02 17 51 0.15 330 0.885 0.885 0.885
+planta SM_Oiti_02 18 63 0.15 36.2 0.911 0.911 0.911
+planta SM_Oiti_02 30 63 0.15 227.7 0.951 0.951 0.951
+planta SM_Oiti_02 32 -59.4 0.15 221.2 0.819 0.819 0.819
+planta SM_Oiti_02 42 63 0.15 134.1 0.944 0.944 0.944
+planta SM_Oiti_02 42.065 -90.377 0.15 185 1.145 1.145 1.145
+planta SM_Oiti_02 43 31 0.15 244.7 0.973 0.973 0.973
+planta SM_Oiti_02 43 51 0.15 206.4 0.905 0.905 0.905
+planta SM_Oiti_02 44.5 -60 0.15 49.4 0.976 0.976 0.976
+planta SM_Oiti_02 53.76 -98.577 0.15 43.8 1.132 1.132 1.132
+planta SM_Oiti_03 -103.798 -141.348 0.15 283.9 1.041 1.041 1.041
+planta SM_Oiti_03 -94.917 -27.746 0.15 108.8 0.923 0.923 0.923
+planta SM_Oiti_03 -93.104 -108.858 0.15 249.2 0.867 0.867 0.867
+planta SM_Oiti_03 -80.316 -93.489 0.15 64.7 0.932 0.932 0.932
+planta SM_Oiti_03 -70.931 78.663 0.15 269.6 0.888 0.888 0.888
+planta SM_PalmeiraImperial_01 20.5 -13.5 0.15 40.6 0.886 0.886 0.886
+planta SM_PalmeiraImperial_01 41.5 -8.5 0.15 138.6 0.889 0.889 0.889
+planta SM_PalmeiraImperial_01 41.5 8.5 0.15 97 0.854 0.854 0.854
+planta SM_PalmeiraImperial_01 41.5 13.5 0.15 222.7 0.919 0.919 0.919
+planta SM_PalmeiraImperial_02 20.5 -8.5 0.15 157.3 0.961 0.961 0.961
+planta SM_PalmeiraImperial_02 20.5 8.5 0.15 142.4 0.951 0.951 0.951
+planta SM_PalmeiraImperial_02 20.5 13.5 0.15 194.6 0.971 0.971 0.971
+planta SM_PalmeiraImperial_02 41.5 -13.5 0.15 243.3 0.959 0.959 0.959

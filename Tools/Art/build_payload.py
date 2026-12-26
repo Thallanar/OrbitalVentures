@@ -545,6 +545,7 @@ def gowning(part, level):
     put(part, xb + 1.0, y0 + 2.35, fl + 1.15, 0, lambda: R.monitor(part, 0.52, 0.32, "orbit", rng))
     for y in (y1 - 1.0, y0 + 4.6):
         R.rounded(part, -3.4, y, 0.35, 0.35, 0.08, fl, fl + 0.5, "Body", bevel=0.03)
+        R.soil(part, -3.4, y, 0.29, 0.29, fl + 0.5)
         shrub(part, -3.4, y, fl + 0.45, 0.5, rng, 380)
     if modern:
         solar(part, x0 + 1.0, x1 - 1.0, y0 + 1.0, y1 - 1.0, z2 + 0.6, 8, 8, tilt=0.5)
@@ -562,10 +563,6 @@ def small_garden(part):
     R.lawn(part, x0, x1, y0, y1, D, rng, density=22.0, hole=hole)
     for dx, dy in ((-11, -7.5), (-11, 7.5), (11, -7.5), (11, 7.5), (-5.5, -9), (5.5, 9), (5.5, -9), (-5.5, 9)):
         put(part, cx + dx, cy + dy, D, rng.uniform(0, 360), lambda: R.tree(part, rng, rng.uniform(5.0, 7.0), rng.uniform(2.0, 2.7)))
-    for a0 in (0.0, math.pi):       # o meio-fio redondo da praça, aberto nos dois caminhos
-        arc = dict(theta0=a0 + 0.24, theta1=a0 + math.pi - 0.24, offset=(cx, cy))
-        for p, q in (((6.55, D), (6.55, D + 0.15)), ((6.55, D + 0.15), (5.75, D + 0.15)), ((5.75, D + 0.15), (5.75, D))):
-            part.lathe([p, q], "Concrete", 96, **arc)
     solid_lathe(part, [(2.4, D), (2.4, D + 0.45), (2.2, D + 0.5), (0.0, D + 0.5)], "GlossWhite", 64, (cx, cy))
     part.lathe([(2.41, D + 0.10), (2.41, D + 0.18)], "LightPanel", 64, offset=(cx, cy))
     solid_lathe(part, [(0.55, D + 0.5), (0.30, D + 2.2), (0.60, D + 3.0), (0.0, D + 3.0)], "Metal", 48, (cx, cy))
@@ -730,6 +727,7 @@ def gallery(part, rng, xb, x1, fl):
         put(part, x, yc, z, 0, lambda: R.bench(part, 1.5))
         R.rounded(part, x + 2.4, yc, 0.3, 0.3, 0.08, z, z + 0.5, "GlossWhite", bevel=0.03)
         if k % 2:
+            R.soil(part, x + 2.4, yc, 0.24, 0.24, z + 0.5)
             shrub(part, x + 2.4, yc, z + 0.45, 0.42, rng, 260)
         else:
             solid_lathe(part, [(0.08, z + 0.5), (0.08, z + 1.1), (0.05, z + 1.25), (0.0, z + 1.45)], "GlossWhite", 22, (x + 2.4, yc))

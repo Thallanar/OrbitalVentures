@@ -3245,7 +3245,7 @@ def build_plant(sp, v):
     sockets = {"vine": vine_patch, "tuft": sedge_tuft, "cactus": cactus, "fan_palm": fan_palm, "rock": rock,
                "fence": fence, "pole": pole, "lamp": lamp, "sign": sign, "windsock": windsock,
                "obstacle": obstacle_light, "container": container, "pinnate_palm": pinnate_palm,
-               "grass": grass, "garden_tree": GF.garden_tree, "garden_shrub": GF.garden_shrub, "hedge": GF.hedge, "lawn": GF.lawn}[builder](part, rng, sp, v)
+               "grass": grass, "garden_tree": GF.garden_tree, "garden_shrub": GF.garden_shrub, "hedge": GF.hedge, "lawn": GF.lawn, "garden_pot": GF.garden_pot}[builder](part, rng, sp, v)
     obj = part.build()
     # luminárias, a luz de obstáculo e o pivô da biruta: o código põe a luz (ou a manga) aqui
     for name, at, yaw in (sockets if builder in ("lamp", "windsock", "obstacle") else []):
@@ -3743,6 +3743,9 @@ def review_jardim(by_name, objs, show, shoot):
     shoot("jardim_ixora", (3.2, -10.6, 0.9), (4.6, -8.2, 0.5), 38)
     shoot("jardim_cerca", (-4.4, 9.0, 1.25), (-6.0, 6.5, 0.55), 38)
     shoot("jardim_ponta", (-1.2, -10.6, 1.3), (-3.6, -7.6, 0.4), 38)
+    vaso = by_name["SM_LirioVaso_01"]
+    vaso.hide_render, vaso.location = False, (-1.5, -11.0, 0.0)
+    shoot("jardim_vaso", (-0.7, -12.6, 1.0), (-1.5, -11.0, 0.35), 45)
     shoot("jardim_rts", (20.0, -26.0, 24.0), (0.0, 0.0, 1.5), 32)
     for o in [*placed, base]:
         o.hide_render = True
@@ -3845,6 +3848,12 @@ def main():
             # senão ela ganha "SOCKET_Light_01.001", que a Unreal não reconhece como o socket Light_01
             for c in obj.children:
                 c.name = f"{obj.name}:{c.name}"
+    keep = next((a.split("=", 1)[1] for a in args if a.startswith("--guardar=")), None)
+    if keep:                                    # as malhas com as cores, para o jardim.py mostrar nos prédios
+        for sp, v, obj in built:
+            tint(obj, sp, v)
+            obj.data.name = v.name
+        bpy.data.libraries.write(keep, {obj.data for _, _, obj in built}, fake_user=True)
     if "--review" in args:
         global REVIEW
         if only:

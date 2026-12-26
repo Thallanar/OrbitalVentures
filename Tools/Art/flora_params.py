@@ -125,8 +125,9 @@ class Tree:
     """Uma variação de árvore. `height` é a altura pedida ao gerador; a verificação confere a medida."""
 
     def __init__(self, name, seed, height, trunk_diameter, young=False, stems=1, prop_roots=0, drop_roots=0,
-                 propagules=0, pneumatophores=0, height_range=None, kind="tree"):
+                 propagules=0, pneumatophores=0, height_range=None, kind="tree", sink=SINK):
         self.name = name
+        self.sink = sink                      # quanto a base desce abaixo do chão
         self.seed = seed
         self.height = height
         self.trunk_diameter = trunk_diameter
@@ -1033,9 +1034,9 @@ OITI = Species(
             "Bark": ((0.21, 0.185, 0.155), (0.33, 0.30, 0.26), 0.90)},
     builder="garden_tree", clear=0.27, spread=0.80, light=1500, twigs=3, twig=0.38, leaves=18, leaf=(0.130, 0.050), bear=3,
     variants=(
-        Tree("SM_Oiti_01", seed=2001, height=7.5, trunk_diameter=0.30),
-        Tree("SM_Oiti_02", seed=2011, height=6.0, trunk_diameter=0.22),
-        Tree("SM_Oiti_03", seed=2027, height=9.0, trunk_diameter=0.38),
+        Tree("SM_Oiti_01", seed=2001, height=7.5, trunk_diameter=0.30, sink=0.12),
+        Tree("SM_Oiti_02", seed=2011, height=6.0, trunk_diameter=0.22, sink=0.12),
+        Tree("SM_Oiti_03", seed=2027, height=9.0, trunk_diameter=0.38, sink=0.12),
     ),
 )
 
@@ -1047,8 +1048,8 @@ IPE_JARDIM = Species(
             "Bark": ((0.26, 0.23, 0.20), (0.40, 0.37, 0.33), 0.90)},
     builder="garden_tree", clear=0.32, spread=0.78, light=1250, twigs=3, twig=0.19, leaves=0, leaf=(0.0, 0.0), bear=2, bloom=True, flowers=8, rise=0.10,
     variants=(
-        Tree("SM_IpeJardim_01", seed=2101, height=6.5, trunk_diameter=0.22),
-        Tree("SM_IpeJardim_02", seed=2113, height=5.2, trunk_diameter=0.17),
+        Tree("SM_IpeJardim_01", seed=2101, height=6.5, trunk_diameter=0.22, sink=0.12),
+        Tree("SM_IpeJardim_02", seed=2113, height=5.2, trunk_diameter=0.17, sink=0.12),
     ),
 )
 
@@ -1075,8 +1076,8 @@ IXORA = Species(
             "Fruit": ((0.72, 0.045, 0.018), (0.85, 0.20, 0.03), 0.60)},
     builder="garden_shrub", spread=1.15, twigs=330, twig=0.16, leaves=9, leaf=(0.075, 0.034), umbels=46,
     variants=(
-        Tree("SM_Ixora_01", seed=2301, height=0.95, trunk_diameter=0.02, stems=9),
-        Tree("SM_Ixora_02", seed=2311, height=0.72, trunk_diameter=0.02, stems=8),
+        Tree("SM_Ixora_01", seed=2301, height=0.95, trunk_diameter=0.02, stems=9, sink=0.12),
+        Tree("SM_Ixora_02", seed=2311, height=0.72, trunk_diameter=0.02, stems=8, sink=0.12),
     ),
 )
 
@@ -1111,12 +1112,24 @@ GRAMADO = Species(
         Grass("SM_Gramado_01", seed=2501, height=0.060, blades=6400, kind="gramado", size=1.0, sink=0.03, dry=0.035, width=(0.0030, 0.0050)),
         Grass("SM_Gramado_02", seed=2511, height=0.060, blades=6400, kind="gramado", size=1.0, sink=0.03, dry=0.05, width=(0.0030, 0.0050)),
         Grass("SM_Gramado_03", seed=2521, height=0.066, blades=6100, kind="gramado", size=1.0, sink=0.03, dry=0.03, width=(0.0030, 0.0050)),
+        # o quadrado de 25 cm, para as beiras e as curvas
+        Grass("SM_Gramado_Beira_01", seed=2531, height=0.060, blades=400, kind="gramado", size=0.25, sink=0.03, dry=0.04, width=(0.0030, 0.0050)),
     ),
+)
+
+# Lírio-da-paz (Spathiphyllum wallisii): a planta de vaso mais comum em recepção e escritório. 40 a 90 cm; folhas de 15 a 25 cm e a flor branca, em vela.
+LIRIO_VASO = Species(
+    "LirioVaso", "Jardim", "lírio-da-paz", "Spathiphyllum wallisii",
+    adult_height=(0.4, 1.0), young_height=(0.3, 0.6), crown_max=1.4,
+    colors={"Leaf": ((0.050, 0.150, 0.028), (0.24, 0.30, 0.06), 0.50),
+            "Fruit": ((0.86, 0.87, 0.80), (0.80, 0.72, 0.36), 0.50)},
+    builder="garden_pot", leaves=125, leaf=(0.23, 0.092), flowers=7,
+    variants=(Tree("SM_LirioVaso_01", seed=2601, height=0.70, trunk_diameter=0.02, sink=0.05),),
 )
 
 SPECIES = (BABACU_SPECIES, MANGUE_VERMELHO, SIRIUBA, MANGUE_BRANCO, SALSA_DA_PRAIA, CYPERUS, MURICI, CAJUEIRO,
            MANDACARU, CARNAUBA, BURITI, JUCARA, TUCUM, EMBAUBA, IPE, ARBUSTO, ARENITO, DOLOMITO, CERCA, POSTE_REDE, POSTE_LUZ, PLACA,
-           BIRUTA, LUZ_OBSTACULO, CONTEINER, GRAMA, OITI, IPE_JARDIM, PALMEIRA_IMPERIAL, IXORA, CERCA_VIVA, GRAMADO)
+           BIRUTA, LUZ_OBSTACULO, CONTEINER, GRAMA, OITI, IPE_JARDIM, PALMEIRA_IMPERIAL, IXORA, CERCA_VIVA, GRAMADO, LIRIO_VASO)
 
 
 def sink(v):

@@ -1,0 +1,12 @@
+# As plantas do jardim de SM_SolarFarm_N2, na origem do prédio. Gerado por Tools/Art/jardim.py: não edite à mão.
+#   planta <modelo> <x> <y> <z> <giro> <escala x> <escala y> <escala z>
+#   grama  <modelo> <x> <y> <z> <giro> <escala x> <escala y> <colunas> <linhas>
+# Medidas em metros e graus, nos eixos da Unreal (X, Y, giro como o yaw). Os modelos estão em /Game/Environment/Jardim.
+# Em `grama`, (x, y) é o canto do bloco. SM_Gramado são quadrados de 1 m, e o jogo escolhe para cada um uma das variações _01, _02 e _03;
+# SM_Gramado_Beira são quadrados de 0,25 m (_01). O modelo tem a origem no centro do quadrado.
+planta SM_Ixora_01 47 -9.42 0.65 276 0.691 0.691 0.691
+planta SM_Ixora_01 47 -7.78 0.65 257.4 0.691 0.691 0.691
+planta SM_Ixora_01 47 8.6 0.65 98.1 0.691 0.691 0.691
+planta SM_Ixora_02 47 -8.6 0.65 283.2 0.76 0.76 0.76
+planta SM_Ixora_02 47 7.78 0.65 86.6 0.76 0.76 0.76
+planta SM_Ixora_02 47 9.42 0.65 94.4 0.76 0.76 0.76

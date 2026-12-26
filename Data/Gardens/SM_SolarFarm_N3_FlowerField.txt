@@ -1,0 +1,59 @@
+# As plantas do jardim de SM_SolarFarm_N3_FlowerField, na origem do prédio. Gerado por Tools/Art/jardim.py: não edite à mão.
+#   planta <modelo> <x> <y> <z> <giro> <escala x> <escala y> <escala z>
+#   grama  <modelo> <x> <y> <z> <giro> <escala x> <escala y> <colunas> <linhas>
+# Medidas em metros e graus, nos eixos da Unreal (X, Y, giro como o yaw). Os modelos estão em /Game/Environment/Jardim.
+# Em `grama`, (x, y) é o canto do bloco. SM_Gramado são quadrados de 1 m, e o jogo escolhe para cada um uma das variações _01, _02 e _03;
+# SM_Gramado_Beira são quadrados de 0,25 m (_01). O modelo tem a origem no centro do quadrado.
+grama SM_Gramado -8 -11 0.16 0 1 1 16 3
+grama SM_Gramado -8 -8 0.16 0 1 1 5 1
+grama SM_Gramado -8 -7 0.16 0 1 1 3 18
+grama SM_Gramado -5 -4 0.16 0 1 1 2 15
+grama SM_Gramado -3 -3 0.16 0 1 1 1 14
+grama SM_Gramado -2 -8 0.16 0 1 1 10 1
+grama SM_Gramado -2 -4 0.16 0 1 1 1 15
+grama SM_Gramado -1 -7 0.16 0 1 1 9 10
+grama SM_Gramado -1 3 0.16 0 1 1 3 1
+grama SM_Gramado -1 4 0.16 0 1 1 2 7
+grama SM_Gramado 1 7 0.16 0 1 1 1 4
+grama SM_Gramado 2 8 0.16 0 1 1 1 3
+grama SM_Gramado 3 3 0.16 0 1 1 5 1
+grama SM_Gramado 3 7 0.16 0 1 1 2 4
+grama SM_Gramado 5 4 0.16 0 1 1 3 7
+grama SM_Gramado_Beira -5 -7 0.16 0 1 1 6 1
+grama SM_Gramado_Beira -5 -6.75 0.16 0 1 1 5 1
+grama SM_Gramado_Beira -5 -6.5 0.16 0 1 1 4 1
+grama SM_Gramado_Beira -5 -6.25 0.16 0 1 1 3 9
+grama SM_Gramado_Beira -4.25 -4.75 0.16 0 1 1 1 3
+grama SM_Gramado_Beira -4 -4.5 0.16 0 1 1 1 2
+grama SM_Gramado_Beira -3.75 -4.25 0.16 0 1 1 1 1
+grama SM_Gramado_Beira -3 -8 0.16 0 1 1 4 3
+grama SM_Gramado_Beira -3 -3.75 0.16 0 1 1 4 3
+grama SM_Gramado_Beira -1.5 -7 0.16 0 1 1 2 1
+grama SM_Gramado_Beira -1.5 -4.25 0.16 0 1 1 1 1
+grama SM_Gramado_Beira -1.25 -6.75 0.16 0 1 1 1 2
+grama SM_Gramado_Beira -1.25 -4.75 0.16 0 1 1 1 3
+grama SM_Gramado_Beira 1 4 0.16 0 1 1 2 1
+grama SM_Gramado_Beira 1 4.25 0.16 0 1 1 1 2
+grama SM_Gramado_Beira 1 6.25 0.16 0 1 1 1 3
+grama SM_Gramado_Beira 1.25 6.75 0.16 0 1 1 1 1
+grama SM_Gramado_Beira 2 3 0.16 0 1 1 4 3
+grama SM_Gramado_Beira 2 7.25 0.16 0 1 1 4 3
+grama SM_Gramado_Beira 3.5 4 0.16 0 1 1 6 1
+grama SM_Gramado_Beira 3.5 6.75 0.16 0 1 1 1 1
+grama SM_Gramado_Beira 3.75 4.25 0.16 0 1 1 5 1
+grama SM_Gramado_Beira 3.75 6.5 0.16 0 1 1 1 2
+grama SM_Gramado_Beira 4 4.5 0.16 0 1 1 4 1
+grama SM_Gramado_Beira 4 6.25 0.16 0 1 1 1 3
+grama SM_Gramado_Beira 4.25 4.75 0.16 0 1 1 3 9
+planta SM_Ixora_01 -6.199 8.144 0.15 298.1 1.049 1.049 1.049
+planta SM_Ixora_01 -6.115 7.659 0.15 290.6 0.797 0.797 0.797
+planta SM_Ixora_01 -4.991 2.555 0.15 192.9 0.968 0.968 0.968
+planta SM_Ixora_01 5.204 -2.954 0.15 82.5 0.858 0.858 0.858
+planta SM_Ixora_01 5.217 -2.146 0.15 315.2 0.806 0.806 0.806
+planta SM_Ixora_01 5.465 -8.107 0.15 231.9 1.153 1.153 1.153
+planta SM_Ixora_02 -5.522 7.446 0.15 246.5 1.274 1.274 1.274
+planta SM_Ixora_02 -5.499 2.226 0.15 46.4 1.25 1.25 1.25
+planta SM_Ixora_02 -5.272 2.605 0.15 86.6 0.909 0.909 0.909
+planta SM_Ixora_02 4.948 -2.591 0.15 214.2 1.019 1.019 1.019
+planta SM_Ixora_02 5.293 -7.756 0.15 295.8 1.174 1.174 1.174
+planta SM_Ixora_02 6.05 -7.631 0.15 319.5 1.107 1.107 1.107

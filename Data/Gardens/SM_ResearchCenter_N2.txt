@@ -1,0 +1,83 @@
+# As plantas do jardim de SM_ResearchCenter_N2, na origem do prédio. Gerado por Tools/Art/jardim.py: não edite à mão.
+#   planta <modelo> <x> <y> <z> <giro> <escala x> <escala y> <escala z>
+#   grama  <modelo> <x> <y> <z> <giro> <escala x> <escala y> <colunas> <linhas>
+# Medidas em metros e graus, nos eixos da Unreal (X, Y, giro como o yaw). Os modelos estão em /Game/Environment/Jardim.
+# Em `grama`, (x, y) é o canto do bloco. SM_Gramado são quadrados de 1 m, e o jogo escolhe para cada um uma das variações _01, _02 e _03;
+# SM_Gramado_Beira são quadrados de 0,25 m (_01). O modelo tem a origem no centro do quadrado.
+grama SM_Gramado -10.92 39.08 0.23 0 1.005 1.007 16 1
+grama SM_Gramado -10.92 40.087 0.23 0 1.005 1.007 3 1
+grama SM_Gramado -10.92 41.093 0.23 0 1.005 1.007 2 11
+grama SM_Gramado -8.909 51.159 0.23 0 1.005 1.007 12 1
+grama SM_Gramado 3.155 40.087 0.23 0 1.005 1.007 2 3
+grama SM_Gramado 3.155 49.145 0.23 0 1.005 1.007 2 3
+grama SM_Gramado 14.08 -4.92 0.23 0 1.003 1.003 31 9
+grama SM_Gramado 14.08 4.11 0.23 0 1.003 1.003 13 1
+grama SM_Gramado 14.08 5.114 0.23 0 1.003 1.003 12 1
+grama SM_Gramado 14.08 10.13 0.23 0 1.003 1.003 11 11
+grama SM_Gramado 25.111 11.134 0.23 0 1.003 1.003 1 10
+grama SM_Gramado 26.114 12.137 0.23 0 1.003 1.003 1 9
+grama SM_Gramado 27.117 13.141 0.23 0 1.003 1.003 6 8
+grama SM_Gramado 33.134 4.11 0.23 0 1.003 1.003 12 1
+grama SM_Gramado 33.134 12.137 0.23 0 1.003 1.003 1 9
+grama SM_Gramado 34.137 5.114 0.23 0 1.003 1.003 11 1
+grama SM_Gramado 34.137 10.13 0.23 0 1.003 1.003 11 11
+grama SM_Gramado_Beira -10.92 52.165 0.23 0 1.005 1.007 64 3
+grama SM_Gramado_Beira -8.909 41.093 0.23 0 1.005 1.007 3 40
+grama SM_Gramado_Beira -8.155 50.907 0.23 0 1.005 1.007 1 1
+grama SM_Gramado_Beira -7.904 40.087 0.23 0 1.005 1.007 44 3
+grama SM_Gramado_Beira 2.904 40.841 0.23 0 1.005 1.007 1 1
+grama SM_Gramado_Beira 2.904 50.907 0.23 0 1.005 1.007 1 1
+grama SM_Gramado_Beira 3.155 48.894 0.23 0 1.005 1.007 11 1
+grama SM_Gramado_Beira 5.166 39.08 0.23 0 1.005 1.007 3 16
+grama SM_Gramado_Beira 5.166 49.145 0.23 0 1.005 1.007 3 15
+grama SM_Gramado_Beira 14.08 6.117 0.23 0 1.003 1.003 48 1
+grama SM_Gramado_Beira 14.08 6.368 0.23 0 1.003 1.003 47 2
+grama SM_Gramado_Beira 14.08 21.167 0.23 0 1.003 1.003 124 3
+grama SM_Gramado_Beira 25.111 10.13 0.23 0 1.003 1.003 3 4
+grama SM_Gramado_Beira 25.863 10.632 0.23 0 1.003 1.003 1 2
+grama SM_Gramado_Beira 26.114 5.114 0.23 0 1.003 1.003 3 1
+grama SM_Gramado_Beira 26.114 5.364 0.23 0 1.003 1.003 2 1
+grama SM_Gramado_Beira 26.114 5.615 0.23 0 1.003 1.003 1 2
+grama SM_Gramado_Beira 26.114 10.883 0.23 0 1.003 1.003 1 5
+grama SM_Gramado_Beira 26.365 11.385 0.23 0 1.003 1.003 1 3
+grama SM_Gramado_Beira 26.615 11.636 0.23 0 1.003 1.003 1 2
+grama SM_Gramado_Beira 26.866 11.886 0.23 0 1.003 1.003 1 1
+grama SM_Gramado_Beira 27.117 4.11 0.23 0 1.003 1.003 6 1
+grama SM_Gramado_Beira 27.117 4.361 0.23 0 1.003 1.003 3 1
+grama SM_Gramado_Beira 27.117 4.612 0.23 0 1.003 1.003 2 1
+grama SM_Gramado_Beira 27.117 12.137 0.23 0 1.003 1.003 2 4
+grama SM_Gramado_Beira 27.618 12.388 0.23 0 1.003 1.003 1 3
+grama SM_Gramado_Beira 27.869 12.639 0.23 0 1.003 1.003 3 2
+grama SM_Gramado_Beira 28.621 12.89 0.23 0 1.003 1.003 11 1
+grama SM_Gramado_Beira 31.379 4.11 0.23 0 1.003 1.003 7 1
+grama SM_Gramado_Beira 31.379 12.639 0.23 0 1.003 1.003 3 2
+grama SM_Gramado_Beira 32.131 4.361 0.23 0 1.003 1.003 4 1
+grama SM_Gramado_Beira 32.131 12.388 0.23 0 1.003 1.003 1 3
+grama SM_Gramado_Beira 32.382 4.612 0.23 0 1.003 1.003 3 1
+grama SM_Gramado_Beira 32.382 12.137 0.23 0 1.003 1.003 2 4
+grama SM_Gramado_Beira 32.883 4.863 0.23 0 1.003 1.003 1 1
+grama SM_Gramado_Beira 32.883 11.886 0.23 0 1.003 1.003 1 5
+grama SM_Gramado_Beira 33.134 5.114 0.23 0 1.003 1.003 4 1
+grama SM_Gramado_Beira 33.134 11.636 0.23 0 1.003 1.003 1 2
+grama SM_Gramado_Beira 33.385 5.364 0.23 0 1.003 1.003 3 1
+grama SM_Gramado_Beira 33.385 11.385 0.23 0 1.003 1.003 1 3
+grama SM_Gramado_Beira 33.635 5.615 0.23 0 1.003 1.003 2 2
+grama SM_Gramado_Beira 33.635 10.883 0.23 0 1.003 1.003 1 5
+grama SM_Gramado_Beira 33.886 6.117 0.23 0 1.003 1.003 45 1
+grama SM_Gramado_Beira 33.886 10.632 0.23 0 1.003 1.003 1 6
+grama SM_Gramado_Beira 34.137 6.368 0.23 0 1.003 1.003 44 2
+grama SM_Gramado_Beira 45.168 -4.92 0.23 0 1.003 1.003 3 47
+grama SM_Gramado_Beira 45.168 10.13 0.23 0 1.003 1.003 3 47
+planta SM_IpeJardim_02 -9.6 51.6 0.15 286.7 1.161 1.161 1.161
+planta SM_IpeJardim_02 17.5 0 0.15 329 1.146 1.146 1.146
+planta SM_Ixora_01 -1.6 -3.6 0.8 347.4 1 1 1
+planta SM_Ixora_01 -1.6 3.6 0.8 3.1 1 1 1
+planta SM_Oiti_02 -9.6 40.4 0.15 24.9 0.962 0.962 0.962
+planta SM_Oiti_02 4.4 51.4 0.15 340.6 0.962 0.962 0.962
+planta SM_Oiti_02 17.5 17 0.15 166.2 1.029 1.029 1.029
+planta SM_Oiti_02 23.5 0 0.15 18.5 1.071 1.071 1.071
+planta SM_Oiti_02 23.5 17 0.15 37 0.914 0.914 0.914
+planta SM_Oiti_02 36.5 0 0.15 155.3 1.008 1.008 1.008
+planta SM_Oiti_02 36.5 17 0.15 137.8 1.049 1.049 1.049
+planta SM_Oiti_02 42.5 0 0.15 265.1 0.99 0.99 0.99
+planta SM_Oiti_02 42.5 17 0.15 179.6 1.048 1.048 1.048

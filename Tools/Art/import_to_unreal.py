@@ -880,6 +880,19 @@ def verify_flora(check, m):
     for sp in F.SPECIES:
         for v in sp.variants:
             verify_plant(check, sp, v, m[v.name])
+    verify_gardens(check, m)
+
+
+def verify_gardens(check, m):
+    """As posições das plantas dos prédios (Data/Gardens): cada modelo citado existe, e nenhuma linha está quebrada."""
+    tiles = {"SM_Gramado": ("_01", "_02", "_03"), "SM_Gramado_Beira": ("_01",)}
+    for path in sorted((Path(__file__).resolve().parents[2] / "Data" / "Gardens").glob("*.txt")):
+        rows = [line.split() for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")]
+        names = {n for r in rows for n in ([r[1] + s for s in tiles[r[1]]] if r[0] == "grama" else [r[1]])}
+        print(path.stem)
+        check(path.stem in m, "o jardim tem o seu prédio")
+        check(names <= set(m), f"plantas que existem ({len(names)} modelos, {len(rows)} linhas) {sorted(names - set(m)) or ''}")
+        check(all(len(r) == (10 if r[0] == "grama" else 9) for r in rows), "linhas completas")
 
 
 def verify_plant(check, sp, v, mesh):

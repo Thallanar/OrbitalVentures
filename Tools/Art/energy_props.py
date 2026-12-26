@@ -475,8 +475,9 @@ def control_house(part, rng, solid, title, wall_kinds):
         part.transformed(Matrix.Translation((cx, cy, top + 0.4)), lambda: louver(part, 1.0, -1.4, 1.4, 0.2, 1.1, 9, "Livery2"))
     for s in (-1, 1):
         R.rounded(part, x1 + 1.0, s * (y1 - 2.4), 0.35, 1.3, 0.08, D, D + 0.55, "Body", bevel=0.02)
-        for _ in range(3):
-            shrub(part, x1 + 1.0, s * (y1 - 2.4) + rng.uniform(-0.8, 0.8), D + 0.5, 0.38, rng, 160)
+        R.soil(part, x1 + 1.0, s * (y1 - 2.4), 0.28, 1.22, D + 0.55)
+        for k in range(3):
+            shrub(part, x1 + 1.0, s * (y1 - 2.4) + (k - 1) * 0.82, D + 0.5, 0.38, rng, 160)
 
 
 def pavilion(part, rng, solid, title, roof, wall_kinds):
@@ -549,9 +550,7 @@ def pavilion(part, rng, solid, title, roof, wall_kinds):
         solid_lathe(part, [(1.9, n0), (1.8, n0 + 0.5), (0.0, n0 + 0.9)], "Glass", 48, at)
         part.lathe([(1.9, n0), (2.0, n0 + 0.05), (1.9, n0 + 0.14)], "Metal", 48, offset=at)
     else:
-        for _ in range(9000):
-            a, q = rng.uniform(0, TAU), (r - 1.2) * math.sqrt(rng.uniform(0.05, 1.0))
-            R.leaf(part, (cx + q * math.cos(a), cy + q * math.sin(a), n0 + 0.03), Vector((rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), 1.0)).normalized() * rng.uniform(0.10, 0.22), 0.03, rng, max(0.0, rng.gauss(0.12, 0.12)))
+        R.lawn_arc(part, cx, cy, 2.45, r - 1.05, n0 + 0.04)
         part.lathe([(r - 1.0, n0 + 0.02), (0.0, n0 + 0.04)], "Leaf", 72, offset=at, panel=0.12)
         solid_lathe(part, [(2.4, n0), (2.3, n0 + 0.6), (0.0, n0 + 1.0)], "Glass", 48, at)
     R.sign(part, title, x1 - 0.55, cy, top + 1.50, 1.05, "Livery", depth=0.16)

@@ -14,7 +14,7 @@ import numpy as np
 from mathutils import Matrix, Vector, noise
 
 UP = Vector((0.0, 0.0, 1.0))
-SINK = 0.5
+SINK = 0.12             # o jardim é plano, e muitas plantas ficam em vaso ou terraço: a base desce pouco
 
 
 def smooth(a, b, x):
@@ -29,6 +29,7 @@ def jitter(rng, k):
 BLADE = {4: ((0.0, 0.10), (0.22, 0.72), (0.50, 1.0), (0.80, 0.62), (1.0, 0.05)), 3: ((0.0, 0.10), (0.30, 0.90), (0.68, 0.84), (1.0, 0.06)), 2: ((0.0, 0.20), (0.50, 1.0), (1.0, 0.12)),
          1: ((0.0, 0.28), (1.0, 1.0))}             # 1: uma pétala, larga na ponta
 BLADE["petala"] = ((0.0, 0.22), (0.55, 0.95), (0.86, 0.92), (1.0, 0.45))     # larga na ponta e arredondada
+BLADE["larga"] = tuple((t / 8, max(0.05, math.sin(math.pi * (t / 8) ** 0.72) ** 0.8)) for t in range(9))      # a folha grande, lisa e pontuda
 BLADE["miuda"] = ((0.0, 0.12), (0.30, 0.90), (0.72, 0.86), (1.0, 0.18))      # a folha oval do buxinho
 
 
@@ -344,10 +345,10 @@ def hedge(part, rng, sp, v):
 
 
 def lawn(part, rng, sp, v):
-    """Um metro quadrado de gramado cortado, de lado a lado: as cópias se encostam em qualquer múltiplo de 90°, sem emenda, e a beira cai sobre o meio-fio."""
+    """Um quadrado de gramado cortado, de lado a lado: as cópias se encostam em qualquer múltiplo de 90°, sem emenda, e a beira cai sobre o meio-fio."""
     from build_flora import grass_blade  # noqa: PLC0415 — ele importa este arquivo
-    n = 5                                       # a palha no pé da grama: escura e manchada, para não aparecer o chão do prédio
-    at = lambda i, j: Vector((i / n - 0.5, j / n - 0.5, 0.004))  # noqa: E731
+    size, n = v.size, 5                         # a palha no pé da grama: escura e manchada, para não aparecer o chão do prédio
+    at = lambda i, j: Vector(((i / n - 0.5) * size, (j / n - 0.5) * size, 0.004))  # noqa: E731
     part.grid([[at(i, j) for j in range(n + 1)] for i in range(n + 1)], "Leaf",
               [[(0.32, 0.58)] * (n + 1)] * (n + 1))
     part.bm.faces.ensure_lookup_table()
@@ -359,9 +360,35 @@ def lawn(part, rng, sp, v):
     off = Vector((v.seed % 89, v.seed % 53, 0.0))
     for i in range(side):
         for j in range(side):
-            x, y = (i + rng.random()) / side - 0.5, (j + rng.random()) / side - 0.5
+            x, y = ((i + rng.random()) / side - 0.5) * size, ((j + rng.random()) / side - 0.5) * size
             clump = 0.5 + 0.5 * noise.noise(Vector((x * 7, y * 7, 0)) + off)        # tufos mais altos e mais ralos, sem sair do metro
             length = v.height * (0.72 + 0.42 * clump) * rng.uniform(0.80, 1.12)
             dry = rng.random() < v.dry * (1.6 - clump)
             grass_blade(part, rng, Vector((x, y, 0.0)), rng.uniform(0, 360), rng.uniform(38, 84), rng.uniform(20, 70), length, rng.uniform(*v.width), dry, v.sink, n=2)
+    return []
+
+
+def garden_pot(part, rng, sp, v):
+    """O lírio-da-paz, a planta de vaso dos interiores: as folhas largas em pecíolos longos, que se abrem em fonte, e as flores brancas por cima."""
+    s = sp.shape
+    for k in range(s["leaves"]):
+        f = (k + 0.5) / s["leaves"]                                     # 0 no miolo, em pé; 1 por fora, deitada
+        a = 2.39996 * k + rng.uniform(-0.25, 0.25)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        reach, top = v.height * (0.08 + 0.30 * f) * rng.uniform(0.85, 1.1), v.height * (0.74 - 0.52 * f) * rng.uniform(0.88, 1.08)
+        foot = out * (0.02 + 0.05 * f)
+        tip = foot + out * reach + UP * top
+        arc = [foot + out * reach * (t / 6) ** 1.9 + UP * top * (1 - (1 - t / 6) ** 1.35) for t in range(7)]
+        part.sweep([foot - UP * v.sink, *arc], [0.0045] * 3 + [0.004, 0.0035, 0.003, 0.0028, 0.0025], "Leaf", sides=5, panel=0.12)
+        d = (out * (0.55 + 0.35 * f) + UP * (0.75 - 0.65 * f) + jitter(rng, 0.10)).normalized()
+        ln = s["leaf"][0] * rng.uniform(0.78, 1.10)
+        blade(part, tip, d, UP, ln, s["leaf"][1] * ln / s["leaf"][0], rng.uniform(0.0, 0.12), 0.30 * (1 - f) + rng.uniform(0, 0.08), segments="larga", curl=rng.uniform(0.30, 0.55), fold=0.22)
+    for k in range(s["flowers"]):
+        a = 2.39996 * k + 0.8
+        out = Vector((math.cos(a), math.sin(a), 0))
+        tip = out * v.height * rng.uniform(0.10, 0.26) + UP * v.height * rng.uniform(0.88, 1.0)
+        part.sweep([out * 0.02 - UP * v.sink, out * 0.02, out * 0.05 + UP * tip.z * 0.6, tip], [0.004, 0.004, 0.0035, 0.003], "Leaf", sides=5, panel=0.05)
+        d = (UP + out * 0.35).normalized()
+        blade(part, tip, d, -out, 0.13, 0.075, rng.uniform(0.0, 0.15), 0.0, slot="Fruit", segments="larga", curl=-0.25, fold=-0.55)       # a espata
+        part.sweep([tip + out * 0.012, tip + out * 0.016 + d * 0.03, tip + out * 0.02 + d * 0.062], [0.007, 0.008, 0.004], "Fruit", sides=8, panel=0.9)
     return []

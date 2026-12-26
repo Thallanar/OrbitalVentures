@@ -11,6 +11,8 @@ import random
 import bpy
 from mathutils import Matrix, Vector
 
+from jardim import hedge, lawn, lawn_arc, palm, potted, shrub, soil, tree  # noqa: F401 — as plantas são cópias à parte
+
 
 def put(part, x, y, z, yaw, build):
     """Desenha `build()` em volta da origem e leva para (x, y, z), com giro `yaw` em graus."""
@@ -372,63 +374,3 @@ def leaf(part, c, d, w, rng, dry):
     part.ribbon([(c, c), (c + d * 0.4 - side + up, c + d * 0.4 + side + up), (c + d, c + d)], "Leaf", panel=dry)
 
 
-def tree(part, rng, h=6.0, crown=2.4, count=4600):
-    """Árvore de jardim: tronco, galhos e a copa em tufos de folhas."""
-    lean = Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), 0))
-    fork = Vector((0, 0, h * 0.42)) + lean * 0.5
-    part.sweep([(0, 0, -0.1), (0, 0, 0.15), tuple(fork * 0.5), tuple(fork)], [h * 0.034, h * 0.024, h * 0.019, h * 0.016], "Bark", sides=10, panel=0.3)
-    tufts = []
-    for k in range(7):
-        a = 2 * math.pi * k / 7 + rng.uniform(-0.3, 0.3)
-        r = crown * rng.uniform(0.40, 0.66) if k else 0.1
-        tip = Vector((r * math.cos(a), r * math.sin(a), h * rng.uniform(0.66, 0.84) if k else h * 0.92)) + lean
-        mid = fork.lerp(tip, 0.5) + Vector((0, 0, 0.12 * h * 0.3))
-        part.sweep([tuple(fork), tuple(mid), tuple(tip)], [h * 0.012, h * 0.008, h * 0.003], "Bark", sides=6, panel=0.2)
-        tufts.append((tip, crown * rng.uniform(0.42, 0.56)))
-    for k in range(count):
-        c, r = tufts[k % len(tufts)]
-        v = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 0.8))).normalized()
-        p = c + v * r * rng.uniform(0.30, 1.0)
-        leaf(part, p, (v + Vector((0, 0, rng.uniform(-0.7, 0.3)))).normalized() * rng.uniform(0.15, 0.26), 0.058, rng, max(0.0, rng.gauss(0.10, 0.12)))
-
-
-def lawn(part, x0, x1, y0, y1, z, rng, density=26.0, curb=True, hole=None):
-    """Canteiro de grama com meio-fio e tufos. `hole(x, y)` tira pontos."""
-    if curb:
-        for y in (y0, y1):
-            span(part, x0, x1, y - 0.08, y + 0.08, z - 0.05, z + 0.12, "Concrete")
-        for x in (x0, x1):
-            span(part, x - 0.08, x + 0.08, y0, y1, z - 0.05, z + 0.12, "Concrete")
-    nx, ny = max(1, round((x1 - x0) / 0.6)), max(1, round((y1 - y0) / 0.6))
-    for i in range(nx):
-        for j in range(ny):
-            a, b = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx
-            c, d = y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny
-            if not (hole and hole((a + b) / 2, (c + d) / 2)):
-                part.quad([(a, c, z + 0.08), (b, c, z + 0.08), (b, d, z + 0.08), (a, d, z + 0.08)], "Leaf", normal=(0, 0, 1), panel=rng.uniform(0.0, 0.12))
-    for _ in range(int((x1 - x0) * (y1 - y0) * density)):
-        x, y = rng.uniform(x0 + 0.15, x1 - 0.15), rng.uniform(y0 + 0.15, y1 - 0.15)
-        if hole and hole(x, y):
-            continue
-        a, h = rng.uniform(0, math.pi), rng.uniform(0.08, 0.17)
-        dx, dy = 0.016 * math.cos(a), 0.016 * math.sin(a)
-        lx, ly = rng.uniform(-0.06, 0.06), rng.uniform(-0.06, 0.06)
-        part.ribbon([((x - dx, y - dy, z + 0.08), (x + dx, y + dy, z + 0.08)), ((x + lx, y + ly, z + 0.08 + h), (x + lx, y + ly, z + 0.08 + h))], "Leaf", panel=rng.uniform(0.0, 0.16))
-
-
-def hedge(part, x0, x1, y0, y1, z, h, rng):
-    """Cerca-viva aparada: um miolo e a casca de folhas."""
-    span(part, x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, z, z + h - 0.05, "Leaf", panel=0.15)
-    area = 2 * h * (x1 - x0 + y1 - y0) + (x1 - x0) * (y1 - y0)
-    for _ in range(int(area * 120)):
-        face = rng.choice("xyzz") if (x1 - x0) * (y1 - y0) > area * 0.2 else rng.choice("xyz")
-        p = [rng.uniform(x0, x1), rng.uniform(y0, y1), rng.uniform(z, z + h)]
-        n = Vector((0, 0, 1))
-        if face == "x":
-            s = rng.choice((0, 1)); p[0] = (x0, x1)[s]; n = Vector(((-1, 1)[s], 0, 0))
-        elif face == "y":
-            s = rng.choice((0, 1)); p[1] = (y0, y1)[s]; n = Vector((0, (-1, 1)[s], 0))
-        else:
-            p[2] = z + h
-        d = (n * 0.6 + Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.3, 1)))).normalized()
-        leaf(part, p, d * rng.uniform(0.07, 0.13), 0.03, rng, max(0.0, rng.gauss(0.06, 0.1)))

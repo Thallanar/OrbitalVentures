@@ -377,10 +377,6 @@ def build_field(f):
     elif f.level == 2:
         yr = -hy + P.FIELD_ROAD
         E.gravel(part, -hx, hx, yr, hy, rng, stones=0.8, kerb=False)
-        for _ in range(650):
-            x, y = rng.uniform(-hx + 0.1, hx - 0.1), rng.uniform(yr + 1.0, hy - 0.1)
-            h, g = rng.uniform(0.06, 0.20), rng.uniform(0, TAU)
-            part.ribbon([((x - 0.02 * math.cos(g), y - 0.02 * math.sin(g), D), (x + 0.02 * math.cos(g), y + 0.02 * math.sin(g), D)), ((x + rng.uniform(-0.07, 0.07), y + rng.uniform(-0.07, 0.07), D + h),) * 2], "Leaf", panel=rng.uniform(0.1, 0.6))
         SP.asphalt(part, -hx, hx, -hy, yr)
         for k in range(6):                      # meia largura da faixa do meio: a outra metade vem do módulo girado
             SP.paint(part, -hx + 1.0 + k * 4.0, -hx + 3.0 + k * 4.0, -hy, -hy + 0.06)

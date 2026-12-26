@@ -35,6 +35,9 @@ D = P.DECK_Z
 put = R.put
 
 
+shrub = R.shrub
+
+
 def seeded(name):
     return random.Random(zlib.crc32(name.encode()))
 
@@ -467,6 +470,7 @@ def wing(part, name, level, entrance):
         for s in (-1, 1):
             part.lathe([(0.10, D), (0.10, D + 3.35)], "Metal", 20, offset=(x1 + 3.0, ye + s * 2.3))
             R.rounded(part, x1 + 1.2, ye + s * 3.4, 0.45, 0.45, 0.08, D, D + 0.65, "Concrete", bevel=0.05)
+            R.soil(part, x1 + 1.2, ye + s * 3.4, 0.38, 0.38, D + 0.65)
             shrub(part, x1 + 1.2, ye + s * 3.4, D + 0.62, 0.55, rng)
         for k in range(2):
             span(part, x1 - 0.9, x1 + 1.0 - k * 0.45, ye - 2.6, ye + 2.6, D + k * 0.1, D + (k + 1) * 0.1, "Concrete")
@@ -475,13 +479,6 @@ def wing(part, name, level, entrance):
 def bounds_of(where):
     """O retângulo de um nome das medidas, ou o próprio retângulo, para outras construções."""
     return P.solid(where) if isinstance(where, str) else where
-
-
-def shrub(part, x, y, z, r, rng, count=420):
-    """Arbusto redondo."""
-    for _ in range(count):
-        v = Vector((rng.gauss(0, 1), rng.gauss(0, 1), abs(rng.gauss(0, 1)))).normalized()
-        R.leaf(part, (x + v.x * r * 0.8, y + v.y * r * 0.8, z + v.z * r), (v + Vector((0, 0, 0.2))) * 0.16, 0.05, rng, max(0, rng.gauss(0.08, 0.1)))
 
 
 def parked(part, spots, rng, canopy=False):
@@ -540,7 +537,8 @@ def garden_classic(part):
     for dx, dy in ((-9, -8.5), (9, -8), (-8.5, 8.5), (9.5, 9), (-10.5, 3.6), (10.5, -3.4)):
         put(part, cx + dx, cy + dy, D, rng.uniform(0, 360), lambda: R.tree(part, rng, rng.uniform(5.5, 7.5), rng.uniform(2.3, 3.0)))
     part.lathe([(1.5, D), (1.5, D + 0.5), (1.3, D + 0.5), (1.3, D + 0.35), (0.0, D + 0.35)], "Concrete", 48, offset=(cx, cy), smooth=False)
-    shrub(part, cx, cy, D + 0.35, 1.2, rng, 1300)
+    part.lathe([(1.3, D + 0.40), (0.0, D + 0.42)], "Bark", 48, offset=(cx, cy))
+    shrub(part, cx, cy, D + 0.41, 1.1, rng)
     for s in (-1, 1):
         put(part, cx + s * 5.5, cy - s * 2.2, D, 0, lambda: R.lamp_post(part))
 
@@ -628,12 +626,7 @@ def drum_room(part, index):
     part.lathe([(rr, h + 0.40), (rr, h + 0.95)], "Livery", 128, offset=o)
     part.lathe([(rr, h + 0.95), (rr - 0.5, h + 0.95), (rr - 0.5, h + 0.7), (0.0, h + 0.7)], "Body", 128, offset=o, smooth=False)
     part.lathe([(r - 0.8, h + 0.74), (8.6, h + 0.74)], "Leaf", 64, offset=o, panel=0.1)
-    for _ in range(5200):
-        a, d = rng.uniform(0, 2 * math.pi), math.sqrt(rng.uniform(8.8 ** 2, (r - 1.0) ** 2))
-        x, y = cx + d * math.cos(a), cy + d * math.sin(a)
-        t, hh = rng.uniform(0, math.pi), rng.uniform(0.15, 0.45)
-        dx, dy = 0.03 * math.cos(t), 0.03 * math.sin(t)
-        part.ribbon([((x - dx, y - dy, h + 0.72), (x + dx, y + dy, h + 0.72)), ((x + dy * 3, y + dx * 3, h + 0.72 + hh),) * 2], "Leaf", panel=rng.uniform(0, 0.35))
+    R.lawn_arc(part, cx, cy, 8.65, r - 0.85, h + 0.744)
     ring = [(7.9, h + 1.9), (8.5, h + 1.75), (8.5, h + 2.15), (7.9, h + 2.1), (7.9, h + 1.9)]
     part.lathe(ring, "Livery", 96, offset=o, smooth=False)
     part.lathe([(7.85, h + 0.7), (7.85, h + 1.7), (0.0, h + 3.4)], "Glass", 96, offset=o, smooth=False)
@@ -802,7 +795,8 @@ def garden_modern(part, name, seed):
     for rr in (1.9, 3.6, 5.3):
         part.lathe([(rr, D + 0.025), (rr - 0.12, D + 0.025)], "Livery", 72, offset=(cx, cy))
     part.lathe([(1.5, D), (1.65, D + 0.5), (1.4, D + 0.55), (1.3, D + 0.4), (0.0, D + 0.4)], "Concrete", 48, offset=(cx, cy), smooth=False)
-    put(part, cx, cy, D + 0.3, 40, lambda: R.tree(part, rng, 8.5, 3.6, 4200))
+    part.lathe([(1.32, D + 0.43), (0.0, D + 0.45)], "Bark", 48, offset=(cx, cy))
+    put(part, cx, cy, D + 0.44, 40, lambda: R.tree(part, rng, 8.5, 3.6, 4200))
     for k in range(6):
         a = math.radians(60 * k + 20)
         put(part, cx + 4.4 * math.cos(a), cy + 4.4 * math.sin(a), D, math.degrees(a) + 180, lambda: R.bench(part, 2.2))
@@ -946,7 +940,7 @@ def review(objs):
         2: [("N2", (72.0, -58.0, 34.0), (6.0, -1.0, 3.0), 30), ("N2_fachada", (19.0, -7.5, 4.4), (-8.0, 0.6, 5.2), 22, 0.7), ("N2_sala", (-1.4, -9.5, 5.6), (-16.0, 2.0, 3.6), 20, 1.4),
             ("N2_patio", (36.5, -5.2, 2.3), (19.0, -12.5, 1.3), 26, 0.3), ("N2_carros", (30.5, -23.6, 1.7), (21.5, -31.5, 0.8), 28, 0.3)],
         3: [("N3", (150.0, -118.0, 84.0), (-8.0, -2.0, 4.0), 30), ("N3_sala", (4.5, 72.5, 6.6), (-13.0, 58.0, 4.4), 18, 1.2), ("N3_redonda", (25.0, 63.5, 4.0), (-4.0, 63.0, 6.2), 20, 0.7),
-            ("N3_praca", (64.0, -17.0, 5.0), (0.0, 4.0, 9.0), 24, 0.2), ("N3_fundos", (-150.0, 70.0, 48.0), (-20.0, -4.0, 8.0), 28), ("N3_cima", (-9.0, 0.0, 360.0), (-9.0, 0.1, 0.0), 34)],
+            ("N3_praca", (64.0, -17.0, 5.0), (0.0, 4.0, 9.0), 24, 0.2), ("N3_fundos", (-150.0, 70.0, 48.0), (-20.0, -4.0, 8.0), 28), ("N3_telhado", (52.0, 40.0, 26.0), (30.0, 60.0, 12.0), 30), ("N3_cima", (-9.0, 0.0, 360.0), (-9.0, 0.1, 0.0), 34)],
     }
     for o in objs:
         o.hide_render = False
