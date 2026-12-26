@@ -1092,7 +1092,7 @@ class Hedge:
 CERCA_VIVA = Species(
     "CercaViva", "Jardim", "cerca-viva", "Buxus sempervirens",
     adult_height=(0.3, 1.6), young_height=(0.3, 1.6), crown_max=1.4,
-    colors={"Leaf": ((0.085, 0.190, 0.034), (0.26, 0.36, 0.06), 0.55),
+    colors={"Leaf": ((0.085, 0.190, 0.034), (0.26, 0.36, 0.06), 0.68),
             "Bark": ((0.20, 0.17, 0.13), (0.30, 0.26, 0.20), 0.90)},
     builder="hedge", leaf=(0.036, 0.021),
     variants=(

@@ -3692,6 +3692,10 @@ def review_jardim(by_name, objs, show, shoot):
     rng = random.Random(77)
     trees = ["SM_Oiti_01", "SM_Oiti_02", "SM_Oiti_03", "SM_IpeJardim_01", "SM_IpeJardim_02", "SM_PalmeiraImperial_01", "SM_PalmeiraImperial_02"]
     show([(by_name[n], ((k - 3) * 7.6, 0.0), 0) for k, n in enumerate(trees)], "Jardim", (-26.6, -4.2))
+    only = next((x.split("=", 1)[1].split(",") for x in sys.argv if x.startswith("--closes=")), None)   # --closes=cerca,ipe refaz só estas
+    if only:
+        every = shoot
+        shoot = lambda name, *a: every(name, *a) if name.removeprefix("jardim_") in only else None  # noqa: E731
     shoot("jardim_arvores", (0.0, -46.0, 4.0), (0.0, 0.0, 4.6), 32)
     placed = []
 
@@ -3737,7 +3741,8 @@ def review_jardim(by_name, objs, show, shoot):
     shoot("jardim_ipe", (0.6, -3.2, 1.7), (5.6, 2.6, 4.0), 30)
     shoot("jardim_flores", (3.4, -0.6, 3.4), (4.6, 1.2, 4.1), 50)
     shoot("jardim_ixora", (3.2, -10.6, 0.9), (4.6, -8.2, 0.5), 38)
-    shoot("jardim_cerca", (-4.4, 4.0, 1.25), (-6.0, 6.5, 0.55), 38)
+    shoot("jardim_cerca", (-4.4, 9.0, 1.25), (-6.0, 6.5, 0.55), 38)
+    shoot("jardim_ponta", (-1.2, -10.6, 1.3), (-3.6, -7.6, 0.4), 38)
     shoot("jardim_rts", (20.0, -26.0, 24.0), (0.0, 0.0, 1.5), 32)
     for o in [*placed, base]:
         o.hide_render = True

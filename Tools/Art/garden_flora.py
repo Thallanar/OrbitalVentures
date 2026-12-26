@@ -28,6 +28,8 @@ def jitter(rng, k):
 
 BLADE = {4: ((0.0, 0.10), (0.22, 0.72), (0.50, 1.0), (0.80, 0.62), (1.0, 0.05)), 3: ((0.0, 0.10), (0.30, 0.90), (0.68, 0.84), (1.0, 0.06)), 2: ((0.0, 0.20), (0.50, 1.0), (1.0, 0.12)),
          1: ((0.0, 0.28), (1.0, 1.0))}             # 1: uma pétala, larga na ponta
+BLADE["petala"] = ((0.0, 0.22), (0.55, 0.95), (0.86, 0.92), (1.0, 0.45))     # larga na ponta e arredondada
+BLADE["miuda"] = ((0.0, 0.12), (0.30, 0.90), (0.72, 0.86), (1.0, 0.18))      # a folha oval do buxinho
 
 
 def blade(part, p, d, up, ln, w, tone, shade, slot="Leaf", segments=4, curl=0.18, fold=0.30):
@@ -249,7 +251,7 @@ def cluster(part, rng, s, crown, c, d):
         turn = rng.uniform(0, math.tau)
         for j in range(5):
             e = (Matrix.Rotation(turn + math.tau * j / 5, 3, o) @ ref * 0.85 + o * 0.55 + jitter(rng, 0.08)).normalized()
-            blade(part, q, e, o, rng.uniform(0.030, 0.042), rng.uniform(0.028, 0.036), rng.uniform(0.0, 0.30), base + rng.uniform(0.0, 0.12), segments=1, curl=rng.uniform(-0.1, 0.5), fold=rng.uniform(-0.35, 0.1))
+            blade(part, q, e, o, rng.uniform(0.030, 0.042), rng.uniform(0.028, 0.036), rng.uniform(0.0, 0.30), base + rng.uniform(0.0, 0.12), segments="petala", curl=rng.uniform(-0.1, 0.5), fold=rng.uniform(-0.35, 0.1))
 
 
 def garden_shrub(part, rng, sp, v):
@@ -313,7 +315,7 @@ def hedge(part, rng, sp, v):
             e = Vector((x + rng.uniform(-0.12, 0.12), rng.choice((-1, 1)) * ly * rng.uniform(0.25, 0.42), h * rng.uniform(0.3, 0.9)))
             part.sweep([(x, y, h * 0.08 * (j + 1)), e], [0.004, 0.002], "Bark", sides=3, panel=0.3)
     q = 0.125                                   # o miolo escuro: a sombra de dentro, que não deixa ver o outro lado
-    part.box((0, 0, (h - q) / 2 + 0.02), (lx, ly - 2 * q, h - q - 0.04), "Leaf", panel=0.10)
+    part.box((0, 0, (h - q) / 2 + 0.02), (lx - 0.14, ly - 2 * q, h - q - 0.04), "Bark", panel=0.10)
     part.bm.faces.ensure_lookup_table()
     for f in part.bm.faces[-6:]:
         for loop in f.loops:
@@ -334,10 +336,10 @@ def hedge(part, rng, sp, v):
             p += n * wave
             d = (n * 0.55 + UP * 0.25 + jitter(rng, 0.55)).normalized()
             ln = s["leaf"][0] * rng.uniform(0.7, 1.2)
-            shade = 0.60 * smooth(0.0, 0.10, inside) + 0.16 * smooth(0.25, 0.0, p.z) + rng.uniform(0, 0.08)
+            shade = 0.48 * smooth(0.0, 0.10, inside) + 0.12 * smooth(0.25, 0.0, p.z) + rng.uniform(0, 0.08)
             p = p - d * (ln * 0.75)
             p.z = max(p.z, 0.01)
-            blade(part, p, d, UP, ln, s["leaf"][1], rng.uniform(0.0, 0.10) + (0.14 if rng.random() < 0.12 else 0.0), min(shade, 0.85), segments=2, curl=0.1)
+            blade(part, p, d, UP, ln, s["leaf"][1], rng.uniform(0.0, 0.10) + (0.14 if rng.random() < 0.12 else 0.0), min(shade, 0.85), segments="miuda", curl=0.1)
     return []
 
 
