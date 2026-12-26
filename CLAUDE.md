@@ -36,6 +36,7 @@ Cada implementação só está pronta com tudo isto, no mesmo PR:
    - Esses documentos servem de portfólio: precisam se explicar sozinhos.
 5. **Modelo novo ou alterado:** rode `Tools/Art/import.sh --review` e mostre as imagens de `Intermediate/Art/Imagens/revisao/<grupo>/<assunto>/` antes de pedir commit ou PR.
 6. **Modelo novo ou alterado: as peças se encontram, sem nada no ar.** É obrigatório conferir que cada parte encosta onde deveria, do jeito que seria na peça de verdade: um corrimão tem pés, um cano entra no tambor ou corre preso numa viga, uma caixa assenta no casco, e nada fica a alguns centímetros do lugar. O gerador chama `encaixe.report(part)` (`Tools/Art/encaixe.py`) no `check_part` de cada peça e para se alguma parte ficar solta, a mais de 2 cm de tudo. Chame também `encaixe.loose_ends(part)`, que acusa a ponta de cabo ou cano que não chega a nada: um cabo encostado no piso pelo meio passa na primeira. A conferência não pega um vão menor que isso, nem uma peça encostada no lugar errado: por isso, olhe também os closes da revisão com zoom, procurando o que flutua. O contrário também é defeito, e pede **muita cautela**: uma parte que invade a outra e a atravessa, como uma antena cortada pelo guarda-corpo ou um cano que passa por dentro de um tanque. Encostar é certo; atravessar, não. A conferência automática não separa as duas coisas, porque um tubo que entra num tambor também cruza as faces dele: confira nos closes, com zoom, cada lugar onde duas partes se cruzam, e, nas peças que se movem, as conferências de colisão do gerador em todo o curso. Os modelos antigos ainda passam por essa revisão (veja o Roadmap).
+7. **Modelo novo ou alterado: nada com cara de maquete de escola.** Todo objeto, por menor que seja, precisa ser reconhecido por quem não é da área, sem explicação, e aguentar a câmera de perto. Não valem: uma caixa ou um cilindro no lugar de um objeto, grama de pontas espetadas, árvore de peças grandes que parece de montar, vidro colado por fora da parede. Vale também para o que é só enfeite: jardim, estante, caçamba, poste, muro. Antes de mostrar, faça um close de cada tipo de objeto e pergunte "o que é isto?"; se a resposta depender do código, refaça. Um objeto fraco se conserta na peça comum, e não só no prédio em que apareceu. A lista do que falta está no Roadmap, na revisão dos objetos improvisados.
 
 Commit, push e PR só com o pedido ou a autorização do usuário. Nunca faça merge.
 
@@ -105,6 +106,11 @@ source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/varredura
 
 # Tubos e cabos tampados que terminam no ar, que a conferência não acusa: uma lista para olhar (Intermediate/Art/varredura/pontas_<nome>.txt)
 source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/pontas.py -- sauva caranguejeira
+
+# Canos, cabos e corrimãos que atravessam outra parte pelo meio, num prédio (o nível é opcional): a lista sai em Intermediate/Art/varredura/atravessa_<nome>.txt
+source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/atravessa.py -- teststand 3
+# Um nível só da bancada, em rascunho e com algumas imagens, para corrigir sem esperar (se uma parte ficar solta, o gerador para e as imagens não são refeitas)
+source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/build_teststand.py -- --no-export --review --rascunho --nivel=2 --shots=N2,N2_anel
 
 # O vídeo da abertura do paraquedas da Arraia (--previa --quadros=0,40,80 para conferir antes)
 source Tools/local.env && "$BLENDER" -b --factory-startup -P Tools/Art/arraia_pouso.py

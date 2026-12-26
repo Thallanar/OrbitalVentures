@@ -14,6 +14,8 @@ import encaixe
 import launchpad_params as P
 import pad_props as G
 import props as R
+import skid_props as H
+import stairs_props as ST
 import truck
 from lab_props import solid_lathe
 
@@ -295,10 +297,7 @@ def propellants(part):
             return (x + rr * math.cos(a), y + rr * math.sin(a), z)
         for i, j in ((k, k + 1), (k + 1, k)):
             part.tube(leg(i, D + 0.6), leg(j, zc - 1.4), 0.03, "Metal", 8)
-    G.sphere_top(part, x, y, zc, r, 1.3, *G.sphere_stairs(part, x, y, zc, r, a0=0.58))
-    zt = zc + r
-    for k in range(3):
-        G.valve(part, x + 0.55 * math.cos(2.1 * k), y + 0.55 * math.sin(2.1 * k), zt + 0.08, 0.8, 0.07)
+    ST.sphere_access(part, x, y, zc, r, 1.5, 0.58)
     for xa, xb, ya, yb in ((x - 7.2, x + 7.2, y - 7.2, y - 7.0), (x - 7.2, x + 7.2, y + 7.0, y + 7.2), (x - 7.2, x - 7.0, y - 7.2, y + 7.2), (x + 7.0, x + 7.2, y - 7.2, y - 0.6), (x + 7.0, x + 7.2, y + 0.6, y + 7.2)):
         span(part, xa, xb, ya, yb, D, D + 0.8, "Concrete")
     G.joint(part, Vector((x, y, zc - r - 0.35)), Vector((0, 0, 1)), P.PIPE_RADIUS)       # o bocal do fundo da esfera
@@ -369,9 +368,8 @@ def yard(part):
     from build_support import hydrant
     for x, y in ((-18.0, 27.0), (-18.0, -28.0), (36.0, 14.0), (36.0, -14.0)):
         hydrant(part, x, y)
-    for x, y in ((-19.0, -13.0), (-20.0, 25.5)):      # canhões de espuma virados para os tanques
-        solid_lathe(part, [(0.30, D), (0.30, D + 0.06), (0.11, D + 0.08), (0.11, D + 1.5), (0.18, D + 1.52), (0.18, D + 1.75), (0.0, D + 1.78)], "GlossRed", 22, (x, y))
-        part.tube((x + 0.25, y, D + 1.65), (x - 1.3, y - (0.5 if y < 0 else 0.9), D + 2.15), 0.085, "GlossRed", 16, caps=True)
+    for x, y, a in ((-19.0, -13.0, -159), (-20.0, 25.5, -145)):      # canhões de espuma virados para os tanques
+        H.monitor(part, x, y, a)
     put(part, 30.0, 29.0, D, 180, lambda: car.van(part))
     for x, y in ((24.5, 27.4), (24.5, 30.6), (33.4, 27.4), (33.4, 30.6)):
         truck.cone(part, x, y)

@@ -192,6 +192,14 @@ class Part:
         self.uv = self.bm.loops.layers.uv.new("UVMap")
         self.color = self.bm.loops.layers.float_color.new("Color")
         self.slots = []
+        self.fresh = None               # os vértices criados dentro do `transformed` em andamento
+
+    def vert(self, co):
+        """Vértice novo, anotado para o `transformed` que estiver em volta."""
+        v = self.bm.verts.new(co)
+        if self.fresh is not None:
+            self.fresh.append(v)
+        return v
 
     def slot(self, name):
         assert name in SLOTS, name
@@ -210,11 +218,11 @@ class Part:
         rings = []
         for r, z in profile:
             if r < 1e-7:
-                v = self.bm.verts.new((ox, oy, z))
+                v = self.vert((ox, oy, z))
                 rings.append([v] * (cols + 1))
             else:
-                ring = [self.bm.verts.new((ox + r * math.cos(t), oy + r * math.sin(t), z)) for t in thetas[:cols]]
-                ring.append(ring[0] if full else self.bm.verts.new((ox + r * math.cos(thetas[-1]), oy + r * math.sin(thetas[-1]), z)))
+                ring = [self.vert((ox + r * math.cos(t), oy + r * math.sin(t), z)) for t in thetas[:cols]]
+                ring.append(ring[0] if full else self.vert((ox + r * math.cos(thetas[-1]), oy + r * math.sin(thetas[-1]), z)))
                 rings.append(ring)
 
         # v ao longo do perfil
@@ -302,11 +310,11 @@ class Part:
             frames.append((p.copy(), normal.copy(), binormal.copy()))
             if ring:
                 vals = [ring(i, a) for a in angles]
-                rings.append([self.bm.verts.new(p + t * off + radii[i] * k * (math.cos(a) * normal + math.sin(a) * binormal))
+                rings.append([self.vert(p + t * off + radii[i] * k * (math.cos(a) * normal + math.sin(a) * binormal))
                               for a, (k, _, _, off) in zip(angles, vals)])
                 ring_colors.append([(r, g) for _, r, g, _ in vals])
                 continue
-            rings.append([self.bm.verts.new(p + radii[i] * (shape(a) if shape else 1.0)
+            rings.append([self.vert(p + radii[i] * (shape(a) if shape else 1.0)
                                             * (math.cos(a) * normal + math.sin(a) * binormal))
                           for a in (2.0 * math.pi * j / sides for j in range(sides))])
         for i in range(len(rings) - 1):
@@ -338,8 +346,8 @@ class Part:
             l, r = Vector(l), Vector(r)
             if i:
                 s.append(s[-1] + ((l + r) / 2 - (Vector(rows[i - 1][0]) + Vector(rows[i - 1][1])) / 2).length)
-            vl = self.bm.verts.new(l)
-            vr = vl if (l - r).length < 1e-6 else self.bm.verts.new(r)
+            vl = self.vert(l)
+            vr = vl if (l - r).length < 1e-6 else self.vert(r)
             verts.append((vl, vr, (l - r).length))
         for i in range(len(verts) - 1):
             (a, b, wa), (c, d, wc) = verts[i], verts[i + 1]
@@ -360,7 +368,7 @@ class Part:
         `colors[linha][coluna]` = (R, G) da cor de vértice. UV0 em metros, aproximado pelas distâncias."""
         mi = self.slot(slot)
         rows, cols = len(points), len(points[0])
-        vs = [[self.bm.verts.new(Vector(points[i][j])) for j in range(cols)] for i in range(rows)]
+        vs = [[self.vert(Vector(points[i][j])) for j in range(cols)] for i in range(rows)]
         for i in range(rows - 1):
             for j in range(cols - 1):
                 quad = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
@@ -375,18 +383,25 @@ class Part:
 
     def transformed(self, matrix, build):
         """Chama `build()` e aplica `matrix` só aos vértices que ela criou."""
-        self.bm.verts.ensure_lookup_table()
-        n0 = len(self.bm.verts)
-        build()
-        self.bm.verts.ensure_lookup_table()
-        # vértice a vértice: cada chamada de bmesh.ops percorre a malha inteira, e numa construção, com
-        # milhares de peças, a geração levava minutos
-        for v in self.bm.verts[n0:]:
+        # A tabela de índices do bmesh é refeita inteira a cada pedido: com dezenas de milhares de tubos num prédio, a montagem passava de dois minutos.
+        # Por isso os vértices são anotados ao nascer; se algum foi criado direto no bmesh, fora destas funções, vale a tabela.
+        outer, self.fresh, n0 = self.fresh, [], len(self.bm.verts)
+        try:
+            build()
+            made = self.fresh
+        finally:
+            self.fresh = outer
+        if len(made) != len(self.bm.verts) - n0:
+            self.bm.verts.ensure_lookup_table()
+            made = self.bm.verts[n0:]
+        for v in made:
             v.co = matrix @ v.co
+        if outer is not None:
+            outer.extend(made)
 
     def box_matrix(self, m, slot, panel=0.0):
         mi = self.slot(slot)
-        v = [self.bm.verts.new(m @ Vector((x, y, z))) for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)]
+        v = [self.vert(m @ Vector((x, y, z))) for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)]
         for corners in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
             f = self.bm.faces.new([v[c] for c in corners])
             f.normal_update()
@@ -411,8 +426,8 @@ class Part:
         c, s = math.cos(angle), math.sin(angle)
         t = Vector((-s, c, 0.0)) * (thickness / 2)
         base = [Vector((r * c, r * s, z)) for r, z in polygon]
-        front = [self.bm.verts.new(p + t) for p in base]
-        back = [self.bm.verts.new(p - t) for p in base]
+        front = [self.vert(p + t) for p in base]
+        back = [self.vert(p - t) for p in base]
         n = len(base)
         faces = [self.bm.faces.new(front), self.bm.faces.new(list(reversed(back)))]
         for i in range(n):
@@ -444,7 +459,7 @@ class Part:
 
     def quad(self, corners, slot, normal=None, panel=0.0):
         """Face plana e convexa (quatro cantos ou mais); se `normal` vier, a face é virada para esse lado."""
-        f = self.bm.faces.new([self.bm.verts.new(c) for c in corners])
+        f = self.bm.faces.new([self.vert(c) for c in corners])
         f.normal_update()
         if normal is not None and f.normal.dot(Vector(normal)) < 0:
             f.normal_flip()
@@ -468,7 +483,7 @@ class Part:
                 if 0 < i < nu and 0 < j < nv:
                     bulge = math.sin(math.pi * u) * math.sin(math.pi * v)
                     p = p + n * (amp * (0.6 * bulge + rng.uniform(-1.0, 1.0)))
-                row.append(self.bm.verts.new(p))
+                row.append(self.vert(p))
             grid.append(row)
         mi = self.slot(slot)
         for j in range(nv):

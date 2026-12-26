@@ -311,10 +311,15 @@ def engine(q, vac):
     else:
         can(xp, 0.0, u * 0.21, zp - u * 0.45, zp + u * 0.30, bands=2 if q.q != 2 else 1)
         duct([(xp, 0.0, zp + u * 0.30), (xp * 0.85, u * 0.05, zc1 + u * 0.10), (rc * 0.7, 0.0, zc1 + u * 0.02)], u * 0.075)
-        duct([(xp, u * 0.18, zp - u * 0.2), (xp * 0.6, rc + u * 0.18, zp - u * 0.45), (0.0, rt + u * 0.17, zt - u * 0.22)], u * 0.06)
+        duct([(xp, u * 0.20, zp - u * 0.2), (xp, u * 0.33, zp - u * 0.21), (xp * 0.6, rc + u * 0.18, zp - u * 0.45), (0.0, rt + u * 0.17, zt - u * 0.22)], u * 0.06)
         if q.q <= 2:                            # o gerador de gás e o escape, ao lado do sino
             can(xp * 0.55, -xp * 0.80, u * 0.12, zp - u * 0.15, zp + u * 0.22, "Nozzle", 1)
-            duct([(xp * 0.62, -xp * 0.72, zp - u * 0.15), (xp * 0.9, -xp * 0.35, zp - u * 0.42), (xp, -u * 0.05, zp - u * 0.45)], u * 0.05, "Nozzle")
+            # o duto sai do centro do fundo do gerador, desce e entra de frente no cano do escape, com um colar em cada ponta
+            g0, axis = Vector((xp * 0.55, -xp * 0.80, zp - u * 0.15)), Vector((xp, 0.0, zp - u * 0.64))
+            way = Vector((axis.x - g0.x, axis.y - g0.y, 0.0)).normalized()
+            g1 = axis - way * u * 0.068
+            duct([g0, g0 - Vector((0, 0, u * 0.13)), (g0 + (axis - g0) * 0.36).to_2d().to_3d() + Vector((0, 0, zp - u * 0.50)), g1 - way * u * 0.13, g1], u * 0.05, "Nozzle")
+            solid_lathe(part, [(u * 0.068, zp - u * 0.50), (u * 0.115, zp - u * 0.50), (u * 0.115, zp - u * 0.445), (0.0, zp - u * 0.445)], "Metal", 28, (xp, 0.0))      # o flange do escape, no fundo da bomba
             zl = zt - (L + zt) * (0.35 if not vac else 0.12)
             xl = min(re * 0.92, max(radius(zl) + u * 0.12, xp))
             part.sweep([(xp, 0.0, zp - u * 0.45), (xp, 0.0, zt), (xl, 0.0, (zt + zl) / 2), (xl, 0.0, zl)], [u * 0.07, u * 0.08, u * 0.09, u * 0.10], "Nozzle", sides=16)
