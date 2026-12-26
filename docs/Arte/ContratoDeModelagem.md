@@ -10,7 +10,7 @@ O modelo e o código são feitos em paralelo, por instâncias diferentes. Para n
 
 | Quem | Mexe em | Não mexe em |
 |---|---|---|
-| Arte | `Tools/Art/`, `Content/Vehicles/`, `Content/Sites/`, `Content/Buildings/`, `Content/Environment/`, este documento (seção Pedidos e Registro) | `Source/`, `Config/`, `*.uproject`, `Tools/ue.sh`, `Tools/SimTests/` |
+| Arte | `Tools/Art/`, `Data/Gardens/`, `Content/Vehicles/`, `Content/Sites/`, `Content/Buildings/`, `Content/Environment/`, este documento (seção Pedidos e Registro) | `Source/`, `Config/`, `*.uproject`, `Tools/ue.sh`, `Tools/SimTests/` |
 | Código | `Source/`, `Config/`, o resto | `Content/Vehicles/`, `Content/Sites/`, `Content/Buildings/`, `Content/Environment/` |
 
 - A arte trabalha numa branch própria, como `arte/kestrel9`, de preferência numa worktree separada.
@@ -1396,7 +1396,7 @@ De onde os lançamentos são acompanhados. As medidas estão em `Tools/Art/missi
 - **Pintura dos carros:** `GlossWhite`, `GlossBlack`, `GlossSilver`, `GlossRed` (também as lanternas) e `GlossBlue`, com rugosidade de 0,08 a 0,22. O `GlossGreen` e o `GlossYellow` são do foguete Sucuri. A pintura das paredes (0,45) deixava a lataria com cara de plástico.
 
 - **Outros slots:** os das construções, mais `Lamp`, `Solar` e, do cenário, `Leaf`, `Bark` e `Wood` (os materiais `MI_Env*`).
-- **Tamanho:** 90 mil, 570 mil e 1,5 milhão de triângulos, com Nanite. Boa parte é folha de árvore e carro (uns 32 mil cada).
+- **Tamanho:** 90 mil, 480 mil e 919 mil triângulos, com Nanite, sem as plantas do jardim. Boa parte é carro (uns 32 mil cada).
 - **Verificação do controle:**
   - nas medidas: nada ocupa o lugar de outra coisa, nem encosta no edifício em arco;
   - no gerador: o ponto de vista de cada sala está livre, e dele se vê o meio do telão;
@@ -1432,7 +1432,7 @@ Onde a empresa inventa: motores, materiais, robôs e protótipos. As medidas est
 - A rotação dos sockets é zero, e os logotipos olham para +X.
 - **Vidros:** como no controle de missão, os vãos das salas à vista só têm caixilhos.
 - **Slots novos:** `Oak` (madeira envernizada) e `Regolith` (o solo vermelho). Além deles, usa os slots das construções, das telas, da pintura dos carros e do jardim, mais `Nozzle`, `Foil` e `Stone`.
-- **Tamanho:** 114 mil, 828 mil e 1,6 milhão de triângulos, com Nanite.
+- **Tamanho:** 92 mil, 700 mil e 1,04 milhão de triângulos, com Nanite, sem as plantas do jardim.
 - **Verificação do P&D:**
   - nas medidas: nada ocupa o lugar de outra coisa, e os mastros têm folga;
   - no gerador: cada ponto de vista está livre, e dele se enxerga pelo menos 2 m para dentro;
@@ -1470,7 +1470,7 @@ Onde o satélite é testado e fechado na carenagem, antes de seguir para o galp�
 - **Fundos da sala limpa (níveis 2 e 3):** a comporta de carga, de 9,2 × 9 m, alinhada com a que se vê por dentro (entre as duas fica a antecâmara), a escada de emergência até a cobertura, as venezianas da casa de máquinas, as utilidades e o transformador. A faixa de 8 m atrás da sala fica livre para o caminhão; no nível 3, o bosque começa depois dela.
 - **Gente:** nenhuma. As pessoas só entram quando houver a arte delas com movimento: veja [Pessoas](#pessoas-plano).
 - **Vidros:** como nas outras, os vãos das salas à vista só têm caixilhos. Os slots são os do centro de P&D.
-- **Tamanho:** 172 mil, 700 mil e 1,24 milhão de triângulos, com Nanite.
+- **Tamanho:** 150 mil, 682 mil e 1,29 milhão de triângulos, com Nanite, sem as plantas do jardim.
 - **Verificação da preparação de cargas:**
   - nas medidas: nada ocupa o lugar de outra coisa, e a carenagem em pé cabe sob a ponte rolante;
   - no gerador: cada ponto de vista está livre, e dele se enxerga pelo menos 2 m para dentro;
@@ -1523,7 +1523,7 @@ De onde a empresa ouve e enxerga o foguete. As medidas estão em `Tools/Art/trac
 - A rotação dos sockets é zero, e os logotipos olham para +X.
 - **O que não se mexe:** a pirâmide e o radome (na vida real, o feixe da pirâmide é apontado sem mover nada), as lunetas, as cúpulas e a antena do monumento.
 - **Slots:** os das construções, das telas, da pintura brilhante e do jardim, mais `Oak`. Não há slot novo.
-- **Tamanho:** 86 mil, 628 mil e 1,44 milhão de triângulos, com Nanite. Cada antena tem de 18 mil a 43 mil.
+- **Tamanho:** 86 mil, 540 mil e 859 mil triângulos, com Nanite, sem as plantas do jardim. Cada antena tem de 18 mil a 43 mil.
 - **Verificação do rastreamento:**
   - nas medidas: nada ocupa o lugar de outra coisa, nenhum prato raspa no chão, e duas antenas não se alcançam em nenhuma posição;
   - no gerador: cada prato percorre de 0 a 90° sem bater na própria base, o giro dele não encontra o prédio, e de cada ponto de vista se enxerga o interior;
@@ -1563,7 +1563,7 @@ A cara da empresa para quem chega. As medidas estão em `Tools/Art/admin_params.
 - **O nome na fachada:** "ORBITAL VENTURES" está modelado nos letreiros. Quando o jogador puder dar nome à empresa, eles precisam virar texto do código.
 - **Gente:** nenhuma, como nas outras (veja [Pessoas](#pessoas-plano)).
 - **Slots:** os das construções, das telas, da pintura brilhante e do jardim, mais `Oak`, `Regolith`, `Nozzle` e `Foil`. Não há slot novo.
-- **Tamanho:** 133 mil, 730 mil e 2,74 milhões de triângulos, com Nanite. O nível 3 é a maior malha das construções.
+- **Tamanho:** 95 mil, 509 mil e 1,92 milhão de triângulos, com Nanite, sem as plantas do jardim. O nível 3 é a maior malha das construções.
 - **Verificação da administração:**
   - nas medidas: nada ocupa o lugar de outra coisa, o foguete aberto cabe no museu, e o planetário fica longe da torre;
   - no gerador: de cada ponto de vista se enxerga o interior, e o móbile gira sem encostar em nada;
@@ -1594,7 +1594,7 @@ A portaria, a subestação elétrica e os bombeiros, de **nível único**. As me
 - A rotação dos sockets é zero, e os logotipos olham para +X.
 - **As portas do quartel** estão recolhidas sob o teto, no modelo.
 - **Slots:** os das construções, das telas, da pintura brilhante e do jardim, mais `Oak`, `Nozzle` e `Stone`. Não há slot novo.
-- **Tamanho:** 398 mil (portaria), 413 mil (subestação) e 133 mil triângulos (bombeiros), com Nanite. Os veículos têm de 28 mil a 39 mil.
+- **Tamanho:** 247 mil (portaria), 413 mil (subestação) e 90 mil triângulos (bombeiros), com Nanite, sem as plantas do jardim. Os veículos têm de 28 mil a 39 mil.
 - **Verificação das construções de apoio:**
   - nas medidas: nada ocupa o lugar de outra coisa, os veículos cabem nas portas, e a via das cargas tem pelo menos 12 m;
   - no gerador: as quatro cancelas sobem de 0 a 85° sem bater em nada, cada veículo sai da vaga até a rua com o caminho livre, e de cada ponto de vista se enxerga o interior;
@@ -1667,7 +1667,7 @@ As medidas estão em `Tools/Art/solar_params.py`, e o gerador é o `Tools/Art/bu
 **Medidas e verificação:**
 
 - **A potência é uma estimativa nossa**, pela área de placas. Preços e produção são do M4.
-- **Tamanho:** os centros têm 83 mil, 170 mil e 445 mil triângulos, com Nanite; os campos, de 9 mil a 19 mil, sem as peças móveis; as fileiras, 27 mil (nível 2) e 115 mil (nível 3); a flor, 12 mil; e o trecho de cerca, 468.
+- **Tamanho:** os centros têm 83 mil, 169 mil e 345 mil triângulos, com Nanite, sem as plantas do jardim; os campos, de 2 mil a 15 mil, também sem as peças móveis; as fileiras, 27 mil (nível 2) e 115 mil (nível 3); a flor, 12 mil; e o trecho de cerca, 468.
 - **Verificação:** nas medidas, cada campo encaixa noutro igual, e cada centro cabe no seguinte; no gerador, nada acima da laje passa da borda do módulo, e as fileiras e a flor fazem o curso inteiro sem bater; na importação, limites, altura, sockets, slots e o tamanho e o pivô das peças soltas.
 
 ## Parque eólico
@@ -1698,7 +1698,7 @@ Três níveis, cada um de outra geração. As medidas estão em `Tools/Art/wind_
 | `SM_WindFarm_N*_Nacelle` | `Nacelle`, na torre | O rolamento do alto. Gira em torno do **Z**: o +X aponta para **de onde** o vento vem |
 | `SM_WindFarm_N*_Rotor` | `Rotor`, na nacele | O centro do rotor. Gira em torno do **X**, em sentido horário para quem olha de frente (no FRotator da Unreal, roll **negativo**). As pás são fixas no cubo |
 
-- **Tamanho:** os centros têm 142 mil, 240 mil e 507 mil triângulos, com Nanite. Uma turbina inteira tem 15 mil, 38 mil e 60 mil.
+- **Tamanho:** os centros têm 113 mil, 239 mil e 359 mil triângulos, com Nanite, sem as plantas do jardim. Uma turbina inteira tem 15 mil, 38 mil e 60 mil.
 - **Ritmo de giro sugerido**, com vento bom: 110, 17 e 10 voltas por minuto nos níveis 1, 2 e 3. A ponta da pá anda a 60 a 85 m/s nos três: quanto maior a turbina, mais devagar ela gira.
 - **Verificação:** no gerador, as pás passam pela torre com folga em qualquer giro, e a nacele não encosta nelas; na importação, limites, altura, sockets, slots e o encaixe das três peças.
 - **Slots das duas construções:** os das construções, das telas, da pintura brilhante e do jardim, mais `Oak`, `Stone` e `SignYellow`. Não há slot novo.
@@ -1809,6 +1809,7 @@ Alcântara é um mosaico ([fontes](#fontes-do-cenário)): manguezal na faixa do 
 | `Manguezal` | Faixa litorânea e margens da baía; o mangue cobre boa parte das bordas da ilha | Mangue-vermelho, siriúba e mangue-branco, as três dominantes | Pronto: as três espécies e um tufo de pneumatóforos |
 | `Restinga` | Praias, como a de Itatinga, e dunas baixas | Salsa-da-praia e ciperáceas junto à praia; murici, cajueiro e mandacaru nos fruticetos; carnaúba | Pronto: seis espécies, com a carnaúba |
 | `Comum` | Qualquer sítio | Pedras (arenito e dolomito), grama genérica, cerca de arame farpado, postes, placas da base, biruta, luz de obstáculo, contêineres | Prontos |
+| `Jardim` | Os jardins dos prédios, em qualquer sítio | Oiti, ipê-amarelo, palmeira-imperial, ixora, cerca-viva, gramado cortado e lírio-da-paz de vaso | Pronto; falta o código plantar (veja [Pedidos](#pedidos)) |
 
 Os biomas e os sítios estão em `Tools/Art/flora_params.py` (`BIOMES` e `SITES`), a mesma fonte do gerador e da verificação.
 
@@ -2217,6 +2218,36 @@ Como a grama não é de uma espécie, não há fonte a citar: as faixas acima s�
 
 - **Peso:** espalhar a grama em massa é o caso mais pesado do cenário: centenas de milhares de instâncias de folhas finas no Nanite. O passo 4d mede. Se pesar, as saídas são menos folhas por mancha, a grama só perto da câmera (com o chão texturizado fazendo o papel dela de longe) ou a técnica `Voxelize`, nessa ordem, e não folhas mais largas.
 
+### Jardins dos prédios
+
+As plantas de paisagismo, comuns em qualquer cidade brasileira. O gerador é o `Tools/Art/garden_flora.py`, chamado pelo `build_flora.py`. As alturas e as cores estão em `flora_params.py` e são estimativas nossas, dentro do porte de árvores de rua ainda jovens.
+
+| Asset | O que é | Altura | Triângulos |
+|---|---|---|---|
+| `SM_Oiti_01` a `_03` | Oiti (*Moquilea tomentosa*), de copa redonda e fechada: a árvore de sombra | 6,2 a 9,3 m | 335 a 665 mil |
+| `SM_IpeJardim_01` e `_02` | Ipê-amarelo em flor, sem folhas, como na estiagem | 5,2 e 6,3 m | 740 mil |
+| `SM_PalmeiraImperial_01` e `_02` | Palmeira-imperial (*Roystonea oleracea*) | 9,9 e 12,9 m | 29 mil |
+| `SM_Ixora_01` e `_02` | Ixora (*Ixora coccinea*), arbusto de flores vermelhas | 0,7 e 0,9 m | 88 mil |
+| `SM_CercaViva_01` e `SM_CercaViva_Baixa_01` | Um metro de cerca-viva aparada, ao longo do X | 0,9 e 0,5 m | 162 e 96 mil |
+| `SM_Gramado_01` a `_03` | Um quadrado de 1 m de gramado cortado, que emenda de lado a lado | 6 cm | 64 mil |
+| `SM_Gramado_Beira_01` | O mesmo, com 25 cm de lado, para as beiras e as curvas | 6 cm | 4 mil |
+| `SM_LirioVaso_01` | Lírio-da-paz, a planta de vaso dos interiores | 0,8 m | 13 mil |
+
+**As plantas não estão na malha do prédio.** Um metro quadrado de gramado tem 6.400 folhas, e a administração de nível 3 tem mais de 9 mil m² dele: não cabe num modelo. Cada planta é um modelo só, repetido em cópias, e o prédio traz um arquivo, `Data/Gardens/<asset do prédio>.txt`, que diz onde cada uma fica:
+
+```text
+planta <modelo> <x> <y> <z> <giro> <escala x> <escala y> <escala z>
+grama  <modelo> <x> <y> <z> <giro> <escala x> <escala y> <colunas> <linhas>
+```
+
+- **Eixos:** metros e graus, na origem do prédio e nos eixos da Unreal. O giro é o yaw.
+- **`grama`** é um bloco de quadrados. O (x, y) é o **canto** do bloco, girado em volta dele, e o centro do quadrado (i, j) fica em ((i + 0,5) × lado × escala x, (j + 0,5) × lado × escala y). O lado é 1 m no `SM_Gramado` e 0,25 m no `SM_Gramado_Beira`.
+- **As variações:** `SM_Gramado` não traz o número. O jogo sorteia `_01`, `_02` ou `_03` para cada quadrado e o gira em múltiplos de 90°, o que esconde a repetição. A escala do bloco vale por fora desse giro. A `SM_Gramado_Beira` só tem a `_01`.
+- **O que fica na malha:** o meio-fio, a terra dos canteiros e dos vasos e um fundo verde liso sob a grama, a 8 cm do piso. De longe, sem as cópias, é ele que se vê.
+- **O arquivo é gerado,** junto com o FBX. A importação confere que os modelos citados existem.
+
+Só estas plantas: `Tools/Art/import.sh --only jardim`. As imagens de um prédio mostram as cópias no lugar.
+
 ### O que fica para depois
 
 A vegetação já está no mapa da base (passo 4d da etapa M2.5 do [roadmap](../Roadmap.md)). As **pedras e os objetos** do bioma Comum entram com os prédios da base. Do espalhamento, a arte pode esperar:
@@ -2294,12 +2325,13 @@ As peças que aparecem em mais de um prédio ficam em arquivos próprios, e um d
 | Canos com curvas e flanges, registros, postes de luz e câmeras | `pad_props.py` |
 | Casa elétrica e transformador | `ehouse_props.py` |
 | Acesso ao alto dos tanques: a espiral, o patamar, a plataforma e o corrimão contínuo | `stairs_props.py` |
-| Grama, árvores e cercas-vivas dos jardins (**a refazer**) | `props.py` |
+| Jardins: onde ficam a grama, as árvores, os arbustos e os vasos, com o meio-fio e os canteiros | `jardim.py` (as plantas estão em [Jardins dos prédios](#jardins-dos-prédios)) |
 
 ## Pedidos
 
 Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa lê esta seção e responde aqui.
 
+- **Para o código: plantar os jardins dos prédios.** Ao pôr uma construção no mapa, ler `Data/Gardens/<asset>.txt`, se existir, e criar as cópias como instâncias, no referencial do prédio (o formato está em [Jardins dos prédios](#jardins-dos-prédios)). Sem isso, o prédio aparece com um tapete verde liso e sem árvores. Dois cuidados: o gramado precisa sumir com a distância, como a grama do cenário, e o peso de tudo isso **ainda não foi medido**. Se pesar, o ipê (740 mil triângulos) e a densidade do gramado são os primeiros a emagrecer.
 - ~~**Para a arte: o globo da identidade dando a volta inteira.**~~ Atendido em 2026-12-17: o vídeo virou um ciclo de 60 s, no ritmo do globo da estação (uma volta do globo e 5, 4 e 3 voltas dos arcos), que emenda quando se repete. Os satélites de cada arco passaram para lados opostos.
 - **Para o código: tocar o vídeo de abertura.** O `MS_OV_Intro` está pronto, mas a Unreal no Linux só toca mp4 com o plugin **Electra Player**, desligado no `OrbitalVentures.uproject`. Para usar: ligar o plugin; para o jogo empacotado, levar a pasta junto (`+DirectoriesToAlwaysStageAsUFS=(Path="Movies")` no `DefaultGame.ini`); e escolher como tocar: como vídeo de abertura da Unreal (`+StartupMovies=OrbitalVentures_Intro` em `[/Script/MoviePlayer.MoviePlayerSettings]`) ou num `MediaPlayer` no menu, que permite pular e emendar com o globo ao vivo.
 - **Para o código: a plataforma por nível.** Quando o jogador puder escolher o nível (M4), o `ALaunchPadActor` precisa de três coisas que hoje são fixas: o nome do asset, o retângulo do pátio (o do nível 3 tem 132 × 164 m, e o furo do terreno acompanha) e a lista de peças móveis com o eixo e o ângulo de cada uma. A fumaça do nível 3 sai por duas valas (`Trench_Exit` e `Trench_Exit_B`).
@@ -2332,7 +2364,7 @@ Medidas ou mudanças que a arte precisa nos dados ou no código. Quem programa l
 - **Para o código: o globo de luz girando.** Montar o globo e os três arcos no socket `Globe` (veja Estação de rastreamento). O globo gira em torno do Z, com o yaw **diminuindo**, que é o sentido da Terra; os arcos, em torno do Z local, no mesmo sentido. Uma volta do globo por minuto, e 12, 15 e 20 s por volta nos arcos A, B e C: em 60 s, todos fecham um número inteiro de voltas (1, 5, 4 e 3), como no vídeo de abertura (veja Identidade visual), e o globo volta à posição de partida. Sem pressa, e para quando houver vários satélites em voo: trocar os arcos pelas **órbitas reais** do jogador, com a inclinação e o nó de cada uma.
 - **Para o código: a administração no mapa da base.** O mesmo pedido das outras construções, e mais:
   - pôr o móbile no socket `Planets`, girando a uma volta a cada 90 s, como ponto de partida;
-  - medir o desempenho antes: o nível 3 tem 2,74 milhões de triângulos. Se pesar, o parque dos fundos e o foguete do museu são os primeiros a emagrecer;
+  - medir o desempenho antes: o nível 3 tem 1,92 milhão de triângulos, fora as plantas do jardim. Se pesar, o parque dos fundos e o foguete do museu são os primeiros a emagrecer;
   - sem pressa: a transmissão do lançamento no telão da arquibancada (`Screen_Publico`).
 - **Para o código: as construções de apoio no mapa da base.** O mesmo pedido das outras construções, e mais:
   - a portaria fica na borda da base, com o +X para fora, e a via das cargas alinhada com o caminho até a plataforma;
@@ -2894,3 +2926,8 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **Fachadas de placas** (`pavilion_props.py`): o fundo escuro ficava no mesmo plano das placas da fachada vizinha e riscava as quinas de preto. A plataforma de nível 3 foi corrigida junto.
   - **Conferências novas:** `Tools/Art/atravessa.py` corre um raio pelo eixo de cada cano e lista as partes que ele fura; `pontas.py` passou a aceitar os prédios.
   - **Montagem mais rápida:** `artlib.Part.transformed` não reindexa mais a malha inteira a cada tubo. O nível 3 caiu de 119 s para 5 s, com a malha idêntica.
+- 2026-12-25: **os jardins refeitos: plantas de verdade, em cópias.** A grama de pontas espetadas, as árvores de copa em bola e as cercas de bloco saíram dos dez geradores que as usavam.
+  - **Oito tipos de planta novos,** no bioma `Jardim` (veja [Jardins dos prédios](#jardins-dos-prédios)). A copa cresce por colonização do espaço: os galhos avançam até os pontos de luz, e não há duas iguais.
+  - **As plantas saíram da malha dos prédios** e viraram posições em `Data/Gardens/`. São 23 construções e módulos com jardim. O que os outros sistemas usam (medidas, sockets, slots) não mudou.
+  - **Defeitos achados no caminho:** árvores e arbustos nasciam direto do concreto, e agora têm canteiro de terra com meio-fio; os vasos não tinham terra; e o meio-fio de fora fechava a passagem dos caminhos. Os gramados ganharam meio-fio também nas curvas, e os telhados verdes e a arquibancada receberam a mesma grama.
+  - **Nas ferramentas:** `--shots=` e `--rascunho` valem agora para todas as construções, e o `import.sh` aceita `--only jardim`.

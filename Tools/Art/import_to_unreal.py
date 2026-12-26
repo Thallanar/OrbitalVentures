@@ -552,6 +552,7 @@ def species_materials(sp, parents):
         else:
             mi = tools.create_asset(name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
             mel.set_material_instance_parent(mi, parents[slot])
+            CREATED.append(path)
         # as cores vêm sempre do flora_params.py: mudou lá, muda aqui na próxima importação
         paint(mi, values)
         out[slot] = mi
@@ -571,6 +572,7 @@ def variant_materials(sp, v, parents):
         else:
             mi = tools.create_asset(name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
             mel.set_material_instance_parent(mi, parents[slot])
+            CREATED.append(path)
         paint(mi, values)
         out[slot] = mi
     return out
@@ -580,10 +582,12 @@ def apply_contract(mesh, materials):
     sme = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     sme.remove_collisions(mesh)
     sme.set_generate_lightmap_uv(mesh, False)
-    for i, sm in enumerate(mesh.get_editor_property("static_materials")):
-        slot = str(sm.material_slot_name)
-        if slot in materials:
-            mesh.set_material(i, materials[slot])
+    # todos os materiais de uma vez: o set_material remonta a malha inteira a cada chamada, e um prédio de 27 slots levava mais de três minutos
+    slots = list(mesh.get_editor_property("static_materials"))
+    for sm in slots:
+        if str(sm.material_slot_name) in materials:
+            sm.set_editor_property("material_interface", materials[str(sm.material_slot_name)])
+    mesh.set_editor_property("static_materials", slots)
     nanite = mesh.get_editor_property("nanite_settings")
     nanite.enabled = True
     if any(str(sm.material_slot_name) == "Leaf" for sm in mesh.get_editor_property("static_materials")):
@@ -1792,7 +1796,10 @@ def main():
         for name, dest in ASSETS.items():
             if name.startswith(only):
                 eal.save_asset(f"{dest}/{name}", only_if_is_dirty=False)
-        for path in CREATED:
+        # as plantas pedidas levam junto os materiais delas: a cor pode ter mudado no flora_params.py
+        kinds = {SPECIES_OF[n].folder: SPECIES_OF[n] for n in ASSETS if n in SPECIES_OF and n.startswith(only)}
+        painted = [f"{ENVIRONMENT}/{sp.biome}/{sp.folder}/MI_{sp.folder}_{slot}" for sp in kinds.values() for slot in sp.colors]
+        for path in dict.fromkeys(CREATED + painted):
             eal.save_asset(path, only_if_is_dirty=False)
         print("VERIFICACAO: OK")
         return
