@@ -2900,6 +2900,10 @@ As formas do pano ficam gravadas na própria peça, e dois números dizem quanto
 
 *Na sede da administração, palmeiras-imperiais em volta da fonte.*
 
+![As plantas novas dentro do jogo: oitis, ipês floridos, ixoras e blocos de cerca-viva sobre a grama](img/cenario/vegetacao/m2-jardim-na-unreal.jpg)
+
+*Um teste dentro do jogo, com as plantas espalhadas ao acaso, só para conferir as cores e as sombras.*
+
 *A ideia em palavras simples:* um metro quadrado de gramado de verdade tem milhares de folhas. Desenhar cada uma dentro do modelo do prédio seria impossível: só a sede de nível 3 tem mais de 9 mil m² de grama. A saída é a dos carimbos: desenha-se um quadrado de grama muito bem, e o prédio só guarda onde carimbá-lo. O mesmo vale para as árvores.
 
 *Como sabemos que funciona:* a importação na Unreal confere a altura e a copa de cada planta, e que todas as citadas nos jardins existem. As imagens dos dez prédios foram olhadas de perto, e isso mostrou outros defeitos, já corrigidos: árvores que nasciam direto do concreto, vasos sem terra e um meio-fio que fechava a passagem dos caminhos.

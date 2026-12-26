@@ -2931,3 +2931,5 @@ Decisões da arte, como "interestágio de 6,4 m" ou "parâmetros de eixo do FBX"
   - **As plantas saíram da malha dos prédios** e viraram posições em `Data/Gardens/`. São 23 construções e módulos com jardim. O que os outros sistemas usam (medidas, sockets, slots) não mudou.
   - **Defeitos achados no caminho:** árvores e arbustos nasciam direto do concreto, e agora têm canteiro de terra com meio-fio; os vasos não tinham terra; e o meio-fio de fora fechava a passagem dos caminhos. Os gramados ganharam meio-fio também nas curvas, e os telhados verdes e a arquibancada receberam a mesma grama.
   - **Nas ferramentas:** `--shots=` e `--rascunho` valem agora para todas as construções, e o `import.sh` aceita `--only jardim`.
+  - **Visto no jogo,** com as plantas espalhadas pelo mapa por um `biomas.txt` temporário: as cores e as sombras saem certas. Não é medida de desempenho.
+  - **Importação mais rápida:** os materiais de uma malha são aplicados de uma vez. Antes, cada um remontava a malha inteira, e um prédio levava até três minutos e meio. No modo `--only`, os materiais próprios das plantas não eram salvos, e agora são.
